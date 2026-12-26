@@ -93,7 +93,23 @@ If you need the request to survive a restart, [try the editable FastAPI starter]
 
 ## Keep a worker waiting for requests
 
-With extension v1.2.0 through v1.6.1 you can copy the worker along with the router. For a new project, run these in an empty private directory before editing the files.
+For a stock forecast, [wait for one approval](../../python/first_worker/README.md#start-the-worker-before-approval). The invoice worker below uses a different queue.
+
+The `recover` trial removes its temporary queue. To keep a new invoice result, create `report_jobs/` and `run_worker.py` together. Already sent a request from the two-terminal example? [Read the original receipt](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#read-the-sample-receipt) and skip setup.
+
+On macOS or Linux, [review v1.6.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/tree/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2). Use Bash or Zsh, with Python 3.11–3.14 and SQLite available as `python3`. Start in an empty private directory. Pick one setup method. Neither starts a worker or creates a queue.
+
+**With Git and uv**, run the following. Setup can download Python, the project and build dependencies. No GitHub CLI extension is needed.
+
+```sh
+(
+  for step in init check add-runner check-runner; do
+    uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@19a2dcc2516bd5aa5dd9660cc4bb528f311860c2" primitive-fastapi-worker "$step" || exit 1
+  done
+)
+```
+
+**With GitHub CLI**, if `gh extension list` shows `primitivesystemsdev/gh-fastapi-worker` v1.6.1, run this instead. Leave older installations and existing projects alone.
 
 ```sh
 gh fastapi-worker init &&
@@ -102,11 +118,9 @@ gh fastapi-worker add-runner &&
 gh fastapi-worker check-runner
 ```
 
-The last two commands add and verify `run_worker.py`. Setup starts nothing. Stop on any error and leave existing starters as they are.
+Stop on any error. Review the copied files. In that same directory, [try one payment in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#try-it-in-two-terminals). Save the printed `cd` line to restore both the folder and the queue path. Expect `succeeded minimumInvoices=2` when you read the receipt.
 
-The operator chooses when to run it. Use one worker per private queue on persistent local disk. It can take approved jobs from every owner in that queue. With `--max-jobs 1` it can wait indefinitely for new work.
-
-[Try it in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#try-it-in-two-terminals).
+Use one worker per private queue on persistent local disk. It can take approved jobs from every owner in that queue. With `--max-jobs 1` it can wait indefinitely for new work.
 
 ## Run the abrupt-stop test
 
@@ -152,7 +166,7 @@ Keep the old request. Approving again is unnecessary. A new worker starts an int
 
 - If the caller can wait, keep the calculation in the request.
 - For a short task you can afford to lose, use a callback.
-- For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. The forecast demo uses a manual command. For pickup while a process stays open, [add the foreground worker](#keep-a-worker-waiting-for-requests).
+- For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. For a forecast, [start the worker before approval](../../python/first_worker/README.md#start-the-worker-before-approval). For invoices, [keep a worker waiting](#keep-a-worker-waiting-for-requests).
 - If you need automatic retries or multiple machines, check what your existing queue supports.
 - No queue or persistent disk yet? [Try a hosted export on Primitive](https://primitivesystems.dev/try) or [check it from Python](../../python/README.md#verify-a-free-hosted-export-from-python). The worker saves a CSV, crashes and retries. Check for one write and 200 synthetic rows. This is a separate sample. Your FastAPI app and invoice data stay local.
 

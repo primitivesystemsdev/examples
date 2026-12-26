@@ -6,10 +6,11 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.36.0";
+const version = "0.38.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
-const CONDITIONAL_LINKS = ["handoff", "postgres", "trial"];
+const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
+const CONDITIONAL_LINKS = ["handoff", "postgres", "trial", "rehearsal"];
 const PRESETS = {
   report: "local_worker",
   stateless: "compare_hosted",
@@ -18,10 +19,10 @@ const PRESETS = {
   short: "inline",
   private: "database_queue",
 };
-// Each path has a heading and at most one conditional link.
+// Each path has a heading, then any conditional links in page order.
 const CHOICES = {
   local_worker: ["Run a local worker", "handoff"],
-  compare_hosted: ["Compare two worker options", "trial"],
+  compare_hosted: ["Compare two worker options", "trial", "rehearsal"],
   existing_queue: ["Reuse the queue"],
   browser: ["Use a Web Worker"],
   inline: ["Keep it in the request"],
@@ -94,7 +95,7 @@ async function openPage(t, { hash = "", replaceState } = {}) {
 }
 
 function expectPage(page, preset, path) {
-  const [heading, link] = CHOICES[path];
+  const [heading, ...links] = CHOICES[path];
   assert.equal(page.element("chooser").hidden, false);
   assert.equal(page.element("example").value, preset);
   assert.equal(page.element("expected").textContent, path);
@@ -106,9 +107,11 @@ function expectPage(page, preset, path) {
   assert.equal(Object.keys(facts).length, 7);
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
+  assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
+  assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
   assert.equal(page.element("summary").textContent, heading);
   for (const id of CONDITIONAL_LINKS) assert.match(page.element(id).href, /^https:\/\//);
-  assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), link ? [link] : []);
+  assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), links);
 }
 
 test("each preset shows its own choice and survives a reload", async (t) => {
@@ -160,6 +163,29 @@ test("choices still work without the History API", async (t) => {
   expectPage(page, "custom", "compare_hosted");
 });
 
+test("the Next.js rehearsal follows the CSV trial only when comparing hosted work", async (t) => {
+  assert.equal(buildElements().get("rehearsal").hidden, true);
+  const next = html.match(/<p class="next">(.*?)<\/p>/s)?.[1];
+  assert.ok(next);
+  const links = [...next.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(([, href, label]) => [label, href]);
+  assert.deepEqual(links.slice(-3), [
+    ["Review a hosted CSV trial", "https://primitivesystems.dev/try"],
+    ["Rehearse a lost Next.js reply locally", REHEARSAL],
+    ["Compare worker counts", "https://primitivesystemsdev.github.io/examples/"],
+  ]);
+
+  const page = await openPage(t);
+  expectPage(page, "report", "local_worker");
+  page.select("sharedPrivateDisk", "false");
+  expectPage(page, "custom", "compare_hosted");
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "database_queue");
+  page.select("data", "non_sensitive");
+  expectPage(page, "custom", "compare_hosted");
+  page.select("example", "report");
+  expectPage(page, "report", "local_worker");
+});
+
 test("the PostgreSQL setup starts hidden and follows the answers", async (t) => {
   assert.equal(buildElements().get("postgres-setup").hidden, true);
   const page = await openPage(t, { hash: "#private" });
@@ -170,6 +196,19 @@ test("the PostgreSQL setup starts hidden and follows the answers", async (t) => 
   expectPage(page, "private", "database_queue");
   await page.reload();
   expectPage(page, "private", "database_queue");
+});
+
+test("each Drizzle recipe starts hidden and has one pinned link", () => {
+  const pinned = "https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/";
+  for (const [id, path] of [
+    ["drizzle-worker", "drizzle-report/README.md"],
+    ["drizzle-pg-boss", "pg-boss-recovery/drizzle/README.md"],
+  ]) {
+    const recipe = html.match(new RegExp(`<details id="${id}" hidden>(.*?)</details>`, "s"))?.[1];
+    assert.ok(recipe, id);
+    assert.deepEqual([...recipe.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [`${pinned}${path}`]);
+    assert.equal(html.split(path).length, 2, `${path} appears once`);
+  }
 });
 
 test("the PostgreSQL setup has the supported commands and review link", () => {

@@ -42,9 +42,12 @@ function refresh() {
   element("guide").textContent = label;
   element("guide").href = guide;
   element("trial").hidden = path !== "compare_hosted";
+  element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
+  element("drizzle-worker").hidden = path !== "database_queue";
+  element("drizzle-pg-boss").hidden = path !== "existing_queue";
   element("summary").textContent = title;
   element("prompt").textContent = [
     "Where could this job run? Use just one tool if available, either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Otherwise reason from these facts.",
@@ -53,7 +56,7 @@ function refresh() {
   ].join("\n\n");
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
-    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --where`;
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where`;
   element("expected").textContent = path;
 }
 

@@ -135,6 +135,13 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
         <code class="hash">0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e</code>
       </details>
     </section>
+    <section class="explain" id="hosted">
+      <h2>Did the worker run twice or write twice?</h2>
+      <p>In <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#from-a-python-retry-to-one-hosted-export">one test with 200 synthetic rows</a>, the worker crashed with exit code 42. Its retry exited with 0. The service reported one confirmed write.</p>
+      <p><strong>Lost the reply in your browser?</strong> Choose <strong>Check trial again</strong> in the original tab. Follow the existing run. If you can’t identify it, stop. <strong>Retry same request</strong> can start a job. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">See recovery steps</a>.</p>
+      <p>For a new test, <a href="https://primitivesystems.dev/try">open the free trial</a>. Leave <strong>Synthetic rows</strong> at 200. <strong>Run worker crash</strong> starts one job on shared capacity. It uses first-party cookies. No signup or install required.</p>
+      <p>After success, check for two attempts and one confirmed write. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
+    </section>
     <section class="explain" id="python">
       <h2>Replay a CSV write in Python</h2>
       <p>The page above models 100,000 rows in memory. This script saves a smaller export of 200 rows in SQLite, discards the reply and retries the write. Use Python 3.11+ with SQLite. No package install or account required.</p>

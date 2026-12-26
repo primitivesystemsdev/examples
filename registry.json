@@ -145,7 +145,7 @@
       "name": "postgres-worker",
       "type": "registry:item",
       "title": "Run a TypeScript report with a PostgreSQL background worker",
-      "description": "Add your first worker to a TypeScript app with Postgres and no shared disk. Return 202 from a Node.js route, confirm a report request after a lost reply and poll as the same user. Reserve an empty postgres-worker/ directory first.",
+      "description": "Add a first background worker to a TypeScript app with Postgres and no shared disk. Return 202, confirm a lost reply and run a long-running worker service in a separate Node.js process. Reserve an empty postgres-worker/ directory.",
       "dependencies": [
         "pg@8.23.1"
       ],
@@ -227,9 +227,19 @@
           "path": "examples/postgres-worker/README.md",
           "type": "registry:file",
           "target": "~/postgres-worker/server/README.md"
+        },
+        {
+          "path": "examples/postgres-service/service.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/service.mjs"
+        },
+        {
+          "path": "examples/postgres-service/SERVICE.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/SERVICE.md"
         }
       ],
-      "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. Run the worker separately. Follow postgres-worker/server/route.md to connect your authenticated routes."
+      "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. To keep a worker polling, follow postgres-worker/server/SERVICE.md. You supply pool.mjs and start service.mjs in a separate process. Follow postgres-worker/server/route.md to connect your authenticated routes."
     }
   ]
 }

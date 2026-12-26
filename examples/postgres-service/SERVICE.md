@@ -1,0 +1,86 @@
+# Keep the report worker running
+
+[service.mjs](service.mjs) polls the PostgreSQL queue until you stop it.
+Installing these files starts nothing. Run the service in its own Node
+process, separate from your web app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+## Add your pool
+
+Create `pool.mjs` beside `service.mjs`. Re-export a configured `pg.Pool` from
+your server code as `pool`. Adjust the path and export name in this example.
+
+```js
+export { reportWorkerPool as pool } from "../../server/database.mjs";
+```
+
+- The worker calls `pool.end()` when it stops. Give it a dedicated pool that
+  nothing else in the process uses.
+- Node must load the module directly, without framework imports or path aliases.
+- Keep credentials in the app’s existing configuration.
+- Connect to the primary with a restricted role, autocommit and the default
+  type parsers. Verify TLS on remote connections. Bound connection and query
+  times and set a server statement timeout.
+
+## Check pickup with sample orders
+
+Use a fresh, disposable database with no other worker running.
+
+1. In terminal A, run `cd postgres-worker/server` from the app root.
+   Review `schema.sql`, `demo-orders.sql` and `demo.mjs`. Follow **Set up
+   the local database** in the installed `README.md` through
+   `node demo.mjs confirm`. Expect `pending`. Stop before `node demo.mjs work`.
+   Leave terminal A open.
+2. Open terminal B at the app root. It has its own environment. Configure
+   the pool here for the same local host, port, user and `primitive_worker_demo`
+   database as terminal A. Check the target before you start the worker.
+   The worker can claim any eligible job in that queue.
+
+   ```sh
+   node postgres-worker/server/service.mjs
+   ```
+
+   `Report worker polling.` means the modules loaded and the pool has the
+   methods it needs. It doesn't prove database access.
+3. In terminal A, read the saved `november` request.
+
+   ```sh
+   node demo.mjs status
+   ```
+
+   Expect `succeeded` with two exceptions, `order-1002` and `order-1005`.
+   If it still says `pending`, check again. A worker can hold the lease
+   while it waits for a database lock. Check the target, role and worker
+   output before diagnosing a missed pickup. Leave the original request intact.
+4. Press Ctrl+C in terminal B. An idle worker closes its pool and
+   exits with status 0. Run `node demo.mjs status` again to confirm the report
+   is still saved.
+
+If step 1 returns `succeeded`, that request can't test pickup. Leave the
+database alone. If you have connected the authenticated routes, try
+`check-orders` under **Try an interrupted request** in the installed
+`route.md`. Start the service instead of running `node demo.mjs work`.
+Use `GET /reports/check-orders` as the same account after confirmation.
+The CLI status command always checks `november`.
+
+## If something fails
+
+| Message | What to check |
+| --- | --- |
+| `Report worker could not start or stop cleanly.` | The path and export in `pool.mjs`, and whether plain Node can load it. |
+| `Report worker pass failed. Check database access and schema.` | The database target, role and installed `schema.sql`. The worker keeps retrying. |
+| `Report did not finish. Check its saved status.` | The saved request and your report code. |
+
+The messages omit the original error because it can contain private data.
+
+## Run it beside your app
+
+- Keep your web start command unchanged. Give the worker its own command in
+  your process manager or a second service. It opens no port.
+- Don't import `service.mjs` from a route. It polls only when Node runs it directly.
+- Stop it with SIGTERM or SIGINT. Allow time for an active report to save
+  before the pool closes.
+- Idle checks back off to 30 seconds, so a new request can wait that long.
+- After a forced stop, another pass can retry the job once its five-minute
+  lease expires. Keep the report read-only and well within the lease.
+
+Read **Before using real orders** in the installed `README.md` first.

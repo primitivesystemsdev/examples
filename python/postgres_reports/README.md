@@ -16,9 +16,35 @@ after the operator revokes a grant and after the owner’s account is disabled.
 
 ## Try the calculation without a database
 
-The worker imports `first_worker.app_jobs`. Copying `postgres_reports/`
-by itself misses that code. The [download guide](DOWNLOAD.md) describes
-the two directories to keep together. The SQLite wheel is a separate example.
+Download [`fastapi-postgres-worker.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25)
+into an empty directory. You need Python 3.11+ with SQLite support.
+In Bash or Zsh, check the ZIP before extracting it.
+
+```sh
+report_dir=
+printf '%s  %s\n' 33f295d886480f9875ec589d25c84ec0c1721268a368f2a1421452e7db51df2a fastapi-postgres-worker.zip |
+  shasum -a 256 -c - &&
+  test ! -e fastapi-postgres-worker &&
+  test ! -L fastapi-postgres-worker &&
+  unzip -q fastapi-postgres-worker.zip &&
+  report_dir="$PWD/fastapi-postgres-worker"
+```
+
+Stop on any error. Review `fastapi-postgres-worker/README.md` and the code.
+Stay in the same shell. Keep `first_worker/` and
+`postgres_reports/` together. The worker imports the calculation from the
+first package. The SQLite wheel is a separate example.
+
+```sh
+(cd "${report_dir:?Verify and extract the ZIP first}" && python3 -EBS -m postgres_reports.preview)
+```
+
+Expect `{"minimumInvoices":2}`. The two 6,000-cent invoices match the
+12,000-cent payment. This preview saves nothing. From the ZIP, follow
+[the database test instructions](DOWNLOAD.md#test-a-restart-on-a-disposable-database)
+or [try the worker shutdown checks](SERVICE.md#check-shutdown-offline).
+
+## Build the ZIP from source
 
 To build a portable ZIP from a reviewed checkout, run these commands from
 the repository root with Python 3.11+ and SQLite support.

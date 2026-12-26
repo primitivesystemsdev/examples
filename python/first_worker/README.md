@@ -2,7 +2,7 @@
 
 For a short callback you can afford to lose when FastAPI stops, start with [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/). If a report has to survive a restart, save the request before returning 202. A separate worker can finish it later. You can also [try the built-in callback on a saved request](#can-fastapi-backgroundtasks-pick-up-the-job).
 
-**Already have sign-in and PostgreSQL?** [Queue an invoice report in your app database](../postgres_reports/README.md). The API and worker can run on different machines. [Try two workers](../postgres_reports/README.md#try-it-with-two-workers) on a disposable database. While one holds a row lock, the other can finish a different owner’s report.
+**Already have sign-in and PostgreSQL?** [Queue an invoice report in your app database](../postgres_reports/README.md). The API and worker can run on different machines. [Try the calculation from a ZIP](../postgres_reports/README.md#try-the-calculation-without-a-database) or [start the worker before the request](../postgres_reports/SERVICE.md). [Try two workers](../postgres_reports/README.md#try-it-with-two-workers) on a disposable database. While one holds a row lock, the other can finish a different owner’s report.
 
 If the POST reply goes missing, GET the original report URL as the same owner. Two owners can both use `march` and see only their own results. For a first worker on one machine with persistent disk, [use SQLite](#add-a-worker-to-an-existing-fastapi-app).
 

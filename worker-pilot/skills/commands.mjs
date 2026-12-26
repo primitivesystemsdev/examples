@@ -1,5 +1,5 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "7958fa363d41a3a99aecf954b680f02ebc07770e";
+export const revision = "3e464c449a0947c33d06506607312a859641e1cd";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),

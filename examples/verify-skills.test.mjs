@@ -38,6 +38,8 @@ const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
 const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
+const ref138 = "3e464c449a0947c33d06506607312a859641e1cd";
+const guide138 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref137 = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 const frozen137 = ["first-django-worker", "first-fastapi-worker", "first-postgres-worker"];
 const guide137 = name => frozen137.includes(name)
@@ -321,7 +323,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref137));
+    assert.ok(docs.includes(mode + " " + ref138));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -389,7 +391,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref137);
+  assert.equal(pkg.skills[0].ref, ref138);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -545,6 +547,8 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.notEqual(listed(ref135).status, 0);
   assert.equal(listed(ref136).status, 0);
   assert.equal(listed(ref137).status, 0, "The Node guide is unchanged in 1.37");
+  assert.equal(listed(ref138).status, 0, "The Node guide is unchanged in 1.38");
+  assert.notEqual(listed("skills-v1.38.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.37.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.36.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed(ref114).status, 0);
@@ -1263,17 +1267,18 @@ test("both approval files also verify at 1.34.0 with the original acceptance che
 });
 
 // A new release changes GitHub CLI metadata even when the guide tree stays the same.
-for (const [name, tree135, tree136 = tree135, tree137 = tree136] of [
+for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree137] of [
   ["first-node-csv-worker", "806517d6811c817bdf7ca86b1a1e4363df645f07", "f063c66b4159262cba79d6d48ffb94f38723c0ac"],
-  ["first-fastapi-worker", "cfc19fa2cb972760c28cd0a7fecb5852abd6751a", "5cd0c31e885c2470fe21b5bbeb55dc33b0221baf"],
-  ["first-django-worker", "ec18050a4a379b1accade0b05fce6098b0ca99b0"],
+  ["first-fastapi-worker", "cfc19fa2cb972760c28cd0a7fecb5852abd6751a", "5cd0c31e885c2470fe21b5bbeb55dc33b0221baf", undefined, "3fe447b6307cfe5c81ad8f8abdbc05ddd2ef8140"],
+  ["first-django-worker", "ec18050a4a379b1accade0b05fce6098b0ca99b0", undefined, undefined, "7d263eddbe73072785e6c47a9a1f53f0dbac0577"],
   ["approved-job-receipt", "9b5f54dbedb20269c19f07a2c6769bef74b2f74a"],
   ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
-  ["first-postgres-worker", "bf99605cf9c298f7c14f9f284fe48c731930e843", undefined, "8825841fab0aead0aca0f5c1d62664d8bc30b1b2"],
+  ["first-postgres-worker", "bf99605cf9c298f7c14f9f284fe48c731930e843", undefined, "8825841fab0aead0aca0f5c1d62664d8bc30b1b2", "670d2a15a827a49a60a54ca33cf6a55473af0b32"],
 ]) {
   checkPickerGuide(name, tree135, "1.35.0", ref135, ref134, guide134(name));
   checkPickerGuide(name, tree136, "1.36.0", ref136, ref135, guide136(name));
   checkPickerGuide(name, tree137, "1.37.0", ref137, ref136, guide137(name));
+  checkPickerGuide(name, tree138, "1.38.0", ref138, ref137, guide138(name));
 
   if (frozen137.includes(name)) {
     test("verify the archived 1.37.0 source independently of the current " + name, t => {
@@ -1297,15 +1302,17 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136] of [
     });
   }
 
-  test("document all three picker releases for " + name, () => {
+  test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref137 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref138 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref137 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref138 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
+    assert.ok(guide.includes(ref137));
+    assert.ok(guide.includes(name + "@skills-v1.38.0"));
     assert.ok(guide.includes(name + "@skills-v1.37.0"));
     assert.ok(guide.includes(name + "@skills-v1.35.0"));
     assert.ok(guide.includes(name + "@skills-v1.36.0"));
@@ -1358,6 +1365,10 @@ test("verify the 1.36.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.37.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref137, guide137, guide134, "a72442215e5f3a5f200e107007e01417c7ddab0b5e8ee31d084a9994909600ec");
+});
+
+test("verify the 1.38.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref138, guide138, guide134, "a72442215e5f3a5f200e107007e01417c7ddab0b5e8ee31d084a9994909600ec");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

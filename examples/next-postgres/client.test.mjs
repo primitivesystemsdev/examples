@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { handleReportRequest } from "../postgres-worker/route.mjs";
 import { orderReport } from "./client.ts";
@@ -82,4 +86,91 @@ test("do not send invalid requests or display late replies after cancellation", 
   await assert.rejects(orderReport(id, month).confirm(controller.signal), { name: "AbortError" });
   await assert.rejects(orderReport(id, month).saveOnce(controller.signal), { name: "AbortError" });
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+async function closedWorker(t, allowNovember) {
+  // Reproduce the app layout. Only the database and browser transport are simulated.
+  const root = await mkdtemp(join(tmpdir(), "next-report-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const server = join(root, "server");
+  await mkdir(server);
+  const source = path => new URL(path, import.meta.url);
+  await copyFile(source("../check-job-input.mjs"), join(root, "check-job-input.mjs"));
+  for (const file of ["queue.mjs", "route.mjs", "report.mts", "input.mjs"]) {
+    await copyFile(source("../postgres-worker/" + file), join(server, file === "input.mjs" ? "month.mjs" : file));
+  }
+  const template = await readFile(source("./closed-input.mjs"), "utf8");
+  await writeFile(join(server, "input.mjs"), allowNovember ? template.replace('// "2026-11",', '"2026-11",') : template);
+  const load = name => import(pathToFileURL(join(server, name)).href);
+  const { handleReportRequest } = await load("route.mjs");
+  const { workLongReport } = await load("queue.mjs");
+  const { buildClosedMonth } = await load("report.mts");
+  return { handleReportRequest, workLongReport, buildClosedMonth };
+}
+
+test("the closed-month template accepts nothing until a month is enabled", async t => {
+  const { handleReportRequest, buildClosedMonth } = await closedWorker(t, false);
+  const input = { month };
+  const request = new Request("https://app.example/reports", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, input }),
+  });
+  const reply = await handleReportRequest(request, "owner");
+  assert.equal(reply.status, 400);
+  await assert.rejects(buildClosedMonth(null, input, { signal: new AbortController().signal }), /Expected a month/);
+});
+
+test("only a frozen month reaches the queue and its paged result survives a lost reply", async t => {
+  const { handleReportRequest, workLongReport, buildClosedMonth } = await closedWorker(t, true);
+  // The SQL constraint admits the exact input bytes produced by the real queue.
+  const guide = await readFile(new URL("./README.md", import.meta.url), "utf8");
+  const frozen = guide.match(/CHECK \(input COLLATE "C" IN \('([^']+)'\)\)/)?.[1];
+  assert.equal(frozen, JSON.stringify({ month }));
+  const owner = "demo-alice";
+  const lease = [owner, id, "token"];
+  const queries = [];
+  let row;
+  const pool = {
+    async query(sql, args) {
+      queries.push(args);
+      if (sql.startsWith("INSERT")) {
+        row = { input: args[2], status: "pending" };
+        return { rows: [row] };
+      }
+      if (sql.includes("AS deadline")) return { rows: [{ owner, id, claim_token: lease[2], status: "pending" }] };
+      if (sql.includes("demo_orders")) {
+        const order = { total_cents: 300, charge_cents: [300], refunded_cents: 0 };
+        return { rows: args[2] === null
+          ? Array.from({ length: 1000 }, (_, i) => ({ ...order, order_id: String(1000 + i) }))
+          : [{ ...order, order_id: "2000", charge_cents: [300, 300], refunded_cents: 50 }] };
+      }
+      if (sql.includes("RETURNING j.status")) row = { ...row, status: "succeeded", result: args[3] };
+      return { rows: [row] };
+    },
+  };
+  t.mock.method(globalThis, "fetch", async (path, init) => {
+    const reply = await handleReportRequest(new Request("https://app.example" + path, init), owner, pool);
+    if (path === "/reports" && reply.status === 202) throw new TypeError("Lost reply");
+    return reply;
+  });
+  const other = orderReport(id, "2026-12");
+  assert.deepEqual(await other.saveOnce(), { status: "rejected", code: 400 });
+  assert.deepEqual(await other.confirm(), { status: "rejected", code: 400 });
+  const key = { owner, id, signal: new AbortController().signal };
+  await assert.rejects(buildClosedMonth(pool, { month: "2026-12" }, key), /Expected a month/);
+  assert.deepEqual(queries, []);
+
+  assert.deepEqual(await orderReport(id, month).saveOnce(), { status: "unknown" });
+  const reopened = orderReport(id, month);
+  assert.equal((await reopened.confirm()).status, "pending");
+  assert.equal((await workLongReport(pool, (input, key) => buildClosedMonth(pool, input, key))).status, "succeeded");
+  const result = {
+    month, ordersChecked: 1001, overpaidCents: 250, underpaidCents: 0,
+    exceptions: [{ orderId: "2000", problem: "overcharged", differenceCents: 250 }],
+  };
+  assert.deepEqual(await reopened.confirm(), { status: "succeeded", result });
+  assert.deepEqual(queries, [
+    [owner, id, frozen], [owner, id], undefined, lease,
+    [owner, "2026-11-01", null, 1000], [owner, "2026-11-01", "1999", 1000],
+    [...lease, row.result], [owner, id],
+  ]);
 });

@@ -2,6 +2,8 @@
 
 A month-end report takes 90 seconds. Save the request in PostgreSQL, return 202 and let a separate worker read the orders. The app and worker need the same database primary. They can run on different machines without a shared disk.
 
+For a longer calculation over fixed rows, start with [the 15-minute report](#run-a-15-minute-report-from-nextjs) before setting up the queue.
+
 ## Add one App Router route
 
 Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Stop if a page or route already owns that URL.
@@ -77,9 +79,37 @@ To simulate a dropped response after saving, run `node --test examples/next-post
 
 For real data, run [a separate Node worker](../postgres-service/README.md) with its own pool. Keep the calculation read-only. A retry can see newer rows. Neither Next.js nor PostgreSQL starts the worker for you.
 
+## Run a 15-minute report from Next.js
+
+Use this variant only when you can **freeze orders, payments and refunds for every account** in a month, including late arrivals. Each page reads a new snapshot. A date in the past or a disabled button can't guarantee that the data is final. For orders that can still change, keep the single-query example above well under five minutes.
+
+Start a fresh trial in a separate database. The demo requires a database named `primitive_worker_demo`. If that name is taken, use a fresh local PostgreSQL cluster. Point the app and both terminals at the same primary.
+
+Use one examples checkout for the whole trial. Keep the [app dependencies](#add-one-app-router-route) and skip the installers. Create a new `postgres-worker/` directory at the root of your app. Copy [check-job-input.mjs](../check-job-input.mjs) into it and [the worker folder](../postgres-worker/) into it as `server/`. Connect the route and the [November button](#lose-the-reply-on-purpose) as above. Leave both processes stopped until setup succeeds.
+
+1. From `postgres-worker/server/`, follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) through `demo-orders.sql` only. Keep those rows fixed. In `psql`, limit all writers to the queue’s exact encoding for November.
+
+   ```sql
+   ALTER TABLE primitive_reports.jobs ADD CONSTRAINT frozen_month
+     CHECK (input COLLATE "C" IN ('{"month":"2026-11"}'));
+   ```
+
+2. In `server/` rename `input.mjs` to `month.mjs`. Keep `input.d.mts`. Copy [closed-input.mjs](closed-input.mjs) there as `input.mjs`. It starts with no allowed months. Uncomment `"2026-11",` for this trial. Both the route and worker use this file. A December save or confirmation now returns 400 before reaching the database. Confirmations for allowed months still check the original input.
+3. Build and start the Next.js app with the new validator. Follow the button exercise above through the `pending` confirmation. With only that request waiting, run `node demo.mjs work-closed-month` once in `server/`. Use **Check report** again. Expect **5 checked, 2 to review**. Never run the default worker on this queue.
+
+For ongoing pickup, configure [the service with `--closed-month`](../postgres-service/SERVICE.md#run-a-long-report-on-a-closed-month) with at least two pool connections and bounded timeouts. Leave time to save within 30 minutes. The result must fit in 64 KiB.
+
+To add a month, freeze its rows first. Keep earlier months enabled so users can still check saved requests. Extend the database constraint and deploy every worker with the new list before allowing new requests. **Rebuild and redeploy Next.js after each change to the list.** A process restart alone loads the old compiled validator.
+
+The constraint checks requests. It can’t freeze the source data or control which worker polls the queue. Limit inserts to the authenticated app and worker updates to queue state. Test the constraint in a disposable database first.
+
 ## What we tested
 
-We built the route with Turbopack and webpack in Next.js 16.5.2. On both Node 24 and 26 the compiled Turbopack route handled 35 in-process requests against PostgreSQL 17. Two synthetic accounts used the same ID and got separate results. After one save lost its reply, confirmation found the original job.
+For the closed month, we built the route and button with Turbopack and webpack in Next.js 16.5.2. Both builds rejected December before a database call. After enabling November, the old build still rejected it until we rebuilt. The [offline test](client.test.mjs) covers a lost reply and pickup across two pages of synthetic orders.
+
+We separately ran the client, Fetch handler and worker with PostgreSQL 17 on Node 24 and 26. The constraint rejected three invalid writes. After a lost 202, another process confirmed the request. One attempt checked five orders and found two exceptions. The other account couldn’t read the result.
+
+For the default example, we built the route with Turbopack and webpack in Next.js 16.5.2. On both Node 24 and 26 the compiled Turbopack route handled 35 in-process requests against PostgreSQL 17. Two synthetic accounts used the same ID and got separate results. After one save lost its reply, confirmation found the original job.
 
 We also ran the client over local HTTP against the built route with a simulated database. After one lost reply, we confirmed the original request and checked that a different month returned 409 and a second account saw 404. A separate client test used real PostgreSQL across two database restarts.
 

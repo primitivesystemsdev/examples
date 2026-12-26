@@ -184,6 +184,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /^Usage: primitive-first-worker/);
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
+  assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
   assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
   assert.match(help.stdout, /After a timeout, confirm again/);
   assert.equal(help.stderr, "");
@@ -232,7 +233,8 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   const chosen = join(cwd, "reports");
   mkdirSync(chosen);
   for (const args of [
-    ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--stage-job", "one", "quote", "out"],
+    ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
+    ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"],
   ]) {
@@ -748,15 +750,56 @@ test("--forecast rejects other options and leaves occupied destinations alone", 
   assert.deepEqual(readdirSync(path), []);
 });
 
-test("--init --forecast refuses live and dangling links", { skip: process.platform === "win32" }, (t) => {
+test("--init --forecast and --postgres refuse live and dangling links", { skip: process.platform === "win32" }, (t) => {
   const outside = tempDir(t);
   for (const target of [outside, join(outside, "missing")]) {
-    const cwd = tempDir(t);
-    symlinkSync(target, join(cwd, "forecast-worker"));
-    const result = spawnSync(process.execPath, [command, "--init", "--forecast"], { cwd, env: {}, timeout: 10_000 });
-    assert.equal(result.status, 1);
-    assert.deepEqual(readdirSync(outside), []);
+    for (const name of ["forecast", "postgres"]) {
+      const cwd = tempDir(t);
+      symlinkSync(target, join(cwd, name + "-worker"));
+      const result = spawnSync(process.execPath, [command, "--init", "--" + name], { cwd, env: {}, timeout: 10_000 });
+      assert.equal(result.status, 1);
+      assert.deepEqual(readdirSync(outside), []);
+    }
   }
+});
+
+test("--init --postgres copies a standalone report with a route test that needs no install", (t) => {
+  const cwd = tempDir(t);
+  const root = join(cwd, "postgres-worker");
+  const invoke = (...args) => spawnSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 10_000 });
+  const result = invoke(command, "--init", "--postgres");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /node --test postgres-worker\/server\/route\.test\.mjs/);
+  assert.match(result.stdout, /postgres-worker\/server\/README\.md[\s\S]*disposable local PostgreSQL 17/);
+  assert.deepEqual(readdirSync(cwd), ["postgres-worker"]);
+  assert.deepEqual(readdirSync(root).sort(), ["LICENSE", "check-job-input.mjs", "package.json", "server"]);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, "package.json"))), {
+    name: "primitive-postgres-worker", private: true,
+    engines: { node: ">=24.24.0 <25 || >=26.15.1 <27" }, dependencies: { pg: "8.23.1" },
+  });
+  const server = readdirSync(join(root, "server")).sort();
+  assert.deepEqual(server, [
+    "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
+    "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
+  ]);
+  for (const name of server) {
+    assert.deepEqual(readFileSync(join(root, "server", name)), readFileSync(new URL("./postgres-worker/" + name, import.meta.url)));
+  }
+  const check = invoke("--test", "postgres-worker/server/route.test.mjs");
+  assert.equal(check.status, 0, check.stderr + check.stdout);
+  writeFileSync(join(root, "package.json"), "my edits");
+  assert.equal(invoke(command, "--init", "--postgres").status, 1);
+  assert.equal(readFileSync(join(root, "package.json"), "utf8"), "my edits");
+});
+
+test("--init --postgres rejects mixed options and missing assets before writing", (t) => {
+  const { script, marker } = withStandIn(t);
+  for (const args of [["--postgres"], ["--init", "--postgres", "--separate-state"],
+    ["--init", "--postgres", "--forecast"], ["--init", "--postgres", "--name", "v2"]]) {
+    assert.equal(run(t, args, script).status, 2);
+  }
+  assert.equal(run(t, ["--init", "--postgres"], script).status, 1);
+  assert.equal(existsSync(marker), false);
 });
 
 test("--init installs a standalone worker once, leaving existing files alone", (t) => {

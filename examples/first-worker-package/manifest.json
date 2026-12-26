@@ -1,9 +1,9 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.34.0",
-  "description": "Run a Node.js background worker with SQLite, Nuxt, SvelteKit or a Fetch handler. Includes an OpenCode V2 plugin to choose where a report or CSV export runs.",
+  "version": "0.35.0",
+  "description": "Run a Node.js background worker with PostgreSQL or SQLite. Includes Fetch routes, Nuxt and SvelteKit setup, and an OpenCode plugin for choosing where a job runs.",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit", "nuxt"],
+  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit", "nuxt"],
   "type": "module",
   "exports": {
     "./server": "./opencode/job-input/index.js",
@@ -73,6 +73,19 @@
     "examples/first-export/check-result.mjs",
     "examples/first-export/check-result-sdk.mjs",
     "examples/first-export/jobs/csv-export.ts",
-    "examples/first-export/jobs/csv-export.json"
+    "examples/first-export/jobs/csv-export.json",
+    "examples/postgres-worker/README.md",
+    "examples/postgres-worker/demo-orders.sql",
+    "examples/postgres-worker/demo.mjs",
+    "examples/postgres-worker/input.d.mts",
+    "examples/postgres-worker/input.mjs",
+    "examples/postgres-worker/queue.d.mts",
+    "examples/postgres-worker/queue.mjs",
+    "examples/postgres-worker/report.mts",
+    "examples/postgres-worker/route.d.mts",
+    "examples/postgres-worker/route.md",
+    "examples/postgres-worker/route.mjs",
+    "examples/postgres-worker/route.test.mjs",
+    "examples/postgres-worker/schema.sql"
   ]
 }

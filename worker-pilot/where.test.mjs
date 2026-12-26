@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
 import { inspect } from "node:util";
@@ -82,6 +83,19 @@ test("a stateless app can compare hosts only with a small, non-sensitive standal
     const result = await runPlacement([], pipe(JSON.stringify({ ...facts, ...constraint })));
     assert.equal(result.path, "database_queue");
   }
+});
+
+test("the README's PostgreSQL facts lead to a database queue", async () => {
+  const readme = await readFile(new URL("../examples/first-worker-package/README.md", import.meta.url), "utf8");
+  const examples = [...readme.matchAll(/ --where <<'JSON'\n(.*?)\nJSON\n/gs)];
+  assert.equal(examples.length, 1);
+  const facts = JSON.parse(examples[0][1]);
+  assert.deepEqual(facts, { ...FACTS, sharedPrivateDisk: false, calculation: "other", data: "sensitive" });
+
+  const result = await runPlacement([], pipe(examples[0][1]));
+  assert.equal(result.path, "database_queue");
+  assert.deepEqual(result, choose(facts));
+  assert.equal(choose({ ...facts, existingQueueMeetsDeadline: true }).path, "existing_queue");
 });
 
 test("rejects other arguments before touching stdin", async () => {

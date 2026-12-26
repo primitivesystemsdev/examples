@@ -52,6 +52,19 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/first-export/check-result-sdk.mjs",
     "examples/first-export/jobs/csv-export.ts",
     "examples/first-export/jobs/csv-export.json",
+    "examples/postgres-worker/README.md",
+    "examples/postgres-worker/demo-orders.sql",
+    "examples/postgres-worker/demo.mjs",
+    "examples/postgres-worker/input.d.mts",
+    "examples/postgres-worker/input.mjs",
+    "examples/postgres-worker/queue.d.mts",
+    "examples/postgres-worker/queue.mjs",
+    "examples/postgres-worker/report.mts",
+    "examples/postgres-worker/route.d.mts",
+    "examples/postgres-worker/route.md",
+    "examples/postgres-worker/route.mjs",
+    "examples/postgres-worker/route.test.mjs",
+    "examples/postgres-worker/schema.sql",
   ]);
 });
 

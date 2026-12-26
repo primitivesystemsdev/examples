@@ -1,0 +1,106 @@
+// One trusted operator on a private persistent disk. Never expose as a route.
+import { ok } from "node:assert/strict";
+import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { stagedRun } from "./hosted.mjs";
+import { readSample } from "./sample.mjs";
+
+// Each swap is one committed statement. A second process cannot claim the
+// same review. Never create a missing ledger during submit or recovery.
+function ledger(file) {
+  function query(sql, ...args) {
+    const db = new DatabaseSync(file, { readOnly: sql.startsWith("SELECT") });
+    try { return db.prepare(sql).get(...args); } finally { db.close(); }
+  }
+  return {
+    get: () => query("SELECT body FROM trial WHERE slot=1").body,
+    swap(_owner, _id, before, after) {
+      if (before === null) {
+        writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+        query("CREATE TABLE trial (slot INTEGER PRIMARY KEY CHECK(slot=1), body TEXT NOT NULL) STRICT");
+        return !!query("INSERT INTO trial VALUES (1, ?) RETURNING slot", after);
+      }
+      return !!query("UPDATE trial SET body=? WHERE slot=1 AND body=? RETURNING slot", after, before);
+    },
+  };
+}
+
+export async function runTrial([action, dir, arg, approval, ...extra], env, bytes) {
+  const uid = process.getuid();
+  const folder = lstatSync(dir);
+  ok(folder.isDirectory() && folder.uid === uid && !(folder.mode & 0o077) && !extra.length);
+  const owner = "uid-" + uid;
+  const file = join(dir, "trial.sqlite");
+  const store = ledger(file);
+  const read = name => {
+    const path = join(dir, name + ".json");
+    const stat = lstatSync(path);
+    ok(stat.isFile() && stat.size <= 512 * 1024);
+    return JSON.parse(readFileSync(path));
+  };
+  const { JOBS_PROJECT_ID: projectId, JOBS_WORKSPACE_ID: workspaceId, JOBS_API_KEY: key } = env;
+  ok((env.JOBS_API_URL ?? "https://primitivesystems.dev") === "https://primitivesystems.dev" &&
+    (env.JOBS_ENVIRONMENT ?? "development") === "development");
+  if (action === "review") {
+    ok(!key && arg && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(arg) && approval === undefined);
+    const preview = read("preview");
+    const deployment = read("deployed");
+    const { name, digest, versionId, scope, planId } = deployment;
+    ok(deployment.schemaVersion === 1 && deployment.operation === "deploy" && deployment.mode === "hosted" &&
+      deployment.status === "active" && deployment.backend === "aws" && scope.backend === "aws" &&
+      /^plan_[a-f0-9]{32}$/.test(planId) && preview.planId === planId);
+    for (const target of [preview.target, scope]) {
+      ok(target.projectId === projectId && (target.workspaceId === undefined || target.workspaceId === workspaceId) &&
+        target.environment === "development" && target.baseUrl === "https://primitivesystems.dev");
+    }
+    const { timeoutSeconds, reservedSeconds, maxCreditMicroUsd } = preview;
+    ok(preview.priceRevision === "usage-usd-1" && preview.maxIncrementalMicroUsd === 0 &&
+      reservedSeconds === timeoutSeconds + 60 && maxCreditMicroUsd === reservedSeconds * 100);
+    const trial = stagedRun(store, owner, arg, {
+      workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd,
+    });
+    const review = await trial.prepare({ comparison: read("comparison"), preview,
+      originalBytes: bytes, savedResult: read("result") });
+    return { status: "prepared", id: arg, ...review };
+  }
+
+  const stat = lstatSync(file);
+  ok(stat.isFile() && stat.uid === uid && !(stat.mode & 0o077));
+  const row = JSON.parse(store.get());
+  const { id, scope, inputSha256, resultSha256, inputEnvelope } = row.plan;
+  ok(row.plan.owner === owner && scope.projectId === projectId && scope.workspaceId === workspaceId);
+  const trial = stagedRun(store, owner, id, scope);
+  if (action === "submit") {
+    ok(arg === "--use-credit" && key?.trim() && /^[a-f0-9]{64}$/.test(approval));
+    return trial.submit(key, approval, bytes);
+  }
+  ok(action === "read" && arg === undefined);
+  const accepted = row.status === "accepted";
+  // Recover a saved run ID offline after losing terminal output. Only a
+  // verified SDK read can confirm the result.
+  const result = accepted && !key?.trim() ? { status: "unverified" } :
+    await trial.check(key, accepted ? read("result") : undefined);
+  if (result.status === "prepared") {
+    if (inputEnvelope) result.inputEnvelope = inputEnvelope;
+    return { ...result, id, ...scope, inputSha256, resultSha256, reviewSha256: row.reviewSha256 };
+  }
+  const isRun = value => typeof value === "string" && /^run_[a-f0-9]{32}$/.test(value);
+  if (accepted && isRun(row.runId)) result.runId = row.runId;
+  if (result.status === "unknown" && isRun(row.reconcileId)) result.reconcileId = row.reconcileId;
+  return result;
+}
+
+if (import.meta.main) {
+  try {
+    const args = process.argv.slice(2);
+    const input = ["review", "submit"].includes(args[0]) ? (await readSample()).bytes : undefined;
+    const reply = await runTrial(args, process.env, input);
+    console.log(JSON.stringify(reply));
+    const success = { review: "prepared", submit: "accepted", read: "matched" };
+    if (reply.status !== success[args[0]]) process.exitCode = 1;
+  } catch {
+    console.error("Check the command, original private records and development target. After a submit, use read only.");
+    process.exitCode = 1;
+  }
+}

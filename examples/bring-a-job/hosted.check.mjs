@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { runTrial } from "./terminal.mjs";
 import { stagedRun } from "./hosted.mjs";
 
 const target = {
@@ -72,7 +73,7 @@ function ledger(path) {
   };
 }
 
-function fixture(t, config = target) {
+function fixture(t, config = target, readClaim) {
   const { timeoutSeconds = 30 } = config;
   const reservedSeconds = timeoutSeconds + 60;
   const root = mkdtempSync(join(tmpdir(), "staged-run-"));
@@ -116,7 +117,7 @@ function fixture(t, config = target) {
       { name: "measure", activeVersionId: target.versionId, versions: [api.version] },
     ] });
     if (path === "POST /jobs/measure/runs") {
-      const saved = current();
+      const saved = readClaim ? readClaim() : current();
       posts.push({ state: saved.status, key: request.headers.get("idempotency-key"), body: await request.json() });
       if (api.lose) throw Error("lost reply");
       return Response.json(api.receipt, { status: 202 });
@@ -398,3 +399,52 @@ test("stop if the report expires while fetching platform evidence", async t => {
   assert.ok(calls.at(-1).endsWith("/evidence"));
   assert.equal(posts.length, 1);
 });
+
+for (const lost of [false, true]) {
+  test("one terminal trial " + (lost ? "after a lost reply" : "through verification"), async t => {
+    if (!process.getuid) return t.skip("Needs a private POSIX directory");
+    const dir = mkdtempSync(join(tmpdir(), "report trial "));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const save = (name, value) => writeFileSync(join(dir, name + ".json"), JSON.stringify(value));
+    const { workspaceId, projectId, versionId } = target;
+    const env = { JOBS_WORKSPACE_ID: workspaceId, JOBS_PROJECT_ID: projectId };
+    const auth = { ...env, JOBS_API_KEY: "fixture" };
+    const { api, calls, posts, id } = fixture(t, target, () => {
+      const db = new DatabaseSync(join(dir, "trial.sqlite"), { readOnly: true });
+      try { return JSON.parse(db.prepare("SELECT body FROM trial").get().body); } finally { db.close(); }
+    });
+    const scope = { workspaceId, projectId, environment: "development", baseUrl: "https://primitivesystems.dev" };
+    const planId = "plan_" + "1".repeat(32);
+    const review = () => runTrial(["review", dir, "sample-1"], env, originalBytes);
+    const read = () => runTrial(["read", dir], auth);
+    save("comparison", sample.comparison);
+    save("result", sample.savedResult);
+    save("preview", { ...preview, target: scope, planId, priceRevision: "usage-usd-1",
+      reservedSeconds: 90, maxCreditMicroUsd: 9000, maxIncrementalMicroUsd: 0 });
+    const deployed = { ...preview, planId, versionId, status: "active", backend: "aws",
+      mode: "hosted", scope: { ...scope, backend: "aws" } };
+    save("deployed", { ...deployed, digest: "9".repeat(64) });
+    await assert.rejects(review());
+    await assert.rejects(read());
+    save("deployed", deployed);
+    const plan = await review();
+    assert.deepEqual(await read(), plan);
+    await assert.rejects(review());
+    const submit = bytes => runTrial(["submit", dir, "--use-credit", plan.reviewSha256], auth, bytes);
+    assert.deepEqual(await submit(changed), { status: "blocked" });
+    assert.deepEqual(calls, []);
+    api.lose = lost;
+    const replies = await Promise.all([submit(originalBytes), submit(originalBytes)]);
+    assert.deepEqual(replies.map(r => r.status).sort(), lost ? ["check", "unknown"] : ["accepted", "check"]);
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].state, "unknown");
+    calls.length = 0;
+    assert.deepEqual(await submit(originalBytes), { status: "check" });
+    assert.deepEqual(await runTrial(["read", dir], env), lost ? { status: "unknown" } : { status: "unverified", runId: id });
+    assert.deepEqual(calls, []);
+    api.me.scopes = ["read"];
+    assert.deepEqual(await read(), lost ? { status: "unknown" } : { status: "matched", runId: id });
+    assert.ok(lost ? !calls.length : calls.every(c => c.startsWith("GET ")));
+    assert.equal(posts.length, 1);
+  });
+}

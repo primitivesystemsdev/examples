@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  realpathSync, rmSync, statSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -236,7 +240,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
     ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
-    ["--check-entry"], ["--check-entry", "./report.ts#report"],
+    ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--inspect-trial", "records"],
   ]) {
     const result = spawnSync(process.execPath, [command, ...args], {
       cwd, encoding: "utf8", timeout: 10_000,
@@ -255,6 +259,7 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--name LABEL\] \[--timeout-seconds N\] < sample\.json/);
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
+  assert.match(help, /--inspect-trial RECORDS_DIRECTORY\n[\s\S]*unverified[\s\S]*Never submit again/);
   assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName\]\n +Optional/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
@@ -273,6 +278,10 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     ["--check-entry", "./report.ts#report", "--timeout-seconds", "60"],
     ["--check-entry", ""], ["--check-entry", "--help"], ["--check-entry", canary, canary],
     ["--check-entry", "--separate-state"], ["--check-entry", canary, "--separate-state"],
+    ["--inspect-trial"], ["--inspect-trial", ""], ["--inspect-trial", "--help"],
+    ["--inspect-trial", canary, "--separate-state"], ["--inspect-trial", canary, "--use-credit"],
+    ["--inspect-trial", canary, "submit"], ["--inspect-trial", "--run-free-sample"],
+    ["--run-free-sample", "--inspect-trial", canary],
   ]) {
     const child = run(t, args, script);
     assert.equal(child.status, 2);
@@ -280,6 +289,138 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     assert.match(child.stderr, /^Unexpected arguments/);
   }
   assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+// Match the private one-row SQLite format used by hosted-trial-7958fa36.
+function trialFixture(directory) {
+  const file = join(directory, "trial.sqlite");
+  const digest = value => hash("sha256", JSON.stringify(value));
+  const plan = {
+    owner: "uid-" + process.getuid(), id: "private-report",
+    scope: {
+      baseUrl: "https://primitivesystems.dev", environment: "development", backend: "aws",
+      workspaceId: "ws_" + "1".repeat(32), projectId: "prj_" + "2".repeat(32), versionId: "ver_" + "3".repeat(32),
+      digest: "a".repeat(64), name: "measure", timeoutSeconds: 120, maxAttempts: 1,
+      reservedSeconds: 180, maxCreditMicroUsd: 18000,
+    },
+    key: "11111111-2222-4333-8444-555555555555", inputSha256: "b".repeat(64), resultSha256: "c".repeat(64),
+    inputEnvelope: "items",
+  };
+  const prepared = { status: "prepared", plan, reviewSha256: digest(plan) };
+  const runId = "run_" + "4".repeat(32);
+  const createdAt = "2026-12-26T00:00:00Z";
+  const accepted = { ...prepared, status: "accepted", runId, createdAt,
+    binding: digest([prepared.reviewSha256, runId, createdAt]) };
+  writeFileSync(file, "", { mode: 0o600 });
+  const db = new DatabaseSync(file);
+  try {
+    db.exec("CREATE TABLE trial (slot INTEGER PRIMARY KEY CHECK(slot=1), body TEXT NOT NULL) STRICT");
+    db.prepare("INSERT INTO trial VALUES (1, ?)").run(JSON.stringify(accepted));
+  } finally { db.close(); }
+  return { file, digest, plan, prepared, accepted, runId };
+}
+
+const unreadable = "Could not inspect the original private trial records. Keep the files. Do not submit again.\n";
+
+test("--inspect-trial exposes only a bound local run ID, with file reads alone", {
+  skip: !process.getuid,
+}, t => {
+  const directory = realpathSync(tempDir(t));
+  const { file, digest, plan, prepared, accepted, runId } = trialFixture(directory);
+  const { script, log, marker } = withHostedMock(t);
+  function inspect(row) {
+    const db = new DatabaseSync(file);
+    try { db.prepare("UPDATE trial SET body=?").run(JSON.stringify(row)); } finally { db.close(); }
+    const before = readFileSync(file);
+    const result = spawnSync(process.execPath, [
+      "--permission", "--allow-fs-read=" + dirname(script), "--allow-fs-read=" + directory,
+      script, "--inspect-trial", ".",
+    ], { cwd: directory, env: {}, encoding: "utf8", timeout: 10_000 });
+    assert.equal(result.error, undefined);
+    assert.deepEqual(readFileSync(file), before);
+    assert.deepEqual(readdirSync(directory), ["trial.sqlite"]);
+    return result;
+  }
+  const unknown = { ...prepared, status: "unknown" };
+  for (const row of [prepared, unknown, { ...unknown, reconcileId: runId }, accepted]) {
+    const result = inspect(row);
+    assert.equal(result.status, row === accepted ? 0 : 1, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.equal(result.stdout, JSON.stringify({
+      mode: "local", recordedStatus: row.status, hostedResult: "unverified", ...(row === accepted ? { runId } : {}),
+    }) + "\n");
+  }
+  const wrongOwner = { ...plan, owner: "uid-other" };
+  const production = { ...plan, scope: { ...plan.scope, environment: "production" } };
+  const invalid = { ...plan, scope: { ...plan.scope, maxAttempts: 2 } };
+  for (const row of [
+    { ...prepared, plan: wrongOwner, reviewSha256: digest(wrongOwner) },
+    { ...prepared, plan: production, reviewSha256: digest(production) },
+    { ...prepared, plan: invalid, reviewSha256: digest(invalid) },
+    { ...accepted, plan: { ...plan, id: "changed" } },
+    { ...accepted, runId: "run_" + "5".repeat(32) }, { ...accepted, status: "unknown" },
+    { ...accepted, createdAt: "2026-12-27T00:00:00Z" }, { ...accepted, status: "matched" },
+    { ...accepted, reconcileId: runId }, { ...prepared, reconcileId: runId },
+  ]) {
+    const result = inspect(row);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, unreadable);
+  }
+  assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("--inspect-trial refuses missing, linked, public, unsettled or damaged ledgers", {
+  skip: !process.getuid,
+}, t => {
+  const root = realpathSync(tempDir(t));
+  const records = join(root, canary);
+  const file = join(records, "trial.sqlite");
+  function refused(dir = records) {
+    const before = readdirSync(root, { recursive: true }).sort();
+    const result = run(t, ["--inspect-trial", dir]);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, unreadable);
+    assert.deepEqual(readdirSync(root, { recursive: true }).sort(), before);
+  }
+  refused();
+  mkdirSync(records, { mode: 0o700 });
+  refused();
+  trialFixture(records);
+  const inspect = () => run(t, ["--inspect-trial", records]);
+  assert.equal(inspect().status, 0);
+  symlinkSync(records, join(root, "link"));
+  refused(join(root, "link"));
+  const linked = join(root, "linked");
+  mkdirSync(linked, { mode: 0o700 });
+  symlinkSync(file, join(linked, "trial.sqlite"));
+  refused(linked);
+  linkSync(file, join(root, "copy"));
+  refused();
+  rmSync(join(root, "copy"));
+  chmodSync(file, 0o644);
+  refused();
+  chmodSync(file, 0o600);
+  chmodSync(records, 0o755);
+  refused();
+  chmodSync(records, 0o700);
+  for (const suffix of ["-journal", "-wal", "-shm"]) {
+    writeFileSync(file + suffix, "");
+    refused();
+    rmSync(file + suffix);
+  }
+  assert.equal(inspect().status, 0);
+  const db = new DatabaseSync(file);
+  try {
+    db.exec("UPDATE trial SET body = body || ' '");
+    refused(); // The ledger writer uses canonical JSON.
+    db.exec("UPDATE trial SET body = rtrim(body); PRAGMA journal_mode=WAL");
+  } finally { db.close(); }
+  assert.deepEqual(readdirSync(records), ["trial.sqlite"]);
+  refused();
+  writeFileSync(file, "invalid");
+  refused();
 });
 
 test("a trial forwards stdin, stdout, stderr and exit status without caller settings", (t) => {

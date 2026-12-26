@@ -1,11 +1,12 @@
 // Trusted checkout only. Node 24.24.0, npm 11.21.3 and macOS or Linux tar.
 // node verify.mjs [--tarball /path/to/download.tgz] [--sha256 <reviewed digest>]
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import pkg from "./manifest.json" with { type: "json" };
 
@@ -554,6 +555,49 @@ try {
   assert.equal(demo("read"),
     '200 {"status":"succeeded","result":{"trials":10000,"stockouts":623,"totalShortfall":9774}}');
   assert.deepEqual(summary(project, job), { pending: 0, completed: 2 });
+  // Inspect a missing trial, then a synthetic accepted one, without a key or any change to the records.
+  const records = join(realpathSync(dir), "trial-records");
+  mkdirSync(records, { mode: 0o700 });
+  const inspectTrial = () => spawnSync(bin, ["--inspect-trial", records], {
+    cwd: dir, env, timeout: 10000, encoding: "utf8",
+  });
+  const missing = inspectTrial();
+  assert.equal(missing.status, 1);
+  assert.equal(missing.stdout, "");
+  assert.deepEqual(readdirSync(records), [], "Inspection created a trial record");
+  const ledger = join(records, "trial.sqlite");
+  const runId = "run_" + "a".repeat(32);
+  const marker = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const plan = {
+    owner: "uid-" + process.getuid(), id: "demo-1",
+    scope: {
+      baseUrl: "https://primitivesystems.dev", environment: "development", backend: "aws",
+      workspaceId: "ws_" + "b".repeat(32), projectId: "prj_" + "c".repeat(32),
+      versionId: "ver_" + "d".repeat(32), digest: hash("sha256", "bundle"), name: "measure",
+      timeoutSeconds: 30, maxAttempts: 1, reservedSeconds: 90, maxCreditMicroUsd: 9000,
+    },
+    key: marker, inputSha256, resultSha256, inputEnvelope,
+  };
+  const reviewSha256 = hash("sha256", JSON.stringify(plan));
+  const createdAt = "2026-12-01T12:00:00Z";
+  const binding = hash("sha256", JSON.stringify([reviewSha256, runId, createdAt]));
+  writeFileSync(ledger, "", { flag: "wx", mode: 0o600 });
+  const db = new DatabaseSync(ledger);
+  try {
+    db.exec("CREATE TABLE trial (slot INTEGER PRIMARY KEY CHECK(slot=1), body TEXT NOT NULL) STRICT");
+    db.prepare("INSERT INTO trial VALUES (1, ?)").run(JSON.stringify({
+      status: "accepted", plan, reviewSha256, runId, createdAt, binding,
+    }));
+  } finally {
+    db.close();
+  }
+  const ledgerBytes = readFileSync(ledger);
+  const inspected = inspectTrial();
+  assert(!(inspected.stdout + inspected.stderr).includes(marker), "Inspection leaked a private value");
+  assert.equal(inspected.status, 0, inspected.stderr);
+  assert.deepEqual(JSON.parse(inspected.stdout), { mode: "local", recordedStatus: "accepted", runId, hostedResult: "unverified" });
+  assert.deepEqual(readdirSync(records), ["trial.sqlite"]);
+  assert(readFileSync(ledger).equals(ledgerBytes), "Inspection changed the trial");
   // Scaffold the Postgres worker without installing its driver or connecting to a database.
   const postgresProject = join(dir, "postgres-project");
   mkdirSync(postgresProject, { mode: 0o700 });

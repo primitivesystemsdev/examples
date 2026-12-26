@@ -6,6 +6,8 @@ This lab compares a short PostgreSQL write with an HTTP operation whose result l
 
 A database transaction can protect a local row. It cannot undo a purchase. This lab checks what survives a thrown handler, a query that outlasts its job and a missing HTTP reply.
 
+**Still saving the request?** [Check whether pg-boss accepted the job](drizzle/README.md). With Drizzle, roll back a new request when `send()` returns `null`.
+
 ## Run it
 
 From this directory, with Docker, a recent Docker Compose v2 or later and a POSIX shell, run

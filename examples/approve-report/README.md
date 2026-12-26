@@ -2,7 +2,9 @@
 
 Someone clicks **Approve November**. The app saves the approval, then exits before telling a worker. The record looks approved, but the customer never gets the report.
 
-[Use one connection](report.mjs) for both writes. The worker sees the job only after the approval commits. If the browser misses the reply, check the original draft. If your app uses Prisma, see the [Prisma 8 transaction](../prisma-report/README.md).
+[Use one connection](report.mjs) for both writes. The worker sees the job only after the approval commits. If the browser misses the reply, check the original draft.
+
+Using [Drizzle with postgres.js](../drizzle-report/README.md) or [Prisma 8](../prisma-report/README.md)? Keep both writes in the ORM transaction. The node-postgres helper below checks out its own connection.
 
 ## Try it with node-postgres
 

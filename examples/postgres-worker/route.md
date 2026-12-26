@@ -8,8 +8,9 @@ separate worker can finish it on another machine. Both use the same database.
 
 Follow [the local setup](README.md#run-one-report-locally). Pass the original,
 unread Fetch request and your existing `pg.Pool` to [the handler](route.mjs).
-Keep the files together so the handler can find the checker, queue and
-TypeScript report. This import starts at the app root after a shadcn install.
+Keep the files together so the handler can find the JSON checker, queue
+and [month validator](input.mjs). Only the worker imports the TypeScript
+report. This import starts at the app root after a shadcn install.
 
 ```ts
 import { handleReportRequest } from "./postgres-worker/server/route.mjs"
@@ -63,7 +64,7 @@ Both POSTs accept up to 64 KiB of UTF-8 JSON with exactly `id` and `input`.
 Use 1–64 ASCII letters, digits, dots, underscores or hyphens for the ID,
 starting with a letter or digit. This report accepts exactly one input field,
 `month`, in `YYYY-MM` format. An invalid month returns 400 before any save.
-Use [the same field check](report.mts) on both sides when you adapt it.
+Use [the same field check](input.mjs) on both sides when you adapt it.
 
 Run `node --test route.test.mjs` here to check the routes without a database.
 To run [the full test](route.test.mjs) on a disposable database with both

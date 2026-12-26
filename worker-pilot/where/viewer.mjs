@@ -43,15 +43,16 @@ function refresh() {
   element("guide").href = guide;
   element("trial").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
+  element("postgres").hidden = path !== "database_queue";
   element("summary").textContent = title;
   element("prompt").textContent = [
-    "Where could this job run? If Worker Planner 1.1.0 is already connected, use only choose_worker_placement with these facts.",
+    "Where could this job run? Use just one tool if available, either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Otherwise reason from these facts.",
     JSON.stringify(facts, null, 2),
     "Explain the tradeoffs and suggest one local check using synthetic data. Ask before making changes, installing anything or sending data elsewhere.",
   ].join("\n\n");
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
-    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where`;
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --where`;
   element("expected").textContent = path;
 }
 

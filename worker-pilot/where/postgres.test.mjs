@@ -1,0 +1,161 @@
+// Run the real viewer against a small DOM fixture built from the page template.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const html = readFileSync(new URL("index.template.html", import.meta.url), "utf8");
+const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
+const CONDITIONAL_LINKS = ["handoff", "postgres", "trial"];
+const PRESETS = {
+  report: "local_worker",
+  stateless: "compare_hosted",
+  queue: "existing_queue",
+  browser: "browser",
+  short: "inline",
+  private: "database_queue",
+};
+// Each path has a heading and at most one conditional link.
+const CHOICES = {
+  local_worker: ["Run a local worker", "handoff"],
+  compare_hosted: ["Compare two worker options", "trial"],
+  existing_queue: ["Reuse the queue"],
+  browser: ["Use a Web Worker"],
+  inline: ["Keep it in the request"],
+  database_queue: ["Use a database queue", "postgres"],
+};
+let loads = 0;
+
+function buildElements() {
+  const elements = new Map();
+  for (const [tag, id] of html.matchAll(/<[a-z][^>]*\sid="([^"]+)"[^>]*>/g)) {
+    elements.set(id, Object.assign(new EventTarget(), {
+      hidden: /\shidden[\s>]/.test(tag),
+      href: tag.match(/\shref="([^"]+)"/)?.[1],
+      textContent: "",
+    }));
+  }
+  for (const [, id, body] of html.matchAll(/<select id="([^"]+)"[^>]*>(.*?)<\/select>/gs)) {
+    const options = [...body.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value);
+    let selected = body.match(/<option value="([^"]+)" selected>/)[1];
+    // Like a browser, a select becomes empty if no option has the value.
+    Object.defineProperty(elements.get(id), "value", {
+      get: () => selected,
+      set: value => { selected = options.includes(value) ? value : ""; },
+    });
+  }
+  return elements;
+}
+
+function setGlobals(t, values) {
+  for (const [name, value] of Object.entries(values)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+}
+
+// Call once per test. Use reload() for a fresh page at the same address.
+async function openPage(t, { hash = "", replaceState } = {}) {
+  const location = new URL(`https://example.test/where/${hash}`);
+  let elements;
+  setGlobals(t, {
+    document: { getElementById: id => elements.get(id) ?? null },
+    history: { replaceState: replaceState ?? ((_state, _title, url) => { location.href = url.href; }) },
+    location,
+    window: undefined,
+  });
+  const page = {
+    location,
+    element: id => elements.get(id),
+    async reload() {
+      elements = buildElements();
+      globalThis.window = new EventTarget();
+      // A new query gives each load its own copy of the viewer.
+      await import(`./viewer.mjs?load=${++loads}`);
+    },
+    select(id, value) {
+      elements.get(id).value = value;
+      elements.get(id).dispatchEvent(new Event("change"));
+    },
+    goTo(nextHash) {
+      location.hash = nextHash;
+      window.dispatchEvent(new Event("hashchange"));
+    },
+  };
+  await page.reload();
+  return page;
+}
+
+function expectPage(page, preset, path) {
+  const [heading, link] = CHOICES[path];
+  assert.equal(page.element("chooser").hidden, false);
+  assert.equal(page.element("example").value, preset);
+  assert.equal(page.element("expected").textContent, path);
+  assert.equal(page.element("verdict").textContent, heading);
+  const prompt = page.element("prompt").textContent;
+  assert.match(prompt, /primitive_choose_worker/);
+  assert.match(prompt, /choose_worker_placement/);
+  assert.equal(Object.keys(JSON.parse(prompt.split("\n\n")[1])).length, 7);
+  assert.equal(page.element("summary").textContent, heading);
+  for (const id of CONDITIONAL_LINKS) assert.match(page.element(id).href, /^https:\/\//);
+  assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), link ? [link] : []);
+}
+
+test("each preset shows its own choice and survives a reload", async (t) => {
+  const page = await openPage(t);
+  expectPage(page, "report", "local_worker");
+  for (const [preset, path] of Object.entries(PRESETS)) {
+    page.select("example", preset);
+    expectPage(page, preset, path);
+    assert.equal(page.location.hash, `#${preset}`);
+    await page.reload();
+    expectPage(page, preset, path);
+  }
+});
+
+test("changed answers show the PostgreSQL demo only for a database queue", async (t) => {
+  const page = await openPage(t, { hash: "#stateless" });
+  expectPage(page, "stateless", "compare_hosted");
+  assert.equal(page.element("postgres").href, DEMO);
+  for (const [field, value, path] of [
+    ["data", "unknown", "database_queue"],
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+    ["existingQueueMeetsDeadline", "false", "database_queue"],
+    ["sharedPrivateDisk", "true", "local_worker"],
+  ]) {
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    assert.equal(page.location.hash, "");
+  }
+  await page.reload();
+  expectPage(page, "report", "local_worker");
+});
+
+test("links change the preset and unknown ones are ignored", async (t) => {
+  const page = await openPage(t, { hash: "#unknown" });
+  expectPage(page, "report", "local_worker");
+  page.goTo("#private");
+  expectPage(page, "private", "database_queue");
+  page.goTo("#unknown");
+  expectPage(page, "private", "database_queue");
+  page.goTo("#queue");
+  expectPage(page, "queue", "existing_queue");
+});
+
+test("choices still work without the History API", async (t) => {
+  const page = await openPage(t, { replaceState() { throw new Error("Unavailable"); } });
+  page.select("example", "private");
+  expectPage(page, "private", "database_queue");
+  page.select("data", "non_sensitive");
+  expectPage(page, "custom", "compare_hosted");
+});
+
+test("the terminal command and review link use the same CLI version", async (t) => {
+  const page = await openPage(t);
+  const version = page.element("terminal").textContent.match(/first-worker@(\d+\.\d+\.\d+) --where$/)?.[1];
+  assert.ok(version);
+  assert.ok(html.includes(`/first-worker/v/${version}"`));
+});

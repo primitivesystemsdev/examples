@@ -249,6 +249,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Start a Telegram bot and worker together | [Simulate a lunch rush and collect the CSV after a restart](examples/telegram-worker/README.md) |
 | Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
 | Can PraisonAI check my job after the original caller exits? | [Install a read-only tool and recover a saved invoice in a second process](python/praisonai_worker/README.md) |
+| Can my Railtracks agent tell me when a report is ready? | [Check two saved payments without giving the agent amounts or permission to run them](python/invoice_package/RAILTRACKS.md) |
 | Add a background worker to a Pydantic AI tool in FastAPI | [Approve an invoice match, close the chat and read the result from the app](python/INVOICE-CHAT.md) |
 | A Pydantic AI chat needs a long calculation | [Run a deferred tool in a separate Python worker](python/CHAT.md) or [resume a paused chat after approval](python/CHAT.md#resume-the-same-chat-after-approval) |
 | Start a worker from a SvelteKit form action | [Use `sv create` to add a local invoice worker](examples/own-function/sv/README.md#start-a-fresh-app) or [recover a saved reorder plan after restart](sveltekit/README.md) |

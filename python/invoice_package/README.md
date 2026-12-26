@@ -9,6 +9,9 @@ server or package install. It uses the [existing worker](../first_worker/app_job
 and a fixed synthetic shop. Tiny inputs make the answers easy to check.
 Keep small calculations inline in an app.
 
+**Using Railtracks?** [Check whether both payments are ready for export](RAILTRACKS.md)
+without giving an agent the amounts or a way to run the worker.
+
 ## Save and finish the checks
 
 Start in the `python/` directory of this checkout in Bash or Zsh. Use one
@@ -43,11 +46,20 @@ python3 -EBS -m first_worker.app_jobs work "$db" &&
 ```
 
 Expect `A succeeded` and `B pending`. An export now would stop before
-creating the report. Finish B, then export without rerunning either match.
+creating the report. Run one more pass to finish B.
 
 ```sh
-python3 -EBS -m first_worker.app_jobs work "$db" &&
-  python3 -EBS -m invoice_package export "$db" "$demo/report" &&
+python3 -EBS -m first_worker.app_jobs work "$db"
+```
+
+## Export a finished report
+
+Once both payments have finished, use the original `demo` directory and
+`db="$demo/receipts.sqlite"` from `python/`. If you approve writing the two
+CSVs and the descriptor, run this once. Keep any earlier report intact.
+
+```sh
+python3 -EBS -m invoice_package export "$db" "$demo/report" &&
   cat "$demo/report/payments.csv"
 ```
 

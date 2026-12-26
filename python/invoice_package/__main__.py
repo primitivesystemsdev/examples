@@ -17,9 +17,9 @@ PAYMENTS = {
 }
 
 
-def receipts(jobs):
-    for ref, batch in PAYMENTS.items():
-        receipt = jobs.read(OWNER, ref)
+def receipts(jobs, *, owner=OWNER, payments=PAYMENTS):
+    for ref, batch in payments.items():
+        receipt = jobs.read(owner, ref)
         if receipt is None:
             raise SystemExit(f"{ref}: missing receipt. Check the original queue.")
         expected = hashlib.sha256(encode(batch).encode()).hexdigest()
@@ -44,17 +44,22 @@ def table(name, fields, rows, **keys):
     }, data
 
 
+def invoice_count(ref, batch, receipt):
+    if receipt["state"] != "succeeded":
+        raise SystemExit(f"{ref}: still pending. No report written.")
+    result = receipt.get("result")
+    if type(result) is not dict or set(result) != {"minimumInvoices"}:
+        raise SystemExit(f"{ref}: unexpected saved answer.")
+    count = result["minimumInvoices"]
+    if count is not None and (type(count) is not int or not 1 <= count <= len(batch["invoices"])):
+        raise SystemExit(f"{ref}: unexpected invoice count.")
+    return count
+
+
 def export(jobs, folder):
     payments, candidates = [], []
     for ref, batch, receipt in receipts(jobs):
-        if receipt["state"] != "succeeded":
-            raise SystemExit(f"{ref}: still pending. No report written.")
-        result = receipt.get("result")
-        if type(result) is not dict or set(result) != {"minimumInvoices"}:
-            raise SystemExit(f"{ref}: unexpected saved answer.")
-        count = result["minimumInvoices"]
-        if count is not None and (type(count) is not int or not 1 <= count <= len(batch["invoices"])):
-            raise SystemExit(f"{ref}: unexpected invoice count.")
+        count = invoice_count(ref, batch, receipt)
         payments.append((ref, batch["payment"], count))
         for position, amount in enumerate(batch["invoices"], 1):
             candidates.append((ref, position, amount))

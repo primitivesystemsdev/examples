@@ -22,15 +22,15 @@ A report takes 90 seconds. The request times out after 10. Can a second process 
 
 The optional OpenCode V2 plugin includes `primitive_choose_worker`. It uses seven facts you supply. It reads no files or session data, needs no Primitive credentials and starts no jobs. OpenCode and your model provider may see the prompt and reply. Use labels and synthetic examples. Leave out code, customer data and secrets.
 
-Review the [package and its files at this revision](https://github.com/primitivesystemsdev/examples/tree/a0e4069a3819079f9fa28e6d6d75e8b6c142ba21). In your project's [OpenCode configuration](https://opencode.ai/docs/plugins/), add this source to `plugins`. Replace any older entry for this plugin and keep the rest of the file. This example shows a new `opencode.json`.
+Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.34.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/6e0ee2ea8f58fb22a657fd84002d129bbd71972b/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["github:primitivesystemsdev/examples#a0e4069a3819079f9fa28e6d6d75e8b6c142ba21"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.34.0"]
 }
 ```
 
-OpenCode downloads the Git package. For a local copy, use the [absolute directory path](#check-a-sample-in-opencode) inside a checkout of the same revision. Reopen the project and run `opencode plugin list` in its directory. Look for `primitive-job-input`. If only the input checker appears in a new session, check the revision and look for a second copy.
+OpenCode downloads the package. You can also use a [local directory or Git commit](#check-a-sample-in-opencode). Pick one source. The plugin also includes a tool that can read one sample file with your permission. Reopen the project and run `opencode plugin list` in its directory. Look for `primitive-job-input`. If only the input checker appears in a new session, check the installed version and look for a second copy.
 
 Try this prompt with a synthetic report.
 
@@ -70,7 +70,7 @@ Before wiring a first worker into your app, try a synthetic request with a large
 node --test opencode/job-input/index.test.js
 ```
 
-For a local macOS or Linux project, review the plugin, checker and [worker chooser](../examples/worker-planner/placement.mjs) in a trusted checkout. Keep them together. To opt in, add the plugin directory to [`opencode.json`](https://opencode.ai/docs/plugins/) in your project. Use the actual absolute path and keep any existing entries. OpenCode 2.6.7 listed the local plugin as active with this setup.
+For a local macOS or Linux project, review the plugin, checker and [worker chooser](../examples/worker-planner/placement.mjs) in a trusted checkout. Keep them together. Already using the npm entry above? Skip this configuration and go to the sample. To use a local copy, add the plugin directory to [`opencode.json`](https://opencode.ai/docs/plugins/) in your project. Use the actual absolute path and keep any existing entries. OpenCode 2.6.7 listed the local plugin as active with this setup.
 
 ```json
 {
@@ -119,7 +119,7 @@ pwd
 ```sh
 trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
 cd "$trial" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --init --example &&
 cd invoice-worker &&
 cp sample.json primitive-input.example.json &&
 pwd
@@ -127,11 +127,11 @@ pwd
 
 Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). Step 4 runs that code with your permissions.
 
-**2. Check the sample in OpenCode.** In the printed directory, add `opencode.json`. With a checkout, use the absolute plugin path above. Without a checkout, review the pinned Git source above before allowing the download and use this file.
+**2. Check the sample in OpenCode.** In the printed directory, add `opencode.json`. With a checkout, use the absolute plugin path above. Without a checkout, review the [npm package above](#choose-a-worker-in-opencode) and use this file.
 
 ```json
 {
-  "plugins": ["github:primitivesystemsdev/examples#a0e4069a3819079f9fa28e6d6d75e8b6c142ba21"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.34.0"]
 }
 ```
 

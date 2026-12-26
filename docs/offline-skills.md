@@ -76,7 +76,7 @@ For Django, bring the [separate invoice project](../python/django_invoice/README
 
 For Pydantic AI, the guide is enough to review your app with a coding agent. To run the [Python demo](../python/CHAT.md) offline, also bring the [forecast download](https://github.com/primitivesystemsdev/examples/releases/tag/pydantic-chat-3120bf31), its checksum and the approved Python dependencies for your platform. The example uses TestModel with model requests disabled.
 
-For Node with PostgreSQL, the [guide](https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). It isn't part of skills-v1.37.0 and has its own digest.
+For Node with PostgreSQL, the [guide](https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). It isn't part of skills-v1.37.0 and has its own digest.
 
 Keep older ZIPs with their own approved checksums.
 
@@ -196,11 +196,11 @@ For the optional database test, follow **Test a restart on a disposable database
 
 This optional Node test needs `postgres-worker.zip` and Node 24.24+ on 24.x or 26.15.1+ on 26.x. It needs no npm packages or database. Place the ZIP beside the project folder. From the project root, check it against the digest in the guide and extract it into a new temporary folder.
 
-Download [postgres-worker.zip from postgres-worker-26e55150](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). Older releases use the same filename but have different digests, so this check rejects them.
+Download [postgres-worker.zip from postgres-worker-5127c4ed](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Older releases use the same filename but have different digests, so this check rejects them.
 
 ```sh
 starter="$PWD/../postgres-worker.zip"
-printf '%s  %s\n' 64f5890850e3725669c09d3190414d1e9b8c4b8ab59c25e4c2a8d19d9f070913 "$starter" |
+printf '%s  %s\n' babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c "$starter" |
   shasum -a 256 -c - &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/postgres-worker.XXXXXXXX")" &&
 unzip -q "$starter" -d "$trial" &&

@@ -98,18 +98,18 @@ Expect `approved` and then `ok`. If the operation is still pending, wait and res
 
 Back in the app, choose **one** check. Keep `--development-project` last. If your version rejects the flag, stop. Only the deploy preview needs a destination. The earlier validation can have a blank target.
 
-With [gh-first-worker v1.12.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.0) installed, run
+With [gh-first-worker v1.12.2](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.2) installed, run
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
 gh first-worker check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
-Or use npm 11. This may download first-worker 0.37.0.
+Or use npm 11. This may download first-worker 0.38.0.
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
 Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.
@@ -169,13 +169,21 @@ unset JOBS_API_KEY
 records="$HOME/measure-trial"
 ```
 
-**Optional offline lookup.** If you have gh-first-worker v1.12.0, you can recover a saved run ID without setting up the helper or looking up the project IDs.
+**Optional offline lookup.** Recover a saved run ID without setting up the helper or looking up the project IDs. Choose **one** command. Both read the original private folder and never submit or retry the job.
+
+**Without GitHub CLI**, use npm 11 from a trusted directory, with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the package on first use. The inspection is local and needs no login or key.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"
+```
+
+**With GitHub CLI**, use gh-first-worker v1.12.2 for a new installation. Existing v1.12.0 and v1.12.1 installations also support this check.
 
 ```sh
 gh first-worker inspect-trial "$records"
 ```
 
-Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. The `hostedResult` is still `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
+Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. Even then, `hostedResult` is `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. An npm error before any JSON tells you nothing about the run. Don't submit again to check. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
 
 **Read with the terminal helper.** You can skip GitHub CLI. Keep `records` from the first block in this section. Restore the original helper path and both IDs from [your settings](#save-the-answer). Keep the write key unset.
 

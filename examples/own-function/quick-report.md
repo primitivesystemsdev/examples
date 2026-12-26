@@ -73,8 +73,10 @@ For an app, [accept a new request](INSTALL.md#connect-your-app) or [use input al
 
 **Already sent `demo-1`?** [Check it](#check-your-report) in the original folder. For a new report, skip the ZIP. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may download the CLI. No account or server is needed. Stop on errors.
 
+**Does your web host discard local files?** Skip the preset below. [Run the sample](#choose-your-function) on a development machine with a persistent disk and Node 24.24+ on 24.x. Keep the queue there, then [compare the same report](#compare-the-saved-report-before-deploying) before choosing a host.
+
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --where --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where --demo
 ```
 
 Expect `"path":"local_worker"` for the sample 90-second report. The report must finish after the tab closes. The app has no queue yet and can share its machine's private, persistent disk with a worker. The demo uses [preset answers](../first-worker-package/README.md#where-should-a-90-second-report-run). It can't check your disk.
@@ -99,7 +101,7 @@ TS
 Start in the folder containing `sample.json` with no `first-job/` directory. Save the path printed at the end.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --init --from './report.mts#buildReport' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --from './report.mts#buildReport' &&
 pwd -P
 ```
 
@@ -140,3 +142,27 @@ node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
 
 Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. Use a new ID for new input and [a new worker for edited code](../../docs/first-worker.md#run-an-edited-or-second-function).
+
+## Compare the saved report before deploying
+
+Use the npm example above with its original `first-job/`, `report.mts` and `sample.json`. This path needs a self-contained TypeScript function, synthetic input and a non-null JSON answer up to 64 KiB. A hosted job can't query your app. The sample finishes quickly. To try a report that usually takes 90 seconds, allow 120 seconds and one attempt.
+
+After `result-checked` succeeds, stay in the same folder. With Node 24.24+ on 24.x and npm 11, stage the saved `demo-1` without submitting it again. npm may download the CLI.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --stage-job demo-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+cat "$stage/jobs/"*
+```
+
+Stop on errors. Review all three files. The next command runs the calculation again locally with your permissions.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Nothing has been uploaded.
+
+For one optional run in a private development project, stay in this shell and resume at “For the build” in the [120-second guide](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep this stage. When saving the local answer, set `local_id=demo-1` instead of `report-1`. You need a verified account and separate approvals to upload code and spend workspace credit. If a submission may already have reached the service, [check the original records](../bring-a-job/TERMINAL.md#read-the-original-records) before taking any other action.

@@ -6,6 +6,8 @@ value gives a nearest-rank p95 of **260 ms**, and two requests exceeded 200 ms.
 Keep the direct call for this small input. Try the worker to see how a slower
 report could finish after the caller exits.
 
+**Have a report in your app?** [Run your own function with npm](quick-report.md#run-your-own-report-with-npm) and read the answer from a new terminal.
+
 **Want to run it without an app?** [Download the report worker](quick-report.md) and finish the sample from a fresh terminal. You only need Node.js to run it.
 
 **Using GitHub CLI?** With [extension v1.5.0 through v1.6.0](../../docs/first-worker.md#try-your-function-before-setup), try the report from this directory before creating `first-job/`. This runs [src/report.ts](src/report.ts) with your local permissions, so read the file first.

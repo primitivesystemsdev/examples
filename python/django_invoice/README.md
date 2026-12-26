@@ -6,10 +6,11 @@ answer later by ID. A separate Python process runs the calculation.
 
 Use it to try a first task in an existing Django web app. It combines the
 [Django Tasks API](https://docs.djangoproject.com/en/6.1/topics/tasks/)
-with one named backend and the 0.0.3 local worker. Use one private,
+with one named backend and the included SQLite worker. Use one private,
 persistent local disk and one worker. No broker, FastAPI, hosted account,
 network connection or API key is needed after setup.
 
+<!-- checkout-only -->
 [Download the example](#start-from-an-empty-folder) or run it from a checkout.
 Already have a ZIP? [Check it and run the example](#transfer-the-zip) in a new
 folder. If you already have a Django project, [add one named backend](#connect-an-existing-development-project)
@@ -49,19 +50,22 @@ cd "$review" && python -B -m django_invoice.check
 After `OK`, [create a queue](#create-a-queue) in this shell or
 [connect your development app](#connect-an-existing-development-project).
 Keep the `review` variable for the copy step.
+<!-- /checkout-only -->
 
 ## Try the handoff
 
-Use a POSIX shell, CPython 3.12–3.14 with SQLite and Django 6.1.4. From the
-repository root in a fresh virtual environment, install Django if needed.
-Then run the offline check. It uses temporary data and covers rollback and
-lost replies.
+Use a POSIX shell and CPython 3.12–3.14 with SQLite. In a fresh virtual
+environment, install Django if needed with `python -m pip install Django==6.1.4`.
+Start in the extracted folder containing `django_invoice/` and `first_worker/`
+(or `python/` in a checkout). Review both packages before running the offline
+check. It uses temporary data and covers rollback and lost replies.
 
 ```sh
-python -m pip install Django==6.1.4 &&
-  cd python &&
-  python -B -m django_invoice.check
+review=$(pwd -P) && python -B -m django_invoice.check
 ```
+
+After `OK`, try the queue below or [connect a development project](#connect-an-existing-development-project).
+Keep `review` for the copy step.
 
 ### Create a queue
 
@@ -115,6 +119,7 @@ Keep the completed queue on this machine. From a checkout, you can
 and preview the bundle offline. Only the calculation moves. Your Django
 backend, staff permissions and SQLite file stay local.
 
+<!-- checkout-only -->
 ## Transfer the ZIP
 
 To build a ZIP from source, run this once at the repository root. It
@@ -125,7 +130,7 @@ trial=$(mktemp -d "$HOME/django-invoice-build.XXXXXX") &&
   python -IBS python/django_invoice/bundle.py "$trial/django-invoice.zip"
 ```
 
-The ZIP contains only `django_invoice/` and `first_worker/`, including the
+The ZIP includes `django_invoice/` and `first_worker/`, with the
 license in each folder. The worker checks the calculation file on disk,
 so extract both packages. Use CPython 3.12–3.14 with SQLite and Django
 6.1.4 in a private virtual environment. There are no other dependencies.
@@ -152,6 +157,7 @@ cd "$review" && python -B -m django_invoice.check
 
 Continue only if the check passes. You can also step through
 [the handoff](#try-the-handoff) from this folder, starting with queue creation.
+<!-- /checkout-only -->
 
 ## Connect an existing development project
 
@@ -159,7 +165,7 @@ Use a development copy of your app that already runs on Django 6.1.4 and
 CPython 3.12–3.14. Activate its environment. Stop if `django_invoice` or
 `first_worker` is already a file, folder or importable package there.
 
-In the shell where you ran the ZIP check, copy both folders beside
+In the shell where you ran the offline check, copy both folders beside
 `manage.py`. The copy leaves existing files untouched.
 
 ```sh
@@ -236,8 +242,9 @@ Stop if the receipt is missing or the queue is unavailable. Recheck the
 original path. If the result is already `SUCCESSFUL`, read it in the
 app. Only for `march-close READY`, start one worker. The command below
 takes the first pending job at this revision. Use it on the fresh,
-dedicated queue. If other jobs may be waiting, use `work_invoice.py`
-from a checkout and follow the `manage.py` steps in `request.md` instead.
+dedicated queue. If other jobs may be waiting, stop. Target just this
+request with the matching command in the request example or checkout.
+See `django_invoice/request.md` there.
 
 ```sh
 python -EBS -m first_worker.app_jobs work "$queue" &&

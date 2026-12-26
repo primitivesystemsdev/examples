@@ -12,8 +12,10 @@ action. If you already run Celery, see [the existing integrations](https://djang
 
 ## Try it without a project
 
-Use a fresh checkout and Python 3.13 or 3.14 with SQLite. From the repository
-root in a fresh virtual environment with a POSIX shell, run the following.
+Use Python 3.13 or 3.14 with SQLite in a fresh virtual environment.
+In a POSIX shell, start at the repository root or inside the extracted
+`django-billing-csv/` folder, one level above `python/`. Skip the first
+command if the packages are already installed.
 
 ```sh
 python -m pip install --only-binary=:all: Django==6.1.4 django-import-export==4.4.8 &&
@@ -53,11 +55,9 @@ same CSV as the first demo, including the blank count for review 3.
 ## Use a development copy of billing
 
 1. Follow the [billing setup](README.md#try-it-in-a-development-copy)
-   with one change. Skip the older request ZIP in step 1. Copy
-   `first_worker/` and `django_invoice/` from this checkout's `python/`
-   directory beside `manage.py` in a fresh project copy. The older worker
-   lacks `Jobs.work_request`. Continue through queue setup and approval.
-   Leave `TASKS` alone. Use the worker command below for this selection.
+   through queue setup and approval. Use both worker packages from this
+   example's `python/` folder. Leave `TASKS` alone.
+   Use the worker command below for this selection.
 2. Copy [match_rows.py](match_rows.py), [match_csv.py](match_csv.py) and
    [export_matches.py](export_matches.py) into `billing/`. Import
    `from .match_csv import MatchCsv` at the end of `billing/models.py`.

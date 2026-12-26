@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import io
+import re
 import stat
 import sys
 import zipfile
@@ -53,6 +54,42 @@ MEMBERS = {name: name for name in FILES}
 MEMBERS |= {f"{package}/LICENSE": "LICENSE" for package in ("django_invoice", "first_worker")}
 
 
+# Keep the install links on GitHub. They point to an earlier release at build time.
+CHECKOUT_SECTIONS = {
+    "django_invoice/README.md": 2,
+    "django_invoice/request.md": 2,
+    "django_billing/README.md": 1,
+}
+
+
+def local_guide(source, data):
+    sections = data.split(b"<!-- checkout-only -->\n")
+    end = b"<!-- /checkout-only -->\n"
+    if (len(sections) != CHECKOUT_SECTIONS.get(source, 0) + 1 or end in sections[0]
+            or any(section.count(end) != 1 for section in sections[1:])):
+        raise RuntimeError(f"Check checkout-only sections in {source}")
+    guide = sections[0] + b"".join(section.split(end)[1] for section in sections[1:])
+    if re.search(rb"/releases/|--max-filesize|\bcurl\b|uv run|\b[0-9a-f]{64}\b", guide, re.I):
+        raise RuntimeError(f"Download instructions remain in {source}")
+    return guide
+
+
+def start_here(with_request):
+    module, guide = ("request_order", "request.md") if with_request else ("check", "README.md")
+    return f"""# Run the Django invoice example
+
+Run this from the extracted folder containing `django_invoice/` and
+`first_worker/`. Use CPython 3.12–3.14 with SQLite and Django 6.1.4 in a
+virtual environment. Review both packages first.
+
+```sh
+python -B -m django_invoice.{module}
+```
+
+Expect `OK`. [Follow the example](django_invoice/{guide}) to use it in a development app.
+""".encode()
+
+
 def build(*, with_request=False, billing_csv=False):
     members = MEMBERS.copy()
     if billing_csv:
@@ -61,18 +98,25 @@ def build(*, with_request=False, billing_csv=False):
         for package in ("django_billing", "django_invoice", "first_worker"):
             members[f"python/{package}/LICENSE"] = "LICENSE"
         members = {f"django-billing-csv/{name}": source for name, source in members.items()}
-    elif with_request:
-        members.update({name: name for name in REQUEST_FILES})
+    else:
+        members["README.md"] = None
+        if with_request:
+            members.update({name: name for name in REQUEST_FILES})
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
         for name, source in sorted(members.items()):
-            path = ROOT / source
-            if path.resolve(strict=True) != path or not path.is_file():
-                raise OSError(f"Not a regular file inside the example: {source}")
+            if source is None:
+                data = start_here(with_request)
+            else:
+                path = ROOT / source
+                if path.resolve(strict=True) != path or not path.is_file():
+                    raise OSError(f"Not a regular file inside the example: {source}")
+                data = path.read_bytes()
+                if source.endswith(".md"):
+                    data = local_guide(source, data)
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3  # Use Unix file modes on every build host.
             info.external_attr = (stat.S_IFREG | 0o644) << 16
-            data = path.read_bytes()
             if source == "django_billing/README.md":
                 # The other two demos are outside this download.
                 data = data.replace(

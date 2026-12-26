@@ -188,16 +188,16 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
           <p id="invoice-summary"></p>
         </div>
       </fieldset>
-      <p>Try the real FastAPI routes locally. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#recover-one-report-after-a-lost-202">Review v1.4.0</a>,
+      <p>Try the real FastAPI routes locally. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#recover-one-report-after-a-lost-202">Review v1.6.1</a>,
         then run this with Git and uv in an empty private directory on macOS or Linux.
         Setup can download Python, the project and dependencies.</p>
-      <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker recover</code>
+      <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@19a2dcc2516bd5aa5dd9660cc4bb528f311860c2" --with fastapi==0.168.3 primitive-fastapi-worker recover</code>
       <p>The trial uses synthetic approvals and temporary SQLite storage. No account, credentials,
         app files or listening port needed. Look for <code>"after": "succeeded"</code>,
         <code>"minimumInvoices": 2</code> and <code>"otherAfter": "pending"</code>.</p>
       <p>Already have the extension? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#recover-one-invoice-match-after-a-lost-202">Check your version</a>
         before using <code>gh fastapi-worker recover</code>.</p>
-      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#finish-one-approved-report">check the original approval</a>
+      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report">check the original approval</a>
         against the saved receipt. Use the authenticated owner, report ID, calculation revision
         and original invoice batch. Stop after the check. Running a pending job needs separate approval.</p>
     </section>
@@ -216,16 +216,19 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
       <details class="trial">
         <summary>Compare BackgroundTasks and SQLite with one owner</summary>
         <p>This separate FastAPI example compares the same two approaches with a 125-cent payment.
-          On macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">review the code and setup</a>.
+          On macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">review the code and setup</a>.
           With Git and uv, run this in an empty private directory. Setup can download Python, the project and dependencies.</p>
-        <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker compare</code>
+        <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@19a2dcc2516bd5aa5dd9660cc4bb528f311860c2" --with fastapi==0.168.3 primitive-fastapi-worker compare</code>
         <p>The interrupted callback leaves no answer (<code>null</code>). The saved job goes from <code>pending</code> to <code>succeeded</code> with two invoices.
           Here only one owner submitted a report. A second owner gets 404. The trial removes its queue on success.</p>
         <p>Already use GitHub CLI? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#compare-backgroundtasks-with-a-saved-request">Check your extension</a> before running <code>gh fastapi-worker compare</code>.</p>
       </details>
-      <p>For an editable version, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#try-a-restart">try the FastAPI starter</a>
-        or <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#already-have-the-invoices-on-your-server">keep your existing invoice handlers</a>.</p>
-      <p>To keep one worker open for new jobs, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#wait-for-a-new-request">follow the foreground worker walkthrough</a>. It can take approved jobs for any owner in that queue.</p>
+      <p>For an editable version, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#try-a-restart">try the FastAPI starter</a>
+        or <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server">keep your existing invoice handlers</a>.</p>
+      <p>Want a worker waiting before approval?
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#start-the-worker-before-approval">Wait for one stock forecast</a>
+        or <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#keep-a-worker-waiting-for-requests">set up an invoice worker in a fresh folder</a>.
+        The invoice worker can take approved jobs for any owner in its queue.</p>
       <p>After a crash the worker repeats an unfinished calculation from the beginning. For a job that sends an email or takes a payment, protect that action against a second attempt.</p>
     </section>
   </main>

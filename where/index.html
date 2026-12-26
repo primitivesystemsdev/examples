@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-lCndOUajxmjHyB/JHQfsprzmLNGemy4p98gkQJumLa8='; script-src 'sha256-P65Dq0EvtumcXtuiwBEMSDOVgUNRD1GIr5POZdShieI='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-lCndOUajxmjHyB/JHQfsprzmLNGemy4p98gkQJumLa8='; script-src 'sha256-XaLb4zpH8ukIdE882PalCVLsCKXRBKGQVjqbmh3SBBc='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <style>* { box-sizing: border-box }
@@ -179,6 +179,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <a id="handoff" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries" hidden>Test SQLite pickup</a>
             <a id="postgres" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md" hidden>Run a local PostgreSQL report</a>
             <a id="trial" href="https://primitivesystems.dev/try" hidden>Review a hosted CSV trial</a>
+            <a id="rehearsal" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply" hidden>Rehearse a lost Next.js reply locally</a>
             <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
           </p>
         </section>
@@ -187,11 +188,21 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <summary>Try a worker with PostgreSQL</summary>
           <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
           <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
-          <p><strong>Trying a short report?</strong> Start in a new private directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0">Review the CLI</a> before npm downloads it.</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --postgres</pre>
+          <p><strong>Trying a short report?</strong> Start in a new private directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.38.0">Review the CLI</a> before npm downloads it.</p>
+          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --postgres</pre>
           <p>Review the generated files. Run both route tests offline from the same directory.</p>
           <pre>node --test postgres-worker/server/route.test.mjs</pre>
           <p>Neither command opens a database. To run the worker, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
+        </details>
+
+        <details id="drizzle-worker" hidden>
+          <summary>Using Drizzle with no worker yet?</summary>
+          <p>What if an approval commits but the reply gets lost? <a href="https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/drizzle-report/README.md">Discard a reply and check the original</a> with Drizzle and postgres.js. The local example saves the approval and job in one transaction. It suits reports that run well under five minutes.</p>
+        </details>
+
+        <details id="drizzle-pg-boss" hidden>
+          <summary>Using Drizzle with pg-boss?</summary>
+          <p>Keep your queue. <code>boss.send()</code> can resolve to <code>null</code> while the transaction is still healthy, so a request could be saved with no new job. <a href="https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/pg-boss-recovery/drizzle/README.md">Try a second report while the first is queued</a>. The local example uses node-postgres and an exclusive queue. It throws to roll back the second request.</p>
         </details>
 
         <details>
@@ -206,7 +217,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <p>Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
           <pre id="terminal"></pre>
           <p>Expect <code>path</code> to be <code id="expected"></code>.</p>
-          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
+          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.38.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
         </details>
       </div>
 
@@ -454,9 +465,12 @@ function refresh() {
   element("guide").textContent = label;
   element("guide").href = guide;
   element("trial").hidden = path !== "compare_hosted";
+  element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
+  element("drizzle-worker").hidden = path !== "database_queue";
+  element("drizzle-pg-boss").hidden = path !== "existing_queue";
   element("summary").textContent = title;
   element("prompt").textContent = [
     "Where could this job run? Use just one tool if available, either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Otherwise reason from these facts.",
@@ -465,7 +479,7 @@ function refresh() {
   ].join("\n\n");
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
-    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --where`;
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where`;
   element("expected").textContent = path;
 }
 

@@ -59,7 +59,7 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-Use [first-worker 0.37.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
+Use [first-worker 0.38.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.
@@ -69,7 +69,7 @@ Use [first-worker 0.37.0](examples/first-worker-package/README.md) with Node 24.
 
 ### GitHub CLI and editor setup
 
-[Review the v1.12.0 extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/159bc267f58e27152f1edc1a0f7926b09c50204c) and ask before installing. Keep older versions. For existing work skip demos and trials. [Confirm the saved request](docs/first-worker.md#did-my-request-save).
+[Review the v1.12.2 extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/b5b98da405d1f803f28e2ec41d76a1dad092b2e8) and ask before installing. Keep older versions. For existing work skip demos and trials. [Confirm the saved request](docs/first-worker.md#did-my-request-save).
 
 - With permission, `gh first-worker postgres` in v1.10.0 or later writes the [PostgreSQL sample](skills/first-postgres-worker/SKILL.md) to a fresh directory and leaves the database alone. [v1.11.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4ad8d59f1f00db432577c884b87f098dc5e77db7) added the closed-month report.
 - On v1.4.0 or later [run `gh first-worker demo`](docs/first-worker.md#recover-a-lost-reply-with-github-cli) to simulate a lost reply. To have a worker waiting before submission, offer [`gh first-worker demo --wait`](docs/first-worker.md#start-a-worker-before-the-first-request) on v1.7.0 or later. Ask before running. It removes the temporary queue after one invoice.
@@ -85,7 +85,7 @@ Use [first-worker 0.37.0](examples/first-worker-package/README.md) with Node 24.
 - Next.js. [Try CSV with Node alone](docs/nextjs.md#try-a-first-worker-without-npm). The [standalone template](https://github.com/primitivesystemsdev/nextjs-background-jobs) includes a persistent queue, local skill and optional MCP setup. [SDK source and tests](https://github.com/primitivesystemsdev/typescript-sdk) run independently.
 - Netlify. [Time a job and simulate a lost reply](examples/netlify-forecast/README.md). Keep quick work there.
 - Mastra. [Check private requests](examples/mcp-tasks/STATUS.md#mastra-code). [Watch with read-only MCP Tasks](examples/mcp-tasks/mastra/README.md#return-the-report) only if the agent may read the report. The app submits once. No model needed locally. Ask before installs, client settings changes or contacting the [public docs server](docs/mcp-clients.md#mastra-code).
-- shadcn MCP. [Search GitHub directly](docs/shadcn.md#search-github-without-changing-the-project) for `background worker` with `registries: ["primitivesystemsdev/examples#26e55150799d4cc28ff22d24e3ad23490a224fd5"]`. With the [project alias](docs/shadcn.md#search-before-installing), search for `PostgreSQL` alone if a longer query misses. Use [`postgres-worker`](docs/shadcn.md#add-a-postgresql-worker) for live rows and [`forecast-job`](docs/shadcn.md#try-a-standalone-calculation) for a standalone CPU sample. Inspect files and ask before installs or settings changes. [Add handler and worker](examples/own-function/README.md#install-the-report-in-an-existing-app) or follow [the handoff](docs/shadcn.md#try-the-report-in-three-processes) for a new sample. Lost reply from the SQLite sample? Run only `node report-worker/report-demo.mjs confirm` in the original project. For [local CSV](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) use `node first-export/app.mjs status ID` at app root. `worker.mjs` can open a second database there.
+- shadcn MCP. [Search GitHub directly](docs/shadcn.md#search-github-without-changing-the-project) for `background worker` with `registries: ["primitivesystemsdev/examples#5127c4ed6448198c6a3410da2f58f31f246436fe"]`. With the [project alias](docs/shadcn.md#search-before-installing), search for `PostgreSQL` alone if a longer query misses. Use [`postgres-worker`](docs/shadcn.md#add-a-postgresql-worker) for live rows and [`forecast-job`](docs/shadcn.md#try-a-standalone-calculation) for a standalone CPU sample. Inspect files and ask before installs or settings changes. [Add handler and worker](examples/own-function/README.md#install-the-report-in-an-existing-app) or follow [the handoff](docs/shadcn.md#try-the-report-in-three-processes) for a new sample. Lost reply from the SQLite sample? Run only `node report-worker/report-demo.mjs confirm` in the original project. For [local CSV](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) use `node first-export/app.mjs status ID` at app root. `worker.mjs` can open a second database there.
 
 ## Compare before hosting
 
@@ -95,8 +95,8 @@ A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) dep
 - For an existing export offer the [optional entry check](docs/first-worker.md#can-the-function-run-on-its-own) before setup. Review source and ask before execution. With permission [compare completed synthetic work locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Use original bytes even for supported top-level arrays. Never add `items`. Staging invokes the trusted worker. Review staged code before `--compare-job` runs it with developer privileges. No upload.
 - For a calculation taking 30 seconds or more, [choose a longer timeout](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) before staging. Use identical `--timeout-seconds` for stage, comparison and preview. Ask for a credit limit before the longer preview. Never edit staged files to set timeout.
 - [Check one run against budget](docs/first-worker.md#check-the-cost-before-uploading-a-job) with the original stage, saved validation and dry run. The cost check can pass without a destination. Even on success, [get separate approvals](docs/first-worker.md#decide-whether-to-move-this-calculation) to deploy and to send input or spend credit.
-- After a 120-second match, [review one development run](examples/bring-a-job/TERMINAL.md). Before upload, [check the fresh deploy preview](examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with first-worker 0.37.0 or gh-first-worker v1.12.0. Keep `--development-project` last, after the credit limit.
-- If submission may have started, [read the original records](examples/bring-a-job/TERMINAL.md#read-the-original-records) only. In v1.12.0, `gh first-worker inspect-trial "$records"` can recover a saved run ID offline after the writer stops. It can’t verify the result.
+- After a 120-second match, [review one development run](examples/bring-a-job/TERMINAL.md). Before upload, [check the fresh deploy preview](examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with first-worker 0.38.0 or gh-first-worker v1.12.2. Keep `--development-project` last, after the credit limit.
+- If submission may have started, [read the original records](examples/bring-a-job/TERMINAL.md#read-the-original-records) only. After the writer stops, run `gh first-worker inspect-trial "$records"` (v1.12.0 through v1.12.2) or `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"`. npm may download the package. A saved run ID confirms a receipt only. Keep it private and check the result separately.
 
 ### Serverless forecast
 
@@ -105,7 +105,7 @@ For approval POST and status GET [test offline](docs/plugins.md#can-a-forecast-f
 Ask to download and write in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 

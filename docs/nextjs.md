@@ -4,6 +4,24 @@ Keep the owner check in your app. If the calculation needs live orders, [give a 
 
 ## Choose where to start
 
+Have your own 90-second TypeScript calculation, a small fixed non-sensitive input and no always-on host? Check the fit on your development machine in Bash or Zsh. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the CLI. The check itself runs offline and doesn't inspect your project.
+
+```sh
+printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where
+```
+
+Expect `"path":"compare_hosted"`. If [any of the seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) is wrong for your job, change it and run the check again. If the path is still `compare_hosted`, continue with your own function.
+
+1. **Save a local answer.** [Check the function's imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own), then [create a worker](../examples/first-worker-package/README.md#create-the-worker) and finish one request with synthetic input.
+2. **Match it.** [Stage and compare with a 120-second limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), because the default is 30 seconds. Read all three staged files before the comparison runs them with your permissions. Continue only on `"matchesSavedResult":true`.
+3. **Estimate one attempt.** The build in that section needs Node 24.24+ on 24.x and the verified CLI 0.2.0. At price revision `usage-usd-1`, expect 180 reserved seconds and 18,000 micro-USD ($0.018). The estimate sets no spending cap.
+4. **Check the development project.** [Compare a fresh dry run with your project ID](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job). This step needs a CLI login. Stop before any upload. Deploying the code and spending credit on a run need separate approvals.
+
+The [private CSV app](#try-the-private-csv-app-locally) uses its own calculation. The [cost example below](#check-cost-before-deployment) allows three attempts, so its reservation is higher.
+
+If the report reads live Postgres data, keep the rows in your database and [run a PostgreSQL worker](../examples/first-worker-package/README.md#start-a-postgresql-worker) that reaches the same primary. When a Drizzle transaction approves a report that runs well under five minutes, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app). Put only the month in the job input.
+
 Working with a coding agent? [Preview the Next.js export guide](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) and pick the command for your project. It walks through saving the request and checking who can download the result.
 
 - **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm). It needs no account and deploys nothing.
@@ -15,7 +33,7 @@ Working with a coding agent? [Preview the Next.js export guide](https://primitiv
 
 Choosing a worker for a new app? [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) on your development machine. Keep the local queue there. Use `demo-1` for the finished request and `measure` for the staged job.
 
-Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.14.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
+Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.38.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
 
 - a succeeded request in the normal `first-job/` directory, made by a worker you trust
 - a named export from one self-contained `.ts` file, unchanged since that request and free of imports and I/O

@@ -58,12 +58,19 @@ psql -X -v ON_ERROR_STOP=1 -c "UPDATE primitive_reports.demo_orders
   SET charge_cents = ARRAY[7500] WHERE owner = 'demo-alice' AND order_id = 'order-1005'"
 ```
 
-Run one [worker](../postgres-worker/demo.mjs) and read the saved result.
+Run the [worker](../postgres-worker/demo.mjs) once. It takes the oldest available job in this queue.
 
 ```sh
-node examples/postgres-worker/demo.mjs work &&
+node examples/postgres-worker/demo.mjs work
+```
+
+**Check the original draft even if the worker exits with an error.** A lost reply can hide a saved result. When the worker suggests `confirm`, use the Drizzle check below. It also verifies that the draft is still approved.
+
+```sh
 node examples/drizzle-report/trial.mts check
 ```
+
+If two workers start together, one can say `idle` while the other holds the job. On `pending`, wait and check again. If the worker stopped, another pass can reclaim the job after the five-minute lease expires. The queue allows three attempts.
 
 Expect `succeeded`, five orders checked and zero underpaid cents. Only `order-1002` remains, a possible duplicate charge of 2,599 cents.
 
@@ -76,4 +83,12 @@ On PostgreSQL 17.12, we tried simultaneous approvals with both Node versions. On
 - Call `await approveReport(db, owner, { id, month })` once on approval. An existing job, even one with identical input, rolls back the approval. Keep both records and never reuse the ID.
 - Already inside `db.transaction`? Call `await approveReport(tx, owner, { id, month })` there instead. Drizzle uses a savepoint. Even after `pending`, an outer rollback undoes both writes. Let errors propagate and return 202 only after the outer commit.
 - On refresh or an uncertain save, start a fresh read on the primary with `const reply = await confirmReport(db, owner, { id, month })`. The read bypasses Drizzle’s cache because the worker writes through `pg`. Only serve `reply.result` on `succeeded`, with `Cache-Control: private, no-store`.
-- Reserve this queue for the approval writer. Disable other submit paths, including `demo.mjs submit`. Point the [report query](../postgres-worker/report.mts) at your orders and keep its owner filter. Work can repeat after interruption. Keep it read-only.
+- Reserve this queue for the approval writer. Disable other submit paths, including `demo.mjs submit`.
+
+### Run the worker separately
+
+Point the [report query](../postgres-worker/report.mts) at your orders and keep its owner filter. Work can repeat after interruption. Keep it read-only.
+
+Check the column types with the worker’s `pg` driver. The sample uses `integer` cents and `integer[]` charges. If your app uses `bigint[]`, the default parser returns strings. Convert each amount to a safe integer before adding. Test that two payments of 3,000 cents cover a 6,000-cent order.
+
+For automatic pickup, put [service.mjs](../postgres-service/service.mjs) beside `queue.mjs`, `report.mts` and `input.mjs`. Give it a [dedicated pool](../postgres-service/SERVICE.md#add-your-pool) on the same primary. Run `node service.mjs` there in a separate process. Keep the Drizzle approval and check calls in your app.

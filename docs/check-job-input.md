@@ -22,11 +22,11 @@ A report takes 90 seconds. The request times out after 10. Can a second process 
 
 The optional OpenCode V2 plugin includes `primitive_choose_worker`. It uses seven facts you supply. It reads no files or session data, needs no Primitive credentials and starts no jobs. OpenCode and your model provider may see the prompt and reply. Use labels and synthetic examples. Leave out code, customer data and secrets.
 
-Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.37.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/26e55150799d4cc28ff22d24e3ad23490a224fd5/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
+Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.38.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/5127c4ed6448198c6a3410da2f58f31f246436fe/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.37.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.38.0"]
 }
 ```
 
@@ -121,7 +121,7 @@ pwd
 ```sh
 trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
 cd "$trial" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --example &&
 cd invoice-worker &&
 cp sample.json primitive-input.example.json &&
 pwd
@@ -133,7 +133,7 @@ Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). St
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.37.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.38.0"]
 }
 ```
 

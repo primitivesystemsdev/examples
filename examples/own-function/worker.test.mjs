@@ -72,7 +72,7 @@ test("the npm walkthrough recovers a report after both replies are lost", t => {
   const guide = readFileSync(new URL("./quick-report.md", import.meta.url), "utf8");
   const section = guide.split("## Run your own report with npm\n")[1].split("\n## ")[0];
   const [where, files, init, ...steps] = [...section.matchAll(/```sh\n([\s\S]*?)\n```/g)].map(m => m[1]);
-  const npx = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0";
+  const npx = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0";
   const spec = "./report.mts#buildReport";
   assert.equal(where, npx + " --where --demo");
   assert.equal(init, npx + " --init --from '" + spec + "' &&\npwd -P");

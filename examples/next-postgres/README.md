@@ -6,7 +6,7 @@ A month-end report takes 90 seconds. Save the request in PostgreSQL, return 202 
 
 Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Stop if a page or route already owns that URL.
 
-1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
+1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using [npm](../first-worker-package/README.md#start-a-postgresql-worker), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
 2. Copy [route.ts](route.ts) to `app/reports/[[...path]]/route.ts`. Keep the original request intact. The handler checks the bytes for size, duplicate keys and the requested month.
 3. Connect your existing database and [authorization checks](https://nextjs.org/docs/app/guides/authentication#route-handlers) in `lib/report-access.ts`. Adapt the two module names to your app.
 
@@ -27,21 +27,53 @@ Check existing Proxy or middleware rules for all three paths. Preserve the URL a
 
 Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server`. Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
 
-In a same-origin browser event handler, submit once and ignore the response. Keep the original ID and input.
+Copy [client.ts](client.ts) to `lib/order-report.ts`. Add this button in `app/NovemberReport.tsx`.
 
-```js
-const body = JSON.stringify({ id: "next-november", input: { month: "2026-11" } });
-const post = (url) => fetch(url, {
-  method: "POST", headers: { "Content-Type": "application/json" }, body,
-});
-await post("/reports");
+```tsx
+"use client";
+
+import { useState } from "react";
+import { orderReport, type ReportState } from "../lib/order-report";
+
+export function NovemberReport({ returning }: { returning: boolean }) {
+  const [report] = useState(() => orderReport("next-november", "2026-11"));
+  const [started, setStarted] = useState(returning);
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState<ReportState>();
+
+  async function click() {
+    setBusy(true);
+    try {
+      if (started) setReply(await report.confirm());
+      else {
+        setStarted(true);
+        await report.saveOnce(); // Deliberately ignore the reply for this exercise.
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <button disabled={busy} onClick={click}>{started ? "Check report" : "Start report"}</button>
+    <output>{reply?.status === "succeeded"
+      ? `${reply.result.ordersChecked} checked, ${reply.result.exceptions.length} to review`
+      : reply?.status}</output>
+  </>;
+}
 ```
 
-1. Call `await post("/reports/requests/confirm")` with the original body after a lost reply. Expect 202, `pending` and `Location: /reports/next-november`. Confirmation only reads. Changing the month returns 409.
-2. With only this job waiting, run `node demo.mjs work` once from the database setup directory in the same shell.
-3. Call `await fetch("/reports/next-november", { cache: "no-store" })` as the same user. Expect 200 with `succeeded`, five orders checked and two exceptions. Another owner without that ID gets 404.
+1. Render `<NovemberReport returning={false} />`. Click **Start report** once. Wait until **Check report** is enabled. The button has ignored the reply to `POST /reports`. Leave the page.
+2. Return as the same user with `<NovemberReport returning />`. Click **Check report**. Expect `pending` (HTTP 202, `Location: /reports/next-november`). Each check posts the original ID and month to `/reports/requests/confirm` and only reads. A different month gives `conflict`.
+3. With only this job waiting, run `node demo.mjs work` once in the database setup directory. Wait at least the indicated `reply.retryAfter` seconds (two here) before checking again. Expect **5 checked, 2 to review**.
 
-While pending, wait at least the `Retry-After` interval in seconds before the next GET. Stop on 200 even for `failed`. A 503 leaves the outcome unknown. After a lost reply, [confirm the original request](../postgres-worker/route.md#try-an-interrupted-request) before considering another save.
+In your app, keep the approved ID and month on the server **before sending**. On return, load them for the authorized account and show only **Check report**. Never start work in a render or effect. A second `saveOnce()` on the same instance rejects. A new instance has no memory of earlier clicks.
+
+Remount the button when the account, ID or month changes. If you pass an `AbortSignal` to either call, catch cancellation and discard stale replies. Keep **Start report** disabled. A cancelled save can still commit.
+
+Stop on `failed`, `conflict` or `rejected`. Check access and [confirm again](../postgres-worker/route.md#try-an-interrupted-request) later for `unknown` or `missing`. After confirming the input, you can also read `GET /reports/next-november` as the same user.
+
+To simulate a dropped response after saving, run `node --test examples/next-postgres/client.test.mjs` from the examples checkout. It uses the real handler and an in-memory stand-in for PostgreSQL. No install or database is needed.
 
 For real data, run [a separate Node worker](../postgres-service/README.md) with its own pool. Keep the calculation read-only. A retry can see newer rows. Neither Next.js nor PostgreSQL starts the worker for you.
 
@@ -49,4 +81,6 @@ For real data, run [a separate Node worker](../postgres-service/README.md) with 
 
 We built the route with Turbopack and webpack in Next.js 16.5.2. On both Node 24 and 26 the compiled Turbopack route handled 35 in-process requests against PostgreSQL 17. Two synthetic accounts used the same ID and got separate results. After one save lost its reply, confirmation found the original job.
 
-This used test sessions and a local database. Verify your own sign-in, origin checks and database connection before letting customers use the route.
+We also ran the client over local HTTP against the built route with a simulated database. After one lost reply, we confirmed the original request and checked that a different month returned 409 and a second account saw 404. A separate client test used real PostgreSQL across two database restarts.
+
+These checks used test accounts. Try the button in your own browser and verify sign-in, origin checks and database access before letting customers use the route.

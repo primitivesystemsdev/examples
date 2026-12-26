@@ -30,25 +30,36 @@ export async function poll({ signal, next, wait = sleep }) {
 }
 
 async function main() {
-  // Wake idle waits immediately. Let an active calculation finish its save.
+  const args = process.argv.slice(2);
+  const closedMonth = args[0] === "--closed-month";
+  if (args.length > 1 || (args.length === 1 && !closedMonth)) {
+    console.error("Usage: node service.mjs [--closed-month]");
+    process.exitCode = 2;
+    return;
+  }
+
+  // Stop polling, but let the active pass keep renewing and finish its save.
+  // The queue supplies a separate signal for lease loss.
   const controller = new AbortController();
   const stop = () => controller.abort();
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
   try {
-    const { workOne } = await import("./queue.mjs");
-    const { buildReport } = await import("./report.mts");
+    const queue = await import("./queue.mjs");
+    const report = await import("./report.mts");
+    const work = closedMonth ? queue.workLongReport : queue.workOne;
+    const build = closedMonth ? report.buildClosedMonth : report.buildReport;
     // A broken import must not spend a job's limited attempts.
-    if (typeof workOne !== "function" || typeof buildReport !== "function") throw new TypeError();
+    if (typeof work !== "function" || typeof build !== "function") throw new TypeError();
     if (controller.signal.aborted) return;
     const { pool } = await import("./pool.mjs");
     try {
       pool.on("error", () => console.error("Report worker lost an idle connection."));
       if (typeof pool.query !== "function" || typeof pool.end !== "function") throw new TypeError();
       if (controller.signal.aborted) return;
-      console.log("Report worker polling.");
-      const calculate = (input, key) => buildReport(pool, input, key);
-      await poll({ signal: controller.signal, next: () => workOne(pool, calculate) });
+      console.log(closedMonth ? "Closed-month report worker polling." : "Report worker polling.");
+      const calculate = (input, key) => build(pool, input, key);
+      await poll({ signal: controller.signal, next: () => work(pool, calculate) });
     } finally {
       await pool.end();
     }

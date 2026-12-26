@@ -5,6 +5,10 @@ close the tab. Run [service.mjs](service.mjs) in a separate Node process to
 pick up requests. The two processes can run on different machines with access
 to the same PostgreSQL primary.
 
+For a 15-minute report, try
+[closed-month mode](SERVICE.md#run-a-long-report-on-a-closed-month)
+in a fresh checkout. It needs orders that can no longer change.
+
 If your web app runs on Railway, [add the worker as a second service](RAILWAY.md).
 
 ## Check it offline
@@ -55,14 +59,15 @@ Stop the worker with Ctrl+C and read the saved result again.
 
 ## What happens on a restart?
 
-- Each pass calls [workOne](../postgres-worker/queue.mjs) once. Success starts
-  the next pass immediately. Idle or unsuccessful passes wait 1, 2, 4, 8, 16
+- Each pass calls [workOne](../postgres-worker/queue.mjs) by default or
+  `workLongReport` with `--closed-month`. Success starts the next pass
+  immediately. Idle or unsuccessful passes wait 1, 2, 4, 8, 16
   and then 30 seconds until a success resets the delay. A database error can
   hide a committed write. [Confirm the original request](../postgres-worker/route.md#try-an-interrupted-request)
   after a lost reply.
 - SIGTERM or SIGINT wakes a sleeping worker. Allow time for an active pass
   to finish and save before the pool closes. The service leaves running SQL
-  alone. It cannot extend the five-minute lease.
+  alone. Only closed-month mode renews the five-minute lease.
 - After a forced stop, a later pass can reclaim an expired job or mark it
   failed after three unsuccessful claims. Keep one [read-only report](../postgres-worker/README.md#before-using-real-orders)
   per queue and finish well within the lease. Retries can overlap. Keep

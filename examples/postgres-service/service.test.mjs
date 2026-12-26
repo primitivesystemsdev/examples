@@ -49,7 +49,7 @@ test("a stop during a pending pass skips both the wait and the next claim", asyn
 
 // Stage the actual installed layout. Only the pool is a stand-in.
 // SIGKILL is a timeout guard for a stuck test child, never the normal stop.
-function run(t, source) {
+function run(t, source, args = []) {
   const dir = mkdtempSync(join(tmpdir(), "report worker "));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const name of ["queue.mjs", "report.mts", "input.mjs"]) {
@@ -63,7 +63,7 @@ function run(t, source) {
     pool.end = async () => console.log("closed");
     ${source}
   `);
-  const child = spawnSync(process.execPath, ["service.mjs"], {
+  const child = spawnSync(process.execPath, ["service.mjs", ...args], {
     cwd: dir, env: {}, encoding: "utf8", timeout: 5000, killSignal: "SIGKILL",
   });
   assert.ifError(child.error);
@@ -142,4 +142,93 @@ test("query and close errors stay private and a failed close sets exit code 1", 
 test("a broken pool import exits without exposing configuration", t => {
   const result = run(t, 'throw new Error("private configuration");');
   assert.deepEqual(result, { code: 1, out: "", err: "Report worker could not start or stop cleanly.\n" });
+});
+
+test("unknown or extra arguments fail before loading the pool", t => {
+  for (const args of [["--private"], ["--closed-month", "--private"], ["--closed-month", "--closed-month"]]) {
+    const result = run(t, 'throw new Error("pool loaded");', args);
+    assert.deepEqual(result, { code: 2, out: "", err: "Usage: node service.mjs [--closed-month]\n" });
+  }
+});
+
+test("--closed-month finishes paging and saves once after SIGTERM", posix, t => {
+  const result = run(t, `
+    const lease = ["private-owner", "private-id", "private-token"];
+    const order = { total_cents: 300, charge_cents: [300], refunded_cents: 0 };
+    let calls = 0;
+    pool.query = async (sql, args) => {
+      switch (++calls) {
+        case 1:
+          assert.match(sql, /AS deadline/);
+          return { rows: [{ owner: lease[0], id: lease[1], claim_token: lease[2], status: "pending",
+            deadline: "2026-12-01T00:30:00.000000Z" }] };
+        case 2:
+          assert.deepEqual(args, lease);
+          return { rows: [{ input: '{"month":"2026-11"}' }] };
+        case 3: {
+          assert.deepEqual(args, [lease[0], "2026-11-01", null, 1000]);
+          const stopped = once(process, "SIGTERM");
+          process.kill(process.pid, "SIGTERM");
+          await stopped;
+          return { rows: Array.from({ length: 1000 }, (_, i) => ({ ...order, order_id: String(i + 1000) })) };
+        }
+        case 4:
+          assert.deepEqual(args, [lease[0], "2026-11-01", "1999", 1000]);
+          return { rows: [{ ...order, order_id: "2000", charge_cents: [250] }] };
+        case 5:
+          assert.deepEqual(args.slice(0, 3), lease);
+          assert.deepEqual(JSON.parse(args[3]), {
+            month: "2026-11", ordersChecked: 1001, overpaidCents: 0, underpaidCents: 50,
+            exceptions: [{ orderId: "2000", problem: "underpaid", differenceCents: -50 }]
+          });
+          console.log("saved");
+          return { rows: [{ status: "succeeded" }] };
+        default:
+          console.log("unexpected query");
+          throw new Error();
+      }
+    };
+  `, ["--closed-month"]);
+  assert.deepEqual(result, { code: 0, out: "Closed-month report worker polling.\nsaved\nclosed\n", err: "" });
+});
+
+test("--closed-month drops a late page after losing the renewal", posix, t => {
+  const result = run(t, `
+    import { mock } from "node:test";
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const page = Promise.withResolvers();
+    const deadline = "2026-12-01T00:30:00.000000Z";
+    let calls = 0;
+    pool.query = async (sql, args) => {
+      switch (++calls) {
+        case 1:
+          return { rows: [{ owner: "owner", id: "job", claim_token: "token", status: "pending", deadline }] };
+        case 2:
+          return { rows: [{ input: '{"month":"2026-11"}' }] };
+        case 3:
+          mock.timers.tick(120_000);
+          return page.promise;
+        case 4:
+          assert.deepEqual(args, ["owner", "job", "token", deadline]);
+          console.log("renewal lost");
+          process.kill(process.pid, "SIGINT");
+          return { rows: [] };
+        default:
+          console.log("unexpected query");
+          throw new Error();
+      }
+    };
+    pool.end = async () => {
+      // A page already running can finish after the queue has given up.
+      page.resolve({ rows: Array.from({ length: 1000 }, (_, i) => ({
+        order_id: String(i + 1000), total_cents: 300, charge_cents: [300], refunded_cents: 0,
+      })) });
+      await new Promise(resolve => setImmediate(resolve));
+      console.log("closed");
+    };
+  `, ["--closed-month"]);
+  assert.deepEqual(result, {
+    code: 0, out: "Closed-month report worker polling.\nrenewal lost\nclosed\n",
+    err: "Report did not finish. Check its saved status.\n",
+  });
 });

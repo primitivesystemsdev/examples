@@ -14,6 +14,11 @@ If a POST reply goes missing, GET the original report URL as the same
 owner. Another owner gets 404 unless they have their own report with
 that ID.
 
+A 202 receipt describes the request at commit. The worker might finish
+before the browser sees it. Read the same URL for the latest status.
+If the queue disk disappears, restore that disk before checking. Don't
+point the app at an empty file or submit again to find out what happened.
+
 How few invoices could explain a payment of 125 cents? With invoices for
 50 and 75 cents, the answer is two. Add an invoice for 125 cents and the
 answer is one. Each request can supply a different batch. The API saves

@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, PostgreSQL, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>/* STYLES */</style>
 </head>
 <body>
@@ -57,7 +57,7 @@
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
           <details id="catalog" class="packaged path" hidden>
             <summary>Install from this page with npx</summary>
-            <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and five small guide archives. The first lists the guides without installing them.</p>
+            <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and six small guide archives. The first lists the guides without installing them.</p>
             <div class="terminal"><code id="browse"></code><button type="button" data-copy="browse" aria-label="Copy catalog preview command">Copy</button></div>
             <p>Check for an existing copy at <code id="catalog-file"></code>. If the path is free, run the next command. Choose <strong>Project</strong> and confirm the copy. If offered <code>find-skills</code>, choose <strong>No</strong> to skip that extra skill. The CLI can save these preferences in your home folder.</p>
             <div class="terminal"><code id="add"></code><button type="button" data-copy="add" aria-label="Copy npx install command">Copy</button></div>
@@ -97,6 +97,12 @@
               <h2>Check the installation</h2>
               <p>Look for the selected guide in the list. Start a fresh agent session in this project and check which copy it loaded.</p>
               <div class="terminal"><code id="list"></code><button type="button" data-copy="list" aria-label="Copy list command">Copy</button></div>
+              <details id="check-pin" class="path" hidden>
+                <summary>Check the pinned GitHub CLI files offline</summary>
+                <p>Use this only after the pinned install above. ZIPs, automatic tags and the skills CLI give you different files. In the project root on macOS or Linux, run</p>
+                <div class="terminal"><code id="verify"></code><button type="button" data-copy="verify" aria-label="Copy verification command">Copy</button></div>
+                <p>Expect <code>OK</code> for every listed file. Stop on any mismatch. This checks those files only. Check for other copies before starting your agent.</p>
+              </details>
             </li>
           </ol>
           <p id="status" role="status"></p>
@@ -113,6 +119,7 @@
       <h2>Read a guide without installing anything</h2>
       <ul>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-postgres-worker/SKILL.md">Run a report on live orders using PostgreSQL</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
@@ -152,7 +159,7 @@
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>SHORT_REV</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Node.js, PostgreSQL, FastAPI, Django, Pydantic AI and AI SDK source at <code>SHORT_REV</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>

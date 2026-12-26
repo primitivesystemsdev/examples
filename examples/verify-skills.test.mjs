@@ -37,6 +37,7 @@ const ref131 = "99ba210e9deef9ef9806b7b00c817ae5c70b77cf";
 const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
 const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
+const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const guide134 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide133 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.33.0.txt", import.meta.url)
@@ -307,7 +308,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref134));
+    assert.ok(docs.includes(mode + " " + ref135));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -375,7 +376,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref134);
+  assert.equal(pkg.skills[0].ref, ref135);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -981,12 +982,8 @@ for (const [name, rev, tree, previous] of githubGuides) {
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref134) {
-      const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
-      assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
-    } else {
-      assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
-    }
+    const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
+    assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
     if (!readFileSync(file).equals(readFileSync(path))) {
       writeFileSync(file, githubInstall(name, file, rev, tree, true));
       assert.notEqual(run(selected).status, 0, "Current guide with " + version + " metadata");
@@ -1242,4 +1239,50 @@ test("both approval files also verify at 1.34.0 with the original acceptance che
   assert.notEqual(pin().status, 0);
   writeFileSync(join(project, ".claude", "skills", receipt, "references", "acceptance.md"), "changed");
   assert.notEqual(tag().status, 0);
+});
+
+// The picker and the documented commands must use the same release.
+for (const [name, tree] of [
+  ["first-node-csv-worker", "806517d6811c817bdf7ca86b1a1e4363df645f07"],
+  ["first-fastapi-worker", "cfc19fa2cb972760c28cd0a7fecb5852abd6751a"],
+  ["first-django-worker", "ec18050a4a379b1accade0b05fce6098b0ca99b0"],
+  ["approved-job-receipt", "9b5f54dbedb20269c19f07a2c6769bef74b2f74a"],
+  ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-postgres-worker", "bf99605cf9c298f7c14f9f284fe48c731930e843"],
+]) {
+  test("verify the 1.35.0 picker pin and tag independently for " + name, t => {
+    const { project, run } = check(t, "codex", "claude-code");
+    const file = join(project, ".agents", "skills", name, "SKILL.md");
+    const claude = join(project, ".claude", "skills", name, "SKILL.md");
+    const source = new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+    const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+    if (name === "first-postgres-worker") {
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref135 + " codex"));
+    } else if (name !== receipt) {
+      assert.ok(guide.includes("rev=" + ref135 + "\nskill=" + name));
+    }
+    assert.ok(guide.includes(name + "@skills-v1.35.0"));
+    const pinned = githubInstall(name, source, ref135, tree, true);
+    const tagged = githubInstall(name, source, "refs/tags/skills-v1.35.0", tree, false);
+    const pin = () => run(name + "@" + ref135);
+    const tag = () => run(name + "@skills-v1.35.0");
+    assert.notEqual(pin().status, 0, "A raw source copy has no installation metadata");
+    writeFileSync(file, pinned);
+    writeFileSync(claude, pinned);
+    const result = pin();
+    assert.equal(result.status, 0, result.stderr);
+    assert.notEqual(tag().status, 0);
+    assert.notEqual(run(name + "@" + ref134).status, 0);
+    writeFileSync(file, tagged);
+    writeFileSync(claude, tagged);
+    assert.equal(tag().status, 0);
+    assert.notEqual(pin().status, 0);
+    if (name === receipt) editSameSize(join(project, ".claude", "skills", name, "references", "acceptance.md"));
+    else editSameSize(claude);
+    assert.match(tag().stderr, /differ/);
+  });
+}
+
+test("verify the 1.35.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref135, guide134, guide133, "deec9f138fa46c5eabcb3ae8d9a71c9e599f441f15c6b6f38ad8e6dc828c00b4");
 });

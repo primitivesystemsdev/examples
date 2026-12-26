@@ -1,17 +1,19 @@
 # Working with the Primitive Systems examples
 
-**Submitted or unsure?** [Check the save](#recover-a-request) before setup, retry or pickup. Keep the original folder, queue, owner, ID and input. A lost reply can hide a write or paid launch.
+**Submitted or unsure?** [Check the save](#recover-a-request) or [check the hosted trial](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) before setup, retry or pickup. Keep the original folder, queue, owner, ID and input. A lost reply can hide a write or paid launch.
 
 ## Choose a first worker
 
-Keep a worker that meets the deadline. Stay inline if work fits and cancellation is safe. Before setup ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run) and whether the job needs live data. Resolve unknowns before suggesting a host.
+Keep a worker that meets the deadline. Stay inline if the job fits and cancellation is safe. Ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run) and whether the job needs live data. Resolve unknowns before suggesting a host.
 
-With permission, use one tool if already available. Choose [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode) in OpenCode V2 or [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) in Worker Planner 1.1.0. Otherwise offer the [`--where` check for a 90-second report](docs/first-worker.md#where-should-a-90-second-report-run). Ask before downloading or running the CLI. If gh-first-worker v1.9.0 (`dc652674`) is already installed, offer `gh first-worker where --demo` for the sample. From a reviewed checkout, skip npm and pipe the seven answers to `node examples/first-worker.mjs --where`. Use only those answers, never code or records. For `compare_hosted`, compare a database worker with a hosted calculation.
+- **15-minute PostgreSQL report.** Confirm a closed month with orders, payments and refunds frozen for all accounts, including late arrivals. Use a separate queue and worker for [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). The 30-minute limit includes the save.
+- **Rows can change.** Use the single query in [Next.js](examples/next-postgres/README.md#add-one-app-router-route) or [Node.js with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) only if it stays well under five minutes. Neither handles a 15-minute live query. Both modes need your own PostgreSQL worker.
+- **First CPU job.** On one machine with private persistent disk, [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request) or [try an invoice](README.md#run-your-first-background-job) in SQLite. For a [15-minute calculation](docs/first-worker.md#run-a-15-minute-calculation), allow 20 minutes at pickup on macOS or Linux. With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues.
+- **No permanent worker?** Temporary disk can lose jobs. For offline TypeScript with small, non-sensitive JSON, [compare your code](#compare-before-hosting) or [try a local forecast](#serverless-forecast). To test Primitive, offer [one hosted CSV trial](#try-one-hosted-export). Keep live queries and native binaries on your own worker.
 
-- On one machine with shared private persistent disk, use SQLite. Try the [editable invoice worker](README.md#run-your-first-background-job) or [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request). With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues, never for recovery.
-- Temporary or serverless disk can lose jobs. [Compare hosting](#compare-before-hosting) for offline work. Live database queries and native binaries need another worker.
+Ask before downloads, writes or running commands. Review the function, imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. The SQLite workers run locally. The CLI deploys nothing. Only `--run-free-sample` submits a hosted job.
 
-Ask before downloads or file creation. Review the function, imports and top-level code. Get permission before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. The `first-worker` CLI and SQLite workers run locally. The CLI deploys nothing. Ask before `--run-free-sample`, which submits a hosted job.
+If unsure, ask to use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode) in OpenCode V2 or [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) in Worker Planner 1.1.0. Or pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. Never send code or records. For `compare_hosted`, compare a database worker with a hosted calculation. For the sample use `--where --demo` alone. With [gh-first-worker v1.11.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4ad8d59f1f00db432577c884b87f098dc5e77db7) installed, use `gh first-worker where --demo`.
 
 ## Recover a request
 
@@ -56,7 +58,7 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-For first-worker 0.30.0 and 0.32.0 use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26.
+Use [first-worker 0.36.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.
@@ -68,7 +70,7 @@ For first-worker 0.30.0 and 0.32.0 use Node 24.24+ on 24.x or 26.15.1+ on 26.x. 
 
 [Review the v1.11.0 extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/4ad8d59f1f00db432577c884b87f098dc5e77db7) and ask before installing. Keep older versions. For existing work skip demos and trials. [Confirm the saved request](docs/first-worker.md#did-my-request-save).
 
-- If a report queries PostgreSQL, use the [PostgreSQL guide](skills/first-postgres-worker/SKILL.md). With permission, `gh first-worker postgres` in v1.11.0 writes the sample to a fresh directory and leaves the database alone. Keep live queries well under five minutes. For a [longer report](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes), first verify that orders, payments and refunds are frozen for every account on a separate queue.
+- With permission, `gh first-worker postgres` in v1.11.0 writes the [PostgreSQL sample](skills/first-postgres-worker/SKILL.md) to a fresh directory and leaves the database alone.
 - On v1.4.0 or later [run `gh first-worker demo`](docs/first-worker.md#recover-a-lost-reply-with-github-cli) to simulate a lost reply. To have a worker waiting before submission, offer [`gh first-worker demo --wait`](docs/first-worker.md#start-a-worker-before-the-first-request) on v1.7.0 or later. Ask before running. It removes the temporary queue after one invoice.
 - `gh first-worker check './src/report.ts#buildReport'` links an existing TypeScript export without execution. On v1.5.0 or later, [try it with synthetic input](docs/first-worker.md#try-your-function-before-setup) only after whole-file review and permission to run locally.
 - Considering serverless? With v1.6.0 or later [compare a local copy](docs/first-worker.md#stage-and-compare-with-github-cli) of a completed synthetic TypeScript job in development. Review code and ask before staging or execution. Keep the queue and exact input. For `first-job-v2/`, stage with `--name v2` on v1.8.0 or later. Never guess the original worker. Temporary trials leave no job. Validation and cost previews are separate.
@@ -91,22 +93,36 @@ A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) dep
 - TypeScript server? [Validate one job locally](docs/validate-typescript.md) with a separately verified CLI and public npm SDK. Check parser, result and retries before sign-in.
 - For an existing export offer the [optional entry check](docs/first-worker.md#can-the-function-run-on-its-own) before setup. Review source and ask before execution. With permission [compare completed synthetic work locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Use original bytes even for supported top-level arrays. Never add `items`. Staging invokes the trusted worker. Review staged code before `--compare-job` runs it with developer privileges. No upload.
 - At 30s or more [choose a longer timeout](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) before staging. Use identical `--timeout-seconds` for stage, comparison and preview. Ask for a credit limit before the longer preview. Never edit staged files to set timeout.
-- [Check one run against budget](docs/first-worker.md#check-the-cost-before-uploading-a-job) with the original stage, saved validation and dry run. Even if it passes, get separate developer approvals for deployment and paid runs.
+- [Check one run against budget](docs/first-worker.md#check-the-cost-before-uploading-a-job) with the original stage, saved validation and dry run. Even on success, [get separate approvals](docs/first-worker.md#decide-whether-to-move-this-calculation) to deploy and to send input or spend credit.
 
 ### Serverless forecast
 
 For approval POST and status GET [test offline](docs/plugins.md#can-a-forecast-finish-after-the-tab-closes) with a durable app database and a calculation that needs no network. If local `demo-1` succeeded offer the [invoice comparison](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Invoice queues need persistent disk.
 
-No function on a stateless host? Offer the stock forecast. Ask before downloads or writes. Use an empty private folder outside the app.
+Ask to download and write in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 
-Setup creates files without running the forecast. Stop on failure. Show the files and skip setup in [the next local steps](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Keep app and queues intact. Confirm function, input and owner checks before adapting.
+Setup only writes files. Stop on failure. Show them and skip setup in [the local steps](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Expect 623 stockouts in 10,000 months and `matchesSavedResult: true` after comparison. Preserve app and queues. Check function, input and ownership before adapting.
 
 For Epic Stack or inventory simulation [try the 13 KB download](worker-pilot/stock/README.md) with permission. Compare the 100,000-month local job to the chart. The CLI sample differs.
+
+### Try one hosted export
+
+From a reviewed checkout run `node examples/first-worker.mjs --json` locally. Require exit 0, one record for `same` and two for `changed`. No checkout? Use [one pinned npm client](docs/hosted-export.md#try-the-export-without-cloning-the-repo) for both steps instead.
+
+**Get approval for one real job on shared trial capacity.** Review [the client](examples/hosted-export.mjs). It requests a synthetic 200-row CSV twice with one key to check replay. It sends the row count and the preset choice. Never retry the command automatically.
+
+This command starts the job immediately and saves no local file. Agree on whether to [keep the CSV](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) before launch.
+
+```sh
+node examples/first-worker.mjs --run-free-sample
+```
+
+Let cleanup finish. Require exit 0 and [all receipt checks](docs/hosted-export.md#try-the-export-without-cloning-the-repo), including replay, one reported write, deletion requested and token revoked. On [429](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) or lost reply, stop submissions. Keep any receipt. Report unconfirmed results or cleanup. Never relaunch to check.
 
 ## Python and FastAPI
 
@@ -154,9 +170,7 @@ Run from repo root on Node 24.24+ within 24.x. No installs, credentials or payme
 | Large report | `node --test examples/price-batch.test.mjs` | [Plan locally](docs/price-batch.md). Seven synthetic parts resume after two lost replies. |
 
 - gh-first-worker v1.3.0 and later support `gh first-worker size 60000 4 --demo`. With the connected [local planner](examples/worker-planner/README.md#connect-a-coding-agent) call `compare_worker_counts` only with samples or user-approved timings. Offline, use a saved [batch calculator](https://primitivesystems.dev/tools/job-deadline).
-- **Free trial HTTP 429.** Stop submissions. Clean up any trial you created. Report hosted verification incomplete. Use `node examples/check.mjs` for local write counts and `node --test examples/hosted-export.test.mjs` for [simulated responses](docs/hosted-export.md#what-if-the-free-trial-returns-http-429).
 - [Replay crashes](https://primitivesystemsdev.github.io/examples/retry/) in memory. With Python 3.11+ and SQLite review [the script](python/free_export.py) and run `python3 -ISB python/free_export.py --check-local` here. Expect one write with a repeated ID and two with a changed ID. The [download](https://primitivesystemsdev.github.io/examples/retry/#python) runs the same check. Stop unless asked to try hosting.
-- Run `node examples/first-worker.mjs --json` here. Without a checkout [review the npm command](examples/first-worker-package/README.md) and, with download permission, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --json`. Both run synthetic retries locally. [The Node skill](skills/first-node-csv-worker/SKILL.md) covers setup in a new folder.
 
 ## Implement and verify an export
 

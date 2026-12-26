@@ -4,6 +4,10 @@ Your worker saves a November report, then crashes before it can tell the queue t
 
 [Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/). You can also build a copy that works offline.
 
+## Compare one hosted job
+
+[Check the attempts and the saved file](https://primitivesystemsdev.github.io/examples/retry/#hosted). The optional hosted trial runs a smaller job with 200 synthetic rows. The browser exercise above stays local. If a hosted reply went missing, [look up that trial](../../docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) before starting another.
+
 ## Check a retry with Python
 
 Open [the Python section](https://primitivesystemsdev.github.io/examples/retry/#python) to download a standalone script. This is a different exercise from the 100,000-row Node worker. It compares two retries of a smaller 200-row CSV using temporary SQLite files.

@@ -1007,9 +1007,9 @@ To remove the checklists, undo only the additions for these two skills and their
 | Claude | Find **Primitive Systems Docs** in the [Claude Directory](https://claude.ai/directory/connectors/primitive-systems-docs) or [connect directly](#connect-claude-to-the-public-docs). | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
 | An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
 | Context7 for product documentation | Select the verified [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
-| Context7 for working examples | Select [the examples repository](https://context7.com/primitivesystemsdev/examples) by library ID `/primitivesystemsdev/examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
+| Context7 for working examples | Select [the examples repository](https://context7.com/primitivesystemsdev/examples) by library ID `/primitivesystemsdev/examples`. | For live PostgreSQL rows, [find a worker that reads orders](#find-a-worker-that-reads-live-orders). For a private CSV from fixed inputs, [try the SaaS Starter](../saas-starter/README.md). |
 
-To build a first worker, ask how to finish a CSV export after the app exits. If you need the code before the index updates, [run the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) with SQLite.
+To build a first worker, ask how to finish a CSV export after the app exits. If both processes share a private persistent disk on one machine, [run the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) with SQLite.
 
 For a standalone project, see the [Next.js template](https://context7.com/primitivesystemsdev/nextjs-background-jobs) or [TypeScript SDK](https://context7.com/primitivesystemsdev/typescript-sdk) on Context7.
 
@@ -1022,6 +1022,21 @@ Try a question with synthetic values.
 > My Next.js app needs to export an 80 KiB JSON input to a private CSV. It takes 30 minutes without internet access. Which parts stay in the app, and how can I recover a lost response?
 
 A useful answer should cover app-side authorization and data access, durable storage of the request key, recovery with that same key and the original input, and checks before returning private bytes. Compare the answer with the [working Next.js example](../nextjs/README.md).
+
+### Find a worker that reads live orders
+
+If your IDE has [Context7 MCP](https://github.com/upstash/context7#mcp-tools), call `query-docs` with the examples library ID and a question like this.
+
+```json
+{
+  "libraryId": "/primitivesystemsdev/examples",
+  "query": "I need my first background worker for a Next.js App Router report. It reads live orders from PostgreSQL. The app and worker share no disk. How do I return 202 and check whether the app saved the request if I lose the reply?"
+}
+```
+
+If the answer points to the SaaS Starter, that example calculates a report from three numbers. It can’t read orders from your database. The index can lag behind GitHub. [Open the Next.js and PostgreSQL example on GitHub](https://github.com/primitivesystemsdev/examples/blob/252b1acd43b4c269389929e57244f0e8d0ec46ca/examples/next-postgres/README.md) for the route and separate worker.
+
+In the guide’s test, send the original body, `{"id":"next-november","input":{"month":"2026-11"}}`, to `POST /reports/requests/confirm` after a lost reply. The server checks the signed-in user’s permissions and compares the saved input without creating another job.
 
 ### Connect Claude to the public docs
 

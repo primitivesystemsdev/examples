@@ -16,6 +16,8 @@ Checking the first export? [Retry a CSV write after losing the reply](#compare-t
 
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart.
 
+Using SQLAdmin? [Queue an invoice match from the payment page](sqladmin_reports/README.md). Close FastAPI, let a worker finish the calculation, then reopen the bookmark. The example checks that a second click saves no extra work.
+
 Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.md#keep-a-duckdb-report-current) and withhold the old answer when the inputs change. No clone or account needed.
 
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).

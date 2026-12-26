@@ -20,7 +20,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
-- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. In local development, save one test request, stop the app and check that a worker with database access can finish it.
+- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try a PostgreSQL worker](../examples/postgres-worker/README.md) with two synthetic accounts. Save a month, stop the caller and check which orders the worker finds for each account.
 - **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
 
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.
@@ -937,6 +937,8 @@ Then compare `timerWaitMs`. This is how long the main thread took to answer a 1 
 If keeping the app responsive is enough, a thread may solve the problem. If you already promised the customer a file, stop the process after accepting the request and run the pickup test below. A thread stops with its process.
 
 ## Will the job finish if the customer never retries?
+
+**No shared disk?** If your app and worker can both reach PostgreSQL, [try the month-end report](../examples/postgres-worker/README.md). The worker looks for pending rows. The [HTTP handler](../examples/postgres-worker/route.md) checks the account and original input when a reply goes missing.
 
 Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
 

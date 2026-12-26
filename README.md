@@ -8,6 +8,8 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own). In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
+**Already use PostgreSQL?** If your app and worker can’t share a disk, [save a request, close the app and pick it up from another process](examples/postgres-worker/README.md). The report reads the customer’s orders when the worker runs.
+
 ## Close the terminal before your CSV is ready
 
 Keep your existing queue if it meets the deadline. For a first worker, try SQLite if both processes can write to the same private, persistent disk on one machine. Otherwise [check where the job can run with `--where`](docs/first-worker.md#where-should-a-90-second-report-run).
@@ -268,6 +270,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Let Mastra wait for an approved report | [Choose between the finished report and just its status](examples/mcp-tasks/mastra/README.md) without giving the agent a submit tool. |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
+| Run a first worker against live PostgreSQL rows | [Reconcile a month of orders](examples/postgres-worker/README.md) · [Return 202 and recover a lost reply](examples/postgres-worker/route.md) |
 | Find a worker with shadcn MCP | [Search GitHub for a report worker or an AI SDK approval panel before editing project settings](docs/shadcn.md#search-github-without-changing-the-project) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Did the job save when the chat closed? | [Try a lost reply across TanStack AI, MCP and the OpenAI Agents SDK](examples/agent-job/README.md#download-the-example) |

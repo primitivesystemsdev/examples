@@ -1,5 +1,7 @@
 # Keep PostgreSQL as the queue
 
+**Adding a first worker to an app?** [Run a TypeScript report on PostgreSQL](../../examples/postgres-worker/README.md). It includes the table, a worker and an HTTP handler that can recover a lost reply. Continue here to compare how long to hold a transaction.
+
 Should a worker keep its database transaction open while allocating warehouse capacity? This comparison runs the [same calculation](../jobs/allocation.mjs) in two workers on PostgreSQL 17. It needs no Redis, account, application data or hosted execution service.
 
 ## Run the comparison

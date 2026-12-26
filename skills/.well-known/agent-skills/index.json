@@ -35,6 +35,13 @@
       "type": "archive",
       "url": "./first-pydantic-ai-worker-0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614.zip",
       "digest": "sha256:0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614"
+    },
+    {
+      "name": "first-postgres-worker",
+      "description": "Add a first long-running report to a Node or Next.js app that already uses PostgreSQL. Recover lost POSTs and read live orders without a shared disk.",
+      "type": "archive",
+      "url": "./first-postgres-worker-230fd7ce1edd3b9480525596d9cf5703f627ab6ba3d7c492e83a1e85c542d7a9.zip",
+      "digest": "sha256:230fd7ce1edd3b9480525596d9cf5703f627ab6ba3d7c492e83a1e85c542d7a9"
     }
   ]
 }

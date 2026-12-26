@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-RQZm+jWap1erenLpfvxWFdSUbGocK1OAABdKbGqqGbI='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-u/DUvTsO68D2FFEqWcZAaORZUl/lJ22pMonw1LRIa9U='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, PostgreSQL, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
 [hidden] { display: none !important }
 :root {
@@ -142,14 +142,14 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           </div>
           <div id="approval-files" class="path" hidden>
             <p>This guide includes <code>references/acceptance.md</code>. When you copy it, keep the <code>references</code> folder beside <code>SKILL.md</code>.</p>
-            <a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
+            <a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
           </div>
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
           <details id="catalog" class="packaged path" hidden>
             <summary>Install from this page with npx</summary>
-            <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and five small guide archives. The first lists the guides without installing them.</p>
+            <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and six small guide archives. The first lists the guides without installing them.</p>
             <div class="terminal"><code id="browse"></code><button type="button" data-copy="browse" aria-label="Copy catalog preview command">Copy</button></div>
             <p>Check for an existing copy at <code id="catalog-file"></code>. If the path is free, run the next command. Choose <strong>Project</strong> and confirm the copy. If offered <code>find-skills</code>, choose <strong>No</strong> to skip that extra skill. The CLI can save these preferences in your home folder.</p>
             <div class="terminal"><code id="add"></code><button type="button" data-copy="add" aria-label="Copy npx install command">Copy</button></div>
@@ -189,6 +189,12 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
               <h2>Check the installation</h2>
               <p>Look for the selected guide in the list. Start a fresh agent session in this project and check which copy it loaded.</p>
               <div class="terminal"><code id="list"></code><button type="button" data-copy="list" aria-label="Copy list command">Copy</button></div>
+              <details id="check-pin" class="path" hidden>
+                <summary>Check the pinned GitHub CLI files offline</summary>
+                <p>Use this only after the pinned install above. ZIPs, automatic tags and the skills CLI give you different files. In the project root on macOS or Linux, run</p>
+                <div class="terminal"><code id="verify"></code><button type="button" data-copy="verify" aria-label="Copy verification command">Copy</button></div>
+                <p>Expect <code>OK</code> for every listed file. Stop on any mismatch. This checks those files only. Check for other copies before starting your agent.</p>
+              </details>
             </li>
           </ol>
           <p id="status" role="status"></p>
@@ -204,12 +210,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-postgres-worker/SKILL.md">Run a report on live orders using PostgreSQL</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>f002c846c15d91204f0c83a7a0a183c9e2f27c06</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -244,16 +251,17 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>ec9f7388</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills">Node.js, PostgreSQL, FastAPI, Django, Pydantic AI and AI SDK source at <code>f002c846</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
   <script type="module">"use strict";
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-const revision = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
+const revision = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
+  Object.freeze({ id: "first-postgres-worker", label: "PostgreSQL" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
   Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
@@ -278,6 +286,7 @@ const clients = Object.freeze([
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
 const sources = new Map([
   ["first-node-csv-worker", examplesSource],
+  ["first-postgres-worker", examplesSource],
   ["first-fastapi-worker", examplesSource],
   ["first-django-worker", examplesSource],
   ["first-pydantic-ai-worker", examplesSource],
@@ -321,9 +330,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba",
-  tag: "skills-v1.34.0",
-  version: "1.34.0",
+  commit: "f002c846c15d91204f0c83a7a0a183c9e2f27c06",
+  tag: "skills-v1.35.0",
+  version: "1.35.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -332,11 +341,19 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1" }],
-  ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
-  ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
-  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0",
+    pinned: "37136951b0b1f65692bb1b63365291df6ab9d596774475eb2df7584f8e2abf84" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
+    pinned: "1f19ad63e414742719bf344f40920974bf969bf008978266588655ed42cd260a" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1",
+    pinned: "f569f42bcbafa05681aea82d1861239730402fa2686870061e04fa4cdf56e2a2" }],
+  ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
+    pinned: "75af18064209b162bb11a5fe2892f59b5860c94bda98f7e333e4628b56ecd656" }],
+  ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
+    pinned: "53012faf4aef95bbc080f07bd997b63af2936c3b03447f6af4d8d87ed3bdc9ef" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
+    pinned: "feb0b0cc0012698d25d7b6b7544df4ce3b825ee4fa9b82a9566faf892f4b173a",
+    acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -354,6 +371,12 @@ const examples = {
       ask: "Ask about a serverless app",
       topic: "serverless",
     },
+  },
+  "first-postgres-worker": {
+    summary: "Run a read-only report on live orders. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
+    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
+    text: "Review the PostgreSQL report guide",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
@@ -455,13 +478,18 @@ function render(event) {
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
-  // The public catalog covers the five guides from this repo. Next.js ships separately.
+  // The public catalog covers the six guides from this repo. Next.js ships separately.
   const direct = zip?.repo === examplesZip.repo && ["codex", "claude-code"].includes(agent.value);
   const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
   byId("catalog").hidden = !direct;
   byId("catalog-file").textContent = direct ? selected.file : "";
   byId("browse").textContent = direct ? command + " --list" : "";
   byId("add").textContent = direct ? command + " --skill " + guide + " --agent " + agent.value + " --copy" : "";
+  // GitHub CLI writes installation metadata. A ZIP or raw guide has different bytes.
+  const files = zip?.pinned ? [zip.pinned, selected.file] : [];
+  if (zip?.acceptance) files.push(zip.acceptance, selected.file.replace("SKILL.md", "references/acceptance.md"));
+  byId("check-pin").hidden = !files.length;
+  byId("verify").textContent = files.length ? "printf '%s  %s\\n' " + files.join(" ") + " | shasum -a 256 -c -" : "";
   activeZip = zip;
   const zipLink = byId("zip-url");
   byId("zip").hidden = !zip;

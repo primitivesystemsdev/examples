@@ -252,6 +252,116 @@ test("a longer time limit needs matching estimates at the published price", t =>
   fails(run(undefined, ...extra), /VALIDATE_JSON needs an estimate/, /PREVIEW_JSON needs an estimate/);
 });
 
+const projectFlag = "--development-project";
+const projectId = "prj_" + "c".repeat(32);
+const planId = "plan_" + "d".repeat(32);
+const confirmation = "The saved preview targets the specified development project.\nOnly the saved target was checked. Nothing was authenticated or uploaded.\n";
+const guarded = [flag, "9000", projectFlag, projectId];
+// Only the deploy preview names a target. The validate record keeps its null target.
+const targeted = (edit = () => {}) => records => {
+  priced(undefined, 90, 9000)(records);
+  records.preview.target = { baseUrl: "https://primitivesystems.dev", projectId, environment: "development" };
+  records.preview.planId = planId;
+  edit(records);
+};
+const misplaced = [
+  [projectFlag, projectId], [timeFlag, "30", projectFlag, projectId], [projectFlag, projectId, flag, "9000"],
+  [flag, "9000", projectFlag], [flag, projectFlag, projectId], [...guarded, projectFlag, projectId],
+  [flag, "9000", ...guarded], [...guarded, timeFlag, "30"], [...guarded, secret],
+  [flag, "9000", `${projectFlag}=${projectId}`],
+];
+
+function hidesIds(child) {
+  assert.doesNotMatch(child.stdout + child.stderr, /(prj|plan)_\w/i);
+}
+
+function rejects(child, ...patterns) {
+  fails(child, ...patterns);
+  hidesIds(child);
+  assert.ok(!child.stderr.includes(confirmation));
+}
+
+test("a development project check adds only a confirmation on stderr", t => {
+  for (const [timeout, edit, extra] of [
+    [30, undefined, [flag, "9000"]],
+    [30, undefined, [timeFlag, "30", flag, "9000"]],
+    [900, priced(), [timeFlag, "900", flag, "96000"]],
+  ]) {
+    const { run } = fixture(t, "my-job", timeout);
+    const before = run(targeted(edit), ...extra);
+    assert.deepEqual([before.status, before.stderr], [0, ""]);
+    const child = run(targeted(edit), ...extra, projectFlag, projectId);
+    assert.deepEqual([child.status, child.stdout, child.stderr], [0, before.stdout, confirmation]);
+    hidesIds(child);
+  }
+});
+
+test("a changed, missing or null preview target fails without printing IDs", t => {
+  const { args, run } = fixture(t);
+  const wrongUrl = /must target https:\/\/primitivesystems\.dev/;
+  const wrongEnvironment = /must target the development environment/;
+  const wrongProject = /does not target the project/;
+  const wrongPlan = /needs a planId/;
+  for (const [key, message, values] of [
+    ["baseUrl", wrongUrl, ["http://primitivesystems.dev", "https://primitivesystems.dev/", "https://api.primitivesystems.dev",
+      "https://primitivesystems.dev.example.com", ["https://primitivesystems.dev"]]],
+    ["environment", wrongEnvironment, ["production", "Development", ["development"]]],
+    ["projectId", wrongProject, ["prj_" + "e".repeat(32), projectId.toUpperCase(), planId, [projectId]]],
+  ]) {
+    for (const value of [undefined, null, secret, ...values]) {
+      rejects(run(targeted(({ preview }) => { preview.target[key] = value; }), ...guarded), message);
+    }
+  }
+  for (const value of [undefined, null, secret, []]) {
+    rejects(run(targeted(({ preview }) => { preview.target = value; }), ...guarded), wrongUrl, wrongEnvironment, wrongProject);
+  }
+  for (const value of [undefined, null, secret, "plan_2", projectId, "plan_" + "D".repeat(32), planId + "d", planId + "\n", [planId]]) {
+    rejects(run(targeted(({ preview }) => { preview.planId = value; }), ...guarded), wrongPlan);
+  }
+
+  // A correct target in the validate record cannot stand in for the preview.
+  const moved = targeted(({ validate, preview }) => {
+    Object.assign(validate, { target: preview.target, planId });
+    Object.assign(preview, { target: null, planId: null });
+  });
+  rejects(run(moved, ...guarded), wrongUrl, wrongEnvironment, wrongProject, wrongPlan);
+  run(targeted());
+  rejects(command(args[0], args[2], args[1], ...guarded), /argument order/);
+  // A correct target does not hide another failed check.
+  rejects(run(targeted(), flag, "8999", projectFlag, projectId), /exceeds --max-credit/);
+});
+
+test("an invalid project ID, missing credit limit or misplaced project flag fails", t => {
+  const { run } = fixture(t);
+  for (const value of ["", secret, "c".repeat(32), planId, "prj_" + "C".repeat(32), projectId.slice(0, -1), projectId + "c", projectId + "\n", " " + projectId]) {
+    const child = run(targeted(), flag, "9000", projectFlag, value);
+    assert.deepEqual([child.status, child.stdout], [2, ""]);
+    assert.match(child.stderr, /--development-project needs a project ID/);
+    hidesIds(child);
+  }
+  for (const extra of misplaced) rejects(run(targeted(), ...extra), /Use node check-preview\.mjs/);
+});
+
+test("the worker CLI passes on a valid project flag and rejects misplaced ones", t => {
+  const { args, run } = fixture(t);
+  const expected = run(targeted(), ...guarded);
+  const cli = (...extra) => {
+    const child = spawnSync(process.execPath, [join(import.meta.dirname, "../first-worker.mjs"), "--check-preview", ...args, ...extra],
+      { env: {}, encoding: "utf8", timeout: 10000 });
+    assert.ifError(child.error);
+    assert.ok(!(child.stdout + child.stderr).includes(secret), "untrusted text was printed");
+    hidesIds(child);
+    return child;
+  };
+  const child = cli(...guarded);
+  assert.deepEqual([child.status, child.stdout, child.stderr], [0, expected.stdout, confirmation]);
+  for (const extra of misplaced) {
+    const invalid = cli(...extra);
+    assert.deepEqual([invalid.status, invalid.stdout], [2, ""]);
+    assert.match(invalid.stderr, /Unexpected arguments/);
+  }
+});
+
 test("changed or invalid record fields fail with a specific correction", t => {
   const { run } = fixture(t);
   for (const [field, value, message] of [

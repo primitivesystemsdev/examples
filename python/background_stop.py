@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.15"
 # dependencies = [
-#     "primitive-fastapi-forecast-demo @ https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl#sha256=e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f",
+#     "primitive-fastapi-forecast-demo @ https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl#sha256=b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4",
 # ]
 # ///
 """Run `uv run --script background_stop.py` on macOS or Linux.

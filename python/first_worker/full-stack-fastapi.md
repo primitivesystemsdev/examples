@@ -20,14 +20,14 @@ router. Both register the same paths.
 Start with the template’s [local backend](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/README.md#local-development)
 and its synced Python 3.14 environment. Use Bash or Zsh from `backend/`
 throughout. The recovery test needs no running server, sign-in or PostgreSQL.
-Review [the worker source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python/first_worker)
-and save the [0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl)
+Review [the worker source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker)
+and save the [0.0.5 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl)
 in that directory. Check the digest against a trusted copy. The command
 creates a new `report_jobs/` package without installing the wheel.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
-printf '%s  %s\n' 'e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
+printf '%s  %s\n' 'b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```

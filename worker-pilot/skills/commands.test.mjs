@@ -197,8 +197,8 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
-const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md";
-const pdfTest = "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export";
+const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md";
+const pdfTest = "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/pdf_export";
 
 test("shows both FastAPI outcomes and the optional commands only for FastAPI", () => {
   const [, summary] = page.match(/<section class="summary"[^>]*>([\s\S]*?)<\/section>/);
@@ -207,7 +207,7 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   assert.equal(paragraphs.length, 6);
   const [existing, postgres, callback, saved, demo, compare] = paragraphs;
   assert.match(existing, /Already sent.*Check the original report.*owner/);
-  assert.match(postgres, /PostgreSQL starter ZIP.*v1[.]6[.]0.*gh fastapi-worker init-postgres.*without opening a database/);
+  assert.match(postgres, /PostgreSQL starter ZIP.*v1[.]6[.]1.*gh fastapi-worker init-postgres.*without opening a database/);
   assert.ok(passage.indexOf("Check the original report") < passage.indexOf("init-postgres"));
   assert.match(passage, /<details id="fastapi-local" class="packaged">\s*<summary>Compare a callback with a worker on one machine<\/summary>/);
   assert.ok(passage.indexOf("init-postgres") < passage.indexOf("<details"));
@@ -226,10 +226,10 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   assert.match(demo, /macOS or Linux.*<code>gh fastapi-worker demo<\/code> needs no FastAPI/);
   assert(demo.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
   assert.match(demo, /fresh temporary SQLite file and no HTTP/);
-  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 through v1\.6\.0 and Python with FastAPI and Pydantic 2/);
+  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 through v1\.6\.1 and Python with FastAPI and Pydantic 2/);
   assert.match(compare, /no ports and needs no existing queue/);
-  assert.match(compare, /With v1\.2\.0 through v1\.6\.0.*start the worker before the first request/);
-  assert.match(compare, /In v1\.4\.0 through v1\.6\.0, .*gh fastapi-worker recover.*fresh trial.*Two customers.*Lose one reply.*In v1\.5\.0 or v1\.6\.0, .*read one receipt.*without starting a worker/);
+  assert.match(compare, /With v1\.2\.0 through v1\.6\.1.*start the worker before the first request/);
+  assert.match(compare, /In v1\.4\.0 through v1\.6\.1, .*gh fastapi-worker recover.*fresh trial.*Two customers.*Lose one reply.*In v1\.5\.0 through v1\.6\.1, .*read one receipt.*without starting a worker/);
   assert.doesNotMatch(passage, /<button|<input|data-copy/);
 
   const fastapi = "first-fastapi-worker";

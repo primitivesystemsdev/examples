@@ -81,16 +81,16 @@ python3 -m pip install streamlit==1.69.0
 ```
 
 **Without a checkout**, use curl and shasum to set up the app below.
-Download the [worker wheel](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-7a792edf),
+Download the [worker wheel](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fbc17a67),
 generate the project and verify the two scripts. Skip the generator's
 FastAPI quickstart. Neither FastAPI nor Uvicorn is required. After setup
 you can work offline without an API key or hosted job.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
 src=https://raw.githubusercontent.com/primitivesystemsdev/examples/b93d08ccdf5cb4a6bbe8cfcc903e81e2f15931f1/python
 python3 -m pip download --no-index --no-deps \
-  "https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/$wheel#sha256=e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f" &&
+  "https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/$wheel#sha256=b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4" &&
   PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' python &&
   curl -qfsSL --proto '=https' --proto-redir '=https' --max-filesize 10000 \
     -o python/async_stock.py "$src/async_stock.py" \

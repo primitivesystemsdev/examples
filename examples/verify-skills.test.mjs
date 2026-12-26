@@ -720,6 +720,24 @@ test("check only raw Django guides at the selected project paths", t => {
   assert.match(verifyDjango().stderr, /one regular SKILL.md/);
 });
 
+test("check only raw PostgreSQL guides at the selected project paths", t => {
+  const { project, run } = check(t, "codex");
+  const name = "first-postgres-worker";
+  const verifyPostgres = () => spawnSync(process.execPath,
+    [verify, "--offline", "--postgres-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  const result = verifyPostgres();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-postgres-worker matches/);
+  assert.match(result.stdout, /claude-code first-postgres-worker matches/);
+  assert.notEqual(run(name).status, 0);
+
+  const file = join(project, ".claude", "skills", name, "SKILL.md");
+  const changed = readFileSync(file);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
+  assert.match(verifyPostgres().stderr, /differs from/);
+});
+
 test("check only raw Pydantic AI guides at the selected project paths", t => {
   const { project, run } = check(t, "codex");
   const name = "first-pydantic-ai-worker";

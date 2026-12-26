@@ -28,6 +28,8 @@ const approvalSource = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cf
 const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a";
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
+const postgres = "first-postgres-worker";
+const postgresSource = "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -1345,8 +1347,9 @@ const rawWorker = mode === "--worker-source";
 const rawForecast = mode === "--fastapi-source";
 const rawDjango = mode === "--django-source";
 const rawPydantic = mode === "--pydantic-source";
+const rawPostgres = mode === "--postgres-source";
 const rawApproval = mode === "--approval-source";
-const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawApproval;
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawApproval;
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -1372,7 +1375,7 @@ if (synced || copilot) {
   assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
   "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
-    "--pydantic-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
+    "--pydantic-source PATH, --postgres-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -1398,6 +1401,7 @@ for (const [name, raw, sourceHash] of [
   [forecast, rawForecast, forecastSource],
   [django, rawDjango, djangoSource],
   [pydantic, rawPydantic, pydanticSource],
+  [postgres, rawPostgres, postgresSource],
   [approval, rawApproval, approvalSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;

@@ -6,6 +6,8 @@
 
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
 
+For a [PostgreSQL report](../skills/first-postgres-worker/SKILL.md), change the two settings below to `skill=first-postgres-worker` and `check=--postgres-source`. Expect `codex first-postgres-worker matches`.
+
 ```sh
 project=../my-app
 skill=first-node-csv-worker
@@ -17,7 +19,7 @@ cp "skills/$skill/SKILL.md" "$project/.agents/skills/$skill/" &&
 node examples/verify-skills.mjs --offline "$check" "$project" codex
 ```
 
-Expect `codex first-node-csv-worker matches`. For [Pydantic AI](../python/CHAT.md), use `skill=first-pydantic-ai-worker` and `check=--pydantic-source`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker. For Vercel AI SDK, [copy the approval guide with its acceptance checks](#did-the-approved-job-start).
+With the defaults, expect `codex first-node-csv-worker matches`. For [Pydantic AI](../python/CHAT.md), use `skill=first-pydantic-ai-worker` and `check=--pydantic-source`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker. For Vercel AI SDK, [copy the approval guide with its acceptance checks](#did-the-approved-job-start).
 
 **No checkout?** [Try a first background job in Claude Code](#build-a-worker-in-claude-code), [add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker), [Django](#try-a-first-django-worker) or [Pydantic AI](#try-a-first-pydantic-ai-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
@@ -240,6 +242,7 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Copy | Check |
 | --- | --- |
 | Unmodified Node `SKILL.md` copied from the checkout | `--worker-source PATH CLIENT` |
+| Unmodified PostgreSQL `SKILL.md` copied from the checkout | `--postgres-source PATH CLIENT` |
 | Unmodified Django `SKILL.md` copied from the checkout | `--django-source PATH CLIENT` |
 | Unmodified FastAPI `SKILL.md` copied from the checkout | `--fastapi-source PATH CLIENT` |
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
@@ -918,19 +921,20 @@ The local Node trial uses first-worker 0.28.0. Expect `{"count":3,"total":250}` 
 
 ### Use the worker guides
 
-Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 ```sh
 claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect five skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the five implementation skills. The install runs no worker and needs no Primitive key.
+Expect six skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
+/first-worker:first-postgres-worker Our Next.js app lost the reply to POST /reports. How do I confirm the original request without saving it again? Show the steps before touching the database.
 /first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.
 /first-worker:first-django-worker My view calls enqueue() but the response still waits. Check the task backend before changing anything.
 /first-worker:first-pydantic-ai-worker The buyer closed a Pydantic AI chat before approval. Can the app resume it without repeating the inventory read?

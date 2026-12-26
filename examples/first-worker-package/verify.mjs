@@ -18,6 +18,17 @@ const starter = [
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
 const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
+// Match SERVER and PACKAGE in examples/postgres-worker/bundle.py.
+const postgres = [
+  "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
+  "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
+];
+const postgresPackage = {
+  name: "primitive-postgres-worker",
+  private: true,
+  engines: { node: ">=24.24.0 <25 || >=26.15.1 <27" },
+  dependencies: { pg: "8.23.1" },
+};
 const guide = "skills/primitive-local-forecast/SKILL.md";
 const plugin = "opencode/job-input/index.js";
 const files = [
@@ -34,6 +45,7 @@ const files = [
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
+  ...postgres.map(name => "examples/postgres-worker/" + name),
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -542,6 +554,37 @@ try {
   assert.equal(demo("read"),
     '200 {"status":"succeeded","result":{"trials":10000,"stockouts":623,"totalShortfall":9774}}');
   assert.deepEqual(summary(project, job), { pending: 0, completed: 2 });
+  // Scaffold the Postgres worker without installing its driver or connecting to a database.
+  const postgresProject = join(dir, "postgres-project");
+  mkdirSync(postgresProject, { mode: 0o700 });
+  const postgresFiles = new Map([
+    ["package.json", Buffer.from(JSON.stringify(postgresPackage, null, 2) + "\n")],
+    ["LICENSE", readFileSync(new URL("LICENSE", root))],
+    ["check-job-input.mjs", readFileSync(new URL("examples/check-job-input.mjs", root))],
+    ...postgres.map(name => ["server/" + name, readFileSync(new URL("examples/postgres-worker/" + name, root))]),
+  ]);
+  assert.equal(postgresFiles.size, 16);
+  const postgresPath = name => join(postgresProject, "postgres-worker", name);
+  const checkPostgres = () => {
+    // List the whole project so stray files and installed packages also fail.
+    assert.deepEqual(readdirSync(postgresProject, { recursive: true }).sort(), [
+      "postgres-worker", "postgres-worker/server",
+      ...[...postgresFiles.keys()].map(name => "postgres-worker/" + name),
+    ].sort());
+    for (const [name, data] of postgresFiles) {
+      assert(readFileSync(postgresPath(name)).equals(data), "postgres-worker/" + name);
+    }
+  };
+  const initPostgres = () => runIn(postgresProject, bin, "--init", "--postgres");
+  initPostgres();
+  assert.deepEqual(JSON.parse(readFileSync(postgresPath("package.json"))), postgresPackage);
+  checkPostgres();
+  // A second run must refuse and keep a local edit.
+  const edited = "server/report.mts";
+  postgresFiles.set(edited, Buffer.from("// Local edit\n"));
+  writeFileSync(postgresPath(edited), postgresFiles.get(edited));
+  assert.throws(initPostgres, error => error.status === 1);
+  checkPostgres();
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

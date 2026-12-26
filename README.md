@@ -8,7 +8,7 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own). In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
-**Already use PostgreSQL?** If your app and worker can’t share a disk, [try a month-end report](examples/postgres-worker/README.md) or [add it to Next.js](examples/next-postgres/README.md). You can [download the worker](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) without cloning this repository.
+**Already use PostgreSQL?** If your app and worker can’t share a disk, [try a month-end report](examples/postgres-worker/README.md) or [add it to Next.js](examples/next-postgres/README.md). [Keep the worker running](examples/postgres-service/README.md) on a server or [deploy it on Railway](examples/postgres-service/RAILWAY.md). You can [download the worker](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) without cloning this repository.
 
 ## Close the terminal before your CSV is ready
 

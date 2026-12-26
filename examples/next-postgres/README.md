@@ -43,7 +43,7 @@ await post("/reports");
 
 While pending, wait at least the `Retry-After` interval in seconds before the next GET. Stop on 200 even for `failed`. A 503 leaves the outcome unknown. After a lost reply, [confirm the original request](../postgres-worker/route.md#try-an-interrupted-request) before considering another save.
 
-For real data, run [a separate Node worker](../postgres-worker/README.md#return-202-from-your-app) with its own pool. Keep the calculation read-only. A retry can see newer rows. Neither Next.js nor PostgreSQL starts the worker for you.
+For real data, run [a separate Node worker](../postgres-service/README.md) with its own pool. Keep the calculation read-only. A retry can see newer rows. Neither Next.js nor PostgreSQL starts the worker for you.
 
 ## What we tested
 

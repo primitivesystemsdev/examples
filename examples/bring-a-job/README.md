@@ -231,11 +231,11 @@ Running your own calculation needs workspace credit. Check [pricing](https://pri
 For the npm forecast, the staged folder is `forecast-worker/review/` under your starting directory. The earlier blocks set `stage` only inside a subshell. Use the actual folder path when working in a new shell.
 
 1. Use a [server key with read scope](https://primitivesystems.dev/docs/v1) for the development project. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) using your staged settings. For the unchanged forecast, send `{"timeoutSeconds":30,"maxAttempts":1}`. For the 120-second example, send `{"timeoutSeconds":120,"maxAttempts":1}`. The linked report example has different limits. Project readers can see run details. Use synthetic data.
-2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken. Keep the deployed version ID and bundle digest. Wait to start a run.
+2. For [one terminal trial](#test-one-hosted-run-from-the-terminal), save the local answer first. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken. Keep the deployed version ID and bundle digest. Wait to start a run.
 3. **Choose one way to submit.** Each path saves its own key. Sending the same input through a second path can start another billable run.
 
    - **Next.js forecast** — [Save the trial](FORECAST.md#save-the-trial) in the app’s shared database.
-   - **Another staged calculation** — [Compare a hosted run](#did-the-deployed-calculation-match) with its saved local answer.
+   - **Another staged calculation** — [Test one run from the terminal](#test-one-hosted-run-from-the-terminal) or [use your server’s store](#did-the-deployed-calculation-match).
    - **Your own integration** — use the [server-side submission pattern](../../docs/nextjs.md#submit-and-recover). Save the owner, target, input and idempotency key durably. Keep the read/run credential on the server. Only after approval to spend, call `jobs.runs.create("measure", { input, idempotencyKey })` and save the run ID before returning 202.
 
 ### Did the deployed calculation match?
@@ -277,6 +277,50 @@ Use the deployed bundle digest and your approved credit limit in microdollars. P
 After a restart, recreate `trial` with the original identifiers, credit limit and any `timeoutSeconds` you set. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
 
 SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence for that snapshot and checks the deadline again. For `unverified`, check the project, read access, saved result and expiry. Retry only the read. An expired result can no longer produce a match.
+
+### Test one hosted run from the terminal
+
+Use [terminal.mjs](terminal.mjs) for one operator on a Mac or Linux machine with private persistent storage. It supplies the SDK helper’s store and compares the hosted answer with your saved result. **Already submitted or unsure?** [Check that run](#did-the-deployed-calculation-match). Starting another trial can spend credit twice.
+
+Use Node 24.24+ on 24.x and the [checkout with SDK 0.2.3](#did-the-deployed-calculation-match). Rehearse offline with simulated HTTP using `(cd "$bring" && node --test --test-name-pattern="one terminal trial" hosted.check.mjs)`.
+
+Start before [deployment](#connect-the-app), after both previews match the unchanged [synthetic sample](#try-it-locally). Use the original app directory, `bring`, `stage` and input. Keep the records outside Git. They include your local answer and will hold the idempotency key. Stop on any error.
+
+```sh
+unset JOBS_API_KEY
+umask 077
+records="$HOME/measure-trial"
+local_id=sample-1
+mkdir -m 700 "$records" &&
+cp "$stage/comparison.json" "$records/" &&
+node first-job/worker.mjs result-checked "$local_id" < sample.json > "$records/result.json"
+```
+
+For the [npm invoice](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host), run the block in `invoice-worker/` with `local_id=demo-1`. Keep the original list. Expect `inputEnvelope` to be `items` on review.
+
+In step 2, save the targeted CLI 0.2.0 `deploy --dry-run jobs/measure.ts --json` output as `$records/preview.json`. Review the bundle, destination and cost before approving the upload. Save the matching `deploy --apply PLAN_ID --json` output as `$records/deployed.json`. Never repeat a deployment to recreate these files.
+
+Export `JOBS_WORKSPACE_ID` and `JOBS_PROJECT_ID` from development Settings. Prepare locally without an API key.
+
+```sh
+node "$bring/terminal.mjs" review "$records" "$local_id" < sample.json
+```
+
+Check the destination, version, bundle digest, ID, input and result hashes and reservation. The 30-second sample reserves 90 seconds and up to 9,000 micro-USD at the saved rate. Price and active version can change after live checks. Stop if you need a hard cap or version guarantee.
+
+**Only after explicit approval to spend that credit**, inject a development **Read and run** key as `JOBS_API_KEY` in a private shell with tracing off. Replace `REVIEW_SHA256` with the approved `reviewSha256`. Submit once.
+
+```sh
+node "$bring/terminal.mjs" submit "$records" --use-credit REVIEW_SHA256 < sample.json
+```
+
+Keep the run ID. Switch to a development **Read** key for that project. After a restart, restore the original paths and IDs. After any submission, including a lost reply, use only this command.
+
+```sh
+node "$bring/terminal.mjs" read "$records"
+```
+
+Only `matched` exits zero on read. For `pending`, read later. Without a key you can recover a prepared review or an accepted run ID offline. For `unverified`, check access, the saved result and content expiry. For `unknown`, preserve the directory and reconcile in Runs. Any `reconcileId` is an unconfirmed lead. Never submit from a backup or start over after losing the ledger.
 
 ## Check a helper at pickup
 

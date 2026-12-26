@@ -21,8 +21,10 @@ node --test examples/postgres-service/service.test.mjs
 
 1. Start with the [month-end example](../postgres-worker/README.md#run-one-report-locally)
    and its [request routes](../postgres-worker/route.md) on a disposable database.
-2. After installing `postgres-worker` with shadcn, copy [service.mjs](service.mjs)
-   into `postgres-worker/server/` beside `queue.mjs`, `report.mts` and `input.mjs`.
+2. Look in `postgres-worker/server/`. If shadcn supplied `service.mjs`,
+   follow the [two-terminal walkthrough](SERVICE.md#check-pickup-with-sample-orders).
+   If the file is missing, copy [service.mjs](service.mjs) into that directory
+   beside `queue.mjs`, `report.mts` and `input.mjs`.
 3. Add `pool.mjs` there. Export a named `pool`, a dedicated `pg.Pool` that
    this worker can close. If your server already supplies one, adjust the
    path and export name in this example.

@@ -298,11 +298,21 @@ node first-job/worker.mjs result-checked "$local_id" < sample.json > "$records/r
 
 For the [npm invoice](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host), run the block in `invoice-worker/` with `local_id=demo-1`. Keep the original list. Expect `inputEnvelope` to be `items` on review.
 
-In step 2, save the targeted CLI 0.2.0 `deploy --dry-run jobs/measure.ts --json` output as `$records/preview.json`. Review the bundle, destination and cost before approving the upload. Save the matching `deploy --apply PLAN_ID --json` output as `$records/deployed.json`. Never repeat a deployment to recreate these files.
+In [step 2](#connect-the-app), export `JOBS_WORKSPACE_ID` and `JOBS_PROJECT_ID` from development Settings. With permission, sign in for deployment using the [CLI guide](https://primitivesystems.dev/docs/cli). Keep the same credential, profile and staged folder for preview and apply. If you named the profile, add `--profile NAME` to both commands.
 
-Export `JOBS_WORKSPACE_ID` and `JOBS_PROJECT_ID` from development Settings. Prepare locally without an API key.
+Use the absolute [CLI 0.2.0 path](#check-your-own-stage) in `cli`. The earlier bundle check can pass with an empty destination. Save a fresh preview.
 
 ```sh
+export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
+(cd "$stage" && set -C && "$cli" deploy --dry-run jobs/measure.ts --project "${JOBS_PROJECT_ID:?}" --json > "$records/preview.json")
+```
+
+Check `target` for the exact URL, project ID and `development`. Review the bundle and cost. Only after upload approval, use this preview’s `planId` within 15 minutes. Save the matching `deploy --apply PLAN_ID --json` output as `$records/deployed.json`. Never repeat a deployment to recreate these files.
+
+Prepare locally without an API key.
+
+```sh
+unset JOBS_API_KEY
 node "$bring/terminal.mjs" review "$records" "$local_id" < sample.json
 ```
 

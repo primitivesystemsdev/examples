@@ -413,16 +413,23 @@ for (const lost of [false, true]) {
       const db = new DatabaseSync(join(dir, "trial.sqlite"), { readOnly: true });
       try { return JSON.parse(db.prepare("SELECT body FROM trial").get().body); } finally { db.close(); }
     });
-    const scope = { workspaceId, projectId, environment: "development", baseUrl: "https://primitivesystems.dev" };
+    const scope = { projectId, environment: "development", baseUrl: "https://primitivesystems.dev" };
     const planId = "plan_" + "1".repeat(32);
     const review = () => runTrial(["review", dir, "sample-1"], env, originalBytes);
     const read = () => runTrial(["read", dir], auth);
     save("comparison", sample.comparison);
     save("result", sample.savedResult);
-    save("preview", { ...preview, target: scope, planId, priceRevision: "usage-usd-1",
-      reservedSeconds: 90, maxCreditMicroUsd: 9000, maxIncrementalMicroUsd: 0 });
-    const deployed = { ...preview, planId, versionId, status: "active", backend: "aws",
-      mode: "hosted", scope: { ...scope, backend: "aws" } };
+    // CLI 0.2.0 omits workspaceId from both records. stagedRun checks it against jobs.me() before submission.
+    const dryRun = { ...preview, target: scope, planId, priceRevision: "usage-usd-1",
+      reservedSeconds: 90, maxCreditMicroUsd: 9000, maxIncrementalMicroUsd: 0 };
+    const deployed = { schemaVersion: 1, operation: "deploy", mode: "hosted", status: "active",
+      name: target.name, digest: target.digest, planId, versionId, backend: "aws", scope: { ...scope, backend: "aws" } };
+    save("deployed", deployed);
+    save("preview", { ...dryRun, target: { baseUrl: null, projectId: null, environment: null } });
+    await assert.rejects(review());
+    save("preview", { ...dryRun, planId: "plan_" + "2".repeat(32) });
+    await assert.rejects(review());
+    save("preview", dryRun);
     save("deployed", { ...deployed, digest: "9".repeat(64) });
     await assert.rejects(review());
     await assert.rejects(read());

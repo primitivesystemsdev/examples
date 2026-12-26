@@ -16,11 +16,11 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may dow
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --where
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
-- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account.
+- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account. Keep live calculations well under five minutes. If the month is final, [try a longer report on fixed rows](../examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) in a separate queue.
 - **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
 
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.

@@ -8,7 +8,9 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
-**Already use PostgreSQL?** For current order totals, [try a Node.js month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
+**Already use PostgreSQL?** [Try a Node.js month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
+
+**Will the report take more than five minutes?** If the month is closed and orders, payments and refunds are final, [check the orders a page at a time](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes). Use a separate queue. Each attempt has up to 30 minutes, including the final save.
 
 **Does the report need the numbers someone approved?** [Try a FastAPI worker on a separate machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk). The app saves the invoice amounts before it replies. The worker uses those amounts even if the invoices change.
 
@@ -19,7 +21,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -74,7 +76,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --example &&
 pwd -P
 ```
 

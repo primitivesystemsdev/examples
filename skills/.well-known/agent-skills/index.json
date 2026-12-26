@@ -38,10 +38,10 @@
     },
     {
       "name": "first-postgres-worker",
-      "description": "Add a first long-running report to a Node or Next.js app that already uses PostgreSQL. Recover lost POSTs and read live orders without a shared disk.",
+      "description": "Add a first PostgreSQL background worker to Node.js or Next.js. Queue a report with a Prisma 8 or pg approval, recover a lost reply, or run a long report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-230fd7ce1edd3b9480525596d9cf5703f627ab6ba3d7c492e83a1e85c542d7a9.zip",
-      "digest": "sha256:230fd7ce1edd3b9480525596d9cf5703f627ab6ba3d7c492e83a1e85c542d7a9"
+      "url": "./first-postgres-worker-843b028e9b2841dbb03dc448aa2668bdc1b551a5bcc5055ff09f25d49dc1c43a.zip",
+      "digest": "sha256:843b028e9b2841dbb03dc448aa2668bdc1b551a5bcc5055ff09f25d49dc1c43a"
     }
   ]
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-H8qbYSNj2JAPUdmdIddU2kY4/4XpJ4pzpOR29Jf8CZo='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-Wcv0Los/rIblcI86KvqeNjmIxYbd4d3UKm/y3DYD0dg='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, PostgreSQL, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -118,7 +118,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <h1>Add a worker skill to your project</h1>
     <div class="intro">
       <p>Pick a stack and a coding agent to preview one guide.</p>
-      <p class="path"><strong>No shared disk?</strong> If the app and worker share PostgreSQL, choose <strong>PostgreSQL</strong> for a Node.js or Next.js report that reads current orders when the worker runs. Choose <strong>FastAPI</strong> to save approved invoice amounts before returning HTTP 202.</p>
+      <p class="path"><strong>No shared disk?</strong> If the app and worker share PostgreSQL, choose <strong>PostgreSQL</strong> for a Node.js or Next.js report that reads current orders when the worker runs. A 15-minute report needs a frozen month. Choose <strong>FastAPI</strong> to save approved invoice amounts before returning HTTP 202.</p>
     </div>
     <div id="setup" hidden>
       <div class="pick">
@@ -150,7 +150,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           </div>
           <div id="approval-files" class="path" hidden>
             <p>This guide includes <code>references/acceptance.md</code>. When you copy it, keep the <code>references</code> folder beside <code>SKILL.md</code>.</p>
-            <a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
+            <a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
           </div>
         </section>
         <div class="steps">
@@ -218,13 +218,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-postgres-worker/SKILL.md">Run a report on live orders using PostgreSQL</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request using PostgreSQL or SQLite</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-postgres-worker/SKILL.md">Run a report on live orders using PostgreSQL</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request using PostgreSQL or SQLite</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>940d8d6bbfa08bbfb5722efc3827132f880e0db3</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>7958fa363d41a3a99aecf954b680f02ebc07770e</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -259,13 +259,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills">Node.js, PostgreSQL, FastAPI, Django, Pydantic AI and AI SDK source at <code>940d8d6b</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/7958fa363d41a3a99aecf954b680f02ebc07770e/skills">Node.js, PostgreSQL, FastAPI, Django, Pydantic AI and AI SDK source at <code>7958fa36</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
   <script type="module">"use strict";
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-const revision = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
+const revision = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -338,9 +338,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "940d8d6bbfa08bbfb5722efc3827132f880e0db3",
-  tag: "skills-v1.36.0",
-  version: "1.36.0",
+  commit: "7958fa363d41a3a99aecf954b680f02ebc07770e",
+  tag: "skills-v1.37.0",
+  version: "1.37.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -350,17 +350,17 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    pinned: "261def2b24ad46705f6b6075b82d0a2e7b0318437259612fc229682b38ceac10" }],
-  ["first-postgres-worker", { ...examplesZip, sha: "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
-    pinned: "afb9b7f887d73afb9e21c39909dbdddeb867edaa1029c4571af9f94dc80706ed" }],
+    pinned: "4e14878c649c96939f4de79139f2f2ae5c7ea94d084dcc1ab0336d747575220e" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "cfa455450f0ace2d262c9d8bda2a7368afddc051120b54e1b1cb6c1f9098ed52",
+    pinned: "614497ecc673418b42a9174b6859c6a22349433709be2b68ba4168d99e66549e" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40",
-    pinned: "576809170828111a8e7e243d3051abb45cd84694b62600824b4a2600f3929aac" }],
+    pinned: "8834b20c1b936f6aa6ca3afdf89a3c92d9c1e81b95a79be1d7255fba314b1b1f" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
-    pinned: "aac8d9bd8e6e97bdc3120fde590929bb06cca55681743f3ce91e2099b4e890da" }],
+    pinned: "6f7a5db13d3649dea6681be25676792b7c370dbd9ea48532ffba223a17737fe8" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "4006e56835b72b54b520c4661d91e65f6ef1e0db0a99a596c34cf708d11af58a" }],
+    pinned: "9216180a4f9ab02e016c44bb3b511b49a89c8e5b67bd1cbad55b41e73879e512" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "8a0f81a1e6a779363e6afd9c04b529535dfa22735c57e6caeabb91655a670a0b",
+    pinned: "8dacd1febfc2a5e851d407c3dc79bcee3731cf33bc889f48d0c42daed24dd8ab",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -381,8 +381,8 @@ const examples = {
     },
   },
   "first-postgres-worker": {
-    summary: "Read live orders when the report runs. For an exact copy of the orders at request time, save a snapshot first. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
-    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders when it runs and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
+    summary: "Read live orders when the report runs. To preserve the amounts at request time, save a snapshot. Your app and a separate worker share PostgreSQL without sharing a disk. For a 15-minute report, use a separate queue only after the month is frozen.",
+    question: "Our Next.js report takes 15 minutes. We use PostgreSQL and customers can still get refunds. What needs to change first? How can we save the approval with the job, then check a lost reply without saving twice? Show me the plan before running SQL or changing files.",
     text: "Review the PostgreSQL report guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
   },

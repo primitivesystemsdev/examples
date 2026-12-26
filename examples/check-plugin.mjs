@@ -138,6 +138,13 @@ const firstFiles = (await readdir(first, { recursive: true, withFileTypes: true 
 assert.deepEqual(firstFiles.sort(), ["LICENSE", "plugin.json", "skills", "skills/add-background-job", firstSkill]);
 assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new URL("LICENSE", repo)));
 const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
+const openCodeInstall = guide.split("## Add a first worker in OpenCode V2\n")[1].split("\n## ")[0];
+const sourceRevision = openCodeInstall.match(/\n  rev=([a-f0-9]{40}) &&\n/)[1];
+const sourcePath = "examples/first-worker-plugin/" + firstSkill;
+assert.ok(openCodeInstall.includes("/blob/" + sourceRevision + "/" + sourcePath));
+assert.ok(openCodeInstall.includes("https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/" + sourcePath));
+assert.ok(openCodeInstall.includes(hash("sha256", skillGuide) + " | shasum -a 256 -c -"),
+  "The OpenCode install must verify the same skill that ships with the plugin");
 assert.match(skillGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
 assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));

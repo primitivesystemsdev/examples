@@ -2,17 +2,19 @@
 
 Start with a finished TypeScript calculation. Use the result you already saved as the test for one development run. You can do this without cloning the examples repository.
 
-**Already tried to submit, even if you got no reply?** [Read the original records](#read-the-original-records). A second submission can spend credit twice.
+**Already tried to submit, even if you got no reply?** [Read the original records](#read-the-original-records). Don't submit again. If you lost an upload reply, check the active version in the project before doing anything else.
 
 ## Start with the local match
 
-Follow [stage a job that takes over 30 seconds](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) through validation and the preview check. In the offline test, `report-1` took about 45 seconds locally. We picked 120 seconds and one attempt for `measure`. If you've already staged and compared with GitHub CLI at 120 seconds, keep that stage and start at the build step in the linked guide.
+Follow [stage a job that takes over 30 seconds](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) through validation and the preview check. For a calculation that takes about 45 seconds locally, this example uses 120 seconds and one attempt for `measure`. If you've already staged and compared with GitHub CLI at 120 seconds, keep that stage and start at the build step in the linked guide.
 
-In the setup shell, `stage` is `$scratch/review`. Use the same app, saved request, input bytes, stage, `validate.json` and verified [CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep the temporary stage available through deployment. Use synthetic data and a non-null inline JSON answer up to 64 KiB with no artifact reference. Anyone who can read this project may see run details.
+Continue only after `matchesSavedResult` is `true` for `measure` and the offline previews match the three staged files. Keep the same app, saved request, input bytes, `validate.json` and verified [CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `stage` at `$scratch/review` through deployment.
 
-You'll need Bash or Zsh on macOS or Linux, Node 24.24 or newer on 24.x, one operator and a private persistent disk. For the hosted steps you'll need a verified account, a development project and workspace credit. The [free CSV example](https://primitivesystems.dev/try) runs a preset job. It can't run your code.
+Use synthetic data. Both `sample.json` and the wrapped request must fit in 256 KiB. The answer must be non-null inline JSON up to 64 KiB with no artifact reference. Anyone who can read the project may see run details.
 
-These instructions were tested offline with a real CLI preview and simulated service replies. A local match doesn't guarantee a hosted match or a finish within 120 seconds.
+You'll need Bash or Zsh on macOS or Linux, Node 24.24 or newer on 24.x, one operator and a private persistent disk. For the hosted steps you'll need a verified account and workspace credit. Pick an empty development project with code deployment enabled. The [free CSV example](https://primitivesystems.dev/try) runs a preset job. A claimed trial stays read-only.
+
+Run one block at a time in a private terminal with tracing off. Stop on unexpected output or errors. These instructions were tested offline with a real CLI preview and simulated service replies. A local match doesn't guarantee a hosted match or a finish within 120 seconds.
 
 ## Get the terminal helper
 
@@ -32,10 +34,11 @@ With permission, download the [eight-file archive](https://github.com/primitives
 
 ## Save the answer
 
-From the app root in the same shell, set the CLI path and the IDs from development Settings. Adjust `worker` and `local_id` if you used a named worker or another request. Keep `records` outside Git and synced folders. Save the absolute paths and IDs for recovery. Never put a key in this block.
+From the app root in the same shell, set the CLI path and the IDs from development Settings. Use the same worker and request you staged. For `--name v2`, set `worker="$app/first-job-v2/worker.mjs"` below. If you saved `sample-1`, set `local_id=sample-1`. Otherwise replace `report-1` with the ID you compared. Keep `records` outside Git and synced folders, with no symlinks. Save the IDs and absolute paths for recovery, including `$scratch`. Never put a key in this block.
 
 ```sh
 umask 077
+set +x
 unset JOBS_API_KEY
 app=$(pwd -P)
 worker="$app/first-job/worker.mjs"
@@ -68,38 +71,69 @@ Check the input hash against `inputSha256` in `comparison.json`. Keep both hashe
 
 ## Check the destination before you deploy
 
-Sign in with the [CLI](https://primitivesystems.dev/docs/cli) for the intended development project. Keep the same profile and credentials through apply. If using a named profile, pass `--profile NAME` on both deploy commands. Keep the earlier `$scratch/preview.json` intact.
+First [get the helper](#get-the-terminal-helper) and [save the answer](#save-the-answer) if you haven't already. Keep the original `$scratch/preview.json`. It can pass the local checks even if it has no destination.
+
+The next two blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same profile, session and stage through activation. If `measure-upload` is in use, choose a new name throughout.
+
+```sh
+"$cli" login --profile measure-upload --project "${JOBS_PROJECT_ID:?}" --environment development --scopes read,deploy --json
+```
+
+A pending login exits 1. Check the project, environment and scopes at [Connect your CLI](https://primitivesystems.dev/device) before approving the `userCode` you just received. Replace `OP_ID` with the returned `operationId`. Resume only that pending operation. Stop on denial or expiry.
+
+```sh
+"$cli" resume OP_ID --profile measure-upload --wait 90 --json &&
+"$cli" doctor --connect --profile measure-upload --json
+```
+
+Expect `approved` and then `ok`. If the operation is still pending, wait and resume the same ID. Compare the workspace and project IDs with development Settings. Confirm `development` and `https://primitivesystems.dev`. Stop on any mismatch.
 
 ```sh
 (
   set -eC
-  cd "$stage"
-  "$cli" deploy --dry-run jobs/measure.ts --project "${JOBS_PROJECT_ID:?}" --json > "$records/preview.json"
+  cd "${stage:?}"
+  "$cli" deploy --dry-run jobs/measure.ts --profile measure-upload --project "${JOBS_PROJECT_ID:?}" --json > "${records:?}/preview.json"
 )
 ```
 
-Check the saved files again from the app. The npm command may download first-worker 0.36.0. If using gh-first-worker v1.11.0, replace `npx` through `--check-preview` on the second line with `gh first-worker check-preview`.
+Back in the app, choose **one** check. Keep `--development-project` last. If your version rejects the flag, stop. Only the deploy preview needs a destination. The earlier validation can have a blank target.
+
+With [gh-first-worker v1.12.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.0) installed, run
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
+gh first-worker check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
-**Check the destination yourself.** The bundle check can pass with an empty destination. Open `$records/preview.json` and check these fields against your project.
-
-- `target.baseUrl` is `https://primitivesystems.dev`, `target.environment` is `development` and `target.projectId` is your exact ID.
-- The name is `measure`. Pick an empty development project so this won't replace a job.
-- There is one attempt and a 120-second timeout. At `usage-usd-1` the estimate includes 60 seconds for startup, or 180 reserved seconds and 18,000 micro-USD (1.8 US cents). The check doesn't cap spending.
-
-**Get approval to upload this bundle and make it active.** Use this preview's `planId` once within 15 minutes. Stop if it expired. If you lose the reply or the command fails, check the active version in the project. Don't repeat the upload to recreate a file.
+Or use npm 11. This may download first-worker 0.37.0.
 
 ```sh
-(cd "$stage" && set -C && "$cli" deploy --apply 'PLAN_ID' --json > "$records/deployed.json")
+cmp "$stage/comparison.json" "$records/comparison.json" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"
 ```
+
+Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.
+
+Open `$records/preview.json`. Confirm the project, bundle digest, job name `measure`, 120 seconds and one attempt. Inspect all three source files for secrets. At `usage-usd-1`, 60 seconds of overhead brings the reservation to 180 seconds and 18,000 micro-USD (1.8 US cents). The check sets no spending cap.
+
+**Get approval to upload this bundle and make it active.** Activation changes the default version for new requests. Replace `PLAN_ID` with the approved `planId` from `$records/preview.json`. Use it once from this stage before `expiresAt` (15 minutes). If it expires before you attempt an upload, keep these files and start at [Save the answer](#save-the-answer) with a fresh records path. Ignore the validation plan and any earlier preview.
+
+```sh
+(
+  set -eC
+  approved_plan='PLAN_ID'
+  test "$approved_plan" = "$(node -p 'require(process.argv[1]).planId' "${records:?}/preview.json")" ||
+    { echo 'Stop and check the approved deployment plan.' >&2; exit 1; }
+  cd "${stage:?}"
+  "$cli" deploy --apply "$approved_plan" --profile measure-upload --json > "$records/deployed.json"
+)
+```
+
+If the command fails or you lose the reply, stop and check deployment history and the active version. Don't repeat the upload to recreate a file.
 
 ## Review one run
 
-Check that the reply is active for the same plan, digest and project. Compare the two hashes with your original review. Stop on any change. This step prepares a local record without sending input.
+Open `$records/deployed.json`. Check for `active` with the same plan, digest and project. Save the version ID. Compare the two hashes below with your original review. Stop on any change.
 
 ```sh
 (
@@ -109,46 +143,63 @@ Check that the reply is active for the same plan, digest and project. Compare th
 )
 ```
 
+Prepare the local record without sending input.
+
 ```sh
 (unset JOBS_API_KEY && node "$trial" review "$records" "$local_id" < "$app/sample.json")
 ```
 
-Expect `prepared`. Check the IDs, version, digest, input and result hashes and estimate. Keep `trial.sqlite` with the original records. It holds the idempotency key. The price and active version can still change after the live checks. Stop if you need a hard cap or version guarantee.
+Expect `prepared`. Check the IDs, version, digest, input and result hashes and estimate. Keep `trial.sqlite` with the original records. It holds the idempotency key. The helper checks price, available credit and the active version before submitting. Price and version can still change after those checks. Stop if you need a hard cap or version guarantee.
 
-**Ask separately before sending this input and spending credit on one run.** After approval, inject a development **Read and run** key for this project as `JOBS_API_KEY` through your secret manager in a private shell with tracing off. Replace `REVIEW_SHA256` with the exact approved `reviewSha256`. Submit once.
+**Ask separately before sending this input and spending credit on one run.** After approval, use a development **Read and run** key from this project’s Settings. Inject it as `JOBS_API_KEY` through your secret manager in a private shell with tracing off. Replace `REVIEW_SHA256` with the exact approved `reviewSha256`. Submit once.
 
 ```sh
 node "$trial" submit "$records" --use-credit 'REVIEW_SHA256' < "$app/sample.json"
 ```
 
-Keep the `runId` if you see `accepted`. The answer may still be pending. After any attempt, including an error or lost reply, use only the read command below.
+Clear the write key immediately with `unset JOBS_API_KEY`. Keep the `runId` private if you see `accepted`. The answer may still be pending. After any attempt, including an error or lost reply, use only the read steps below.
 
 ## Read the original records
 
-On the same machine and user account, restore `trial`, `records`, both IDs, URL and environment from [your settings](#save-the-answer). Keep the original directory, including `trial.sqlite` and `result.json`. If the ledger is missing, stop and check Runs. Never submit from a backup.
-
-Run `unset JOBS_API_KEY` to clear the write key. With `JOBS_API_KEY` unset, the command can recover a prepared review or show an unverified saved run ID offline. To verify a result, inject a development **Read** key for the same project as `JOBS_API_KEY` with tracing off.
+Wait for the writer to stop. Use the original private folder on the same machine and user account, without symlinks. You don't need the app or stage. If you used a different path, restore it below. Keep `trial.sqlite` and `result.json` together. Never submit from a backup.
 
 ```sh
-(
-  if node "$trial" read "$records"; then
-    echo 'The hosted answer matches the saved answer.'
-  else
-    code=$?
-    echo 'Check the status and keep the original records.' >&2
-    exit "$code"
-  fi
-)
+set +x
+unset JOBS_API_KEY
+records="$HOME/measure-trial"
 ```
 
-Only `matched` exits zero. Read the JSON even on exit 1.
+**Optional offline lookup.** If you have gh-first-worker v1.12.0, you can recover a saved run ID without setting up the helper or looking up the project IDs.
+
+```sh
+gh first-worker inspect-trial "$records"
+```
+
+Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. The `hostedResult` is still `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
+
+**Read with the terminal helper.** You can skip GitHub CLI. Keep `records` from the first block in this section. Restore the original helper path and both IDs from [your settings](#save-the-answer). Keep the write key unset.
+
+```sh
+unset JOBS_API_KEY
+trial="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/terminal.mjs"
+export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
+export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
+```
+
+```sh
+node "$trial" read "$records"
+```
+
+The keyless read is offline. Expect exit 1 and read the JSON. A saved `runId` appears beside `unverified` for an accepted request. No JSON? Check the paths, IDs and Node version, then reconcile the original request in Runs.
+
+To verify an accepted run, inject a development **Read** key for this project as `JOBS_API_KEY` with tracing off. Repeat **only** `node "$trial" read "$records"`. Only `matched` exits zero. This means the helper verified the run evidence and the answer matched the saved result. Clear the read key when finished.
 
 | Status | What to do |
 | --- | --- |
 | `pending` | Read again later. |
 | `unverified` | Check access, the saved answer and content expiry. A run ID alone doesn't prove a match. |
-| `prepared` | The ledger holds a review. If a submit might still be running, wait and read again. |
+| `prepared` | The ledger holds a review. If a submit might still be running, wait and read again. If you may have tried to submit, check Runs before making any decision. |
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
 
-An error can't tell you whether a submission reached the service. Keep the records and reconcile in Runs.
+Keep the original records until you have reconciled the request in Runs.

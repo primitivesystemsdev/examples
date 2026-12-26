@@ -170,7 +170,7 @@ Review the guide before installing. In a new trusted project, run this in Bash o
   cd .opencode &&
   rev=7958fa363d41a3a99aecf954b680f02ebc07770e &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 8020af4a4f4752870fd6ec7e7d698d5621066a8001010942f94cf812f7008485 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' ec5c2589c67da5a0d8c340f03c7dc6583a15fb89d43d7d76d9ac64be85be1cfc | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )

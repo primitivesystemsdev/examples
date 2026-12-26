@@ -39,25 +39,28 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref137 = "7958fa363d41a3a99aecf954b680f02ebc07770e";
-const guide137 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const frozen137 = ["first-django-worker", "first-fastapi-worker", "first-postgres-worker"];
+const guide137 = name => frozen137.includes(name)
+  ? new URL("./fixtures/" + name + "-1.37.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref136 = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
 // The PostgreSQL guide was identical in 1.35 and 1.36.
 const guide136 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.36.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 // Both guides were unchanged between 1.34 and 1.35.
 const guide134 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.35.0.txt", import.meta.url)
   : guide136(name);
 const guide133 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.33.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide132 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.32.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide131 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.31.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide130 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.30.0.txt", import.meta.url)
   : guide131(name);
@@ -85,19 +88,19 @@ const guide122 = name => name === "first-node-csv-worker"
   : guide126(name);
 const guide121 = name => name === "first-node-csv-worker" || name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.21.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide120 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.20.0.txt", import.meta.url)
   : guide121(name);
 const guide119 = name => name === "first-node-csv-worker" || name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.19.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide118 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.18.0.txt", import.meta.url)
   : guide119(name);
 const guide117 = name => name === "first-fastapi-worker" || name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.17.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide137(name);
 const guide116 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.16.0.txt", import.meta.url)
   : guide117(name);
@@ -1271,6 +1274,28 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136] of [
   checkPickerGuide(name, tree135, "1.35.0", ref135, ref134, guide134(name));
   checkPickerGuide(name, tree136, "1.36.0", ref136, ref135, guide136(name));
   checkPickerGuide(name, tree137, "1.37.0", ref137, ref136, guide137(name));
+
+  if (frozen137.includes(name)) {
+    test("verify the archived 1.37.0 source independently of the current " + name, t => {
+      const { project } = check(t, "codex");
+      const script = join(project, "examples", "verify-skills.mjs");
+      const fixture = join(project, "examples", "fixtures", name + "-1.37.0.txt");
+      const current = join(project, "skills", name, "SKILL.md");
+      const file = join(project, ".agents", "skills", name, "SKILL.md");
+      cpSync(verify, script);
+      cpSync(guide137(name), fixture);
+      cpSync(fixture, current);
+      editSameSize(current);
+      writeFileSync(file, githubInstall(name, fixture, ref137, tree137, true));
+      const pin = () => spawnSync(process.execPath,
+        [script, "--offline", "--gh-installed", project, name + "@" + ref137, "codex"], { encoding: "utf8" });
+      const result = pin();
+      assert.equal(result.status, 0, result.stderr);
+      cpSync(fixture, current);
+      editSameSize(fixture);
+      assert.match(pin().stderr, /Source changed since the pinned GitHub CLI install/);
+    });
+  }
 
   test("document all three picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");

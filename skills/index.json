@@ -9,14 +9,14 @@
     },
     {
       "name": "first-fastapi-worker",
-      "version": "b7d346aa742f5e53093a7d8751ed4745614993751dccdba1656d530fcd9d0510",
+      "version": "7c485596470339694a7d24f554b1e10c264f37dc4e149edba9138c6e79453949",
       "files": [
         "SKILL.md"
       ]
     },
     {
       "name": "first-django-worker",
-      "version": "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+      "version": "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
       "files": [
         "SKILL.md"
       ]
@@ -38,7 +38,7 @@
     },
     {
       "name": "first-postgres-worker",
-      "version": "e749905863819198be6d7c1ae2322ec6ea1c9b15916c91187e32293c8af41a18",
+      "version": "0a22c9fead72017337f002a80c3e6ff567b800fc18abec74548c4682b84e8867",
       "files": [
         "SKILL.md"
       ]

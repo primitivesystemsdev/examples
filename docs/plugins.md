@@ -413,7 +413,7 @@ After the check passes, open a new session in your project and ask this.
 
 [See when the view returns](../python/django_invoice/request.md) with each backend. Try a rollback, discard a reply
 and read the original receipt before considering another submission.
-[Download the request test](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) to run both backends without a checkout or coding assistant.
+Download [`django-invoice-request.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7) to run both backends without a checkout or coding assistant.
 
 ## Did the approved job start?
 

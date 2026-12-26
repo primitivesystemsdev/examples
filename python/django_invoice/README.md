@@ -20,19 +20,21 @@ alongside your existing tasks.
 
 To try this without cloning the repository, use a POSIX shell with curl
 and an active CPython 3.12–3.14 environment with SQLite and Django 6.1.4.
-This downloads the [35 KB example](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-66195851)
+This downloads [`django-invoice.zip` (36 KB)](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7)
 to a new private folder and checks its SHA-256 before extracting it.
-You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/661958511c56ba8c130fb2d0473ac2b590b7c93b/python/django_invoice).
+You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice).
+For request timing, `work_invoice` or `record_match`, use the
+[request ZIP](request.md#see-the-order-in-a-request) instead.
 
 ```sh
 download=$(mktemp -d "$PWD/django-invoice.XXXXXX") &&
-  curl -qfsSL --proto-redir '=https' --max-filesize 35470 --proto '=https' -o "$download/django-invoice.zip" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-66195851/django-invoice.zip" &&
+  curl -qfsSL --proto-redir '=https' --max-filesize 36421 --proto '=https' -o "$download/django-invoice.zip" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-19f7f7f7/django-invoice.zip" &&
   python -IBS -c 'import hashlib, pathlib, sys
 actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
 sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
     "$download/django-invoice.zip" \
-    1f6cda5fedb0b1841739bb0c9b41d381eb9cfca61377e1d1152b5120eacdb838 &&
+    25f8fc8a9cad9ce644b704ab3152bf73f73d939692d1936302153ce1bea0a5e5 &&
   mkdir "$download/review" &&
   python -IBS -m zipfile -e "$download/django-invoice.zip" "$download/review" &&
   review="$download/review" &&

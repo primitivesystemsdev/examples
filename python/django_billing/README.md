@@ -35,7 +35,7 @@ Corrections need a fresh reference. Adapt the permission checks before
 using a different policy.
 
 <!-- checkout-only -->
-If you only need the two worker packages, [verify and extract the request ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0).
+For the two worker packages, [verify and extract `django-invoice-request.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7).
 Its root replaces `python/` in step 1. See [how to copy the packages](../django_invoice/README.md#connect-an-existing-development-project).
 <!-- /checkout-only -->
 

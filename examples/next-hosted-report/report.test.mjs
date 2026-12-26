@@ -1,0 +1,142 @@
+// Real local comparison and SDK. Synthetic deployment, auth, SQLite and HTTP.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { prepareReport, reportActions } from "./report.mjs";
+
+const id = "report-1", owner = "demo-alice", name = "measure";
+const workspaceId = "ws_" + "1".repeat(32), projectId = "prj_" + "2".repeat(32);
+const versionId = "ver_" + "3".repeat(32), planId = "plan_" + "4".repeat(32);
+const target = { baseUrl: "https://primitivesystems.dev", environment: "development", projectId };
+const digest = "5".repeat(64), reservedSeconds = 180, maxCreditMicroUsd = 18000;
+const originalBytes = readFileSync(new URL("../own-function/sample.json", import.meta.url));
+
+function localMatch() {
+  const cwd = mkdtempSync(join(tmpdir(), "next-report-"));
+  try {
+    copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
+    const cli = join(import.meta.dirname, "../first-worker.mjs"), worker = "first-job/worker.mjs";
+    const run = (...args) => execFileSync(process.execPath, args, { cwd, input: originalBytes, env: {}, timeout: 15000 });
+    run(cli, "--init", "--from", "./report.ts#buildReport");
+    run(worker, "request", id);
+    run(worker, "work-next", "--id", id);
+    const savedResult = JSON.parse(run(worker, "result-checked", id));
+    run(cli, "--stage-job", id, name, "review", "--timeout-seconds", "120");
+    run(cli, "--compare-job", "review", "--timeout-seconds", "120");
+    const comparison = JSON.parse(readFileSync(join(cwd, "review/comparison.json")));
+    const files = [["measure.ts", "entry"], ["measure.json", "manifest"], ["calculation.ts", "source"]]
+      .map(([file, key]) => ({ file: "jobs/" + file, digest: comparison[key + "Sha256"] }));
+    const common = { schemaVersion: 1, operation: "deploy", name, planId, digest };
+    const preview = { ...common, mode: "offline", backend: "local-process", status: "preview", target, files,
+      entry: "jobs/measure.ts", timeoutSeconds: 120, maxAttempts: 1, priceRevision: "usage-usd-1",
+      reservedSeconds, maxCreditMicroUsd, maxIncrementalMicroUsd: 0 };
+    const deployed = { ...common, mode: "hosted", backend: "aws", status: "active", versionId,
+      scope: { ...target, backend: "aws" } };
+    return { owner, id, workspaceId, projectId, originalBytes, comparison, savedResult, preview, deployed };
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+const sample = localMatch();
+
+function fixture(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+  const query = (sql, args) => ({ rows: db.prepare(sql).all(Object.fromEntries(args.map((v, i) => ["$" + (i + 1), v]))) });
+  const state = { owner, calls: [], posts: [], output: sample.savedResult };
+  const receipt = () => JSON.parse(db.prepare("SELECT receipt FROM report_trials").get().receipt);
+  const actions = () => reportActions(query, async (_, action) => ({ owner: state.owner, apiKey: "fake-" + action }));
+  const runId = "run_" + "6".repeat(32);
+  const run = { id: runId, versionId, job: name, createdAt: "2026-01-01T00:00:00Z",
+    status: "queued", statusUrl: "/v1/runs/" + runId };
+  const done = { status: "succeeded", costMicroUsd: 6000, artifacts: [],
+    usage: { reservedSeconds, settlementCount: 1, settledAt: "2026-01-01T00:00:11Z" },
+    attempts: [{ id: "attempt-1", launched: true, status: "succeeded", exitCode: 0 }] };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const request = new Request(url, init);
+    assert.equal(request.redirect, "error");
+    assert.equal(new URL(url).origin, target.baseUrl);
+    const key = request.headers.get("authorization");
+    const path = request.method + " " + new URL(url).pathname;
+    state.calls.push([path, key]);
+    switch (path) {
+      case "GET /v1/me": return Response.json({ workspaceId, projectId, environment: "development", backend: "aws",
+        expiresAt: null, scopes: key === "Bearer fake-check" ? ["read"] : ["read", "run"] });
+      case "POST /v1/estimates":
+        assert.deepEqual(await request.json(), { timeoutSeconds: 120, maxAttempts: 1 });
+        return Response.json({ reservedSeconds, maxCreditMicroUsd });
+      case "GET /v1/usage": return Response.json({ currency: "USD", availableSeconds: 180, remainingProjectSeconds: 180 });
+      case "GET /v1/jobs":
+        if (state.revoke) state.owner = null;
+        return Response.json({ items: [{ name, activeVersionId: versionId, versions: [
+          { name, id: versionId, digest, active: true, timeoutSeconds: 120, maxAttempts: 1 }] }] });
+      case "POST /v1/jobs/measure/runs":
+        state.posts.push([receipt().status, request.headers.get("idempotency-key"), await request.json()]);
+        if (state.lost) throw Error("lost upstream reply");
+        return Response.json(run, { status: 202 });
+      case "GET " + run.statusUrl:
+        return Response.json(state.pending ? { ...run, lineage: null, finishedAt: null } :
+          { ...run, ...done, lineage: null, error: null, finishedAt: "2026-01-01T00:00:10Z", output: state.output });
+      case "GET " + run.statusUrl + "/evidence":
+        if (state.revoke) state.owner = null;
+        return Response.json({ ...done, backend: "aws", runId, attemptCount: 1 });
+      default: throw Error("Unexpected HTTP request");
+    }
+  });
+  return { actions, receipt, state, query };
+}
+
+test("two approvals, one submission, lost browser reply, new action instance", async t => {
+  const { actions, receipt, state, query } = fixture(t);
+  const { reviewSha256 } = await prepareReport(query, sample);
+  await assert.rejects(prepareReport(query, sample));
+  const approve = () => actions().approve(id, reviewSha256);
+  const replies = await Promise.all([approve(), approve()]);
+  assert.deepEqual(replies.map(r => r.status).sort(), ["accepted", "check"]);
+  assert.deepEqual(state.posts, [["unknown", receipt().plan.key, { input: JSON.parse(originalBytes) }]]);
+  assert.ok(state.calls.every(([, key]) => key === "Bearer fake-approve"));
+  state.calls.length = 0;
+  state.pending = true;
+  assert.deepEqual(await actions().check(id), { status: "pending" });
+  state.pending = false;
+  assert.deepEqual(await actions().check(id), { status: "matched", result: sample.savedResult });
+  assert.deepEqual(await approve(), { status: "check" });
+  state.output = { changed: true };
+  assert.deepEqual(await actions().check(id), { status: "different" });
+  state.output = sample.savedResult;
+  state.revoke = true;
+  assert.deepEqual(await actions().check(id), { status: "missing" });
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+});
+
+test("a missing upstream receipt stays unknown, even after another click", async t => {
+  const { actions, state, query } = fixture(t);
+  const { reviewSha256 } = await prepareReport(query, sample);
+  state.lost = true;
+  assert.deepEqual(await actions().approve(id, reviewSha256), { status: "unknown" });
+  state.calls.length = 0;
+  assert.deepEqual(await actions().check(id), { status: "unknown" });
+  assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
+  assert.deepEqual(state.calls, []);
+  assert.equal(state.posts.length, 1);
+});
+
+test("wrong project, changed approval, other owner and revoked access cannot submit", async t => {
+  const { actions, state, query } = fixture(t);
+  await assert.rejects(prepareReport(query, { ...sample, projectId: "prj_" + "7".repeat(32) }));
+  const { reviewSha256 } = await prepareReport(query, sample);
+  assert.deepEqual(await actions().approve(id, "wrong"), { status: "blocked" });
+  state.owner = "other";
+  assert.deepEqual(await actions().check(id), { status: "missing" });
+  assert.deepEqual(await actions().approve(id, reviewSha256), { status: "missing" });
+  assert.deepEqual(state.calls, []);
+  state.owner = owner;
+  state.revoke = true;
+  assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
+  assert.equal(state.posts.length, 0);
+});

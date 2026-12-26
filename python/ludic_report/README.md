@@ -13,8 +13,8 @@ inline. Use the separate process when the request must survive a restart.
 
 Use CPython 3.14 with SQLite, Git, Bash or Zsh and `shasum`. In a fresh
 private folder, put [report.py](report.py), [check.py](check.py) and the
-[0.0.4 worker wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl).
-Review the [worker source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python/first_worker/app_jobs).
+[0.0.5 worker wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl).
+Review the [worker source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs).
 Run setup once. The dependency install uses the network. Stop on errors.
 
 ```sh
@@ -23,8 +23,8 @@ python3.14 -m venv .venv
 python -m pip install 'ludic[starlette] @ git+https://github.com/getludic/ludic.git@974230f2b3e887dadbcbae621d0a1cbcd4b550d2' \
   starlette==1.11.2 httpx==0.29.0 uvicorn==0.58.0
 
-wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
-printf '%s  %s\n' 'e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
+printf '%s  %s\n' 'b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```

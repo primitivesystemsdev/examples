@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba",
-  tag: "skills-v1.34.0",
-  version: "1.34.0",
+  commit: "f002c846c15d91204f0c83a7a0a183c9e2f27c06",
+  tag: "skills-v1.35.0",
+  version: "1.35.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,11 +15,19 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1" }],
-  ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
-  ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
-  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0",
+    pinned: "37136951b0b1f65692bb1b63365291df6ab9d596774475eb2df7584f8e2abf84" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
+    pinned: "1f19ad63e414742719bf344f40920974bf969bf008978266588655ed42cd260a" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1",
+    pinned: "f569f42bcbafa05681aea82d1861239730402fa2686870061e04fa4cdf56e2a2" }],
+  ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
+    pinned: "75af18064209b162bb11a5fe2892f59b5860c94bda98f7e333e4628b56ecd656" }],
+  ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
+    pinned: "53012faf4aef95bbc080f07bd997b63af2936c3b03447f6af4d8d87ed3bdc9ef" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
+    pinned: "feb0b0cc0012698d25d7b6b7544df4ce3b825ee4fa9b82a9566faf892f4b173a",
+    acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -37,6 +45,12 @@ const examples = {
       ask: "Ask about a serverless app",
       topic: "serverless",
     },
+  },
+  "first-postgres-worker": {
+    summary: "Run a read-only report on live orders. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
+    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
+    text: "Review the PostgreSQL report guide",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
@@ -138,13 +152,18 @@ function render(event) {
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
-  // The public catalog covers the five guides from this repo. Next.js ships separately.
+  // The public catalog covers the six guides from this repo. Next.js ships separately.
   const direct = zip?.repo === examplesZip.repo && ["codex", "claude-code"].includes(agent.value);
   const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
   byId("catalog").hidden = !direct;
   byId("catalog-file").textContent = direct ? selected.file : "";
   byId("browse").textContent = direct ? command + " --list" : "";
   byId("add").textContent = direct ? command + " --skill " + guide + " --agent " + agent.value + " --copy" : "";
+  // GitHub CLI writes installation metadata. A ZIP or raw guide has different bytes.
+  const files = zip?.pinned ? [zip.pinned, selected.file] : [];
+  if (zip?.acceptance) files.push(zip.acceptance, selected.file.replace("SKILL.md", "references/acceptance.md"));
+  byId("check-pin").hidden = !files.length;
+  byId("verify").textContent = files.length ? "printf '%s  %s\\n' " + files.join(" ") + " | shasum -a 256 -c -" : "";
   activeZip = zip;
   const zipLink = byId("zip-url");
   byId("zip").hidden = !zip;

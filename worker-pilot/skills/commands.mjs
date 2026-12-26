@@ -1,8 +1,9 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
+export const revision = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
+  Object.freeze({ id: "first-postgres-worker", label: "PostgreSQL" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
   Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
@@ -27,6 +28,7 @@ export const clients = Object.freeze([
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
 const sources = new Map([
   ["first-node-csv-worker", examplesSource],
+  ["first-postgres-worker", examplesSource],
   ["first-fastapi-worker", examplesSource],
   ["first-django-worker", examplesSource],
   ["first-pydantic-ai-worker", examplesSource],

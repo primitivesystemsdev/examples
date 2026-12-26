@@ -10,15 +10,18 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 **Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
 
-For the other guides, check [the skills-v1.34.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.34.0). Stop if the tag or selected asset is missing.
+For the other guides, check [the skills-v1.35.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.35.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Check a serverless forecast later, run an invoice or recover a lost reply | `first-node-csv-worker-1.34.0.zip` | `first-node-csv-worker` |
-| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.34.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.34.0.zip` | `first-django-worker` |
-| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.34.0.zip` | `first-pydantic-ai-worker` |
-| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.34.0.zip` | `approved-job-receipt` |
+| Check a serverless forecast later, run an invoice or recover a lost reply | `first-node-csv-worker-1.35.0.zip` | `first-node-csv-worker` |
+| Add a long-running report to a Node or Next.js app that already uses PostgreSQL | `first-postgres-worker-1.35.0.zip` | `first-postgres-worker` |
+| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.35.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.35.0.zip` | `first-django-worker` |
+| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.35.0.zip` | `first-pydantic-ai-worker` |
+| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.35.0.zip` | `approved-job-receipt` |
+
+Only the PostgreSQL guide is new in 1.35.0. The other five have the same contents as 1.34.0.
 
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
@@ -34,6 +37,8 @@ For Django, bring the [separate invoice project](../python/django_invoice/README
 
 For Pydantic AI, the guide is enough to review your app with a coding agent. To run the [Python demo](../python/CHAT.md) offline, also bring the [forecast download](https://github.com/primitivesystemsdev/examples/releases/tag/pydantic-chat-3120bf31), its checksum and the approved Python dependencies for your platform. The example uses TestModel with model requests disabled.
 
+For PostgreSQL, the published SHA-256 of `first-postgres-worker-1.35.0.zip` is `bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc`. The [guide](https://github.com/primitivesystemsdev/examples/blob/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d).
+
 Keep older ZIPs with their own approved checksums.
 
 ## Verify before copying
@@ -41,7 +46,7 @@ Keep older ZIPs with their own approved checksums.
 Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For a 1.23.0 copy, set `version=1.23.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.34.0
+version=1.35.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"
@@ -113,6 +118,39 @@ Use this comparison for ZIP copies and keep the license. The [checkout and GitHu
 
 Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](https://opencode.ai/docs/skills/#discovery) looks there too. Remove the matching HTTP source from the project if you intend to use only the local files. In a Git project, GitHub CLI 2.94.0 can show placement with `gh skill list --scope project --agent codex --json skillName,pinned`. Expect the selected name and `pinned: false`. This copy has no GitHub tracking metadata or automatic updates. For a newer version, review its release and compare any local edits before replacing files.
 
+## Test the PostgreSQL routes offline
+
+This optional test needs `postgres-worker.zip` and Node 24.24+ on 24.x or 26.15.1+ on 26.x. It needs no npm packages or database. Place the ZIP beside the project folder. From the project root, check it against the digest in the guide and extract it into a new temporary folder.
+
+```sh
+starter="$PWD/../postgres-worker.zip"
+printf '%s  %s\n' c6c87e181f2f09384130897d67c11fe4895f66a8d9468b2564c03db057fae992 "$starter" |
+  shasum -a 256 -c - &&
+trial="$(mktemp -d "${TMPDIR:-/tmp}/postgres-worker.XXXXXXXX")" &&
+unzip -q "$starter" -d "$trial" &&
+printf '%s\n' "$trial"
+```
+
+Stop on any error. Review the files in the printed folder, then run the test in the same shell.
+
+```sh
+(cd "${trial:?}" && node --test postgres-worker/server/route.test.mjs)
+```
+
+The test calls the route handler directly. It checks that a request without an owner gets 401 before its body is read, that wrong methods and unknown paths are refused, and that both POST routes reject invalid or oversized input. It doesn't save or confirm a report, run a worker, or test your app's sign-in.
+
+Testing those saved requests takes a live database and the `pg` driver, which is a separate install. The starter pins `pg` 8.23.1, so prepare its npm packages before disconnecting. With approval for a disposable PostgreSQL 17 database, follow **From the ZIP** in `postgres-worker/server/README.md`.
+
+## Recover a missing PostgreSQL reply
+
+If `POST /reports` timed out or returned 503, the report may already be saved. Stay signed in to the same account and send the original JSON body to `POST /reports/requests/confirm`. This only reads. Never submit again to check.
+
+A 202 means the request is saved. Wait at least `Retry-After` seconds, then GET the `Location` path. Stop when you see `succeeded` or `failed`. If you get 409, find the original input for that ID.
+
+A 404 or 503 leaves the outcome open. Keep the ID and input and confirm again later. For 400, 401 or 403, fix the request or sign-in before confirming again. A new save attempt needs explicit approval.
+
+The sample command `node demo.mjs confirm` only checks `november` for `demo-alice`. Use the web route for your own request.
+
 ## Find the skill in your editor
 
 For the Node guide in Copilot CLI, [check which copy the CLI lists](plugins.md#check-the-node-guide-in-copilot-cli).
@@ -124,4 +162,4 @@ Open the project that contains `.agents/skills/`. The `skills@1.11.0` CLI can mi
 - [JetBrains Junie](https://junie.jetbrains.com/docs/agent-skills.html) reads this project folder by default. Use `/skills` in Junie CLI to check that the guide is enabled.
 - In [Devin Desktop](https://docs.devin.ai/desktop/devin-local/customizations) (formerly Windsurf), open **Agents → Customize → Skills** for Devin Local. [Cascade workflows](https://docs.devin.ai/desktop/cascade) use a separate folder and format.
 
-To use the guide, type `/first-node-csv-worker` or `/first-fastapi-worker` in Junie CLI or Devin Local. You can ask “Show me how to recover the same result after closing the app. Ask before downloading anything or running commands.”
+To use the guide, type `/first-node-csv-worker`, `/first-postgres-worker` or `/first-fastapi-worker` in Junie CLI or Devin Local. You can ask “Show me how to recover the same result after closing the app. Ask before downloading anything or running commands.”

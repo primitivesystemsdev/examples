@@ -1,0 +1,67 @@
+// One disposable queue. No HTTP listener, app account or existing queue.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { exportId, exportMethods } from "./provider.mjs";
+
+const root = mkdtempSync(join(tmpdir(), "posts-export-"));
+const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
+function run(...args) {
+  return execFileSync(process.execPath, args, { cwd: root, encoding: "utf8" });
+}
+
+try {
+  for (const file of ["posts.mjs", "route.mjs"]) {
+    copyFileSync(new URL(file, import.meta.url), join(root, file));
+  }
+  run(cli, "--init", "--from", "./posts.mjs#exportPosts");
+  const { exportHandler } = await import(pathToFileURL(join(root, "route.mjs")));
+  const params = {
+    filter: { month: "2026-11", published: true },
+    sort: { field: "id", order: "DESC" },
+  };
+  const id = exportId("posts", params);
+  const route = exportHandler(() => "demo");
+  const requests = [];
+  let accepted = false;
+  const client = exportMethods(async (path, init) => {
+    requests.push(init.method);
+    const response = await route(new Request("https://app.invalid" + path, init));
+    if (init.method === "POST") {
+      accepted = response.status === 202;
+      throw new Error("Lost reply");
+    }
+    return response;
+  });
+
+  await assert.rejects(client.requestExport("posts", {
+    ...params, filter: { ...params.filter, author: 17 },
+  }));
+  assert.deepEqual(requests, []);
+  assert.deepEqual(await client.requestExport("posts", params), { id });
+  assert.equal(accepted, true);
+  assert.deepEqual(requests, ["POST", "GET"]);
+  assert.deepEqual(await client.getExport(id), { status: "pending" });
+  assert.equal(JSON.parse(run("first-job/worker.mjs", "work-next")).status, "succeeded");
+  const { status, csv } = await client.getExport(id);
+  assert.equal(status, "succeeded");
+  const lines = csv.split("\r\n");
+  assert.equal(lines.length, 1002);
+  assert.equal(lines[0], "id,title,month");
+  for (let i = 1; i <= 1001; i++) {
+    const id = 1002 - i;
+    assert.equal(lines[i], `${id},Post ${id},2026-11`);
+  }
+  assert.deepEqual(requests, ["POST", "GET", "GET", "GET"]);
+
+  const request = new Request(`https://app.invalid/exports/${id}`);
+  assert.equal((await exportHandler(() => null)(request)).status, 404);
+  assert.equal((await exportHandler(() => "other")(request)).status, 503);
+  assert.deepEqual(JSON.parse(run("first-job/worker.mjs", "summary")), { pending: 0, completed: 1 });
+  console.log("1 POST, 3 checks, 1 completed export. Recovered 1,001 rows after a lost reply.");
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

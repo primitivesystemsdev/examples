@@ -39,11 +39,14 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref136 = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
-const guide136 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+// The PostgreSQL guide was identical in 1.35 and 1.36.
+const guide136 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/" + name + "-1.36.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 // Both guides were unchanged between 1.34 and 1.35.
 const guide134 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.35.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide136(name);
 const guide133 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.33.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);

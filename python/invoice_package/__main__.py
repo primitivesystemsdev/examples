@@ -17,14 +17,18 @@ PAYMENTS = {
 }
 
 
+class ReportUnavailable(Exception):
+    """The approved payments could not both be confirmed."""
+
+
 def receipts(jobs, *, owner=OWNER, payments=PAYMENTS):
     for ref, batch in payments.items():
         receipt = jobs.read(owner, ref)
         if receipt is None:
-            raise SystemExit(f"{ref}: missing receipt. Check the original queue.")
+            raise ReportUnavailable(f"{ref}: missing receipt. Check the original queue.")
         expected = hashlib.sha256(encode(batch).encode()).hexdigest()
         if receipt["revision"] != jobs.revision or receipt["inputSha256"] != expected:
-            raise SystemExit(f"{ref}: different calculation or inputs. Use the original files.")
+            raise ReportUnavailable(f"{ref}: different calculation or inputs. Use the original files.")
         yield ref, batch, receipt
 
 
@@ -46,19 +50,19 @@ def table(name, fields, rows, **keys):
 
 def invoice_count(ref, batch, receipt):
     if receipt["state"] != "succeeded":
-        raise SystemExit(f"{ref}: still pending. No report written.")
+        raise ReportUnavailable(f"{ref}: still pending. No report written.")
     result = receipt.get("result")
     if type(result) is not dict or set(result) != {"minimumInvoices"}:
-        raise SystemExit(f"{ref}: unexpected saved answer.")
+        raise ReportUnavailable(f"{ref}: unexpected saved answer.")
     count = result["minimumInvoices"]
     if count is not None and (type(count) is not int or not 1 <= count <= len(batch["invoices"])):
-        raise SystemExit(f"{ref}: unexpected invoice count.")
+        raise ReportUnavailable(f"{ref}: unexpected invoice count.")
     return count
 
 
-def export(jobs, folder):
+def report_files(jobs, *, owner, approved):
     payments, candidates = [], []
-    for ref, batch, receipt in receipts(jobs):
+    for ref, batch, receipt in receipts(jobs, owner=owner, payments=approved):
         count = invoice_count(ref, batch, receipt)
         payments.append((ref, batch["payment"], count))
         for position, amount in enumerate(batch["invoices"], 1):
@@ -84,11 +88,15 @@ def export(jobs, folder):
         }],
     )
     descriptor = {"resources": [payment, candidate]}
-    files = {
+    return {
         payment["path"]: totals,
         candidate["path"]: amounts,
         "datapackage.json": (json.dumps(descriptor, indent=2) + "\n").encode(),
     }
+
+
+def export(jobs, folder):
+    files = report_files(jobs, owner=OWNER, approved=PAYMENTS)
     # Never replace a previous export. Write the descriptor last.
     try:
         folder.mkdir(mode=0o700)
@@ -136,6 +144,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ReportUnavailable as error:
+        raise SystemExit(str(error)) from None
     except Conflict:
         raise SystemExit("Check the approved inputs and original calculation.") from None
     except sqlite3.Error:

@@ -82,3 +82,6 @@ The agent supplies no arguments. The tool returns only the state and
 aggregate counts. The reader checks the owner, original inputs and calculation
 revision for every payment. One missing or mismatched receipt hides all
 counts. A ready result grants no permission to write files or settle payments.
+
+For two approved payments, [download the matching ZIP in the app](README.md#download-a-report-for-your-own-payments).
+The `invoice_package export` command always exports the demo shop's A and B.

@@ -62,11 +62,46 @@ database alone. If you have connected the authenticated routes, try
 Use `GET /reports/check-orders` as the same account after confirmation.
 The CLI status command always checks `november`.
 
+## Run a long report on a closed month
+
+Use this only if **every** request is for orders that can no longer change.
+Each page of 1,000 rows sees its own snapshot. A late order can be missed
+and an edit can mix old and new totals. The worker cannot check this for you.
+Use a separate queue. Never mix modes or run `node demo.mjs work` on it.
+
+Use the current examples checkout for a new trial. Older ZIP and shadcn
+copies only support the default worker and may ignore the flag.
+
+1. Follow **From an examples checkout** in `examples/postgres-worker/README.md`.
+   Copy `examples/postgres-service/service.mjs` into the trial’s `server/`
+   beside `queue.mjs`, `report.mts` and `input.mjs` from the same checkout.
+2. Add your own `pool.mjs` there. Allow two connections so the worker can
+   renew while reading. Set finite `connectionTimeoutMillis`, `statement_timeout`
+   and `query_timeout` well below five minutes.
+3. In terminal A, follow **Set up the local database** through
+   `node demo.mjs confirm`. Only continue on `pending`. In terminal B,
+   run this from the trial’s `server/` with the same database settings.
+
+```sh
+node service.mjs --closed-month
+```
+
+Look for `Closed-month report worker polling.` Check the result in terminal A
+with `node demo.mjs status`. Expect the same two exceptions. The saved
+JSON still has to fit in 64 KiB.
+
+The five-minute lease renews two minutes after the claim request, then
+two minutes after each renewal reply. Allow time to save within the
+30-minute limit per claim. If renewal fails or the reply is lost, the
+worker stops paging and skips the save. A read already in progress can
+still overlap a retry. PostgreSQL checks the claim token and expiry before
+accepting a result.
+
 ## If something fails
 
 | Message | What to check |
 | --- | --- |
-| `Report worker could not start or stop cleanly.` | The path and export in `pool.mjs`, and whether plain Node can load it. |
+| `Report worker could not start or stop cleanly.` | Whether the worker files match and plain Node can load the named export in `pool.mjs`. |
 | `Report worker pass failed. Check database access and schema.` | The database target, role and installed `schema.sql`. The worker keeps retrying. |
 | `Report did not finish. Check its saved status.` | The saved request and your report code. |
 
@@ -77,10 +112,12 @@ The messages omit the original error because it can contain private data.
 - Keep your web start command unchanged. Give the worker its own command in
   your process manager or a second service. It opens no port.
 - Don't import `service.mjs` from a route. It polls only when Node runs it directly.
-- Stop it with SIGTERM or SIGINT. Allow time for an active report to save
-  before the pool closes.
+- SIGTERM or SIGINT wakes an idle worker and stops new passes. An active
+  pass can still renew and save. Allow time for it to finish and for the pool
+  to close. These signals do not cancel running SQL.
 - Idle checks back off to 30 seconds, so a new request can wait that long.
-- After a forced stop, another pass can retry the job once its five-minute
-  lease expires. Keep the report read-only and well within the lease.
+- After a forced stop, another pass can reclaim an expired job or mark it
+  failed after three attempts. Keep the report read-only. The default worker
+  must finish within five minutes.
 
 Read **Before using real orders** in the installed `README.md` first.

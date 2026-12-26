@@ -771,6 +771,8 @@ test("--init --postgres copies a standalone report with a route test that needs 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /node --test postgres-worker\/server\/route\.test\.mjs/);
   assert.match(result.stdout, /postgres-worker\/server\/README\.md[\s\S]*disposable local PostgreSQL 17/);
+  assert.match(result.stdout, /work-closed-month after confirming/);
+  assert.match(readFileSync(join(root, "server", "demo.mjs"), "utf8"), /work-closed-month/);
   assert.deepEqual(readdirSync(cwd), ["postgres-worker"]);
   assert.deepEqual(readdirSync(root).sort(), ["LICENSE", "check-job-input.mjs", "package.json", "server"]);
   assert.deepEqual(JSON.parse(readFileSync(join(root, "package.json"))), {

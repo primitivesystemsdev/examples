@@ -5,15 +5,15 @@
       "name": "first-node-csv-worker",
       "description": "Choose or add a first Node.js background worker for a slow report. Try CSV or serverless TypeScript. Return HTTP 202, recover lost replies or test in VS Code.",
       "type": "archive",
-      "url": "./first-node-csv-worker-26f1cba2c2ff8792ac28a1e8570958843f69f915e5389c55c419c035544d33ba.zip",
-      "digest": "sha256:26f1cba2c2ff8792ac28a1e8570958843f69f915e5389c55c419c035544d33ba"
+      "url": "./first-node-csv-worker-a9f4b3d412e7e66bf9cf50dedd88e0f44b0b2b09721ae74927fc60b0f7ef2cda.zip",
+      "digest": "sha256:a9f4b3d412e7e66bf9cf50dedd88e0f44b0b2b09721ae74927fc60b0f7ef2cda"
     },
     {
       "name": "first-fastapi-worker",
-      "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Test what happens to FastAPI background tasks on deploy. Try a SQLite job, an approved payment or a PDF download. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
+      "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
       "type": "archive",
-      "url": "./first-fastapi-worker-9060084621dbe0557cfdf7103eb572145710f04e2d11d9fafda864b2a06348fb.zip",
-      "digest": "sha256:9060084621dbe0557cfdf7103eb572145710f04e2d11d9fafda864b2a06348fb"
+      "url": "./first-fastapi-worker-9dad6d6d0f24b699e40d2abc8a704145debcdc9acb44c94e2525be7e5d374a08.zip",
+      "digest": "sha256:9dad6d6d0f24b699e40d2abc8a704145debcdc9acb44c94e2525be7e5d374a08"
     },
     {
       "name": "first-django-worker",

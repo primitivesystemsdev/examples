@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "Run a Node.js background worker with PostgreSQL or SQLite. Includes Fetch routes, Nuxt and SvelteKit setup, and an OpenCode plugin for choosing where a job runs.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit", "nuxt"],

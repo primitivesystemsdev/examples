@@ -1,11 +1,11 @@
 ---
 name: first-fastapi-worker
-description: Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Test what happens to FastAPI background tasks on deploy. Try a SQLite job, an approved payment or a PDF download. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.
+description: Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.
 ---
 
 # Finish a FastAPI calculation after the server stops
 
-**Lost the reply?** Skip setup. In an app, GET the original path as the signed-in owner. Match the ID, revision and input digest. Stop if anything differs. Never resubmit to recover a reply.
+**Lost the reply?** Skip setup. In an app, GET the original path as the signed-in owner, including `/api/reports/march` for the PostgreSQL example. Match the ID, revision and input digest. Stop if anything differs. Never resubmit to recover a reply.
 
 **Terminal sample.** Restore the original folder and absolute `REPORT_DB`. An authorized operator with the [v1.5.0 runner](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#read-the-sample-receipt) can pipe the approved JSON privately to `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march` for owner 1’s `march`. Expect `pending` or the saved answer. An error means stop. For [v1.2.0–1.4.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt), use the original receipt check. Keep the queue and code together.
 
@@ -13,12 +13,13 @@ For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-r
 
 FastAPI background tasks run in the app process, so a deploy can interrupt them. Keep quick work in the request. Use `BackgroundTasks` for a short callback you can afford to lose. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
 
-Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine. For PDFs, [use the saved invoice report](#build-an-invoice-pdf).
+Reuse a worker if it fits. Use pure calculations that can repeat after a crash. SQLite needs the same persistent disk on one machine. For PDFs, [use the saved invoice report](#build-an-invoice-pdf).
 
 ## Run the sample
 
 Choose one path before downloading anything.
 
+- **PostgreSQL without shared disk** — [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) with permission. Follow its checksum and offline preview steps in an empty private directory. Expect `{"minimumInvoices":2}`. For an app, [mount the routes](https://github.com/primitivesystemsdev/examples/blob/6cdbca399261ebd15e180f1d6adec24918782b22/python/postgres_reports/README.md#mount-the-routes). Save approved amounts before 202. Get permission before applying the schema or starting the worker. It handles jobs for all owners.
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
 - **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).

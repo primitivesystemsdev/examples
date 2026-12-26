@@ -27,12 +27,28 @@ the admin action and worker in one process. Only CSV goes to stdout.
 The explanation and confirmation that the other customer's job stayed
 pending go to stderr. The temporary app and queue disappear on exit.
 
-Run `python -B -m django_billing.demo_csv` for four
+Run `python -B -m django_billing.demo_csv` for five
 [tests](check_export_matches.py) that exercise the admin action directly,
-including rollback, a repeat click, a missing row and revoked permission.
+including rollback, a repeat click, a missing row, revoked permission
+and a table that changes a count.
 They leave another customer's earlier job pending. The tests use a private
 temporary queue and an in-memory test database. No server or credentials
 are needed after setup.
+
+### Try the same selection with django-tables2
+
+From the same `python/` directory, install the optional package once.
+You can then rerun the second command offline.
+
+```sh
+python -m pip install --only-binary=:all: django-tables2==3.0.1 &&
+python -B -m django_billing.demo_csv --csv --tables2
+```
+
+The demo creates a fresh pending selection and calls
+`finish(key, table_class=InvoiceCounts)`. The worker checks the table's
+headings and counts before saving. The next admin request returns the
+same CSV as the first demo, including the blank count for review 3.
 
 ## Use a development copy of billing
 
@@ -94,3 +110,34 @@ Keep approved reviews immutable, use one operator and keep both databases
 on private persistent disk. The worker and Django commit independently.
 A revocation cannot interrupt an already running calculation. The saved
 CSV remains in `MatchCsv` until the development data is removed.
+
+## Use your django-tables2 table in the worker
+
+If your development app already uses django-tables2, run the following
+command in place of the `finish` command above for a pending export.
+The Primitive Systems worker reads the same saved selection. Your table
+receives up to 50 dictionaries containing just the review ID and count.
+
+```sh
+python manage.py shell --no-imports -c '
+import django_tables2 as tables
+from billing.export_matches import finish
+
+class InvoiceCounts(tables.Table):
+    review_id = tables.Column(verbose_name="review_id")
+    minimum_invoices = tables.Column(verbose_name="minimum_invoices")
+
+print(finish(input("Export key> ").strip(), table_class=InvoiceCounts))'
+```
+
+You can import your own table in place of `InvoiceCounts`. Choose it
+in trusted worker code and avoid relying on an HTTP request. Its
+`as_values()` must yield the two headings above, then the original
+counts in review ID order with a blank for each missing count.
+A changed value, extra column or different order raises `Conflict`.
+Fix the table and retry the same key. Already saved files are verified
+again and reused.
+
+Repeat the admin action to download the file. Keep django-import-export
+installed. It still handles the default worker command and immediate
+downloads when the matches are ready and there is no saved file.

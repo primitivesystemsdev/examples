@@ -13,7 +13,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.test import RequestFactory, TransactionTestCase
 
-from first_worker.app_jobs.jobs import Jobs
+from first_worker.app_jobs.jobs import Conflict, Jobs
 
 from .export_matches import export_matches, finish
 from .match_csv import MatchCsv
@@ -118,6 +118,41 @@ class ExportTest(ReviewSample, TransactionTestCase):
             self.assertEqual(self.queue.read(self.owner.pk, "dec")["state"], "pending")
             with self.assertRaises(PermissionDenied):
                 self.action(self.ids)
+
+    def test_worker_table_checks_the_original_counts_before_saving(self):
+        key = json.loads(self.action(self.ids).content)["key"]
+        calls = []
+
+        class CountsTable:
+            def __init__(self, data):
+                self.data = data
+                calls.append(data)
+
+            def as_values(self):
+                yield ["review_id", "minimum_invoices"]
+                for row in self.data:
+                    yield [row["review_id"], row["minimum_invoices"]]
+
+        class ChangedTable(CountsTable):
+            def as_values(self):
+                self.data[0]["minimum_invoices"] = 1
+                yield from super().as_values()
+
+        with self.assertRaises(Conflict):
+            finish(key, table_class=ChangedTable)
+        self.assertIsNone(MatchCsv.objects.get(pk=key).body)
+
+        self.assertEqual(finish(key, table_class=CountsTable), "Saved")
+        self.assertEqual(calls[-1], [
+            {"review_id": self.first.pk, "minimum_invoices": 2},
+            {"review_id": self.second.pk, "minimum_invoices": None},
+        ])
+        self.assertEqual(finish(key, table_class=ChangedTable), "Already saved")
+        response = self.action(self.ids[::-1])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), MatchCsv.objects.get(pk=key).body)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(self.queue.read(self.other.owner_id, "dec")["state"], "pending")
 
     def test_ready_match_stays_inline(self):
         self.queue.work_request(self.owner.pk, self.first.reference)

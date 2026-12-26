@@ -15,7 +15,8 @@ from first_worker.app_jobs.jobs import Conflict, Jobs
 
 from .match_csv import MatchCsv
 from .match_rows import (
-    HEADINGS, LIMIT, Denied, allowed, checked_ids, finish_selected, read_matches, select, verify_csv,
+    HEADINGS, LIMIT, Denied, allowed, checked_ids, finish_selected, read_matches, select,
+    table_csv, verify_csv,
 )
 from .matches import _batch
 from .models import InvoiceReview
@@ -114,8 +115,8 @@ def export_matches(modeladmin, request, queryset):
         return JsonResponse({"error": "Check the local queue."}, status=503, headers=PRIVATE)
 
 
-def finish(key):
-    """An operator passes one saved key. Never run the oldest job by accident."""
+def finish(key, *, table_class=None):
+    """Finish one saved key. Only the operator supplies a trusted table class."""
     ticket = MatchCsv.objects.get(pk=key)
 
     def reload_selection():
@@ -134,7 +135,7 @@ def finish(key):
 
     reviewed_function()
     rows = finish_selected(queue, key, reload_selection)
-    body = render(rows)
+    body = render(rows) if table_class is None else table_csv(rows, table_class)
     if reload_selection().key != key:
         raise Conflict
     updated = MatchCsv.objects.filter(

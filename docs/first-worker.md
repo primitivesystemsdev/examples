@@ -536,6 +536,8 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 ### Decide whether to move this calculation
 
+Already matched a 120-second stage with npm or GitHub CLI? [Compare one development run with your saved answer](../examples/bring-a-job/TERMINAL.md) without cloning the repository. If a submission may have started, [read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records).
+
 A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
 
 - The staged job defaults to 30 seconds and one attempt. The local worker accepts up to 256 KiB each way. Staging checks that the saved result fits in 64 KiB of UTF-8 JSON. For a hosted run, keep the request including its `input` wrapper within 256 KiB. For longer work, use a development project and [stage again with `--timeout-seconds`](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), up to [one hour per attempt](#choose-where-the-job-runs).

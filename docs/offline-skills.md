@@ -8,38 +8,63 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 ## Choose one guide
 
-**Lost a reply from a PostgreSQL report?** Check the saved request before setting anything up. Use the steps for [FastAPI](#try-fastapi-with-postgresql-offline) or [Node](#recover-a-missing-postgresql-reply).
+**Lost a reply from a PostgreSQL report?** Check the saved request before setting anything up. Use the steps for [FastAPI](#try-fastapi-with-postgresql-offline) or [Node](#recover-a-missing-postgresql-reply). Don't send or approve it again.
+
+**Does your Node report take about 15 minutes?** [Choose a PostgreSQL mode](#choose-a-postgresql-mode-before-sql) before you run any SQL.
 
 **Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
 
-For the other guides, check [the skills-v1.36.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.36.0) at commit [`940d8d6b`](https://github.com/primitivesystemsdev/examples/tree/940d8d6bbfa08bbfb5722efc3827132f880e0db3). Stop if the tag or selected asset is missing.
+For the other guides, check [the skills-v1.37.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.37.0) at commit [`7958fa36`](https://github.com/primitivesystemsdev/examples/tree/7958fa363d41a3a99aecf954b680f02ebc07770e). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Check a serverless forecast later, run an invoice or recover a lost reply | `first-node-csv-worker-1.36.0.zip` | `first-node-csv-worker` |
-| Add a long-running report to a Node or Next.js app that already uses PostgreSQL | `first-postgres-worker-1.36.0.zip` | `first-postgres-worker` |
-| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.36.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.36.0.zip` | `first-django-worker` |
-| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.36.0.zip` | `first-pydantic-ai-worker` |
-| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.36.0.zip` | `approved-job-receipt` |
+| Check a serverless forecast later, run an invoice or recover a lost reply | `first-node-csv-worker-1.37.0.zip` | `first-node-csv-worker` |
+| Add a long-running report to a Node or Next.js app that already uses PostgreSQL | `first-postgres-worker-1.37.0.zip` | `first-postgres-worker` |
+| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.37.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.37.0.zip` | `first-django-worker` |
+| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.37.0.zip` | `first-pydantic-ai-worker` |
+| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.37.0.zip` | `approved-job-receipt` |
 
-The Node CSV and FastAPI guides changed in 1.36.0. Check these SHA-256 digests against the release.
+Only the PostgreSQL guide for Node changed in 1.37.0. Check these SHA-256 digests against the release.
 
 | ZIP | SHA-256 |
 | --- | --- |
-| `first-node-csv-worker-1.36.0.zip` | `f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb` |
-| `first-fastapi-worker-1.36.0.zip` | `a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40` |
+| `first-node-csv-worker-1.37.0.zip` | `f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb` |
+| `first-fastapi-worker-1.37.0.zip` | `a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40` |
+| `first-postgres-worker-1.37.0.zip` | `cfa455450f0ace2d262c9d8bda2a7368afddc051120b54e1b1cb6c1f9098ed52` |
 
-The other four ZIPs have the same content as 1.35.0. Only the version in their filenames changed.
+The five other guide archives have the same digests as in 1.36.0. Use their new filenames when checking the release.
 
 **Does your app already use PostgreSQL?** Choose a trial by what the worker should read. Each trial is a separate download from its guide.
 
 - **The exact numbers someone approved, in Python** · Bring [`fastapi-postgres-worker.zip`](#try-fastapi-with-postgresql-offline). The API saves the approved invoice amounts with the request. The worker uses that saved copy.
 - **The orders in your database now, in Node** · Bring [`postgres-worker.zip`](#test-the-postgresql-routes-offline). The request saves an ID and a month. The worker reads the current orders when it runs, so later edits can change the report.
 
+### Choose a PostgreSQL mode before SQL
+
+This choice is for the Node worker. You can make it without a database. Ask the data owner whether any order, payment or refund for that month can still change, in any account.
+
+| Your report | What to use |
+| --- | --- |
+| Orders can still change | **Short mode.** The report and its save must finish well within five minutes. If it takes 15, make it shorter or wait until the month is frozen. |
+| The month is frozen and the report takes about 15 minutes | **Closed-month mode**, on a new queue used only for frozen months. Each attempt must finish well within 30 minutes, including the save. |
+| An approval must be saved with the report request | The separate [pg example](../examples/approve-report/README.md) or [Prisma 8 example](../examples/prisma-report/README.md). Each needs its own queue. Both use short mode and don't show a 15 minute report. |
+
+A past month may not be frozen. A November order can still be refunded in December. Use a separate queue for each mode.
+
+Know what you have before you disconnect.
+
+- **In the PostgreSQL guide ZIP** · You get the guide and license.
+- **In `postgres-worker.zip`** · The Node worker, its web routes and sample orders. It has both short and closed-month modes.
+- **Online examples** · The pg and Prisma approval code isn't in either ZIP. Save the pages you need, including the [Next.js setup for closed months](https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs) and the [guide to keeping a worker running](https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/postgres-service/README.md).
+
+For the full steps, read [Run a closed-month report](https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-postgres-worker/SKILL.md#run-a-closed-month-report) in the guide.
+
+### Check the source and bring what you need
+
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
-The Node guide uses first-worker 0.32.0 for `--where`, 0.29.0 for the temporary CSV retry, 0.30.0 to [stage and compare a report from a named queue](../skills/first-node-csv-worker/SKILL.md#recover-or-change-the-function) and 0.26.0 for its other npm commands. Prepare the packages before disconnecting. The guide ZIP contains no executable worker. To [run the invoice in VS Code](../skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) without npm, install the reviewed GitHub CLI extension v1.2.0 before going offline. The ZIP contains the guide and license only. To return 202 from your app, [connect the generated route](../skills/first-node-csv-worker/SKILL.md#return-202-from-your-own-server). Save the sample invoice, close the terminal and return to the same directory. Confirm the original ID and input. Both `work-checked` and `result-checked` take the same file on stdin and stop if the bytes have changed. Expect 250 cents for three items. On macOS or Linux, you can also set a deadline for that one pickup. Its queue demo compares one to four workers against a deadline. It shows how to check whether Node can load your function before you save work. Its forecast example compares a local result with a separate copy of the job. If an invoice POST times out, check the original ID and ordered amounts before polling. Workers generated by 0.11.0 have command-line `confirm` but lack the HTTP confirmation route. Read the JSON from `confirm` because a conflict also exits 0. Keep earlier workers and their original queues together.
+The Node CSV guide uses first-worker 0.32.0 for `--where`, 0.29.0 for the temporary CSV retry, 0.30.0 to [stage and compare a report from a named queue](../skills/first-node-csv-worker/SKILL.md#recover-or-change-the-function) and 0.26.0 for its other npm commands. Prepare the packages before disconnecting. The guide ZIP contains no executable worker. To [run the invoice in VS Code](../skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) without npm, install the reviewed GitHub CLI extension v1.2.0 before going offline. The ZIP contains the guide and license only. To return 202 from your app, [connect the generated route](../skills/first-node-csv-worker/SKILL.md#return-202-from-your-own-server). Save the sample invoice, close the terminal and return to the same directory. Confirm the original ID and input. Both `work-checked` and `result-checked` take the same file on stdin and stop if the bytes have changed. Expect 250 cents for three items. On macOS or Linux, you can also set a deadline for that one pickup. Its queue demo compares one to four workers against a deadline. It shows how to check whether Node can load your function before you save work. Its forecast example compares a local result with a separate copy of the job. If an invoice POST times out, check the original ID and ordered amounts before polling. Workers generated by 0.11.0 have command-line `confirm` but lack the HTTP confirmation route. Read the JSON from `confirm` because a conflict also exits 0. Keep earlier workers and their original queues together.
 
 [Install the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#install) separately to try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. To [try a worker that waits for requests](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#try-it-in-two-terminals), bring the extension (v1.2.0 through v1.6.0) and its README before disconnecting. To [try losing a reply](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#recover-one-report-after-a-lost-202), bring v1.4.0 through v1.6.0 and install FastAPI and Pydantic 2 ahead of time. `gh fastapi-worker recover` runs a fresh trial with two customers. For a saved v1.5.0 or v1.6.0 sample, keep the original folder and the printed queue path. Follow [the receipt check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#read-the-sample-receipt) with the original approved inputs. The ZIP contains the guide and license only.
 
@@ -51,16 +76,16 @@ For Django, bring the [separate invoice project](../python/django_invoice/README
 
 For Pydantic AI, the guide is enough to review your app with a coding agent. To run the [Python demo](../python/CHAT.md) offline, also bring the [forecast download](https://github.com/primitivesystemsdev/examples/releases/tag/pydantic-chat-3120bf31), its checksum and the approved Python dependencies for your platform. The example uses TestModel with model requests disabled.
 
-For Node with PostgreSQL, the published SHA-256 of `first-postgres-worker-1.36.0.zip` is `bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc`. The [guide](https://github.com/primitivesystemsdev/examples/blob/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d).
+For Node with PostgreSQL, the [guide](https://github.com/primitivesystemsdev/examples/blob/7958fa363d41a3a99aecf954b680f02ebc07770e/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). It isn't part of skills-v1.37.0 and has its own digest.
 
 Keep older ZIPs with their own approved checksums.
 
 ## Verify before copying
 
-Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For a 1.23.0 copy, set `version=1.23.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
+Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For the PostgreSQL guide for Node, set `skill=first-postgres-worker`. For an older copy, such as 1.36.0 or 1.23.0, set `version` to match and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.36.0
+version=1.37.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"
@@ -136,7 +161,7 @@ Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](htt
 
 **Already sent a request and lost the reply?** Don't POST or approve it again. Sign in as the same owner and GET the same URL, such as `/api/reports/march`. Compare `id`, `revision` and `inputSha256` with the original approval. If they match and the report is pending, check again later. If it succeeded, use the saved result. If the receipt is missing or different, stop and investigate. For a job saved in SQLite, check its original store. Changing databases doesn't move jobs.
 
-For a new trial, get `fastapi-postgres-worker.zip` from [its own release](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) before disconnecting. It isn't part of the guide ZIP or the 1.36.0 release. The preview needs Python 3.11+ with SQLite support, but no packages or database.
+For a new trial, get `fastapi-postgres-worker.zip` from [its own release](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) before disconnecting. It isn't part of the guide ZIP or the 1.37.0 release. The preview needs Python 3.11+ with SQLite support, but no packages or database.
 
 If you already have [v1.6.0 of the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk), put the ZIP in a fresh private folder, run `gh fastapi-worker init-postgres` there and follow the preview in its README.
 
@@ -171,9 +196,11 @@ For the optional database test, follow **Test a restart on a disposable database
 
 This optional Node test needs `postgres-worker.zip` and Node 24.24+ on 24.x or 26.15.1+ on 26.x. It needs no npm packages or database. Place the ZIP beside the project folder. From the project root, check it against the digest in the guide and extract it into a new temporary folder.
 
+Download [postgres-worker.zip from postgres-worker-26e55150](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). Older releases use the same filename but have different digests, so this check rejects them.
+
 ```sh
 starter="$PWD/../postgres-worker.zip"
-printf '%s  %s\n' c6c87e181f2f09384130897d67c11fe4895f66a8d9468b2564c03db057fae992 "$starter" |
+printf '%s  %s\n' 64f5890850e3725669c09d3190414d1e9b8c4b8ab59c25e4c2a8d19d9f070913 "$starter" |
   shasum -a 256 -c - &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/postgres-worker.XXXXXXXX")" &&
 unzip -q "$starter" -d "$trial" &&
@@ -188,11 +215,13 @@ Stop on any error. Review the files in the printed folder, then run the test in 
 
 The test calls the route handler directly. It checks that a request without an owner gets 401 before its body is read, that wrong methods and unknown paths are refused, and that both POST routes reject invalid or oversized input. It doesn't save or confirm a report, run a worker, or test your app's sign-in.
 
-Testing those saved requests takes a live database and the `pg` driver, which is a separate install. The starter pins `pg` 8.23.1, so prepare its npm packages before disconnecting. With approval for a disposable PostgreSQL 17 database, follow **From the ZIP** in `postgres-worker/server/README.md`.
+Testing those saved requests takes a live database and the `pg` driver, which is a separate install. The starter pins `pg` 8.23.1, so prepare its npm packages before disconnecting. [Choose a mode](#choose-a-postgresql-mode-before-sql) before running any SQL. With approval for a disposable PostgreSQL 17 database, follow **From the ZIP** in `postgres-worker/server/README.md`.
 
 ## Recover a missing PostgreSQL reply
 
 These steps are for the Node worker. For FastAPI, [GET the original report URL](#try-fastapi-with-postgresql-offline) instead.
+
+**Did you save an approval with the report?** Don't approve it again or use the web routes below. Check the original draft with the [pg check](../examples/approve-report/README.md#check-the-original) or your app's [Prisma `check` action](../examples/prisma-report/README.md#use-two-nextjs-server-actions).
 
 If `POST /reports` timed out or returned 503, the report may already be saved. Stay signed in to the same account and send the original JSON body to `POST /reports/requests/confirm`. This only reads. Never submit again to check.
 

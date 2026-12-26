@@ -16,12 +16,12 @@ The page uses the same [decision function](../../examples/worker-planner/placeme
 Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.
 
 ```sh
-printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --where
+printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --where
 ```
 
 Expect `path` to be `local_worker`. Change `sharedPrivateDisk` to `false` and expect `compare_hosted`.
 
-You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.35.0) before npm downloads it. The check runs locally and starts no job.
+You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) before npm downloads it. The check runs locally and starts no job.
 
 ## Can the report survive a restart?
 

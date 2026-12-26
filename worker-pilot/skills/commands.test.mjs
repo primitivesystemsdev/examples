@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
+const pin = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -461,8 +461,8 @@ test("distinguishes live orders from saved invoice input before setup", () => {
 
 test("shows the PostgreSQL report question separately from the Next.js starter", () => {
   const { get, pickGuide } = openPage("#first-postgres-worker/claude-code");
-  assert.match(get("summary").textContent, /live orders.*separate worker.*without sharing a disk/);
-  assert.match(get("prompt").textContent, /PostgreSQL.*lost reply.*without saving.*before running SQL/);
+  assert.match(get("summary").textContent, /live orders.*separate worker.*without sharing a disk.*15-minute.*queue.*frozen/);
+  assert.match(get("prompt").textContent, /15 minutes.*PostgreSQL.*refunds.*approval.*lost reply.*without saving.*before running SQL/);
   assert.equal(get("example").href, get("source").href);
   assert.equal(get("catalog").hidden, false);
   pickGuide("first-nextjs-export");
@@ -517,12 +517,12 @@ test("keeps the acceptance checks with the approved job through editor and guide
 test("checks only the pinned GitHub CLI files for the selected guide and agent", async () => {
   assert.ok(page.includes('<details id="check-pin" class="path" hidden>'));
   const hashes = {
-    "first-node-csv-worker": "261def2b24ad46705f6b6075b82d0a2e7b0318437259612fc229682b38ceac10",
-    "first-fastapi-worker": "576809170828111a8e7e243d3051abb45cd84694b62600824b4a2600f3929aac",
-    "first-django-worker": "aac8d9bd8e6e97bdc3120fde590929bb06cca55681743f3ce91e2099b4e890da",
-    "approved-job-receipt": "8a0f81a1e6a779363e6afd9c04b529535dfa22735c57e6caeabb91655a670a0b",
-    "first-pydantic-ai-worker": "4006e56835b72b54b520c4661d91e65f6ef1e0db0a99a596c34cf708d11af58a",
-    "first-postgres-worker": "afb9b7f887d73afb9e21c39909dbdddeb867edaa1029c4571af9f94dc80706ed",
+    "first-node-csv-worker": "4e14878c649c96939f4de79139f2f2ae5c7ea94d084dcc1ab0336d747575220e",
+    "first-fastapi-worker": "8834b20c1b936f6aa6ca3afdf89a3c92d9c1e81b95a79be1d7255fba314b1b1f",
+    "first-django-worker": "6f7a5db13d3649dea6681be25676792b7c370dbd9ea48532ffba223a17737fe8",
+    "approved-job-receipt": "8dacd1febfc2a5e851d407c3dc79bcee3731cf33bc889f48d0c42daed24dd8ab",
+    "first-pydantic-ai-worker": "9216180a4f9ab02e016c44bb3b511b49a89c8e5b67bd1cbad55b41e73879e512",
+    "first-postgres-worker": "614497ecc673418b42a9174b6859c6a22349433709be2b68ba4168d99e66549e",
   };
   const reference = readFileSync(new URL("../../skills/approved-job-receipt/references/acceptance.md", import.meta.url));
   const acceptance = createHash("sha256").update(reference).digest("hex");
@@ -547,12 +547,12 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.36.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.37.0/";
   const digests = {
     [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    "first-postgres-worker": "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
+    "first-postgres-worker": "cfa455450f0ace2d262c9d8bda2a7368afddc051120b54e1b1cb6c1f9098ed52",
     "first-fastapi-worker": "a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
@@ -561,7 +561,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.36.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.37.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -622,7 +622,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.36.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.37.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

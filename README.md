@@ -1,15 +1,16 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-**Already sent a request?** [Reopen the November export](#reopen-the-november-export) or [confirm your function or invoice](docs/first-worker.md#did-my-request-save) in the original queue. Don't resubmit.
+**Already sent a request?** [Reopen the November export](#reopen-the-november-export) or [confirm your function or invoice](docs/first-worker.md#did-my-request-save) in the original queue. For a hosted TypeScript job, [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records). Don't resubmit.
 
 A CSV export takes 90 seconds. Your endpoint times out after 10. [How does the customer get the file after closing the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
 
 Save the request and its owner before returning HTTP 202. A separate worker builds the file. When the customer comes back, check ownership before returning the status or the download.
 
-**Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
+**Have a function already?** [Check the TypeScript export](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
 | What do you need to do? | Start here |
 | --- | --- |
+| Run my TypeScript calculation after the request ends | [Compare a saved result locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Already matched with a 120-second timeout? [Check the same answer in one development run](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals. |
 | Check live orders | [Connect Next.js to PostgreSQL](examples/next-postgres/README.md) or try Node.js with [npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or a [ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). Run the worker [on a server](examples/postgres-service/README.md) or [on Railway](examples/postgres-service/RAILWAY.md). |
 | Save an approval and queue the report together | [Use node-postgres](examples/approve-report/README.md) or [Prisma 8 and Next.js](examples/prisma-report/README.md). Lose the reply and check the same draft from a new process. |
 | Run a 15-minute report | Freeze orders, payments and refunds for every account first. Use a separate queue with [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). Each attempt has 30 minutes including the save. |
@@ -24,7 +25,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -79,7 +80,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --init --example &&
 pwd -P
 ```
 

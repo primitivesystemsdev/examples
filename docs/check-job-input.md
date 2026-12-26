@@ -22,15 +22,15 @@ A report takes 90 seconds. The request times out after 10. Can a second process 
 
 The optional OpenCode V2 plugin includes `primitive_choose_worker`. It uses seven facts you supply. It reads no files or session data, needs no Primitive credentials and starts no jobs. OpenCode and your model provider may see the prompt and reply. Use labels and synthetic examples. Leave out code, customer data and secrets.
 
-Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/26e55150799d4cc28ff22d24e3ad23490a224fd5/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
+Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.37.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/26e55150799d4cc28ff22d24e3ad23490a224fd5/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.36.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.37.0"]
 }
 ```
 
-OpenCode downloads the package. You can also use a [local directory or Git commit](#check-a-sample-in-opencode). Pick one source. The plugin also includes a tool that can read one sample file with your permission. Reopen the project and run `opencode plugin list` in its directory. Look for `primitive-job-input`. If only the input checker appears in a new session, check the installed version and look for a second copy.
+OpenCode downloads the package. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0)? Keep it for these two tools. You can also use a [local directory or Git commit](#check-a-sample-in-opencode). Pick one source. The plugin also includes a tool that can read one sample file with your permission. Reopen the project and run `opencode plugin list` in its directory. Look for `primitive-job-input`. If only the input checker appears in a new session, check the installed version and look for a second copy.
 
 Try this prompt with a synthetic report.
 
@@ -57,6 +57,8 @@ Change just one answer at a time in the original prompt.
 | --- | --- | --- |
 | `existingQueueMeetsDeadline` to `true` | `existing_queue` | The current queue already finishes in time. |
 | `sharedPrivateDisk` to `false` | `database_queue` | The app needs durable storage that the worker can reach. If both use PostgreSQL, [try the report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker). |
+
+For a small, non-sensitive TypeScript calculation that can run without network or files, [try the seven answers for a 90-second report](first-worker.md#where-should-a-90-second-report-run). If you get `compare_hosted`, [compare one saved result locally](first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. The plugin grants no permission to upload or run code.
 
 For a real job, [check all seven answers](../examples/worker-planner/README.md#choose-where-a-job-runs) before deciding. Remove just the plugin entry to uninstall it. Keep any saved work.
 
@@ -119,7 +121,7 @@ pwd
 ```sh
 trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
 cd "$trial" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.37.0 --init --example &&
 cd invoice-worker &&
 cp sample.json primitive-input.example.json &&
 pwd
@@ -131,7 +133,7 @@ Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). St
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.36.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.37.0"]
 }
 ```
 

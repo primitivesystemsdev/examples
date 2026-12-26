@@ -240,6 +240,43 @@
         }
       ],
       "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. To keep a worker polling, follow postgres-worker/server/SERVICE.md. You supply pool.mjs and start service.mjs in a separate process. Follow postgres-worker/server/route.md to connect your authenticated routes."
+    },
+    {
+      "name": "forecast-job",
+      "type": "registry:item",
+      "title": "Check a stock forecast before choosing a hosted job",
+      "description": "Compare reserve levels offline with a CPU-bound TypeScript forecast. Try it when a serverless app cannot run a background worker. Requires Node 24.24+ on 24.x. Reserve forecast-job/ and jobs/stock-year.{ts,json}.",
+      "dependencies": [
+        "@primitivesystemsdev/sdk@0.2.3"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/forecast-job/LICENSE"
+        },
+        {
+          "path": "examples/netlify-forecast/forecast-job/README.md",
+          "type": "registry:file",
+          "target": "~/forecast-job/README.md"
+        },
+        {
+          "path": "examples/netlify-forecast/forecast-job/check.mjs",
+          "type": "registry:file",
+          "target": "~/forecast-job/check.mjs"
+        },
+        {
+          "path": "examples/netlify-forecast/jobs/stock-year.ts",
+          "type": "registry:file",
+          "target": "~/jobs/stock-year.ts"
+        },
+        {
+          "path": "examples/netlify-forecast/jobs/stock-year.json",
+          "type": "registry:file",
+          "target": "~/jobs/stock-year.json"
+        }
+      ],
+      "docs": "For ESM apps targeting ES2020 or later. Review the five files and SDK dependency, then run node forecast-job/check.mjs from the app root. Expect shortages in 379 versus 199 of 1,000 simulated years. The check uses no account and launches no hosted work. See forecast-job/README.md for the optional preview."
     }
   ]
 }

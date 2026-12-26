@@ -8,7 +8,9 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
-**Already use PostgreSQL?** If the app and worker run on separate machines, [try a month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
+**Already use PostgreSQL?** For current order totals, [try a Node.js month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
+
+**Does the report need the numbers someone approved?** [Try a FastAPI worker on a separate machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk). The app saves the invoice amounts before it replies. The worker uses those amounts even if the invoices change.
 
 ## Close the terminal before your CSV is ready
 
@@ -231,7 +233,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker, then resume a sales report from its original input](examples/backstage/README.md) |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
-| Can FastAPI and the worker run on different machines? | [Download the PostgreSQL worker](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25), [try an invoice report offline](python/postgres_reports/README.md#try-the-calculation-without-a-database) or [keep a worker running on a separate host](python/postgres_reports/SERVICE.md) |
+| Can FastAPI and the worker run on different machines? | [Download the PostgreSQL worker](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25), [verify and unpack it with `gh fastapi-worker init-postgres`](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk), [try an invoice report offline](python/postgres_reports/README.md#try-the-calculation-without-a-database) or [keep a worker running on a separate host](python/postgres_reports/SERVICE.md) |
 | Add a background job to the Full Stack FastAPI Template | Keep CurrentUser and [run on one disk](python/first_worker/full-stack-fastapi.md) or [use the template’s PostgreSQL database](python/postgres_reports/full_stack/README.md) |
 | Generate a PDF in a Python background worker | [Approve a forecast in FastAPI and save the original PDF after the worker exits](python/forecast_pdf/README.md) |
 | Download an invoice PDF after the FastAPI app stops | [Render the file once and check access on every download](python/first_worker/README.md#download-a-saved-invoice-pdf) |
@@ -465,25 +467,25 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | --- | --- |
 | Finish a TypeScript calculation or a CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
 | Return 202 from Node or Next.js and read live PostgreSQL orders in a separate process | [`first-postgres-worker`](skills/first-postgres-worker/SKILL.md) |
-| Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
+| Keep your sign-in and finish an approved invoice report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 | Check whether the job started after you approved a Vercel AI SDK tool | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/f002c846c15d91204f0c83a7a0a183c9e2f27c06/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/940d8d6bbfa08bbfb5722efc3827132f880e0db3/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@f002c846c15d91204f0c83a7a0a183c9e2f27c06 --list --no-telemetry
+  add primitivesystemsdev/examples@940d8d6bbfa08bbfb5722efc3827132f880e0db3 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=f002c846c15d91204f0c83a7a0a183c9e2f27c06
+rev=940d8d6bbfa08bbfb5722efc3827132f880e0db3
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```

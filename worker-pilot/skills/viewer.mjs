@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "f002c846c15d91204f0c83a7a0a183c9e2f27c06",
-  tag: "skills-v1.35.0",
-  version: "1.35.0",
+  commit: "940d8d6bbfa08bbfb5722efc3827132f880e0db3",
+  tag: "skills-v1.36.0",
+  version: "1.36.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,18 +15,18 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0",
-    pinned: "37136951b0b1f65692bb1b63365291df6ab9d596774475eb2df7584f8e2abf84" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
+    pinned: "261def2b24ad46705f6b6075b82d0a2e7b0318437259612fc229682b38ceac10" }],
   ["first-postgres-worker", { ...examplesZip, sha: "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
-    pinned: "1f19ad63e414742719bf344f40920974bf969bf008978266588655ed42cd260a" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1",
-    pinned: "f569f42bcbafa05681aea82d1861239730402fa2686870061e04fa4cdf56e2a2" }],
+    pinned: "afb9b7f887d73afb9e21c39909dbdddeb867edaa1029c4571af9f94dc80706ed" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40",
+    pinned: "576809170828111a8e7e243d3051abb45cd84694b62600824b4a2600f3929aac" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
-    pinned: "75af18064209b162bb11a5fe2892f59b5860c94bda98f7e333e4628b56ecd656" }],
+    pinned: "aac8d9bd8e6e97bdc3120fde590929bb06cca55681743f3ce91e2099b4e890da" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "53012faf4aef95bbc080f07bd997b63af2936c3b03447f6af4d8d87ed3bdc9ef" }],
+    pinned: "4006e56835b72b54b520c4661d91e65f6ef1e0db0a99a596c34cf708d11af58a" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "feb0b0cc0012698d25d7b6b7544df4ce3b825ee4fa9b82a9566faf892f4b173a",
+    pinned: "8a0f81a1e6a779363e6afd9c04b529535dfa22735c57e6caeabb91655a670a0b",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -47,14 +47,14 @@ const examples = {
     },
   },
   "first-postgres-worker": {
-    summary: "Run a read-only report on live orders. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
-    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
+    summary: "Read live orders when the report runs. For an exact copy of the orders at request time, save a snapshot first. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
+    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders when it runs and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
     text: "Review the PostgreSQL report guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
   },
   "first-fastapi-worker": {
-    summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
-    question: "My FastAPI route returns 202 and finishes the work in BackgroundTasks. What do we lose if the process stops right after the response? Check our current setup and tell me if the callback is enough.",
+    summary: "Decide whether a FastAPI callback is enough. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
+    question: "My FastAPI route returns 202. If the app stops, can we afford to lose the BackgroundTasks callback? If we need a worker on another machine, how can we save approved invoice amounts in PostgreSQL and check a lost reply without submitting twice? Review our setup before making changes.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
     ask: "Ask about a short callback",

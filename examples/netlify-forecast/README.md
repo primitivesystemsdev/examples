@@ -4,6 +4,8 @@ Keep a quick calculation in the request. Netlify gives a [synchronous function 6
 
 Use this pattern when a measured calculation needs one longer attempt. The [TypeScript job](jobs/stock-year.ts) simulates demand for a warehouse that receives ten units each morning. Daily demand ranges from zero to 20 units. How many simulated years run short at least once? Its [manifest](jobs/stock-year.json) allows one 30-minute attempt. The small test runs quickly. Measure your input before choosing a timeout.
 
+**Using shadcn?** [Try the calculation in your app](../../docs/shadcn.md#try-a-standalone-calculation). Compare two stock levels offline before you add a Netlify Function or decide where to run the job.
+
 ## Lose the reply locally
 
 From the examples repository with Node 24.24+ on 24.x, review the files and install just the SDK in a disposable copy. Only the install needs network access.

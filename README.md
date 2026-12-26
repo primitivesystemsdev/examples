@@ -273,7 +273,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
 | Run a first worker against live PostgreSQL rows | [Reconcile a month of orders](examples/postgres-worker/README.md) · [Return 202 and recover a lost reply](examples/postgres-worker/route.md) |
-| Find a worker with shadcn MCP | [Search GitHub for a PostgreSQL worker, SQLite worker or AI SDK approval panel](docs/shadcn.md#search-github-without-changing-the-project) |
+| Find a worker with shadcn MCP | [Choose a PostgreSQL worker, a SQLite worker, a standalone calculation or a chat approval panel](docs/shadcn.md#search-github-without-changing-the-project) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Did the job save when the chat closed? | [Try a lost reply across TanStack AI, MCP and the OpenAI Agents SDK](examples/agent-job/README.md#download-the-example) |
 | Check a job after closing a TanStack AI chat | [Approve a forecast, run it separately and read it in a new session](examples/tanstack-ai-forecast/README.md) |

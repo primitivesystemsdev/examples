@@ -29,7 +29,7 @@ const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e256
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667";
+const postgresSource = "e749905863819198be6d7c1ae2322ec6ea1c9b15916c91187e32293c8af41a18";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -153,12 +153,14 @@ const githubCopies = new Map([
   [postgres + "@" + guides136, {
     ref: guides136,
     source: "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667",
+    fixture: "1.36.0",
     installed: "afb9b7f887d73afb9e21c39909dbdddeb867edaa1029c4571af9f94dc80706ed",
     size: 8769,
   }],
   [postgres + "@skills-v1.36.0", {
     ref: "refs/tags/skills-v1.36.0",
     source: "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667",
+    fixture: "1.36.0",
     installed: "eb20ca697cd98b29d760cfa5fafd3eac97c4af61f41246a1fcd25bf8646d7ab1",
     size: 8693,
   }],
@@ -229,12 +231,14 @@ const githubCopies = new Map([
   [postgres + "@" + guides135, {
     ref: guides135,
     source: "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667",
+    fixture: "1.36.0",
     installed: "1f19ad63e414742719bf344f40920974bf969bf008978266588655ed42cd260a",
     size: 8769,
   }],
   [postgres + "@skills-v1.35.0", {
     ref: "refs/tags/skills-v1.35.0",
     source: "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667",
+    fixture: "1.36.0",
     installed: "79b14491acb28bcb957be765bdf94af249694d4eeb476e158898897b12720167",
     size: 8693,
   }],

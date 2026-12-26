@@ -28,8 +28,8 @@
     {
       "name": "worker-quickstart",
       "source": "./examples/first-worker-plugin",
-      "description": "Add a first background worker to a web app. Approve a serverless calculation or save a report and recover it after a restart.",
-      "version": "1.0.11"
+      "description": "Choose a first background worker. Run a report against PostgreSQL, finish a saved calculation or check a lost reply.",
+      "version": "1.0.12"
     },
     {
       "name": "worker-planner",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.11",
-  "description": "Add a first background worker to a web app. Approve a serverless calculation or save a report and recover it after a restart.",
+  "version": "1.0.12",
+  "description": "Choose a first background worker. Run a report against PostgreSQL, finish a saved calculation or check a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
@@ -14,6 +14,8 @@
     "nodejs",
     "typescript",
     "sqlite",
+    "postgresql",
+    "nextjs",
     "vscode",
     "gh-extension",
     "serverless",
@@ -25,7 +27,7 @@
       "interface": {
         "displayName": "First Worker",
         "shortDescription": "Finish a report after a restart",
-        "longDescription": "Try a serverless approval and status route, start a worker before the first request or recover an invoice in VS Code. Finish a job with your own TypeScript function before connecting a route. Replay job timings or recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
+        "longDescription": "Choose between reading live rows in PostgreSQL and saving the input up front. Try a report from Node.js or Next.js, run an invoice in VS Code, or recover a lost reply. Includes FastAPI and Django guidance. One skill with no servers, hooks or credentials.",
         "developerName": "Primitive Systems",
         "category": "Developer Tools",
         "websiteURL": "https://primitivesystems.dev",
@@ -33,7 +35,7 @@
         "termsOfServiceURL": "https://primitivesystems.dev/terms",
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
-          "My serverless app needs a forecast after the tab closes. Show me how to approve it once and check it later.",
+          "My Next.js app needs a 90-second report on live orders in Postgres. Show me how to finish it after the request ends.",
           "Can a worker wait for my first request? Ask before trying an invoice with GitHub CLI.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]

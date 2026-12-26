@@ -16,11 +16,11 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may dow
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --where
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
-- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try the PostgreSQL worker](../examples/postgres-worker/README.md) with two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account.
+- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account.
 - **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
 
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.
@@ -940,7 +940,9 @@ If keeping the app responsive is enough, a thread may solve the problem. If you 
 
 ## Will the job finish if the customer never retries?
 
-**No shared disk?** If your app and worker can both reach PostgreSQL, [try the month-end report](../examples/postgres-worker/README.md). The worker looks for pending rows. The [HTTP handler](../examples/postgres-worker/route.md) checks the account and original input when a reply goes missing.
+**Already sent the report request?** Use the [confirmation route](../examples/postgres-worker/route.md) with the original account, ID and month. It checks the saved request without submitting another one.
+
+**Starting with PostgreSQL?** If the app and worker can reach the same database, [create a month-end report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker). The two route tests run before you install the driver. Then [try the report in a disposable database](../examples/postgres-worker/README.md). Stop the app before running the worker. Look for two exceptions in November’s five orders.
 
 Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
 

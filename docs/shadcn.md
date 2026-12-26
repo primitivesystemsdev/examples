@@ -18,7 +18,7 @@ Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to
 
 > Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#919f485bccfb531701d97b765cb51bdf253d7d1a"]`. Compare `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
 
-For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. From a TypeScript project with shadcn set up, run this with Node 24.24+ on 24.x and npm 11.
+For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#919f485bccfb531701d97b765cb51bdf253d7d1a' -q 'background worker'
@@ -83,12 +83,12 @@ Starting each year with 100 units, the warehouse ran short in 379 of 1,000 years
 
 ## Save a project alias
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/919f485bccfb531701d97b765cb51bdf253d7d1a/registry.json) and [registry release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.4.0). Adding a [registry alias](https://ui.shadcn.com/docs/registry/namespace) changes `components.json`. Searches can send your query to several configured registries, including GitHub. Use public search terms.
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/919f485bccfb531701d97b765cb51bdf253d7d1a/registry.json) and [registry release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.4.0). `@primitive-systems` is a [custom alias](https://ui.shadcn.com/docs/registry/namespace) you add to your project's `components.json`. It isn't a shadcn directory listing. The URL below serves the same JSON files as the 1.4.0 release. Searches can send your query to several configured registries, including GitHub. Use public search terms.
 
 With permission, open the TypeScript app root that contains `components.json` and `tsconfig.json`. Check that `@primitive-systems` is free. If it's taken, leave the existing entry alone and use the direct install above. Use Bash or Zsh with Node 24.24+ on 24.x and npm 11. npm can download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.4.0/{name}.json'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://primitivesystemsdev.github.io/examples/r/1.4.0/{name}.json'
 ```
 
 Check the diff. You should see the new entry under `registries` and keep your existing settings. Restart shadcn MCP to pick up the change.
@@ -97,13 +97,27 @@ Already using an older release? Changing an alias only affects future installs. 
 
 ## Search before installing
 
-Open a new session with shadcn MCP and ask it to “Find a background worker in the configured registries. Show me the files before installing anything.” The tool call is `search_items_in_registries` with `{"query":"background worker"}`. Look for the four names below. To search just this registry, run the following from your app root.
+A report takes 90 seconds and needs live orders from PostgreSQL. In a fresh shadcn MCP session, try this after saving the alias.
+
+> Search `@primitive-systems` with the query `PostgreSQL`. Use `view_items_in_registries` on the match. How many files and which packages would it add? Stop before installing.
+
+Expect `@primitive-systems/postgres-worker`, 17 files, `pg@8.23.1` and `@types/pg@8.23.1`. If a longer search comes up empty, try just the database name. Searching for “background worker that can run a 90-second report using live orders in PostgreSQL” returned no matches in shadcn 4.24.1.
+
+MCP shows the count. To see each target path, preview the change from the app root.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-systems/postgres-worker --dry-run
+```
+
+In a fresh app, expect 17 new files under `postgres-worker/`. Check that the preview left the project unchanged.
+
+To see all four examples in a terminal, run this from your app root.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search @primitive-systems --query "background worker"
 ```
 
-- `@primitive-systems/postgres-worker` supplies the [database worker](#add-a-postgresql-worker). Ask MCP to search the alias for “PostgreSQL” to find it on its own.
+- `@primitive-systems/postgres-worker` supplies the [database worker](#add-a-postgresql-worker).
 - `@primitive-systems/forecast-job` adds the [standalone calculation](#try-a-standalone-calculation). Search for “serverless” to find it.
 - `@primitive-systems/report-worker` saves a request in SQLite, runs the report after the caller exits and serves a verified download to its owner.
 - `@primitive-systems/ai-sdk-chat` adds an approval panel to an AI SDK 7 React app. Check its [required packages](https://github.com/primitivesystemsdev/examples/blob/919f485bccfb531701d97b765cb51bdf253d7d1a/examples/ai-sdk-chat/README.md) first.

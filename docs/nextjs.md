@@ -18,6 +18,8 @@ Expect `"path":"compare_hosted"`. If [any of the seven answers](../examples/firs
 3. **Estimate one attempt.** The build in that section needs Node 24.24+ on 24.x and the verified CLI 0.2.0. At price revision `usage-usd-1`, expect 180 reserved seconds and 18,000 micro-USD ($0.018). The estimate sets no spending cap.
 4. **Check the development project.** [Compare a fresh dry run with your project ID](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job). This step needs a CLI login. Stop before any upload. Deploying the code and spending credit on a run need separate approvals.
 
+Want to run this calculation from your app? [Rehearse a lost Server Action reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply). The local test needs no account. If you choose a paid development run, use one PostgreSQL row to remember the request. After a refresh, call `check(id)`. Never start a second run to find out what happened.
+
 The [private CSV app](#try-the-private-csv-app-locally) uses its own calculation. The [cost example below](#check-cost-before-deployment) allows three attempts, so its reservation is higher.
 
 If the report reads live Postgres data, keep the rows in your database and [run a PostgreSQL worker](../examples/first-worker-package/README.md#start-a-postgresql-worker) that reaches the same primary. When a Drizzle transaction approves a report that runs well under five minutes, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app). Put only the month in the job input.

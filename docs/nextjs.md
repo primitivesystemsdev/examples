@@ -1,6 +1,6 @@
 # Move a slow Next.js export out of the request
 
-Use a small, non-sensitive input to generate a private file. Keep the owner check in the web app. A worker that has to reach a live database or third-party service cannot do that here.
+Keep the owner check in your app. If the calculation needs live orders, [give a separate worker access to PostgreSQL](../examples/next-postgres/README.md). For a small, non-sensitive input you can read up front, the hosted example below generates a private file without network access.
 
 ## Choose where to start
 
@@ -8,7 +8,8 @@ Working with a coding agent? [Preview the Next.js export guide](https://primitiv
 
 - **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm). It needs no account and deploys nothing.
 - **App and worker share a private disk that survives restarts?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running). A laptop or VPS can work.
-- **Host discards local files?** [Try the private CSV app locally](#try-the-private-csv-app-locally), then [check the cost](#check-cost-before-deployment) before using the [hosted submission pattern](#submit-and-recover).
+- **Already have PostgreSQL?** [Return 202 and recover a lost reply](../examples/next-postgres/README.md) with one App Router route. The worker can run on a separate machine.
+- **Can send a snapshot and have no worker host?** [Try the private CSV app locally](#try-the-private-csv-app-locally), then [check the cost](#check-cost-before-deployment) before using the [hosted submission pattern](#submit-and-recover).
 
 ### Check a calculation you already have
 

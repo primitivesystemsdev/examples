@@ -6,7 +6,7 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.35.0";
+const version = "0.36.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const CONDITIONAL_LINKS = ["handoff", "postgres", "trial"];
@@ -181,6 +181,40 @@ test("the PostgreSQL setup has the supported commands and review link", () => {
   ]);
   assert.ok(setup.includes("npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x"));
   assert.ok(setup.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${version}"`));
+});
+
+test("only the PostgreSQL setup covers saved approvals and long reports", () => {
+  const pinned = "https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/";
+  const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(setup);
+  const paragraphs = [...setup.matchAll(/<p>(.*?)<\/p>/gs)].map(([, body]) => body);
+  const links = body => [...body.matchAll(/<a href="([^"]+)">(.*?)<\/a>/g)].map(([, href, label]) => [label, href]);
+  const text = body => body.replace(/<[^>]+>/g, "");
+
+  const approval = paragraphs.find(body => body.includes("Must an approval be saved with the request?"));
+  assert.ok(approval);
+  assert.deepEqual(links(approval), [
+    ["node-postgres", `${pinned}approve-report/README.md`],
+    ["Prisma 8", `${pinned}prisma-report/README.md`],
+  ]);
+  assert.match(text(approval), /Save both in one transaction with node-postgres or Prisma 8\./);
+  assert.match(text(approval), /check the original draft first\. Never repeat an approval/);
+
+  const long = paragraphs.find(body => body.includes("Could the report take over five minutes?"));
+  assert.ok(long);
+  const sample = setup.indexOf("<pre>");
+  assert.ok(sample > setup.indexOf(approval));
+  assert.ok(sample > setup.indexOf(long));
+  assert.deepEqual(links(long), [
+    ["separate closed-month queue", `${pinned}next-postgres/README.md#run-a-15-minute-report-from-nextjs`],
+  ]);
+  assert.match(text(long), /Stop unless that month’s orders, payments and refunds are frozen for every account\./);
+  assert.match(text(long), /up to 30 minutes, including the save\./);
+
+  const outside = html.replace(setup, () => "");
+  for (const path of ["approve-report", "prisma-report", "next-postgres"]) {
+    assert.ok(!outside.includes(path), path);
+  }
 });
 
 test("the chooser and guide use the same published CLI", () => {

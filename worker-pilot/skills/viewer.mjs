@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "940d8d6bbfa08bbfb5722efc3827132f880e0db3",
-  tag: "skills-v1.36.0",
-  version: "1.36.0",
+  commit: "7958fa363d41a3a99aecf954b680f02ebc07770e",
+  tag: "skills-v1.37.0",
+  version: "1.37.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,17 +16,17 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    pinned: "261def2b24ad46705f6b6075b82d0a2e7b0318437259612fc229682b38ceac10" }],
-  ["first-postgres-worker", { ...examplesZip, sha: "bdfa12653bb2c3697b1e400a5f8d3e3f8b021c7282a15fe5773ebda497dc9bdc",
-    pinned: "afb9b7f887d73afb9e21c39909dbdddeb867edaa1029c4571af9f94dc80706ed" }],
+    pinned: "4e14878c649c96939f4de79139f2f2ae5c7ea94d084dcc1ab0336d747575220e" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "cfa455450f0ace2d262c9d8bda2a7368afddc051120b54e1b1cb6c1f9098ed52",
+    pinned: "614497ecc673418b42a9174b6859c6a22349433709be2b68ba4168d99e66549e" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "a24100e99117849c512c57e735635aa262e5afc8f941adc4fc70158fa1fe7d40",
-    pinned: "576809170828111a8e7e243d3051abb45cd84694b62600824b4a2600f3929aac" }],
+    pinned: "8834b20c1b936f6aa6ca3afdf89a3c92d9c1e81b95a79be1d7255fba314b1b1f" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
-    pinned: "aac8d9bd8e6e97bdc3120fde590929bb06cca55681743f3ce91e2099b4e890da" }],
+    pinned: "6f7a5db13d3649dea6681be25676792b7c370dbd9ea48532ffba223a17737fe8" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "4006e56835b72b54b520c4661d91e65f6ef1e0db0a99a596c34cf708d11af58a" }],
+    pinned: "9216180a4f9ab02e016c44bb3b511b49a89c8e5b67bd1cbad55b41e73879e512" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "8a0f81a1e6a779363e6afd9c04b529535dfa22735c57e6caeabb91655a670a0b",
+    pinned: "8dacd1febfc2a5e851d407c3dc79bcee3731cf33bc889f48d0c42daed24dd8ab",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -47,8 +47,8 @@ const examples = {
     },
   },
   "first-postgres-worker": {
-    summary: "Read live orders when the report runs. For an exact copy of the orders at request time, save a snapshot first. Your Node.js or Next.js app and a separate worker share PostgreSQL without sharing a disk.",
-    question: "Our report takes 90 seconds and the app already uses PostgreSQL. How can a worker read live orders when it runs and let us check a lost reply without saving the request twice? Show me the plan before running SQL or changing files.",
+    summary: "Read live orders when the report runs. To preserve the amounts at request time, save a snapshot. Your app and a separate worker share PostgreSQL without sharing a disk. For a 15-minute report, use a separate queue only after the month is frozen.",
+    question: "Our Next.js report takes 15 minutes. We use PostgreSQL and customers can still get refunds. What needs to change first? How can we save the approval with the job, then check a lost reply without saving twice? Show me the plan before running SQL or changing files.",
     text: "Review the PostgreSQL report guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
   },

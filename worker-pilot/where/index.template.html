@@ -73,8 +73,10 @@
 
         <details id="postgres-setup" hidden>
           <summary>Try a worker with PostgreSQL</summary>
-          <p>Already use PostgreSQL? Try the sample in a new private directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.35.0">Review the CLI</a> before npm downloads it.</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init --postgres</pre>
+          <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
+          <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
+          <p><strong>Trying a short report?</strong> Start in a new private directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0">Review the CLI</a> before npm downloads it.</p>
+          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.36.0 --init --postgres</pre>
           <p>Review the generated files. Run both route tests offline from the same directory.</p>
           <pre>node --test postgres-worker/server/route.test.mjs</pre>
           <p>Neither command opens a database. To run the worker, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
@@ -92,7 +94,7 @@
           <p>Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
           <pre id="terminal"></pre>
           <p>Expect <code>path</code> to be <code id="expected"></code>.</p>
-          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.35.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
+          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
         </details>
       </div>
 

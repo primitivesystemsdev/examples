@@ -102,20 +102,56 @@ test("allow exactly 64 KiB, then fail instead of truncating", async () => {
   assert.ok(pool.cursors.length < 3, "stop before reading the whole month");
 });
 
-test("reject bad input, inexact amounts and pages that repeat", async () => {
+test("both reports distinguish integer installments from bigint strings", async () => {
+  for (const build of [buildReport, buildClosedMonth]) {
+    const payment = { total_cents: 6000, charge_cents: [3000, 3000] };
+    const accepted = await build(fakePool([
+      order("a", payment), order("b", { total_cents: 0, charge_cents: [] }),
+    ]), input, key());
+    assert.deepEqual(accepted, {
+      month: input.month, ordersChecked: 2, overpaidCents: 0, underpaidCents: 0, exceptions: [],
+    });
+    // pg returns these values for bigint[] with the default type parsers.
+    const wrong = order("b", { ...payment, charge_cents: ["3000", "3000"] });
+    await assert.rejects(build(fakePool([order("a"), wrong]), input, key()), /whole, non-negative cents/);
+  }
+});
+
+test("a malformed driver row or unsafe sum rejects the entire report", async () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  for (const build of [buildReport, buildClosedMonth]) {
+    for (const [rows, message] of [
+      [null, /array of orders/],
+      [[null], /text order ID/],
+      [[order(42)], /text order ID/],
+      [[order("", { charge_cents: [50] })], /empty ID/],
+      [[order("a", { charge_cents: null })], /array of charges/],
+      [[order("a", { charge_cents: "100" })], /array of charges/],
+      [[order("a", { charge_cents: [0] })], /positive charges/],
+      [[order("a", { charge_cents: [[100]] })], /whole, non-negative cents/],
+      [[order("a", { total_cents: "100" })], /whole, non-negative cents/],
+      [[order("a", { refunded_cents: -1 })], /whole, non-negative cents/],
+      [[order("a", { charge_cents: [max, 1] })], /order's amounts are too large/],
+      [many(2, "a-", { total_cents: 0, charge_cents: [max] }), /month's total is too large/],
+      [many(2, "a-", { total_cents: max, charge_cents: [] }), /month's total is too large/],
+    ]) await assert.rejects(build({ query: async () => ({ rows }) }, input, key()), message);
+  }
+});
+
+test("a bad charge on a later page cannot return the first page's totals", async () => {
+  const first = many(1000, "a-");
+  first[0].charge_cents = [99];
+  const pool = fakePool([...first, order("b", { charge_cents: [null] })]);
+  await assert.rejects(buildClosedMonth(pool, input, key()), /whole, non-negative cents/);
+  assert.equal(pool.cursors.length, 2);
+});
+
+test("reject bad input and pages that repeat", async () => {
   const unused = fakePool([]);
   for (const bad of [null, {}, { month: "2026-13" }, { month: "2026-11", owner: "bob" }]) {
     await assert.rejects(buildClosedMonth(unused, bad, key()), /YYYY-MM/);
   }
   assert.equal(unused.cursors.length, 0);
-
-  const max = Number.MAX_SAFE_INTEGER;
-  for (const [orders, message] of [
-    [[order("a", { charge_cents: [max, 1] })], /order's amounts are too large/],
-    [many(2, "a-", { total_cents: 0, charge_cents: [max] }), /month's total is too large/],
-    [[order("a", { charge_cents: ["100"] })], /whole, non-negative cents/],
-    [[order("", { charge_cents: [50] })], /empty ID/],
-  ]) await assert.rejects(buildClosedMonth(fakePool(orders), input, key()), message);
 
   const page = many(1000, "a-");
   const stuck = { query: async () => ({ rows: page }) };

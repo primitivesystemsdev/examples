@@ -23,6 +23,8 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 - **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account. Keep live calculations well under five minutes. If the month is final, [try a longer report on fixed rows](../examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) in a separate queue.
 - **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
 
+**Approval saved but no report?** Save the approval and worker request in one transaction with [node-postgres](../examples/approve-report/README.md) or [Prisma 8 and Next.js](../examples/prisma-report/README.md). If you missed the reply, [check the original draft](../examples/approve-report/README.md#check-the-original) before writing anything.
+
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.
 
 **Ready to add a local worker?** Use one machine with private, persistent storage. For other setups, [choose where the worker will run](#where-will-the-worker-run).

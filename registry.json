@@ -140,6 +140,86 @@
         }
       ],
       "docs": "Run node report-worker/check-approved.mjs to try a lost reply with a temporary queue. See report-worker/README.md for the Hono route. If a reply is lost, use GET with the original ID. Do not repeat the POST. For the download sample, run node report-worker/report-demo.mjs request, then repeat with work and download. Keep both SQLite databases private."
+    },
+    {
+      "name": "postgres-worker",
+      "type": "registry:item",
+      "title": "Run a TypeScript report with a PostgreSQL background worker",
+      "description": "Add your first worker to a TypeScript app with Postgres and no shared disk. Return 202 from a Node.js route, confirm a report request after a lost reply and poll as the same user. Reserve an empty postgres-worker/ directory first.",
+      "dependencies": [
+        "pg@8.23.1"
+      ],
+      "devDependencies": [
+        "@types/pg@8.23.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/postgres-worker/LICENSE"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/check-job-input.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/schema.sql",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/schema.sql"
+        },
+        {
+          "path": "examples/postgres-worker/queue.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/queue.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/queue.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/queue.d.mts"
+        },
+        {
+          "path": "examples/postgres-worker/route.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/route.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.d.mts"
+        },
+        {
+          "path": "examples/postgres-worker/route.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.md"
+        },
+        {
+          "path": "examples/postgres-worker/route.test.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.test.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/report.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/report.mts"
+        },
+        {
+          "path": "examples/postgres-worker/demo-orders.sql",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/demo-orders.sql"
+        },
+        {
+          "path": "examples/postgres-worker/demo.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/demo.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/README.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/README.md"
+        }
+      ],
+      "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. Run the worker separately. Follow postgres-worker/server/route.md to connect your authenticated routes."
     }
   ]
 }

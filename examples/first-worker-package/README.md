@@ -740,6 +740,11 @@ Stop after the check. It reads saved files only. It sets no spending cap and
 approves no deployment or run. A local finish within 120 seconds does not show
 that a hosted run will finish in time.
 
+If you want to try one development run, [compare it with the answer you saved](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md).
+Keep this stage and the original input. Get separate approval to upload
+the code and to spend workspace credit. If you may have submitted already,
+[read the original records](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md#read-the-original-records).
+
 ### Keep the queue on a Docker volume
 
 By default the database lives beside the generated code. To replace a

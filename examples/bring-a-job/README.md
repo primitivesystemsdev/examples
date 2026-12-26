@@ -280,6 +280,8 @@ SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence fo
 
 ### Test one hosted run from the terminal
 
+Staged a 120-second job with npm or GitHub CLI? [Use the terminal download](TERMINAL.md) without a checkout or a separate SDK install. [Recover a lost reply](TERMINAL.md#read-the-original-records) from the original records.
+
 Use [terminal.mjs](terminal.mjs) for one operator on a Mac or Linux machine with private persistent storage. It supplies the SDK helper’s store and compares the hosted answer with your saved result. **Already submitted or unsure?** [Check that run](#did-the-deployed-calculation-match). Starting another trial can spend credit twice.
 
 Use Node 24.24+ on 24.x and the [checkout with SDK 0.2.3](#did-the-deployed-calculation-match). Rehearse offline with simulated HTTP using `(cd "$bring" && node --test --test-name-pattern="one terminal trial" hosted.check.mjs)`.

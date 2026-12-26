@@ -8,11 +8,14 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
-**Already use PostgreSQL?** [Try a Node.js month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
-
-**Will the report take more than five minutes?** If the month is closed and orders, payments and refunds are final, [check the orders a page at a time](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes). Use a separate queue. Each attempt has up to 30 minutes, including the final save.
-
-**Does the report need the numbers someone approved?** [Try a FastAPI worker on a separate machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk). The app saves the invoice amounts before it replies. The worker uses those amounts even if the invoices change.
+| What do you need to do? | Start here |
+| --- | --- |
+| Check live orders | [Connect Next.js to PostgreSQL](examples/next-postgres/README.md) or try Node.js with [npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or a [ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-26e55150). Run the worker [on a server](examples/postgres-service/README.md) or [on Railway](examples/postgres-service/RAILWAY.md). |
+| Save an approval and queue the report together | [Use node-postgres](examples/approve-report/README.md) or [Prisma 8 and Next.js](examples/prisma-report/README.md). Lose the reply and check the same draft from a new process. |
+| Run a 15-minute report | Freeze orders, payments and refunds for every account first. Use a separate queue with [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). Each attempt has 30 minutes including the save. |
+| Match invoices from the admin panel | [Click twice in SQLAdmin](python/sqladmin_reports/README.md#try-a-restart). One job finishes while FastAPI is stopped. |
+| Export invoice counts to CSV | [Try two payments in Django admin](python/django_billing/CSV.md#try-it-without-a-project). One needs two invoices. A blank count means no match. |
+| Keep the amounts someone approved | [Run a FastAPI worker on another machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/35e8ec1b4dc2f7e2c2daf221b4930e1e863dc6ba/README.md#use-postgresql-without-a-shared-disk). It uses the saved amounts even if invoices change. |
 
 ## Close the terminal before your CSV is ready
 
@@ -180,7 +183,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Angular SSR on Node | [Submit a stock forecast from a component and check it after a restart](examples/angular-forecast/README.md) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
-| Export invoice counts from Django admin | [Try the two-payment example](https://github.com/primitivesystemsdev/examples/releases/tag/django-billing-csv-f3b7e852) with django-import-export or django-tables2. [Add the action to your app](python/django_billing/CSV.md#use-a-development-copy-of-billing) to finish just the selected reviews. |
+| Django admin | [Add the CSV action to your billing app](python/django_billing/CSV.md#use-a-development-copy-of-billing) or [get the django-import-export and django-tables2 demo](https://github.com/primitivesystemsdev/examples/releases/tag/django-billing-csv-f3b7e852). |
 | Django billing app | [Match two customers' approved invoice batches on one worker](python/django_billing/README.md) · Keeps your existing task backends |
 | Django Tasks | [See when a task blocks your view (47 KiB ZIP)](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |

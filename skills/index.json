@@ -35,6 +35,13 @@
       "files": [
         "SKILL.md"
       ]
+    },
+    {
+      "name": "first-postgres-worker",
+      "version": "143614517ae80ecd068bc3369f9e165b2db269e01ce934c2599298604df25667",
+      "files": [
+        "SKILL.md"
+      ]
     }
   ]
 }

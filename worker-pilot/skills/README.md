@@ -44,8 +44,8 @@ Working on a Node.js handler that returns 202? [Preview the stock forecast guide
 ## Build the catalog for the skills CLI
 
 The separate catalog lets someone install one guide from the page URL.
-It covers the five guides in this repository. The Next.js example has
-its own release. The picker shows the URL commands for Codex and Claude Code.
+It packages the guides in [skills/index.json](../../skills/index.json) from this checkout.
+The Next.js example has its own release. The picker shows the URL commands for Codex and Claude Code.
 
 Run this from a reviewed checkout with Python 3.11+ and a fresh output directory.
 

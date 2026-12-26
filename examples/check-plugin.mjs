@@ -17,7 +17,10 @@ assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 2);
 assert.equal(c.plugins.length, 4);
 const worker = c.plugins[1];
-const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "first-django-worker", "approved-job-receipt", "first-pydantic-ai-worker"];
+const workerSkills = [
+  "first-node-csv-worker", "first-fastapi-worker", "first-django-worker",
+  "approved-job-receipt", "first-pydantic-ai-worker", "first-postgres-worker",
+];
 assert.deepEqual(worker, {
   name: "first-worker",
   source: "./skills",
@@ -25,7 +28,7 @@ assert.deepEqual(worker, {
   skills: workerSkills.map(name => "./" + name),
   license: "MIT",
 });
-assert.match(worker.description, /CSV.*FastAPI.*Django.*AI SDK.*Pydantic AI/);
+assert.match(worker.description, /CSV.*PostgreSQL.*FastAPI.*Django.*AI SDK.*Pydantic AI/);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
 for (const item of [cc, c.plugins[0]]) {
   assert.equal(item.version, cfg.version);
@@ -223,7 +226,9 @@ assert.ok(guide.includes("first-worker:add-background-job"));
 assert.ok(guide.includes("](" + release + ")"), "docs/plugins.md: review the plugin ZIP link for " + cfg.version);
 const skills = new URL(worker.source + "/", repo);
 assert.ok(guide.includes("claude plugin install --scope local " + worker.name + "@" + c.name));
+const { folders } = await load(repo, "context7.json");
 for (const name of workerSkills) {
+  assert.ok(folders.includes("skills/" + name), "Missing Context7 folder for " + name);
   const text = await readFile(new URL(name + "/SKILL.md", skills), "utf8");
   assert.ok(text.startsWith("---\nname: " + name + "\n"));
   assert.match(text, /^---\nname: [\w-]+\n(?:license: MIT\n)?description: .+\n---\n/);

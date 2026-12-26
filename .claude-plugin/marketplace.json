@@ -14,13 +14,14 @@
     {
       "name": "first-worker",
       "source": "./skills",
-      "description": "Run a Node.js CSV export, finish a FastAPI forecast, queue a Django task after commit or resume an approved AI SDK or Pydantic AI tool call.",
+      "description": "Run a Node.js CSV export or PostgreSQL report, queue FastAPI or Django work, or resume an approved AI SDK or Pydantic AI tool call.",
       "skills": [
         "./first-node-csv-worker",
         "./first-fastapi-worker",
         "./first-django-worker",
         "./approved-job-receipt",
-        "./first-pydantic-ai-worker"
+        "./first-pydantic-ai-worker",
+        "./first-postgres-worker"
       ],
       "license": "MIT"
     },

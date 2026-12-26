@@ -10,7 +10,7 @@
     "test": "node --test recover.test.mjs"
   },
   "dependencies": {
-    "@primitivesystemsdev/first-worker": "0.19.2",
+    "@primitivesystemsdev/first-worker": "0.36.0",
     "node-cron": "4.6.2"
   }
 }

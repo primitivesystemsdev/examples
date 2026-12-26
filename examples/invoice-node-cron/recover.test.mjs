@@ -22,7 +22,7 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   // Each command starts a fresh process. The queue on disk survives them all.
   const worker = (args, input = '') => JSON.parse(execFileSync(
     process.execPath, ['first-job/worker.mjs', ...args],
-    { cwd, input, encoding: 'utf8', timeout: 5000 }
+    { cwd, input, encoding: 'utf8', timeout: 5000, stdio: 'pipe' }
   ));
   const ids = ['october', 'november'];
   const input = readFileSync(join(cwd, 'sample.json'));
@@ -37,17 +37,25 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   const changed = input.toString().replace(/\d+(?=\D*$)/, (cents) => String(Number(cents) + 1));
   assert.equal(worker(['confirm', 'october'], changed).status, 'conflict');
   assert.equal(worker(['confirm', 'october'], input).status, 'pending');
+
+  // The file can change after confirmation. Neither command should accept it.
+  const rejectsChange = (command) => assert.throws(
+    () => worker([command, 'october'], changed),
+    { status: 1, stdout: '', stderr: /different input bytes/ }
+  );
+  rejectsChange('work-checked');
   assert.deepEqual(worker(['pending']), { ids, more: false });
 
   for (const id of ids) {
-    const receipt = worker(['work-next', '--id', id]);
+    const receipt = worker(['work-checked', id], input);
     assert.equal(receipt.id, id);
     assert.equal(receipt.status, 'succeeded');
     assert.equal(worker(['confirm', id], input).status, 'succeeded');
-    assert.deepEqual(worker(['result', id]), { count: 3, total: 250 });
+    if (id === 'october') rejectsChange('result-checked');
+    assert.deepEqual(worker(['result-checked', id], input), { count: 3, total: 250 });
   }
   assert.deepEqual(worker(['summary']), { pending: 0, completed: 2 });
   t.diagnostic('Both calls rejected on daemon exit 42. Confirm matched both saved requests.');
-  t.diagnostic('A changed amount returned conflict. The saved October request still matched.');
+  t.diagnostic('Changing one cent blocked both pickup and result lookup for October.');
   t.diagnostic('October and November each total 250. No pending jobs remain.');
 });

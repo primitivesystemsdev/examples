@@ -4,6 +4,15 @@ A customer paid 125 cents. Could two of their invoices explain the payment? A Py
 
 [PrimitiveRunTool](primitive_praisonai.py) gives the agent one tool with no arguments. The application chooses the owner, request and fields the agent may see. There is no way to submit a job through this tool.
 
+**Already tried to submit?** Keep the original database. From the same environment and `trial/invoice-check` directory, point `db` at that file and read the saved request.
+
+```sh
+db="$PWD/invoices.sqlite"
+python -B -m praisonai_worker.check_invoice check "$db"
+```
+
+If it returns `pending`, [finish the saved invoice](#finish-the-saved-invoice). If it returns `succeeded`, use that answer. On an error, check the original path and approved amounts before doing anything else. Don't run `init` or `approve-submit` again to find out whether the first write worked.
+
 ## Install and check discovery
 
 Use a new private folder, Bash or Zsh, and Python 3.11+ with SQLite. The install downloads dependencies. This example uses [PraisonAI Agents 1.9.12](https://pypi.org/project/praisonaiagents/1.9.12/) and [PraisonAI Tools 0.2.50](https://pypi.org/project/praisonai-tools/0.2.50/). The [Primitive wheel](https://github.com/primitivesystemsdev/examples/releases/tag/praisonai-v0.1.0) is a separate package published by Primitive Systems.
@@ -35,18 +44,18 @@ Expect `primitive_run_status {}`. The registry constructs a tool without an acco
 
 ## Try a local invoice
 
-Stay in the same directory. [Download the example ZIP](https://github.com/primitivesystemsdev/examples/releases/download/praisonai-v0.1.0/primitive-invoice-check-0.1.0.zip) there. Review [the handler](check_invoice.py), [the queue](../first_worker/app_jobs/jobs.py) and [the calculation](../first_worker/app_jobs/calculation.py) before running them. The example uses only synthetic amounts. It needs no model, API key or hosted run.
+Stay in the same directory. [Download the example ZIP](https://github.com/primitivesystemsdev/examples/releases/download/praisonai-invoice-fbc17a67/primitive-invoice-check.zip) there. Review [the handler](check_invoice.py), [the queue](../first_worker/app_jobs/jobs.py) and [the calculation](../first_worker/app_jobs/calculation.py) before running them. The example uses only synthetic amounts. It needs no model, API key or hosted run.
 
 ```sh
-archive=primitive-invoice-check-0.1.0.zip
-printf '%s  %s\n' 'a7d3cc4f9983dd8dabe76ac73bae012b6d9d06c7540ea7651fa77f45f774c7cf' "$archive" |
+archive=primitive-invoice-check.zip
+printf '%s  %s\n' 'b0f8e9549e3ade638fba147fb7f7ec43a3c41e6c6db846748937f23f9ded16ee' "$archive" |
   shasum -a 256 -c - &&
   mkdir trial &&
   python -m zipfile -e "$archive" trial &&
   cd trial/invoice-check
 ```
 
-Stop on any error. Save a request and deliberately discard its reply. Each command starts a fresh process.
+Stop on any error. For a fresh trial, save a request and deliberately discard its reply. Each command starts a fresh process.
 
 ```sh
 db="$PWD/invoices.sqlite"
@@ -55,7 +64,11 @@ python -B -m praisonai_worker.check_invoice approve-submit "$db" &&
 python -B -m praisonai_worker.check_invoice check "$db"
 ```
 
-Expect `{"status": "pending"}`. To continue in another terminal, activate the same environment, return to `trial/invoice-check` and set `db="$PWD/invoices.sqlite"`. Keep the original database. Run the approved request and check again.
+Expect `{"status": "pending"}`.
+
+## Finish the saved invoice
+
+To continue in another terminal, activate the same environment, return to `trial/invoice-check` and set `db="$PWD/invoices.sqlite"`. Keep the original database. Run the approved request and check again.
 
 ```sh
 python -B -m praisonai_worker.check_invoice work "$db" &&
@@ -68,7 +81,7 @@ Expect `{"status": "succeeded", "output": {"minimumInvoices": 2}}`. The two invo
 python -B -m praisonai_worker.check_invoice check-changed "$db"
 ```
 
-This should exit with an error and return no count. The app compares the approved amounts in order, the request ID and the calculation revision before sharing a result. A second `check` still returns two.
+This should exit with an error and return no count. The app compares the approved amounts in order, the request ID and the calculation revision before sharing a result. A second `check` still returns two. The [SQLite worker](../first_worker/app_jobs/jobs.py) returns the receipt it saved without reopening the database. A dropped reply can still leave you unsure whether the write committed.
 
 ## Connect one approved run
 

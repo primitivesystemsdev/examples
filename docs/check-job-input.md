@@ -22,11 +22,11 @@ A report takes 90 seconds. The request times out after 10. Can a second process 
 
 The optional OpenCode V2 plugin includes `primitive_choose_worker`. It uses seven facts you supply. It reads no files or session data, needs no Primitive credentials and starts no jobs. OpenCode and your model provider may see the prompt and reply. Use labels and synthetic examples. Leave out code, customer data and secrets.
 
-Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.34.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/6e0ee2ea8f58fb22a657fd84002d129bbd71972b/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
+Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.35.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/60cad0986105eda82586225ae4c7506150755753/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Replace any Git or local copy of this plugin. Keep the rest of your settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.34.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.35.0"]
 }
 ```
 
@@ -56,7 +56,7 @@ Change just one answer at a time in the original prompt.
 | Change | Expected path | Why |
 | --- | --- | --- |
 | `existingQueueMeetsDeadline` to `true` | `existing_queue` | The current queue already finishes in time. |
-| `sharedPrivateDisk` to `false` | `database_queue` | The app needs durable storage that the worker can reach. |
+| `sharedPrivateDisk` to `false` | `database_queue` | The app needs durable storage that the worker can reach. If both use PostgreSQL, [try the report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker). |
 
 For a real job, [check all seven answers](../examples/worker-planner/README.md#choose-where-a-job-runs) before deciding. Remove just the plugin entry to uninstall it. Keep any saved work.
 
@@ -119,7 +119,7 @@ pwd
 ```sh
 trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
 cd "$trial" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init --example &&
 cd invoice-worker &&
 cp sample.json primitive-input.example.json &&
 pwd
@@ -131,7 +131,7 @@ Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). St
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.34.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.35.0"]
 }
 ```
 

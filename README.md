@@ -8,7 +8,7 @@ Save the request and its owner before returning HTTP 202. A separate worker buil
 
 **Have a function already?** [Try it with a sample input](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
 
-**Already use PostgreSQL?** If your app and worker can’t share a disk, [try a month-end report](examples/postgres-worker/README.md) or [add it to Next.js](examples/next-postgres/README.md). [Keep the worker running](examples/postgres-service/README.md) on a server or [deploy it on Railway](examples/postgres-service/RAILWAY.md). You can [download the worker](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d) without cloning this repository.
+**Already use PostgreSQL?** If the app and worker run on separate machines, [try a month-end report with npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or [download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-df54511d). [Connect Next.js](examples/next-postgres/README.md) and [run the worker](examples/postgres-service/README.md) on a server or [on Railway](examples/postgres-service/RAILWAY.md).
 
 ## Close the terminal before your CSV is ready
 
@@ -17,7 +17,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -72,7 +72,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.35.0 --init --example &&
 pwd -P
 ```
 

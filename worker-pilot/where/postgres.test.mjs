@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const html = readFileSync(new URL("index.template.html", import.meta.url), "utf8");
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = read("index.template.html");
+// The chooser links to a published CLI. A new release may still be in review.
+const version = "0.35.0";
+const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const CONDITIONAL_LINKS = ["handoff", "postgres", "trial"];
 const PRESETS = {
@@ -98,7 +102,10 @@ function expectPage(page, preset, path) {
   const prompt = page.element("prompt").textContent;
   assert.match(prompt, /primitive_choose_worker/);
   assert.match(prompt, /choose_worker_placement/);
-  assert.equal(Object.keys(JSON.parse(prompt.split("\n\n")[1])).length, 7);
+  const facts = JSON.parse(prompt.split("\n\n")[1]);
+  assert.equal(Object.keys(facts).length, 7);
+  assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
+  assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("summary").textContent, heading);
   for (const id of CONDITIONAL_LINKS) assert.match(page.element(id).href, /^https:\/\//);
   assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), link ? [link] : []);
@@ -153,9 +160,32 @@ test("choices still work without the History API", async (t) => {
   expectPage(page, "custom", "compare_hosted");
 });
 
-test("the terminal command and review link use the same CLI version", async (t) => {
-  const page = await openPage(t);
-  const version = page.element("terminal").textContent.match(/first-worker@(\d+\.\d+\.\d+) --where$/)?.[1];
-  assert.ok(version);
-  assert.ok(html.includes(`/first-worker/v/${version}"`));
+test("the PostgreSQL setup starts hidden and follows the answers", async (t) => {
+  assert.equal(buildElements().get("postgres-setup").hidden, true);
+  const page = await openPage(t, { hash: "#private" });
+  expectPage(page, "private", "database_queue");
+  page.select("data", "non_sensitive");
+  expectPage(page, "custom", "compare_hosted");
+  page.goTo("#private");
+  expectPage(page, "private", "database_queue");
+  await page.reload();
+  expectPage(page, "private", "database_queue");
+});
+
+test("the PostgreSQL setup has the supported commands and review link", () => {
+  const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(setup);
+  assert.deepEqual([...setup.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command), [
+    `${CLI} --init --postgres`,
+    "node --test postgres-worker/server/route.test.mjs",
+  ]);
+  assert.ok(setup.includes("npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x"));
+  assert.ok(setup.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${version}"`));
+});
+
+test("the chooser and guide use the same published CLI", () => {
+  for (const path of ["index.template.html", "viewer.mjs", "README.md"]) {
+    const pins = [...read(path).matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);
+    assert.deepEqual([...new Set(pins)], [version], path);
+  }
 });

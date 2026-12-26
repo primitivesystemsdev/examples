@@ -6,6 +6,7 @@ same backend, your view still waits for the calculation to finish.
 
 ## See the order in a request
 
+<!-- checkout-only -->
 From an empty folder, use a POSIX shell with curl and uv. This downloads
 the [47 KiB request example](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0)
 and checks its SHA-256 before extraction. uv can fetch CPython 3.14 if
@@ -34,10 +35,13 @@ cd "$trial/app" &&
   uv run --isolated --no-project --python 3.14 --with Django==6.1.4 python -EB -m django_invoice.request_order
 ```
 
-Already have CPython 3.12–3.14 with SQLite and Django 6.1.4?
-Use `cd python` in a checkout or [verify and extract the request ZIP](README.md#transfer-the-zip).
-From the folder containing both packages, run the command below instead.
+To use an existing environment instead, run `cd python` in a checkout
+or [verify and extract the request ZIP](README.md#transfer-the-zip).
 The smaller `django-invoice.zip` omits this test.
+<!-- /checkout-only -->
+
+With CPython 3.12–3.14, SQLite and Django 6.1.4, run this from the folder
+containing `django_invoice/` and `first_worker/`.
 
 ```sh
 python -B -m django_invoice.request_order
@@ -55,9 +59,8 @@ It sends POSTs inside the process and opens no listening port.
 
 The test discards the last reply. A new process reads `march-close READY`.
 After the worker exits, another reads `march-close SUCCESSFUL` and
-`{"minimumInvoices": 2}`. Look for `OK`. The released ZIP uses a dedicated
-queue. The checkout also checks that a second run is idle and two earlier
-jobs remain pending.
+`{"minimumInvoices": 2}`. Look for `OK`. If `work_invoice.py` is included,
+the test also checks that a second run is idle and two earlier jobs remain pending.
 
 ## Use this in your app
 
@@ -77,9 +80,9 @@ Running the next job in the queue can finish someone else's report first.
 For the fixed `march-close` demo, copy [work_invoice.py](work_invoice.py)
 to an installed development app, for example
 `billing/management/commands/work_invoice.py`. Use a free command name and
-add missing package `__init__.py` files. Get `django_invoice` and
-`first_worker` together from the same checkout. Older ZIPs without the
-command also lack the queue method it needs.
+add missing package `__init__.py` files. Use `django_invoice` and
+`first_worker` from the same checkout or request ZIP. Older ZIPs without
+the command also lack the queue method it needs.
 
 After a [saved admin request](admin_report.md) shows `READY`, turn off
 `APPROVE_DEMO`, reload the app and keep the original absolute queue path.
@@ -140,6 +143,7 @@ Collection never enqueues or runs work. A missing or pending receipt, a
 changed approval or a conflicting saved count stops the command. Inspect
 the original review and queue before continuing.
 
+<!-- checkout-only -->
 ## Share the request example
 
 From the repository root, build the optional archive in a fresh folder.
@@ -151,3 +155,4 @@ trial=$(mktemp -d "$HOME/django-request.XXXXXX") &&
 
 Share the printed SHA-256 separately. Building the ZIP requires a
 checkout. The result collection step requires your development billing app.
+<!-- /checkout-only -->

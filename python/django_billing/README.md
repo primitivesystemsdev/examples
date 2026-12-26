@@ -34,9 +34,14 @@ Use positive integer or UUID user IDs. Keep approved rows immutable.
 Corrections need a fresh reference. Adapt the permission checks before
 using a different policy.
 
-1. [Verify and extract the request ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0).
-   Review both packages. [Copy them beside manage.py](../django_invoice/README.md#connect-an-existing-development-project)
-   and stop there, before creating a queue or configuring any backend.
+<!-- checkout-only -->
+If you only need the two worker packages, [verify and extract the request ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0).
+Its root replaces `python/` in step 1. See [how to copy the packages](../django_invoice/README.md#connect-an-existing-development-project).
+<!-- /checkout-only -->
+
+1. Review `first_worker/` and `django_invoice/` together in `python/`.
+   Copy both beside `manage.py` only if neither name exists.
+   Stop before creating a queue or configuring a backend.
 2. Copy [matches.py](matches.py) to `billing/matches.py` and
    [check_matches.py](check_matches.py) to `billing/test_matches.py`.
    Stop if those files exist. The test assumes Django's default User and

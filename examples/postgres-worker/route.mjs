@@ -1,6 +1,6 @@
 // The app authenticates and authorizes the owner on every request.
 import { parseJobInput } from "../check-job-input.mjs";
-import { isReportInput } from "./report.mts";
+import { isReportInput } from "./input.mjs";
 import { confirm, status, submit } from "./queue.mjs";
 
 const reports = "/reports";

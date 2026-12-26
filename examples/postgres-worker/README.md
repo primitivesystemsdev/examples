@@ -79,7 +79,7 @@ A split payment and a refunded duplicate both balance. Bob’s account also has 
 
 [Connect the three HTTP routes](route.md) to save a request, recover a lost reply and read the result. Each request needs an owner from your application’s authorization check. Use the same identity to filter the source rows. The demo’s fixed owner is only for the local command.
 
-To use your own data, start with [report.mts](report.mts). Change the input check, query and calculation together. The query sees data at execution time. A retry may see later edits. If you need the original state, save a version or snapshot reference in the approved request. Keep the report read-only. A flagged order is a reason to investigate, never an instruction to refund it.
+To use your own data, start with [report.mts](report.mts). Change [the input check](input.mjs), its [type](input.d.mts), the query and the calculation together. Only the worker needs your report code. The query sees data at execution time. A retry may see later edits. If you need the original state, save a version or snapshot reference in the approved request. Keep the report read-only. A flagged order is a reason to investigate, never an instruction to refund it.
 
 In a separate Node process, use a `.mjs` file beside `demo.mjs` and your own `pg.Pool` connected to the primary. One pass looks like this.
 

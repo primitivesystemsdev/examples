@@ -1,6 +1,7 @@
 // Month-end check: which orders were paid the wrong amount?
 // Replace the query and explain() with your own report. Keep it read-only: a retry runs it again.
 import type { Pool } from "pg";
+import { isReportInput } from "./input.mjs";
 
 type Order = {
   order_id: string;
@@ -44,11 +45,4 @@ function explain(order: Order) {
   const duplicate = order.charge_cents.filter((cents) => cents === differenceCents).length > 1;
   const problem = differenceCents < 0 ? "underpaid" : duplicate ? "possible_duplicate" : "overcharged";
   return [{ orderId: order.order_id, problem, differenceCents }];
-}
-
-// Apply the same check at the HTTP boundary and on the worker.
-export function isReportInput(input: unknown): input is { month: string } {
-  return typeof input === "object" && input !== null &&
-    Object.hasOwn(input, "month") && "month" in input && Object.keys(input).length === 1 &&
-    typeof input.month === "string" && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(input.month);
 }

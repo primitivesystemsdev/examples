@@ -5,22 +5,23 @@ A report takes 90 seconds. The request times out after 10, and the report has to
 Change one answer at a time.
 
 - [Already have a queue that meets the deadline?](https://primitivesystemsdev.github.io/examples/where/#queue) Keep it.
-- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) The sample uses a small TypeScript function and synthetic data. Compare a database worker with hosted execution. Switch **Is the data sensitive?** to **Not sure** and try again.
+- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) The sample uses a small TypeScript function and synthetic data. Compare a database worker with hosted execution.
+- [Sensitive report on separate machines?](https://primitivesystemsdev.github.io/examples/where/#private) If you have PostgreSQL, [try a month-end report](../../examples/postgres-worker/README.md) in a disposable database. Check that the right account sees the result.
 - [Can the work stop with the tab?](https://primitivesystemsdev.github.io/examples/where/#browser) Consider a Web Worker if the browser can run the calculation and the user can see the code and data.
 
-The page uses the same [decision function](../../examples/worker-planner/placement.mjs) as the [Worker Planner MCP server](../../examples/worker-planner/README.md#choose-where-a-job-runs). It starts no jobs and sends no answers. Only the named examples have links. If you copy the seven answers to a coding agent, review them first.
+The page uses the same [decision function](../../examples/worker-planner/placement.mjs) as the [Worker Planner MCP server](../../examples/worker-planner/README.md#choose-where-a-job-runs). It starts no jobs and sends no answers. Only the named examples have links. If you copy the seven answers to a coding agent, review them first. The [OpenCode plugin](../../docs/check-job-input.md#choose-a-worker-in-opencode) takes the same answers.
 
 ## Check the answer in a terminal
 
 Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.
 
 ```sh
-printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where
+printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.34.0 --where
 ```
 
 Expect `path` to be `local_worker`. Change `sharedPrivateDisk` to `false` and expect `compare_hosted`.
 
-You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.32.0) before npm downloads it. The check runs locally and starts no job.
+You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.34.0) before npm downloads it. The check runs locally and starts no job.
 
 ## Can the report survive a restart?
 

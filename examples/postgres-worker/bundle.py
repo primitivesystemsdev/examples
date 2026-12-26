@@ -18,7 +18,8 @@ import tempfile
 import zipfile
 
 SERVER = (
-    "README.md", "demo-orders.sql", "demo.mjs", "queue.d.mts", "queue.mjs",
+    "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs",
+    "queue.d.mts", "queue.mjs",
     "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
 )
 SOURCES = {

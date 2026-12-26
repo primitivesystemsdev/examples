@@ -179,6 +179,16 @@
           "target": "~/postgres-worker/server/queue.d.mts"
         },
         {
+          "path": "examples/postgres-worker/input.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/input.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/input.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/input.d.mts"
+        },
+        {
           "path": "examples/postgres-worker/route.mjs",
           "type": "registry:file",
           "target": "~/postgres-worker/server/route.mjs"

@@ -1,0 +1,282 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "primitive-examples",
+  "homepage": "https://github.com/primitivesystemsdev/examples",
+  "items": [
+    {
+      "name": "ai-sdk-chat",
+      "type": "registry:item",
+      "title": "Approve an inventory simulation in AI SDK Chat",
+      "description": "Approve a background job. Run the local SQLite background worker and reopen the result. Requires an AI SDK 7 React app. Reserve an empty inventory-chat/ directory first.",
+      "files": [
+        {
+          "path": "examples/ai-sdk-chat/.gitignore",
+          "type": "registry:file",
+          "target": "~/inventory-chat/.gitignore"
+        },
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/inventory-chat/LICENSE"
+        },
+        {
+          "path": "examples/ai-sdk-chat/README.md",
+          "type": "registry:file",
+          "target": "~/inventory-chat/README.md"
+        },
+        {
+          "path": "examples/ai-sdk-chat/InventoryApproval.tsx",
+          "type": "registry:file",
+          "target": "~/inventory-chat/InventoryApproval.tsx"
+        },
+        {
+          "path": "examples/ai-sdk-chat/approval.ts",
+          "type": "registry:file",
+          "target": "~/inventory-chat/approval.ts"
+        },
+        {
+          "path": "examples/ai-sdk-chat/inventory.ts",
+          "type": "registry:file",
+          "target": "~/inventory-chat/inventory.ts"
+        },
+        {
+          "path": "examples/ai-sdk-chat/demo.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/demo.mjs"
+        },
+        {
+          "path": "examples/ai-sdk-chat/check.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/check.mjs"
+        }
+      ],
+      "docs": "Use Node 24.20+ on 24.x. Run node inventory-chat/demo.mjs ask, inspect the input, then choose approve or deny instead of ask. Use work to finish an approved calculation and read to reopen it. See inventory-chat/README.md to wire the React panel."
+    },
+    {
+      "name": "report-worker",
+      "type": "registry:item",
+      "title": "Queue a TypeScript report from a Node route",
+      "description": "Add a local background worker to a Node.js app. Save a TypeScript report request in SQLite, confirm it after a lost reply and download the result as the same user. Requires Node 24.24+ on 24.x and an empty report-worker directory.",
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/report-worker/LICENSE"
+        },
+        {
+          "path": "examples/own-function/.gitignore",
+          "type": "registry:file",
+          "target": "~/report-worker/.gitignore"
+        },
+        {
+          "path": "examples/own-function/INSTALL.md",
+          "type": "registry:file",
+          "target": "~/report-worker/README.md"
+        },
+        {
+          "path": "examples/own-function/src/report.ts",
+          "type": "registry:file",
+          "target": "~/report-worker/report.mts"
+        },
+        {
+          "path": "examples/own-function/sample.json",
+          "type": "registry:file",
+          "target": "~/report-worker/sample.json"
+        },
+        {
+          "path": "examples/own-function/report-demo.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/report-demo.mjs"
+        },
+        {
+          "path": "examples/own-function/report-route.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/report-route.mjs"
+        },
+        {
+          "path": "examples/own-function/check-approved.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/check-approved.mjs"
+        },
+        {
+          "path": "examples/own-function/requests.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/requests.mts"
+        },
+        {
+          "path": "examples/own-function/result.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/result.mts"
+        },
+        {
+          "path": "examples/function-client.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/client.mjs"
+        },
+        {
+          "path": "examples/function-client.d.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/client.d.mts"
+        },
+        {
+          "path": "examples/function-worker.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/worker.mjs"
+        },
+        {
+          "path": "examples/own-function/serve.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/_serve.mjs"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/check-job-input.mjs"
+        },
+        {
+          "path": "examples/own-function/report-job.json",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/job.json"
+        }
+      ],
+      "docs": "Run node report-worker/check-approved.mjs to try a lost reply with a temporary queue. See report-worker/README.md for the Hono route. If a reply is lost, use GET with the original ID. Do not repeat the POST. For the download sample, run node report-worker/report-demo.mjs request, then repeat with work and download. Keep both SQLite databases private."
+    },
+    {
+      "name": "postgres-worker",
+      "type": "registry:item",
+      "title": "Run a TypeScript report with a PostgreSQL background worker",
+      "description": "Add a first background worker to a TypeScript app with Postgres and no shared disk. Return 202, confirm a lost reply and run a long-running worker service in a separate Node.js process. Reserve an empty postgres-worker/ directory.",
+      "dependencies": [
+        "pg@8.23.1"
+      ],
+      "devDependencies": [
+        "@types/pg@8.23.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/postgres-worker/LICENSE"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/check-job-input.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/schema.sql",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/schema.sql"
+        },
+        {
+          "path": "examples/postgres-worker/queue.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/queue.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/queue.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/queue.d.mts"
+        },
+        {
+          "path": "examples/postgres-worker/input.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/input.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/input.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/input.d.mts"
+        },
+        {
+          "path": "examples/postgres-worker/route.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/route.d.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.d.mts"
+        },
+        {
+          "path": "examples/postgres-worker/route.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.md"
+        },
+        {
+          "path": "examples/postgres-worker/route.test.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/route.test.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/report.mts",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/report.mts"
+        },
+        {
+          "path": "examples/postgres-worker/demo-orders.sql",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/demo-orders.sql"
+        },
+        {
+          "path": "examples/postgres-worker/demo.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/demo.mjs"
+        },
+        {
+          "path": "examples/postgres-worker/README.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/README.md"
+        },
+        {
+          "path": "examples/postgres-service/service.mjs",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/service.mjs"
+        },
+        {
+          "path": "examples/postgres-service/SERVICE.md",
+          "type": "registry:file",
+          "target": "~/postgres-worker/server/SERVICE.md"
+        }
+      ],
+      "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. To keep a worker polling, follow postgres-worker/server/SERVICE.md. You supply pool.mjs and start service.mjs in a separate process. Follow postgres-worker/server/route.md to connect your authenticated routes."
+    },
+    {
+      "name": "forecast-job",
+      "type": "registry:item",
+      "title": "Check a stock forecast before choosing a hosted job",
+      "description": "Compare reserve levels offline with a CPU-bound TypeScript forecast. Try it when a serverless app cannot run a background worker. Requires Node 24.24+ on 24.x. Reserve forecast-job/ and jobs/stock-year.{ts,json}.",
+      "dependencies": [
+        "@primitivesystemsdev/sdk@0.2.3"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/forecast-job/LICENSE"
+        },
+        {
+          "path": "examples/netlify-forecast/forecast-job/README.md",
+          "type": "registry:file",
+          "target": "~/forecast-job/README.md"
+        },
+        {
+          "path": "examples/netlify-forecast/forecast-job/check.mjs",
+          "type": "registry:file",
+          "target": "~/forecast-job/check.mjs"
+        },
+        {
+          "path": "examples/netlify-forecast/jobs/stock-year.ts",
+          "type": "registry:file",
+          "target": "~/jobs/stock-year.ts"
+        },
+        {
+          "path": "examples/netlify-forecast/jobs/stock-year.json",
+          "type": "registry:file",
+          "target": "~/jobs/stock-year.json"
+        }
+      ],
+      "docs": "For ESM apps targeting ES2020 or later. Review the five files and SDK dependency, then run node forecast-job/check.mjs from the app root. Expect shortages in 379 versus 199 of 1,000 simulated years. The check uses no account and launches no hosted work. See forecast-job/README.md for the optional preview."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+"""From python/, run python3 -EBS -m unittest postgres_reports.test_bundle."""
+
+import io
+import stat
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_STORED, ZipFile
+
+from . import bundle
+
+
+class BundleTest(unittest.TestCase):
+    def test_extract_and_preview_without_a_checkout(self):
+        with TemporaryDirectory() as tmp:
+            with ZipFile(io.BytesIO(bundle.build())) as archive:
+                archive.extractall(tmp)
+            folder = Path(tmp) / "fastapi-postgres-worker"
+            result = subprocess.run(
+                [sys.executable, "-EBS", "-m", "postgres_reports.preview"],
+                cwd=folder, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, '{"minimumInvoices":2}\n')
+
+    def test_refuse_to_overwrite_an_earlier_download(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp, "worker.zip")
+            path.write_bytes(b"keep this download")
+            result = subprocess.run(
+                [sys.executable, "-EBS", "-m", "postgres_reports.bundle", str(path)],
+                cwd=bundle.ROOT, capture_output=True, text=True, timeout=10,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("No ZIP created", result.stderr)
+            self.assertEqual(path.read_bytes(), b"keep this download")
+
+    def test_sources_and_metadata(self):
+        expected = {"README.md", "LICENSE", "first_worker/__init__.py"}
+        expected.update("first_worker/app_jobs/" + name for name in (
+            "__init__.py", "calculation.py", "jobs.py", "routes.py",
+        ))
+        expected.update("postgres_reports/" + name for name in (
+            "__init__.py", "db.py", "preview.py", "routes.py", "schema.sql",
+            "SERVICE.md", "service.py", "test_reports.py", "test_service.py", "worker.py",
+        ))
+        data = bundle.build()
+        self.assertEqual(data, bundle.build())
+        with ZipFile(io.BytesIO(data)) as archive:
+            names = ["fastapi-postgres-worker/" + name for name in sorted(expected)]
+            self.assertEqual(archive.namelist(), names)
+            for info in archive.infolist():
+                self.assertEqual(info.compress_type, ZIP_STORED)
+                self.assertEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(info.create_system, 3)
+                self.assertEqual(info.external_attr >> 16, stat.S_IFREG | 0o644)
+                source = info.filename.removeprefix("fastapi-postgres-worker/")
+                if source == "README.md":
+                    source = "postgres_reports/DOWNLOAD.md"
+                self.assertEqual(archive.read(info), (bundle.ROOT / source).read_bytes())

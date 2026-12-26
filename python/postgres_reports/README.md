@@ -14,6 +14,25 @@ request. Keep an existing worker if it meets the deadline.
 Postgres database](full_stack/README.md). The example checks access again
 after the operator revokes a grant and after the owner’s account is disabled.
 
+## Try the calculation without a database
+
+The worker imports `first_worker.app_jobs`. Copying `postgres_reports/`
+by itself misses that code. The [download guide](DOWNLOAD.md) describes
+the two directories to keep together. The SQLite wheel is a separate example.
+
+To build a portable ZIP from a reviewed checkout, run these commands from
+the repository root with Python 3.11+ and SQLite support.
+
+```sh
+cd python &&
+  python3 -EBS -m postgres_reports.preview &&
+  python3 -EBS -m postgres_reports.bundle ../fastapi-postgres-worker.zip
+```
+
+Expect `{"minimumInvoices":2}` and the SHA-256 of the new ZIP. The builder
+refuses to replace an existing file. Extract into an empty folder. Read
+`fastapi-postgres-worker/README.md` before installing packages.
+
 ## Try it with two workers
 
 Use a checkout of this repository and Python 3.11+. This example imports
@@ -96,6 +115,14 @@ to the approval until the report insert commits. The worker can finish
 accepted work after approval is removed. Removing access to the report
 itself is a separate decision for `current_owner`.
 
+## Keep the worker running
+
+On macOS or Linux, [start the worker before a request arrives](SERVICE.md).
+Run `python3 -EB -m postgres_reports.service` from `python/` in the worker
+environment with `REPORT_DSN` set privately. It checks again immediately
+after a save. The wait between empty checks grows to 30 seconds. Send
+SIGTERM to let an active pass finish. Use this in place of step 3 below.
+
 ## Submit once and check the result
 
 1. Record a stable request ID before the POST. For `march` the test approves
@@ -110,8 +137,9 @@ itself is a separate decision for `current_owner`.
 3. From `python/` in the worker environment, with `REPORT_DSN` set privately
    to that same database, run `python -EB -m postgres_reports.worker`.
    This processes at most one eligible report across all owners.
-4. GET the original path. Expect `state: succeeded` and
-   `"result":{"minimumInvoices":2}`. The two 6000-cent invoices are distinct.
+4. GET the original path. If it is pending, check again later. On success
+   expect `state: succeeded` and `"result":{"minimumInvoices":2}`. The two
+   6000-cent invoices are distinct.
 
 The same still-approved POST returns 202 while pending and 200 when complete.
 Reusing the key for different approved data returns 409. Without an approval

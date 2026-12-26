@@ -27,7 +27,9 @@ npm test
 4. The same approval returns submission_unknown. Still only one POST.
 ```
 
-A yes tells you what the person allowed. A receipt tells you what the provider accepted. When the first survives and the second is missing, check whether the app has claimed the request. If it has, stop and reconcile. The demo records every call in a separate local log and checks the count, key and input before removing its temporary files.
+**Approved but no run ID?** Check `await request.status()` before resuming the tool. At step 2 it says `not_sent`. At step 4 it says `submission_unknown`. In the demo, the provider has already received one POST. Stop and check with the provider before trying again.
+
+The [recovery guide on Agentic Awesome Skills](https://aaskills.tech/skill/approved-job-receipt/) and the [local skill](../skills/approved-job-receipt/SKILL.md) walk through both cases.
 
 ### What if the app saved the receipt?
 
@@ -38,7 +40,7 @@ The [receipt demo](receipt-demo.ts) shows two ways an approved request can end. 
 | A run ID | Read the finished forecast without calling a model | 1 |
 | No reply | Replay the approval and see `submission_unknown`. Check with the provider before taking further action | 1 |
 
-Another user cannot open either request. Use the [approval skill](../skills/approved-job-receipt/SKILL.md) to adapt these checks to your app.
+Another user cannot open either request.
 
 The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispatches the tools and the Primitive SDK builds requests. No model inference, credentials, deployment or compute credit is needed. Two approved continuations compete for one submission. The test closes and reopens SQLite, checks ownership and reads a synthetic result matching the [local simulation](../docs/inventory.md). It also drops a submission reply and checks that a duplicate continuation sends nothing. A separate fixture deliberately enables one internal HTTP retry. It loses the first reply and rejects the second attempt. SDK 0.2.3 keeps the outcome unknown because the first attempt might have succeeded.
 

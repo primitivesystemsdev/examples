@@ -52,7 +52,8 @@ export async function forecast(request, { params }, { store, authorize, apiKey }
     }
     const plan = await load();
     if (!plan) return reply(404, "missing");
-    const entry = await store.getWithMetadata(id, { consistency: "strong", type: "json" });
+    const readEntry = () => store.getWithMetadata(id, { consistency: "strong", type: "json" });
+    const entry = await readEntry();
     const row = entry?.data;
     if (entry && row?.plan?.owner !== plan.owner) return reply(404, "missing");
     if (entry && !same(row.plan, plan)) return reply(409, "changed");
@@ -107,7 +108,15 @@ export async function forecast(request, { params }, { store, authorize, apiKey }
     // An activation race may have selected another version. Preserve the ID and stop.
     const stopped = !forPlan(receipt, plan);
     const accepted = { ...claim, runId: receipt.id, createdAt: receipt.createdAt, stopped };
-    const result = await store.setJSON(id, accepted, { onlyIfMatch: saved.etag });
+    let result = await store.setJSON(id, accepted, { onlyIfMatch: saved.etag });
+    // An approved retry may have claimed the record and lost its own reply.
+    // Save the original receipt only if the retry flag is the sole change.
+    if (!retry && !stopped && result.modified === false) {
+      const latest = await readEntry();
+      if (hasEtag(latest) && latest.etag !== saved.etag && same(latest.data, { ...claim, retried: true })) {
+        result = await store.setJSON(id, { ...accepted, retried: true }, { onlyIfMatch: latest.etag });
+      }
+    }
     if (result.modified !== true) return reply(409, "check_status");
     return stopped ? reply(409, "stopped") : reply(202, "accepted");
   } catch {

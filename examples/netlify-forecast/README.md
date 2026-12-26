@@ -71,6 +71,8 @@ Send a bodyless POST with `X-Forecast-Action: start` to `/api/forecasts/<id>`. A
 
 Keep the claim and receipt for the lifetime of the request ID. Use a different ID for a new approval, even if the calculation takes the same input. The [conditional writes](forecast.mjs) prevent two concurrent launches from both claiming the same ID.
 
+If an approved retry loses its reply while the first request is still in flight, check the same URL again with GET. The first receipt can still be saved if only the retry flag changed. This recovery never submits more work or restores permission to retry.
+
 | Response | Next step |
 | --- | --- |
 | `202 accepted` or `200 pending` | Check the same URL with GET later. |

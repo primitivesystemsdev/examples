@@ -18,6 +18,8 @@ Already have sign-in? [Add a local worker to your FastAPI app](first_worker/READ
 
 Using SQLAdmin? [Queue an invoice match from the payment page](sqladmin_reports/README.md). Close FastAPI, let a worker finish the calculation, then reopen the bookmark. The example checks that a second click saves no extra work.
 
+Using Starlette-Admin? [Match one approved payment](starlette_admin_reports/README.md#try-a-lost-reply) from a SQLAlchemy view. One action queues the job. A second action checks the saved answer if the first reply goes missing.
+
 Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.md#keep-a-duckdb-report-current) and withhold the old answer when the inputs change. No clone or account needed.
 
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).
@@ -29,6 +31,8 @@ Already have a Python app? In the `python/` directory of this checkout, [run a f
 Using Streamlit? [Show the finished FastAPI forecast](first_worker/README.md#give-a-dashboard-the-result-without-the-queue) after the API and worker have both stopped. The viewer only needs one JSON file.
 
 Using asyncio? [Check what was saved after cancelling an await](async-stock.md) and finish the forecast in a separate process.
+
+Using aiohttp? [Recover a CSV after a client disconnects](aiohttp_reports/README.md#try-the-disconnect-without-opening-a-port). Drop the connection before and after the commit, then read the same URL after a restart.
 
 Using Nushell? [Find a missing forecast in two overlapping exports](nushell_receipts/README.md) from the local SQLite worker.
 

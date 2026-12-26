@@ -38,7 +38,10 @@ const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
 const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
-const guide134 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+// Both guides were unchanged between 1.34 and 1.35.
+const guide134 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.35.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide133 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.33.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -1254,7 +1257,7 @@ for (const [name, tree] of [
     const { project, run } = check(t, "codex", "claude-code");
     const file = join(project, ".agents", "skills", name, "SKILL.md");
     const claude = join(project, ".claude", "skills", name, "SKILL.md");
-    const source = new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+    const source = guide134(name);
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
       assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref135 + " codex"));
@@ -1285,4 +1288,17 @@ for (const [name, tree] of [
 
 test("verify the 1.35.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref135, guide134, guide133, "deec9f138fa46c5eabcb3ae8d9a71c9e599f441f15c6b6f38ad8e6dc828c00b4");
+});
+
+test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {
+  const current = name => readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+  const node = current("first-node-csv-worker");
+  const fastapi = current("first-fastapi-worker");
+  const recovery = node.split("**First job?**")[0];
+  assert.ok(recovery.includes("node demo.mjs confirm"));
+  assert.ok(recovery.includes("POST /reports/requests/confirm"));
+  assert.ok(node.includes("/skills/first-postgres-worker/SKILL.md"));
+  assert.ok(fastapi.split("## Run the sample")[0].includes("/api/reports/march"));
+  assert.ok(fastapi.includes("/releases/tag/fastapi-postgres-worker-e0ca0c25"));
+  assert.doesNotMatch(fastapi, /POST \/reports\/requests\/confirm/);
 });

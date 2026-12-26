@@ -6,6 +6,7 @@ description: Choose or add a first Node.js background worker for a slow report. 
 # Run a Node.js calculation or CSV export after a restart
 
 **Saved or unsure?** Never resubmit to check. Keep the original disk, folder, queue, ID and exact input.
+- PostgreSQL → `node demo.mjs confirm` in the original `postgres-worker/server/` on the same database. For HTTP, send the original body to `POST /reports/requests/confirm` as the same user. Neither submits a job. Stop on a mismatch, error or missing report.
 - Invoice [CLI](#confirm-a-missed-invoice-reply) or [HTTP](#recover-a-lost-http-reply). For `report-worker/`, [confirm first](#recover-or-change-the-function).
 - [Function CLI](#did-the-request-save), including forecasts inside `forecast-worker/`. Generated `route.mjs`? [GET only](#check-a-job-or-a-lost-http-reply).
 - `editor-demo` → [confirm in VS Code](#run-a-first-typescript-worker-in-vs-code).
@@ -26,10 +27,11 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 Expect `local_worker`, or `database_queue` if `sharedPrivateDisk` is false. Explain `path` and offer `nextCheck`. Nothing queued. Save owner and approved input once before HTTP 202. On generated function routes, GET the same revision as that owner.
 
 **Pick one path.**
+- `database_queue` or live orders → [use the PostgreSQL guide](https://github.com/primitivesystemsdev/examples/blob/2b6bd650f1e11386be8521e772b63d2ce9c513e4/skills/first-postgres-worker/SKILL.md) if the app and a separate worker can reach the same primary. The web app can be serverless.
 - Local → [confirm one invoice after exit](#start-with-an-editable-typescript-example) or [test a CSV retry](#try-a-csv-retry-before-changing-the-project).
 - Own function, persistent disk → [try synthetic input](#use-an-existing-typescript-or-javascript-function) before a [route](#return-202-from-your-own-server).
 - Nuxt 4, one persistent disk → [save a CSV](https://github.com/primitivesystemsdev/examples/blob/5a14157aa8a60c5d115cb29691ea2cd6b1a05e2e/examples/first-worker-package/nuxt/README.md). Enforce app authorization and schedule a separate worker.
-- Serverless → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
+- Serverless, all inputs available up front → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
 - [VS Code without npm](#run-a-first-typescript-worker-in-vs-code).
 
 ## Try a CSV retry before changing the project

@@ -190,7 +190,9 @@ npm may cache the package. The worker runs offline with temporary SQLite files a
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
-To check the same retry on a hosted worker, [review the free 200-row sample](hosted-export.md#try-the-export-without-cloning-the-repo). Get permission before using shared capacity.
+The [free hosted sample](hosted-export.md#try-the-export-without-cloning-the-repo) runs a preset 200-row CSV export. Get permission before using shared capacity.
+
+**Have your own TypeScript function?** [Check where it can run](#where-should-a-90-second-report-run) with seven answers about your app. If you get `compare_hosted`, [check the function’s named export](#can-the-function-run-on-its-own) and [finish one synthetic request locally](#save-and-finish-one-request). Already finished one in `first-job/`? [Compare the saved result](#take-the-finished-calculation-to-a-serverless-app).
 
 ### Recover a lost reply with GitHub CLI
 
@@ -417,7 +419,7 @@ If the calculation throws, the request stays pending. List up to 20 waiting IDs 
 - Leave out email, payments, other side effects and subprocesses. Pickup uses your normal permissions and can repeat the calculation after a crash.
 - Keep the function and its dependencies unchanged while a request is pending. Put a fix in [a new queue](#run-an-edited-or-second-function). Keep `first-job/requests.sqlite` private.
 
-Everything here stays on your machine. Your route still calls the function directly until you change it. [Choose where the job runs](#choose-where-the-job-runs) before using the hosted service.
+Everything here stays on your machine. Your route still calls the function directly until you change it. If your host discards local files, [compare a standalone copy with the saved answer](#take-the-finished-calculation-to-a-serverless-app). For the default 30-second job, [estimate the cost of one run](#check-the-cost-before-uploading-a-job) after a match.
 
 ### Return 202 from a Node route
 
@@ -536,10 +538,10 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
 
-- The trial allows 30 seconds and one attempt. The local worker accepts up to 256 KiB each way. Staging checks that the saved result fits in 64 KiB of UTF-8 JSON. For a hosted run, keep the request including its `input` wrapper within 256 KiB. For longer work, use a development project and [stage again with `--timeout-seconds`](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), up to [one hour per attempt](#choose-where-the-job-runs).
+- The staged job defaults to 30 seconds and one attempt. The local worker accepts up to 256 KiB each way. Staging checks that the saved result fits in 64 KiB of UTF-8 JSON. For a hosted run, keep the request including its `input` wrapper within 256 KiB. For longer work, use a development project and [stage again with `--timeout-seconds`](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), up to [one hour per attempt](#choose-where-the-job-runs).
 - The parser and schema come from one sample. Tighten both for your real inputs. Test valid and invalid inputs and validate again after editing.
 - A hosted job can’t call an API or query your database. Read the data in your app and send only the fields the calculation needs. If the local input is a top-level array, the hosted job takes it as `items`. The invoice becomes `{"items":[50,75,125]}` and the function still receives `[50,75,125]`.
-- Get approval to upload the code and set the active version. Ask separately before sending input or spending credit on a run.
+- Get approval to upload the code and set the active version. Ask separately before sending input or spending workspace credit on [one development run from the terminal](../examples/bring-a-job/README.md#test-one-hosted-run-from-the-terminal).
 
 To write the adapter yourself, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
 

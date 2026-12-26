@@ -38,7 +38,25 @@ def build(folder):
     shutil.copyfile(source / "check_export_matches.py", app / "test_export_matches.py")
 
 
-def _show_csv(path):
+def _counts_table():
+    try:
+        import django_tables2 as tables
+    except ModuleNotFoundError as error:
+        if error.name != "django_tables2":
+            raise
+        raise SystemExit(
+            "Install django-tables2 with python -m pip install --only-binary=:all: "
+            "django-tables2==3.0.1 or omit --tables2."
+        ) from None
+
+    class InvoiceCounts(tables.Table):
+        review_id = tables.Column(verbose_name="review_id")
+        minimum_invoices = tables.Column(verbose_name="minimum_invoices")
+
+    return InvoiceCounts
+
+
+def _show_csv(path, *, table_class=None):
     from django.conf import settings
 
     if settings.DATABASES["default"]["NAME"] != ":memory:":
@@ -50,7 +68,10 @@ def _show_csv(path):
     sample = ReviewSample()
     sample.prepare(path)
     pending = sample.action(sample.ids)
-    if pending.status_code != 202 or finish(json.loads(pending.content)["key"]) != "Saved":
+    if pending.status_code != 202:
+        raise SystemExit("Expected a pending selection.")
+    key = json.loads(pending.content)["key"]
+    if finish(key, table_class=table_class) != "Saved":
         raise SystemExit("The selected matches did not finish.")
     response = sample.action(sample.ids)
     other = sample.queue.read(sample.other.owner_id, sample.other.reference)
@@ -68,7 +89,13 @@ def _show_csv(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--csv", action="store_true", help="Run the worker here and print the admin CSV.")
+    parser.add_argument(
+        "--tables2", action="store_true",
+        help="Use django-tables2 to render the pending selection with --csv.",
+    )
     args = parser.parse_args()
+    if args.tables2 and not args.csv:
+        parser.error("--tables2 requires --csv")
 
     import django
     from django.conf import settings
@@ -87,8 +114,9 @@ def main():
         )
         django.setup()
         if args.csv:
+            table_class = _counts_table() if args.tables2 else None
             call_command("migrate", run_syncdb=True, interactive=False, verbosity=0)
-            _show_csv(settings.INVOICE_MATCH_DATABASE)
+            _show_csv(settings.INVOICE_MATCH_DATABASE, table_class=table_class)
         else:
             call_command("test", "billing.test_export_matches", interactive=False, verbosity=2)
 

@@ -19,8 +19,19 @@ Look for `2,2` and `3,`. Review 2 needs both invoices to reach 120 cents
 runs in the same process. Only the CSV goes to stdout. The explanation
 goes to stderr.
 
-Omit `--csv` for four tests and `OK`. Both modes work offline after setup.
+Omit `--csv` for five tests and `OK`. Both modes work offline after setup.
 They leave no CSV or database behind.
+
+To try django-tables2, stay in `python/` and run the following.
+
+```sh
+python -m pip install --only-binary=:all: django-tables2==3.0.1 &&
+python -B -m django_billing.demo_csv --csv --tables2
+```
+
+The worker uses a django-tables2 table for a fresh pending selection.
+It checks the headings and counts before saving. Expect the same CSV.
+You can rerun the second command offline.
 
 For your own development project, open `python/django_billing/CSV.md`.
 Use `first_worker/` and `django_invoice/` from this download. Skip the
@@ -30,8 +41,9 @@ pick another customer's job.
 
 The Primitive Systems example includes its MIT license in each package.
 [Django](https://www.djangoproject.com/),
-[django-import-export](https://django-import-export.readthedocs.io/)
-and their dependencies are installed separately under their own licenses.
+[django-import-export](https://django-import-export.readthedocs.io/),
+the optional django-tables2 package and their dependencies are installed
+separately under their own licenses.
 
 ## Rebuild the download
 

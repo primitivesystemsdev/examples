@@ -118,6 +118,17 @@ def finish_selected(queue, key, reload_selection):
     return rows
 
 
+def table_csv(rows, table_class):
+    """Give a trusted django-tables2 table only copies of the two export fields."""
+    records = [
+        {"review_id": row.review_id, "minimum_invoices": row.minimum_invoices}
+        for row in rows
+    ]
+    output = io.StringIO(newline="")
+    csv.writer(output).writerows(table_class(records).as_values())
+    return verify_csv(output.getvalue(), rows)
+
+
 def verify_csv(body, rows):
     """A saved file must still match every row, in order, with no extra fields."""
     expected = [list(HEADINGS)] + [

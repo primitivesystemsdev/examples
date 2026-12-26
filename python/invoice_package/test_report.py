@@ -2,14 +2,19 @@
 
 import csv
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
-from first_worker.app_jobs.jobs import Jobs
+from first_worker.app_jobs.jobs import Conflict, Jobs
+from invoice_package.__main__ import ReportUnavailable
+from invoice_package.app import report_zip, submit_pair
+from invoice_package.railtracks_tool import UNCONFIRMED, status_reader
 
 
 class ReportTest(unittest.TestCase):
@@ -78,3 +83,58 @@ class ReportTest(unittest.TestCase):
         self.jobs.work_one()
         self.assertIn("different", self.invoke("export", fails=True))
         self.assertFalse(self.folder.exists())
+
+    def test_download_only_the_approved_pair(self):
+        pair = {
+            "wire-91": {"payment": 135, "invoices": [45, 90, 110]},
+            "wire-92": {"payment": 65, "invoices": [40, 40]},
+        }
+        owner = 82
+
+        def selected():
+            return None if owner is None else (Jobs(self.database), owner, pair)
+
+        check = status_reader(selected)
+        self.jobs.submit(1, "wire-91", {"payment": 45, "invoices": [45]})
+        self.jobs.submit(owner, "wire-91", pair["wire-91"])  # Interrupted between approvals.
+        self.assertEqual(check(), UNCONFIRMED)
+        submit_pair(selected)
+        self.jobs.work_request(owner, "wire-91")
+        self.assertEqual(json.loads(check())["finished"], 1)
+        with self.assertRaises(ReportUnavailable):
+            report_zip(selected)
+        self.jobs.work_request(owner, "wire-92")
+        self.assertEqual(json.loads(check()), {"state": "ready", "total": 2, "unmatched": 1})
+        with ZipFile(io.BytesIO(report_zip(selected))) as report:
+            self.assertEqual(sorted(report.namelist()), ["candidates.csv", "datapackage.json", "payments.csv"])
+            self.assertEqual(report.read("payments.csv").splitlines()[1:], [b"wire-91,135,2", b"wire-92,65,"])
+            self.assertEqual(report.read("candidates.csv").splitlines()[-2:], [b"wire-92,1,40", b"wire-92,2,40"])
+            for item in json.loads(report.read("datapackage.json"))["resources"]:
+                self.assertEqual(item["hash"], "sha256:" + hashlib.sha256(report.read(item["path"])).hexdigest())
+        self.assertEqual(self.jobs.read(1, "wire-91")["state"], "pending")
+        owner = None
+        self.assertEqual(check(), UNCONFIRMED)
+        with self.assertRaises(PermissionError):
+            report_zip(selected)
+        owner = 1
+        with self.assertRaises(ReportUnavailable):
+            report_zip(selected)
+
+    def test_validate_both_before_writing_and_refuse_changed_approvals(self):
+        pair = {"one": {"payment": 3, "invoices": [1, 2]}, "two": {"payment": 5, "invoices": [True]}}
+
+        def selected():
+            return self.jobs, 82, pair
+
+        with self.assertRaises(ValueError):
+            submit_pair(selected)
+        self.assertIsNone(self.jobs.read(82, "one"))
+        pair["two"]["invoices"] = [2, 3]
+        submit_pair(selected)
+        self.jobs.work_one()
+        self.jobs.work_one()
+        pair["two"]["invoices"].reverse()
+        with self.assertRaises(Conflict):
+            submit_pair(selected)
+        with self.assertRaises(ReportUnavailable):
+            report_zip(selected)

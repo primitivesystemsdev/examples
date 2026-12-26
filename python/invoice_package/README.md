@@ -9,6 +9,9 @@ server or package install. It uses the [existing worker](../first_worker/app_job
 and a fixed synthetic shop. Tiny inputs make the answers easy to check.
 Keep small calculations inline in an app.
 
+**Already have two payments in Python?** [Download your own report](#download-a-report-for-your-own-payments)
+after a restart, including when one payment has no exact match.
+
 **Using Railtracks?** [Check whether both payments are ready for export](RAILTRACKS.md)
 without giving an agent the amounts or a way to run the worker.
 
@@ -102,3 +105,63 @@ For real data, authorize access to **both tables** and each receipt, bind
 the reviewed inputs and calculation revision to the owner, and use a
 dedicated queue. A checksum can detect a changed CSV only if you trust
 the descriptor. The example does not choose which invoices to settle.
+
+## Download a report for your own payments
+
+The CLI exports the demo shop's A and B. To try [your own pair](app.py)
+with the standard library, initialize a [new queue](#save-and-finish-the-checks)
+and skip `approve-demo`. From `python/`, run `export PAYMENT_DB="$db"`, then
+`python3 -EBS`. Use this setup again after a restart with the original path
+and approved data.
+
+```python
+import os
+from first_worker.app_jobs.jobs import Jobs
+from invoice_package.app import report_zip, submit_pair
+from invoice_package.railtracks_tool import status_reader
+
+jobs = Jobs(os.environ["PAYMENT_DB"])
+payments = {
+    "wire-91": {"payment": 135, "invoices": [45, 90, 110]},
+    "wire-92": {"payment": 65, "invoices": [40, 40]},
+}
+
+def selected():  # Synthetic shop only
+    return jobs, 82, payments
+
+check = status_reader(selected)
+```
+
+1. After approving both calculations, run `submit_pair(selected)` once and
+   exit with Ctrl-D. Reopen Python with the setup above. `print(check())` should show
+   zero finished. Check first after a lost reply. If interrupted between
+   commits, verify both approvals, inputs and revision before retrying the
+   identical pair. Keep the IDs.
+2. In a separate Python session with the same setup run
+   `jobs.work_request(82, "wire-91")`. Check again in the app. Expect one
+   finished. Run `jobs.work_request(82, "wire-92")` in the worker. Expect
+   `ready` with one unmatched payment. Both calls leave other owners alone.
+3. With separate permission to download both tables, use
+   `data = report_zip(selected)`. Return these bytes as a private, no-store
+   ZIP response. To inspect the synthetic output locally, run
+
+   ```python
+   import io
+   import zipfile
+   with zipfile.ZipFile(io.BytesIO(data)) as report:
+       print(report.read("payments.csv").decode())
+   ```
+
+Expect `wire-91,135,2` and `wire-92,65,`. Each download checks both receipts
+against the owner, original batches and calculation revision. A ready
+status grants no download permission.
+
+Use integer cents from 1 to 250,000 and 1 to 100 invoices per payment.
+Keep the references and invoice order unchanged when resuming a report.
+
+In an app, supply a separate server-side callback for each action. Check
+the current user's permission every time. Return `None` on denial. Otherwise
+load the queue, authenticated owner and original approved payments for
+that calculation revision from trusted storage. Return the same tuple
+as `selected`. Keep worker pickup and error details on the server. Give
+agents only the [read-only status tool](RAILTRACKS.md).

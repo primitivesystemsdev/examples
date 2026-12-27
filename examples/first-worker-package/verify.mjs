@@ -247,6 +247,12 @@ try {
   });
   assert.throws(save, noCounts);
   assert.equal(hash("sha256", readFileSync(delivered)), expectedCsv);
+  // After a lost reply, check the saved file without changing it or the queue.
+  const kept = [delivered, join(csv, "first-export.sqlite")];
+  const keptBytes = kept.map(path => readFileSync(path));
+  const checked = JSON.parse(runIn(csv, "save-csv.mjs", "--check", "november", "2026-11", "november.csv"));
+  assert.deepEqual(checked, { ...download, status: "verified" });
+  kept.forEach((path, i) => assert(readFileSync(path).equals(keptBytes[i]), "Check changed " + path));
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 0, completed: 1 });
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");

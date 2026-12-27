@@ -265,6 +265,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Will a FastAPI background task survive a crash? | [Restart FastAPI in the browser](https://primitivesystemsdev.github.io/examples/fastapi/) · [Test both apps with one Python file](worker-pilot/fastapi/README.md#run-it-without-cloning) · [Recover a lost reply](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
 | Download a report after a Discord interaction expires | [Queue a standings calculation and collect the CSV with a fresh slash command](examples/discord-report/README.md) |
 | Start a Telegram bot and worker together | [Simulate a lunch rush and collect the CSV after a restart](examples/telegram-worker/README.md) |
+| Check a Slack report after the bot restarts | [Run a staffing calculation with Chat SDK and First Worker](examples/chat-sdk-worker/README.md) |
 | Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
 | Can PraisonAI check my job after the original caller exits? | [Install a read-only tool and recover a saved invoice in a second process](python/praisonai_worker/README.md) |
 | Can my Railtracks agent tell me when a report is ready? | [Check two saved payments without giving the agent amounts or permission to run them](python/invoice_package/RAILTRACKS.md) |

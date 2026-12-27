@@ -1,0 +1,138 @@
+import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+
+const html = execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { encoding: "utf8" });
+const [, markup, script] = html.match(/^([\s\S]*?)<script type="module">([\s\S]*?)<\/script>/);
+const outputs = {
+  point: ["callback-state", "callback-count", "disk-state", "disk-count", "outcome"],
+  invoice: ["invoice-states", "invoice-summary"],
+  reuse: ["reuse-facts", "reuse-advice"],
+};
+
+function element(tag) {
+  const on = {};
+  const attribute = name => tag.match(new RegExp(`\\s${name}(?:="([^"]*)")?(?=[\\s/>])`));
+  return {
+    name: attribute("name")?.[1], value: attribute("value")?.[1],
+    checked: !!attribute("checked"), hidden: !!attribute("hidden"), textContent: "", dataset: {},
+    addEventListener(type, listener) { on[type] = listener; },
+    emit(type) { on[type]({ type, target: this }); },
+  };
+}
+
+// Run the built script with only the DOM features it uses. IDs and radios come from the built markup.
+function openPage() {
+  const elements = new Map();
+  const inputs = (markup.match(/<input\b[^>]*>/g) ?? []).map(element);
+  const radios = name => inputs.filter(input => input.name === name);
+  const get = id => {
+    const tag = markup.match(new RegExp(`<\\w+\\b[^>]*\\sid="${id}"[^>]*>`))?.[0];
+    assert(tag, `Missing element: ${id}`);
+    if (!elements.has(id)) elements.set(id, element(tag));
+    return elements.get(id);
+  };
+  const querySelectorAll = selector => radios(selector.match(/^input\[name="(\w+)"\]$/)[1]);
+  runInNewContext(script, { document: { getElementById: get, querySelectorAll } });
+  const text = id => get(id).textContent;
+  const checked = name => radios(name).filter(input => input.checked).map(input => input.value);
+  return {
+    get, text, checked,
+    values: name => radios(name).map(input => input.value),
+    read: name => [checked(name), ...outputs[name].map(text)],
+    pick(name, value) {
+      for (const input of radios(name)) input.checked = input.value === value;
+      radios(name).find(input => input.checked).emit("change");
+    },
+  };
+}
+
+test("the offline policy allows only the built style and script", () => {
+  const [, policy] = markup.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
+  const [, style] = markup.match(/<style>([\s\S]*?)<\/style>/);
+  const hash = code => createHash("sha256").update(code).digest("base64");
+  assert.equal(policy, "default-src 'none'; base-uri 'none'; form-action 'none'; " +
+    `style-src 'sha256-${hash(style)}'; script-src 'sha256-${hash(script)}'`);
+});
+
+test("the page hides empty controls until the answers are ready", () => {
+  const { get, text } = openPage();
+  for (const id of ["replay", "invoice-replay", "reuse-check"]) {
+    assert.match(markup, new RegExp(`id="${id}"[^>]*\\bhidden\\b`));
+    assert.equal(get(id).hidden, false, id);
+  }
+  assert.match(markup, /<noscript>[\s\S]*?March ZIP[\s\S]*?<\/noscript>/);
+  for (const id of Object.values(outputs).flat()) assert.match(text(id), /\S/, id);
+});
+
+test("each stop point shows what survives, and a new choice drops the finished job", () => {
+  const page = openPage();
+  const counts = id => page.text(id).match(/\d+/g).map(Number); // [starts, answers]
+  const shows = (point, callback, callbackCounts, disk, diskCounts) => {
+    assert.deepEqual(page.checked("point"), [point]);
+    assert.match(page.text("callback-state"), callback);
+    assert.match(page.text("disk-state"), disk);
+    assert.deepEqual([counts("callback-count"), counts("disk-count")], [callbackCounts, diskCounts]);
+  };
+  shows("running", /no record/i, [1, 0], /pending/i, [1, 0]);
+  page.get("action").emit("click");
+  shows("running", /no record/i, [1, 0], /saved/i, [2, 1]);
+  page.get("action").emit("click");
+  shows("running", /no record/i, [1, 0], /pending/i, [1, 0]);
+  page.pick("point", "accepted");
+  shows("accepted", /no record/i, [0, 0], /pending/i, [0, 0]);
+  page.get("action").emit("click");
+  shows("accepted", /no record/i, [0, 0], /saved/i, [1, 1]);
+  page.pick("point", "saved");
+  shows("saved", /saved/i, [1, 1], /saved/i, [1, 1]);
+  page.get("action").emit("click");
+  shows("running", /no record/i, [1, 0], /pending/i, [1, 0]);
+});
+
+test("each invoice choice replays from the lost reply", () => {
+  const page = openPage();
+  const check = ["check", "pending", "pending"];
+  const rows = [check, ["recover", "succeeded", "pending"], ["next", "pending", "succeeded"], check];
+  for (const [index, [choice, first, second]] of rows.entries()) {
+    if (index) page.pick("invoice", choice); // The first row is the page on load.
+    assert.deepEqual(page.checked("invoice"), [choice]);
+    assert.match(page.text("invoice-states"), new RegExp(`Owner 1\\W+${first}\\W+Owner 2\\W+${second}`, "i"));
+  }
+});
+
+test("reuse advice follows the current choice with no stale answer", () => {
+  const expected = {
+    none: [/^Keep\b/, "march", "50 + 75", "r1", "2"],
+    amounts: [/^Stop\b.*amounts/, "march", "55 + 70", "r1", "2"],
+    report: [/^Stop\b.*april/, "april", "50 + 75", "r1", "2"],
+    revision: [/^Recheck\b/, "march", "50 + 75", "r2", "unknown"],
+  };
+  const page = openPage();
+  const check = choice => {
+    const [advice, id, invoices, revision, answer] = expected[choice];
+    assert.deepEqual(page.checked("reuse"), [choice]);
+    assert.match(page.text("reuse-advice"), advice);
+    assert.equal(page.text("reuse-facts"),
+      `${id} · ${invoices} cents · payment 125 cents · worker ${revision} · answer ${answer}`);
+  };
+  check("none");
+  for (const previous of Object.keys(expected)) for (const choice of Object.keys(expected)) {
+    page.pick("reuse", previous);
+    page.pick("reuse", choice);
+    check(choice);
+  }
+});
+
+test("each group leaves the other choices and answers alone", () => {
+  const page = openPage();
+  for (const [name, value] of [["point", "accepted"], ["invoice", "recover"], ["reuse", "report"]]) page.pick(name, value);
+  for (const name of Object.keys(outputs)) for (const value of page.values(name)) {
+    const others = Object.keys(outputs).filter(group => group !== name);
+    const before = others.map(page.read);
+    page.pick(name, value);
+    assert.deepEqual(others.map(page.read), before, `${name}/${value}`);
+  }
+});

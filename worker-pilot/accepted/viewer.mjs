@@ -23,6 +23,30 @@ function eventRow({ atMs, code, method, received }) {
   return row;
 }
 
+function showManualCheck(result) {
+  const actions = get("manualAction");
+  actions.replaceChildren();
+  actions.hidden = result.clientOutcome !== "pending";
+  if (actions.hidden) return;
+
+  // Only this simulation knows when the worker finishes.
+  const atMs = result.serverFinishedAtMs;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Simulate one manual GET at " + atMs / 1000 + " s";
+  button.addEventListener("click", () => {
+    // Keep keyboard focus, but ignore repeat activations and clicks from a previous trace.
+    if (button !== actions.lastElementChild || button.getAttribute("aria-disabled") === "true") return;
+    button.setAttribute("aria-disabled", "true");
+    button.textContent = "Manual GET simulated at " + atMs / 1000 + " s";
+    get("trace").append(eventRow({ atMs, method: "GET", code: 200, received: true }));
+    get("answer").textContent = "Result received at " + atMs / 1000 + " s";
+    get("detail").textContent = "The manual GET for " + get("resource").textContent +
+      " returned 200. The client sent only one POST.";
+  });
+  actions.append(button);
+}
+
 function render() {
   const ready = Number(finish.value);
   const check = Number(reopen.value);
@@ -36,12 +60,13 @@ function render() {
 
   const result = timeline({ finishMs: ready * 1000, reopenMs: check * 1000, lostReply: drop.checked });
   get("trace").replaceChildren(...result.events.map(eventRow));
+  showManualCheck(result);
   const reads = result.events.length - 1;
   const seen = result.resultSeenAtMs;
   if (seen === null) {
     get("answer").textContent = "Still pending at " + result.lastCheckMs / 1000 + " s";
-    get("detail").textContent = "The client stopped after five checks. Reopen at " + ready +
-      " s or later to get the result with one GET.";
+    get("detail").textContent = "Polling stopped after five checks. Try a manual GET when the simulated worker " +
+      "finishes at " + ready + " s.";
   } else {
     get("answer").textContent = "Result received at " + seen / 1000 + " s";
     const delay = seen / 1000 - ready;

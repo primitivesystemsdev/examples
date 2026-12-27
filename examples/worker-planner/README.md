@@ -13,7 +13,7 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
-[Connect Codex, Claude Code, Copilot or Zed](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
 Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.1.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
 
@@ -66,6 +66,20 @@ Start in a private directory where you can leave the new folder in place. Stop i
 )
 ```
 
+### Try a 90-second report before connecting
+
+No account or client settings are needed. [Download and verify the current `smoke.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/main/README.md#try-a-90-second-report-offline)
+in an empty private folder. From there, pass the absolute path printed by
+[Get the files](#get-the-files). The older tagged script lacks this mode.
+
+```sh
+node smoke.mjs "/absolute/path/to/worker-planner-1.1.0" --report mcpb
+```
+
+A 90-second job misses the 10-second request limit even without waiting.
+Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
+`nextCheck` and `guide`. The planner runs locally and starts no job.
+
 ### Print one configuration
 
 From the new `worker-planner-1.1.0` folder, run one command. If you already have 1.0.0, keep the old folder until the host lists both tools from the new one. Review the absolute paths in the output. Keep these personal paths out of Git.
@@ -75,10 +89,11 @@ From the new `worker-planner-1.1.0` folder, run one command. If you already have
 | [Codex](https://developers.openai.com/codex/mcp/) | `node connect.mjs codex` | Add the table to `.codex/config.toml` in a trusted project. Run `codex mcp get worker_planner --json` there to check the paths and tool list. |
 | [Claude Code](https://code.claude.com/docs/en/cli-reference) | `node connect.mjs claude` | Save the JSON in a new private file outside your repo. From your project run `claude --mcp-config "/absolute/path/to/planner.json"` to use it for one session. |
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. [Compare a preview with a saved forecast](../../docs/mcp-clients.md#does-my-forecast-need-a-background-job). |
+| [Junie CLI](https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html) | `node connect.mjs claude` | `claude` selects the JSON format. It doesn't start Claude. Review the command before adding it to `.junie/mcp/mcp.json` at the root of one trusted project. Junie enables manual entries by default. Check `/mcp`. |
 | [Zed Agent](https://zed.dev/docs/ai/mcp#as-custom-servers) | `node connect.mjs zed` | [Add the local server and profile](#try-the-six-reports-in-zed) in your user settings. |
-| [OpenCode V2](https://opencode.ai/docs/mcp-servers/) | `node connect.mjs opencode` | In a trusted project’s private `opencode.jsonc`, merge only `worker_planner` under `mcp.servers`. OpenCode starts Node automatically. Run `opencode mcp list` there to check the connection. |
+| [OpenCode V2](https://opencode.ai/docs/mcp-servers/) | `node connect.mjs opencode` | [Optional offline check](#try-a-90-second-report-before-connecting). In a trusted project’s private `opencode.jsonc`, merge only `worker_planner` under `mcp.servers`. OpenCode starts Node automatically. Run `opencode mcp list` there to check the connection. |
 
-Preserve existing settings. For Claude Code and Copilot, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client and review any approval requests.
+Preserve existing settings. For Claude Code, Copilot and Junie, use the full JSON only in a new file. In an existing file, merge just the `worker_planner` entry into `mcpServers`. Stop if that name is taken. Keep one copy in each client and review any approval requests.
 
 Start a new session. Check that the host lists both `compare_worker_counts` and `choose_worker_placement`. [Try the report](#choose-where-a-job-runs) and expand the tool call to check which server answered. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
 

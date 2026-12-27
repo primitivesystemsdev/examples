@@ -61,7 +61,11 @@ Already have a Django page for a count? The [local panel](local_panel.py) reads 
 worker’s saved result directly. You can close the page after approving a forecast,
 lose the worker’s reply and still download the CSV without refreshing admin.
 
-Use the checkout for this example. Follow the [local setup](#pick-up-one-report-in-a-local-project)
+[Download the Django forecast kit](https://github.com/primitivesystemsdev/examples/releases/download/django-htmx-forecast-7a3e825e/django-htmx-forecast.zip)
+and [verify its checksum](https://github.com/primitivesystemsdev/examples/releases/download/django-htmx-forecast-7a3e825e/SHA256SUMS).
+[Try the signed-in form and save its CSV](PANEL.md) without running a server.
+
+For your own app, follow the [local setup](#pick-up-one-report-in-a-local-project)
 through initialization and capture. Keep the existing staff session, CSRF middleware
 and Django app template loader. Add this route to your development URL configuration.
 

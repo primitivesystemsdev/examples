@@ -779,7 +779,7 @@ test("shows every source and full commit without scripts", () => {
   }
 });
 
-test("offers the packaged guide in a closed disclosure without scripts", () => {
+test("offers the installed guides in a closed disclosure without scripts", () => {
   const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog|check-pin|fastapi-local|postgres-setup)")([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(blocks.length, 1);
   const [{ index, 1: attributes, 2: body }] = blocks;
@@ -790,7 +790,7 @@ test("offers the packaged guide in a closed disclosure without scripts", () => {
   assert.doesNotMatch(body, /<button|<script|data-copy|\son\w+=/);
 
   const skill = "@primitivesystemsdev/first-worker#primitive-local-forecast";
-  const intent = "npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7";
+  const intent = "npx --offline --no --ignore-scripts @tanstack/intent@0.5.7";
   const commands = [...body.matchAll(/<div class="terminal"><code>([^<]*)<\/code><\/div>/g)].map(match => match[1]);
   assert.deepEqual(commands, [
     JSON.stringify({ intent: { skills: [skill] } }),
@@ -802,7 +802,17 @@ test("offers the packaged guide in a closed disclosure without scripts", () => {
   const file = `skills/${slug}/SKILL.md`;
   assert.equal(manifest.name, name);
   assert(manifest.files.includes(file));
-  assert(body.includes(`<code>node_modules/${name}/${file}</code>`));
+  const packaged = manifest.files.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path));
+  const alternatives = [...body.matchAll(/<li><code>([^<]+)<\/code>/g)].map(match => match[1]);
+  assert.equal(packaged.length, 4);
+  assert.deepEqual([slug, ...alternatives].map(s => `skills/${s}/SKILL.md`).toSorted(), packaged.toSorted());
+  assert.match(body, /in both <code>package\.json<\/code> and the load command/);
+  assert(body.includes(`<code>package.json</code> lists <code>${name}</code>`));
+  assert.match(body, /workspace root can show different guides/);
+  assert.match(body, /app list replaces the inherited list/);
+  assert.match(body, /packageVersion.*packageRoot/);
+  assert.match(body, /First Worker version from the one listed/);
+  for (const prefix of ["./", "../../"]) assert(body.includes(`<code>${prefix}node_modules/.bin/intent</code>`));
   assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
     `https://tanstack.com/intent/registry/${encodeURIComponent(name)}/${slug}`,
     "https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent",

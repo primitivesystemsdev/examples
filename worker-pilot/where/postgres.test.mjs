@@ -6,7 +6,7 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.45.0";
+const version = "0.49.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -108,6 +108,7 @@ function expectPage(page, preset, path) {
   assert.equal(Object.keys(facts).length, 7);
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
   assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
+  assert.equal(page.element("workspace-worker").hidden, path !== "local_worker" || facts.calculation !== "standalone_typescript");
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
@@ -242,6 +243,30 @@ test("the Next.js rehearsal follows the CSV trial only when comparing hosted wor
   expectPage(page, "report", "local_worker");
 });
 
+test("only local TypeScript offers the workspace kit, with recovery before setup", async (t) => {
+  assert.equal(buildElements().get("workspace-worker").hidden, true);
+  const details = html.match(/<details id="workspace-worker" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details);
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/5fd8d520fb80743dc192e486f6487325d0182f85/examples/workspace-forecast/README.md#";
+  assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [
+    `${guide}read-the-original-request`,
+    "https://github.com/primitivesystemsdev/examples/releases/tag/workspace-forecast-5fd8d520",
+    `${guide}set-up-once`,
+  ]);
+  assert.match(details, /original <code>apps\/web<\/code>.*node demo\.mjs read.*This GET/);
+  assert.doesNotMatch(details, /node demo\.mjs (save|setup|work)/);
+  assert.ok(!html.replace(details, () => "").includes("workspace-forecast"));
+
+  const page = await openPage(t);
+  expectPage(page, "report", "local_worker");
+  page.select("calculation", "other");
+  expectPage(page, "custom", "local_worker");
+  page.select("calculation", "standalone_typescript");
+  expectPage(page, "custom", "local_worker");
+  page.select("sharedPrivateDisk", "false");
+  expectPage(page, "custom", "compare_hosted");
+});
+
 test("the PostgreSQL setup starts hidden and follows the answers", async (t) => {
   assert.equal(buildElements().get("postgres-setup").hidden, true);
   const page = await openPage(t, { hash: "#private" });
@@ -281,19 +306,19 @@ test("the PostgreSQL setup has the supported commands and review link", () => {
 });
 
 test("only the PostgreSQL setup has the framework steps, with no nested toggle", () => {
-  const guide = "https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/examples/first-worker-package/README.md#";
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/";
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.ok(!setup.includes("<details"));
-  assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => href.startsWith(guide)), [
-    `${guide}add-a-background-worker-to-nextjs`,
-    `${guide}run-a-background-job-in-tanstack-start`,
-    `${guide}start-a-postgresql-worker`,
+  assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => href.startsWith(guide) && href.includes("README.md#")), [
+    `${guide}next-postgres/README.md#add-one-app-router-route`,
+    `${guide}tanstack-postgres/README.md#add-one-server-route`,
+    `${guide}first-worker-package/README.md#start-a-postgresql-worker`,
   ]);
   const outside = html.replace(setup, () => "");
-  for (const text of [guide, "--nextjs", "--tanstack"]) assert.ok(!outside.includes(text), text);
+  for (const text of ["src/app/", "--nextjs", "--tanstack", `${guide}next-postgres/`, `${guide}tanstack-postgres/`]) assert.ok(!outside.includes(text), text);
 
-  const mount = "https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/examples/postgres-worker/route.md#keep-an-existing-reports-page";
+  const mount = "https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/postgres-worker/route.md#keep-an-existing-reports-page";
   assert.ok(setup.includes(`href="${mount}"`));
   assert.ok(!outside.includes(mount));
 
@@ -302,9 +327,14 @@ test("only the PostgreSQL setup has the framework steps, with no nested toggle",
     "POST /reports/requests/confirm",
     "Never run two in the same directory",
     "from the app root",
+    "apps/web",
     "templates stay inactive",
     "/api/reports",
     mount,
+    "src/app/",
+    "Stop if both exist",
+    "never create a second",
+    "on the worker import",
     "--postgres --nextjs</pre>",
     "--postgres --tanstack</pre>",
     "Start in a new private directory",

@@ -32,6 +32,8 @@ or check the file below.
 
 ## Already have the 125-cent March receipt?
 
+Using the FastAPI starter? [Save the completed March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match) from the original queue. The terminal summary leaves out the revision and input digest.
+
 For the [template example](../../python/postgres_reports/full_stack/README.md#approve-a-payment-and-check-the-result),
 check the original account and database first. The receipt identifies neither.
 Save only the completed JSON body from `GET /api/v1/reports/march` (HTTP 200)

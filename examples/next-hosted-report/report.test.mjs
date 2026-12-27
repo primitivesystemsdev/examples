@@ -1,4 +1,4 @@
-// Real local comparison and SDK. Synthetic deployment, auth, SQLite and HTTP.
+// Real local comparison, SDK and SQLite. Simulated deployment, auth and HTTP.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
@@ -8,6 +8,13 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepareReport, recoverReview, reportActions } from "./report.mjs";
+
+const socket = process.env.NEXT_REPORT_TEST_SOCKET;
+const rehearse = process.argv[2] === "--rehearse";
+if (import.meta.main && process.argv.length > 2 && (!rehearse || process.argv.length !== 3)) {
+  throw Error("Run this file with --rehearse or without arguments.");
+}
+if (rehearse && socket !== undefined) throw Error("Unset NEXT_REPORT_TEST_SOCKET for the SQLite rehearsal.");
 
 const id = "report-1", owner = "demo-alice";
 const workspaceId = "ws_" + "1".repeat(32), projectId = "prj_" + "2".repeat(32);
@@ -132,11 +139,23 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   assert.deepEqual(replies.map(r => r.status).sort(), ["accepted", "check"]);
   assert.deepEqual(state.posts, [["unknown", receipt().plan.key, { input: JSON.parse(originalBytes) }]]);
   assert.ok(state.calls.every(([, key]) => key === "Bearer fake-approve"));
+  // A fresh action gets only the original request ID. Neither approval reply is used.
+  const saved = receipt();
+  assert.equal(saved.status, "accepted");
+  const check = () => actions((sql, args) => {
+    assert.match(sql, /^SELECT /);
+    return query(sql, args);
+  }).check(id);
   state.calls.length = 0;
   state.pending = true;
-  assert.deepEqual(await actions().check(id), { status: "pending" });
+  const first = await check();
+  assert.deepEqual(first, { status: "pending" });
   state.pending = false;
-  assert.deepEqual(await actions().check(id), { status: "matched", result: sample.savedResult });
+  const recovered = await check();
+  assert.deepEqual(recovered, { status: "matched", result: sample.savedResult });
+  assert.deepEqual(receipt(), saved);
+  assert.equal(state.posts.length, 1);
+  assert.equal(state.calls.filter(([path]) => path === "GET /v1/runs/" + saved.runId).length, 2);
   assert.deepEqual(await approve(), { status: "check" });
   state.output = { changed: true };
   assert.deepEqual(await actions().check(id), { status: "different" });
@@ -144,6 +163,11 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   state.revoke = true;
   assert.deepEqual(await actions().check(id), { status: "missing" });
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+  if (rehearse) {
+    t.diagnostic(`Lost browser reply for ${saved.plan.id}. ${replies.length} approval attempts, ${state.posts.length} run sent to the local stub.`);
+    t.diagnostic(`Receipt ${saved.status}. Read-only checks of that run returned ${first.status}, then ${recovered.status}.`);
+    t.diagnostic(`Local report ${JSON.stringify(recovered.result)}`);
+  }
 });
 
 test("a missing upstream receipt stays unknown, even after another click", async t => {
@@ -152,10 +176,12 @@ test("a missing upstream receipt stays unknown, even after another click", async
   state.lost = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "unknown" });
   state.calls.length = 0;
-  assert.deepEqual(await actions().check(id), { status: "unknown" });
+  const checked = await actions().check(id);
+  assert.deepEqual(checked, { status: "unknown" });
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.deepEqual(state.calls, []);
   assert.equal(state.posts.length, 1);
+  if (rehearse) t.diagnostic(`Separate simulation, no run receipt. Check returned ${checked.status}. Stop without resubmitting.`);
 });
 
 test("wrong project, changed approval, other owner and revoked access cannot submit", async t => {
@@ -256,7 +282,6 @@ test("changed arguments, changed records and an unknown submission return no rev
   assert.ok(sql.every(text => text.startsWith("SELECT ")));
 });
 
-const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeout: 15000 }, async t => {
   assert.ok(socket.startsWith("/"), "Use a local PostgreSQL socket directory");
   const { Pool } = await import("pg");

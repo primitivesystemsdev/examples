@@ -72,9 +72,9 @@
     <section class="explain" id="hosted">
       <h2>Did the worker run twice or write twice?</h2>
       <p>In <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#from-a-python-retry-to-one-hosted-export">one test with 200 synthetic rows</a>, the worker crashed with exit code 42. Its retry exited with 0. The service reported one confirmed write.</p>
-      <p><strong>Lost the reply in your browser?</strong> Choose <strong>Check trial again</strong> in the original tab. Follow the existing run. If you can’t identify it, stop. <strong>Retry same request</strong> can start a job. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">See recovery steps</a>.</p>
-      <p>For a new test, <a href="https://primitivesystems.dev/try">open the free trial</a>. Leave <strong>Synthetic rows</strong> at 200. <strong>Run worker crash</strong> starts one job on shared capacity. It uses first-party cookies. No signup or install required.</p>
-      <p>After success, check for two attempts and one confirmed write. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
+      <p><strong>Lost a browser reply?</strong> Use the original tab or, if you closed it, the same browser profile. Choose <strong>Check trial again</strong> if shown, <strong>Refresh</strong> for an open trial or <strong>Reload</strong> beside a read error. Follow the existing run. If there’s no trial to check or you can’t identify your run, stop. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">Find the right run</a>.</p>
+      <p><a href="https://primitivesystems.dev/try">Open the free trial</a> without signing up or installing anything. It uses first-party cookies. Viewing the page starts no job. For a new test, leave <strong>Synthetic rows</strong> at 200 and choose <strong>Run worker crash</strong> only with approval to use shared capacity. Even <strong>Retry same request</strong> can start a job.</p>
+      <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
     </section>
     <section class="explain" id="python">
       <h2>Replay a CSV write in Python</h2>

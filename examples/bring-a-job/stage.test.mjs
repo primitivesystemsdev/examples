@@ -235,6 +235,31 @@ test("check the hosted JSON result size before staging a completed local request
   }
 });
 
+test("check the saved answer before a hosted comparison without changing the queue", t => {
+  for (const [value, reason] of [["null", /answer is null/], ['{artifactId: "invoice-3"}', /artifactId/], ["0", null]]) {
+    const f = fixture(t, { code: "export function buildReport() { return " + value + "; }" });
+    f.finish();
+    f.make();
+    assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+    const before = readFileSync(f.database);
+    const saved = f.call([f.worker, "result-checked", "sample-1"], sample);
+    const input = join(f.cwd, "sample.json");
+    const check = [join(here, "check-answer.mjs"), f.stage, input];
+    writeFileSync(input, sample);
+    if (reason) assert.match(f.call(check, saved, false), reason);
+    else {
+      assert.deepEqual(JSON.parse(f.call(check, saved)), {
+        mode: "local", job: "measure", inlineBytes: 1, timeoutSeconds: 30, nextjsTimeoutSupported: true,
+      });
+      assert.match(f.call(check, "1", false), /saved result/);
+      assert.match(f.call(check, " 0\n", false), /saved result/);
+      writeFileSync(input, sample + "\n");
+      assert.match(f.call(check, saved, false), /input bytes/);
+    }
+    assert.deepEqual(readFileSync(f.database), before);
+  }
+});
+
 test("check the serialized hosted request size before confirming or staging", t => {
   const code = "export function buildReport({ parcels }: { parcels: unknown[] }) { return parcels.length; }";
   const size = value => Buffer.byteLength(JSON.stringify({ input: value }));

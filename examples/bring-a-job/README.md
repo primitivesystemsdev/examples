@@ -9,6 +9,8 @@ using the same local replay and bundle checks.
 
 ## Compare a forecast saved through HTTP
 
+**Does your own report take over 30 seconds?** If it already finished locally, skip this forecast. Keep the original worker, request ID and input bytes. [Stage a fresh copy with a longer timeout](#check-a-job-that-takes-over-30-seconds).
+
 Finished the [package skill](../first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent) or [local HTTP example](../first-worker-package/README.md#return-202-for-your-own-function)? The handler saved `route-demo-1`. Compare that calculation with a standalone copy on the same machine. Skip the separate npm CLI (`demo-1`) and Hono setups.
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and Bash or Zsh. From the original private project folder containing `forecast-worker/`, check the answer against the unchanged input. Keep the project out of Git.
@@ -19,7 +21,9 @@ node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast
 
 Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. On any error or a different answer, stop and keep the files. Don't save the request again.
 
-For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.25.0`, or `0.24.0` or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0`. Use npm 11 and get permission first. It may download and run the CLI.
+**Using TanStack Intent?** Use the First Worker installation that saved `route-demo-1`. Check `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` and stop if the version differs from the one you reviewed. You can stage and compare offline with `0.45.0`. Keep your existing installation if you followed the `0.23.0`, `0.24.0` or `0.25.0` guide.
+
+For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0`. Use npm 11 and get permission first. It may download and run the CLI.
 
 ```sh
 (cd ./forecast-worker &&
@@ -35,9 +39,9 @@ This creates `forecast-worker/review/` locally. It uploads nothing. If the direc
 ./node_modules/.bin/primitive-first-worker --compare-job forecast-worker/review < forecast-worker/sample.json
 ```
 
-Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. Keep `comparison.json` private.
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](../../docs/first-worker.md#if-a-match-shows-hostedtrialissue). Keep `comparison.json` private.
 
-Stop here for a local comparison. To estimate one hosted run, [check the bundle](#check-the-npm-forecast) from the same folder after approving the downloads. The dry run leaves the job on your machine.
+This forecast keeps its 30-second limit. Stop here for a local comparison. To estimate one hosted run, [check the bundle](#check-the-npm-forecast) from the same folder after approving the downloads. The dry run leaves the job on your machine.
 
 ## Try it locally
 
@@ -186,7 +190,9 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 ### Check a job that takes over 30 seconds
 
-This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Use the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with first-worker 0.25.0.
+This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Follow the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) from the app root.
+
+With First Worker `0.45.0` installed in that app, you can stage and compare offline. In the npm steps, start those two lines with `./node_modules/.bin/primitive-first-worker --stage-job` and `./node_modules/.bin/primitive-first-worker --compare-job`. Keep the remaining arguments, including `--timeout-seconds 120` on both. Stop on any error or `hostedTrialIssue` before building or uploading.
 
 `--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
 

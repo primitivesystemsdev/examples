@@ -13,7 +13,8 @@ from inventory_api import Stopped
 from stock_reports.models import StockReport
 
 
-def _status(database, receipt):
+def saved_output(database, receipt):
+    """Return a verified result, or None only for a matching waiting job."""
     from first_worker import local
 
     # Reading by run alone wouldn't check the approved request key and stock.
@@ -25,13 +26,20 @@ def _status(database, receipt):
             raise CommandError("No matching local receipt. Check the project and report.")
         if job[0] is None:
             local.check_calculation(db)
-            return "No result saved. Use --report only if no worker is running for this ID."
+            return None
 
     # A completed result can still be read after the calculation changes.
     try:
-        _validated_output(json.loads(job[0]), receipt["stock"])
+        answer = json.loads(job[0])
+        _validated_output(answer, receipt["stock"])
+        return answer
     except (Stopped, ValueError, TypeError, RecursionError):
         raise CommandError("Invalid saved forecast. Check the local jobs database.") from None
+
+
+def _status(database, receipt):
+    if saved_output(database, receipt) is None:
+        return "No result saved. Use --report only if no worker is running for this ID."
     return "Result saved. Choose 'Check one forecast without submitting' in admin."
 
 

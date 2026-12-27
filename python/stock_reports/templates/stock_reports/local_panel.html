@@ -1,0 +1,19 @@
+<section hx-boost="false" hx-history="false" aria-live="polite"
+         {% if poll %} hx-get="{{ url }}" hx-trigger="load delay:3s" hx-swap="outerHTML"{% endif %}>
+  <h2>Forecast #{{ row.pk }} · item {{ row.item }} · {{ row.stock }} in stock</h2>
+  {% if row.state == "ready" and can_start %}
+    <form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="closest section" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="start" value="{{ row.pk|stringformat:'d' }}">
+      <button type="submit">Approve this local forecast</button>
+    </form>
+  {% elif row.state == "pending" %}
+    <p>Waiting for the local worker. <a href="{{ url }}">Check again</a></p>
+    <p>If no worker is running for this report, run
+      <code>python manage.py local_forecast --report {{ row.pk|stringformat:'d' }}</code>.</p>
+  {% elif row.state == "succeeded" %}
+    <a href="{{ url }}?download">Download the forecast CSV</a>
+  {% else %}
+    <p>Check this report in admin before taking another action.</p>
+  {% endif %}
+</section>

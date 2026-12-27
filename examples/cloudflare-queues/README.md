@@ -2,6 +2,8 @@
 
 A store has 300 units on hand. How often does demand exceed stock across 100,000 simulated months? Each delivery computes at most 25,000 months. If the consumer saves the first chunk but fails to send the next message, the retry starts at month 25,001.
 
+For just this example, [download the ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/cloudflare-queues-a1619713). Verify the ZIP, extract it into a fresh directory and follow `START.md` in the extracted folder.
+
 ## Did the first message arrive?
 
 Try a lost send with Node 24.20+ on 24.x or Node 26. From the repository root, run

@@ -210,3 +210,51 @@ class StockReportTest(TransactionTestCase):
             db.execute("UPDATE demo SET answer='{}'")
         with self.assertRaisesRegex(CommandError, "Invalid saved forecast"):
             call_command("local_forecast", "--status", str(row.pk))
+
+    def test_local_panel_recovers_the_file_without_admin_refresh(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        api = local.LocalJob(Path(folder) / "jobs.sqlite3")
+        self.enterContext(self.settings(DEBUG=True, INVENTORY_API=api))
+        local.init(api.database)
+        row = StockReport.capture(self.user, 42, 300)
+        url = reverse("local-forecast", args=[row.pk])
+        self.assertContains(self.client.get(url), "Approve this local forecast")
+        with transaction.atomic():
+            self.client.post(url, {"start": row.pk})
+            transaction.set_rollback(True)
+        row.refresh_from_db()
+        self.assertIsNone(row.sent)
+
+        self.client.post(url, {"start": row.pk})  # Discard the redirect.
+        self.assertContains(self.client.get(url), 'hx-trigger="load delay:3s"')
+        self.assertEqual(self.client.get(url + "?download").status_code, 409)
+        call_command("local_forecast", "--report", str(row.pk), stdout=StringIO())
+        with patch.object(local.LocalJob, "_submit_prechecked") as submit:
+            self.client.post(url, {"start": row.pk})
+            page = self.client.get(url)
+            self.assertNotContains(page, "hx-trigger")
+            self.assertContains(page, f'href="{url}?download"')
+            file = self.client.get(url + "?download")
+            submit.assert_not_called()
+        self.assertIn("no-store", file["Cache-Control"])
+        row.refresh_from_db()
+        self.assertEqual(row.state, "pending")
+        self.assertIsNone(row.output)
+        self.action("refresh", row)
+        self.assertEqual(file.content, self.action("download", row).content)
+        self.assertEqual(file.content, self.client.get(url + "?download").content)
+        self.assertIn(b",300,100000,49415,1319085\r\n", file.content)
+
+    def test_local_panel_requires_the_owner_and_exact_receipt(self):
+        row, _ = self.pending_local_report()
+        url = reverse("local-forecast", args=[row.pk])
+        with self.settings(DEBUG=False):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        with self.settings(INVENTORY_API=self.jobs.api):
+            self.assertEqual(self.client.post(url, {"start": row.pk}).status_code, 404)
+        StockReport.objects.filter(pk=row.pk).update(stock=301)
+        self.assertNotContains(self.client.get(url), "hx-trigger")
+        self.assertEqual(self.client.get(url + "?download").status_code, 409)
+        self.other.user_permissions.add(*self.user.user_permissions.all())
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 404)

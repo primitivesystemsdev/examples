@@ -14,6 +14,10 @@ The clock is fixed. You can try the restart any day.
 
 ## Recover the first reply
 
+Already saved an hour? Skip setup. Return to the original directory and
+run `node reports.mjs status` to read the app history, then `node reports.mjs next`
+to check the outstanding request. Only `next` can record a finished result.
+
 Use a private, persistent directory on one machine. From the repository root
 with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, review
 [the two packages](package-lock.json), [the calculation](count.ts) and
@@ -53,6 +57,12 @@ Expect `recorded` with a count of 1. If you miss that reply, use
 starting a worker or submitting another request.
 
 ## Finish the second hour
+
+The app checks the previous completed request before saving or recording
+the next hour. If it cannot confirm the request, stop and check that
+`hourly-v1.sqlite` and `first-job/` came from the same restore. Keep both
+together even before the first result, when there is no previous report
+to check.
 
 ```sh
 node reports.mjs save

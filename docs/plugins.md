@@ -186,7 +186,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/d085940783983294ed6e766dc75238c957d6f0d5/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/2463899dc6c55ce2c37fa9c4f152ce458c21a3ec/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -194,9 +194,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=d085940783983294ed6e766dc75238c957d6f0d5 &&
+  rev=2463899dc6c55ce2c37fa9c4f152ce458c21a3ec &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 31732425c193d97073557a844750cbdae40188aee136ebe1644e554355965af0 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' 17014126f7dfb330976ac1b3b797d5a91b5f295e08dcbf04286b6aa71de36964 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )

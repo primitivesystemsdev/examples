@@ -1,8 +1,8 @@
 # Did approved orders grow in November?
 
-Compare October and November sales from a [fixed sample](november.json). Each period includes its first day and excludes the next period’s first day. Everything runs locally.
+Compare October and November sales from a [fixed sample](november.json). Each period includes its first day and excludes the next period’s first day. No account is needed to compare the results locally.
 
-**Lost a reply?** [Check the original](#check-the-original) before doing anything else.
+**Already saved November or lost a reply?** If you tried a hosted run, [read the original records](TERMINAL.md#read-the-original-records) without submitting again. For a local report, including one from the installed `primitive-period-report` guide, skip setup and [check the original](#check-the-original).
 
 From this [checkout](../..), use Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Stop on error.
 
@@ -39,7 +39,7 @@ cd "$HOME/november-orders" &&
 node first-job/worker.mjs confirm november < november.json
 ```
 
-Stop on error or `conflict`. Skip pickup for `succeeded`. For `pending`, check no worker is processing it before allowing this code to run with your permissions.
+Stop on error or `conflict`, even with exit code 0. Skip pickup for `succeeded`. For `pending`, check no worker is processing it before allowing this code to run with your permissions.
 
 ```sh
 node first-job/worker.mjs work-checked november < november.json
@@ -53,17 +53,58 @@ node first-job/worker.mjs result-checked november < november.json
 
 Expect `{"cents":1250,"previousCents":1000,"changeCents":250}`. November’s two approved orders total 1,050 + 200 cents. October’s total was 875 + 125.
 
-Paste the saved `first=…` line. Stage a copy with a 120-second limit. Stop if `review` exists.
+## Compare the finished report locally
+
+If you saved the `first=…` line above, restore it and skip this block.
+
+**Started with the installed `primitive-period-report` guide?** Run this in the trusted app where you installed First Worker 0.49.0. The report directory can be outside the workspace, so it may not find the package. Stop if the version check fails.
 
 ```sh
-node "$first" --stage-job november measure review --timeout-seconds 120 < november.json &&
-cat review/jobs/*
+unset first
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+test -x "${manifest%/*}/examples/first-worker.mjs" &&
+first="${manifest%/*}/examples/first-worker.mjs"
 ```
 
-Read all three files before allowing the copy to run locally.
+With permission, return to the original report directory and stage a private copy. Stop if `review` exists or any command fails.
 
 ```sh
-node "$first" --compare-job review --timeout-seconds 120 < november.json
+unset stage
+cd "${HOME:?}/november-orders" &&
+scratch=$(pwd -P) &&
+node "${first:?}" --stage-job november measure "$scratch/review" --timeout-seconds 120 < november.json &&
+cat "$scratch/review/jobs/"* &&
+stage="$scratch/review"
+```
+
+Review all three files. Check for 120 seconds and one attempt before allowing the copy to run locally.
+
+```sh
+node "${first:?}" --compare-job "${stage:?}" --timeout-seconds 120 < november.json
 ```
 
 Stop at `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This checks one snapshot. A different period needs a new input file and ID.
+
+## Optional offline build
+
+Use Node 24.24+ on 24.x and npm 11 in the same shell. Keep `first`, `scratch` and `stage`. Set the absolute path to the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) below. Get permission to download esbuild and its platform binary. The two previews run locally. Nothing is deployed or uploaded.
+
+```sh
+(
+cli="/absolute/path/to/node_modules/.bin/primitivectl"
+umask 077
+set -C
+[ -x "$cli" ] || { echo "Set cli to your verified primitivectl path." >&2; exit 1; }
+[ -n "$scratch" ] && [ "$stage" = "$scratch/review" ] && [ -f "$stage/comparison.json" ] ||
+  { echo "Use the same shell as the stage and comparison." >&2; exit 1; }
+npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
+(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
+node "${first:?}" --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
+)
+```
+
+Stop unless the two previews match the three files for `measure`, with 120 seconds and one attempt. The example’s 18,000 micro-USD limit only checks the saved estimate. It grants no approval and sets no live spending cap.
+
+If you later choose [one development run](TERMINAL.md#start-with-the-local-match), use `$HOME/november-orders` as the app root. Keep this stage. When saving the answer, set `local_id=november` and `input_file="$app/november.json"`. Use `node "$first"` in place of the First Worker `npx` prefix in both checks. Get separate approval to upload code and spend credit.

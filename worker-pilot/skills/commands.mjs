@@ -1,12 +1,12 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "a5c707171dc189ed91200d9091129af3f9a1a26d";
+export const revision = "4163105b1983a3e8b35299afcff48a388bc57856";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
   Object.freeze({ id: "first-postgres-worker", label: "PostgreSQL" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
-  Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
+  Object.freeze({ id: "first-nextjs-export", label: "Next.js CSV" }),
   Object.freeze({ id: "first-pydantic-ai-worker", label: "Pydantic AI" }),
   Object.freeze({ id: "approved-job-receipt", label: "AI SDK" }),
 ]);

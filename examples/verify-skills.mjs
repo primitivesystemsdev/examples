@@ -92,7 +92,80 @@ const guides136 = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
 const guides137 = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 const guides138 = "3e464c449a0947c33d06506607312a859641e1cd";
 const guides139 = "a5c707171dc189ed91200d9091129af3f9a1a26d";
+const guides140 = "4163105b1983a3e8b35299afcff48a388bc57856";
 const githubCopies = new Map([
+  [implementation + "@" + guides140, {
+    ref: guides140,
+    source: "2340845f6e984cdf42353caae2abad13b21d5fe37322ff43e5ed6754273d6504",
+    installed: "6d681e18b7c605f3107055b37138de5e44ccf03392591b73004dd7fdf0416cb9",
+    size: 32585,
+  }],
+  [implementation + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "2340845f6e984cdf42353caae2abad13b21d5fe37322ff43e5ed6754273d6504",
+    installed: "71e698e718dfc2887196dbbe806036bdc459acb25bedad4599871961c9d394f7",
+    size: 32509,
+  }],
+  [forecast + "@" + guides140, {
+    ref: guides140,
+    source: "7c485596470339694a7d24f554b1e10c264f37dc4e149edba9138c6e79453949",
+    installed: "ab809ab8d6a0a11744f719cdae7752c19a03fb49cc229e87692732808c76f1cc",
+    size: 32933,
+  }],
+  [forecast + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "7c485596470339694a7d24f554b1e10c264f37dc4e149edba9138c6e79453949",
+    installed: "d592abe04480b0357220257815ec86bba67bc476a129a90a06212afde6701547",
+    size: 32857,
+  }],
+  [django + "@" + guides140, {
+    ref: guides140,
+    source: "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
+    installed: "41ffec35872e8ba179826a644c750321489c2a74478aa7b668825e5eefaf28ac",
+    size: 10933,
+  }],
+  [django + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
+    installed: "cd24d2b56ff3e31e3bc7117fd2ae7594906db0b42ff12fff46591bec5fe53d75",
+    size: 10857,
+  }],
+  [approval + "@" + guides140, {
+    ref: guides140,
+    source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
+    installed: "ece14eb853359a2601b425de76daed0b689a2b772e9ddd51ccdad8e5f0e7bc2b",
+    size: 6130,
+  }],
+  [approval + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
+    installed: "16a11dc55cbbb73cfa5b7bb421b3dc9596583af28d28a48e2318655c56651753",
+    size: 6054,
+  }],
+  [pydantic + "@" + guides140, {
+    ref: guides140,
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "26d2050546e0a7fdab879fd2bd7cb28fd9208bdb3e7579f81faf909bb329253d",
+    size: 4752,
+  }],
+  [pydantic + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "030a93b560b7916393b4e6ea8c5bf3074b4e88ecc3d3f3be3f73f7fa86f64a70",
+    size: 4676,
+  }],
+  [postgres + "@" + guides140, {
+    ref: guides140,
+    source: "d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32",
+    installed: "0f19f8c576a66a95648036ec0c197f427fcf614bfc961c3ebd365ab0c5bce74f",
+    size: 29878,
+  }],
+  [postgres + "@skills-v1.40.0", {
+    ref: "refs/tags/skills-v1.40.0",
+    source: "d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32",
+    installed: "81ab9d071a15ffa1c62d94599a9ff63c470287f17a4200ce7fe3de5410b5f738",
+    size: 29802,
+  }],
   [implementation + "@" + guides139, {
     ref: guides139,
     source: "610c662658ed3f9df7048c665c3fc8d2b04438cdd817fc29ae63c1f60072cb1c",
@@ -1752,7 +1825,7 @@ if (synced || copilot) {
   const ref = args[1] ?? workerRef;
   const selector = implementation + "@" + ref;
   const pin = githubCopies.get(selector);
-  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128, guides129, guides130, guides131, guides132, guides133, guides134, guides135, guides136, guides137, guides138, guides139].includes(ref);
+  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128, guides129, guides130, guides131, guides132, guides133, guides134, guides135, guides136, guides137, guides138, guides139, guides140].includes(ref);
   const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
   assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");

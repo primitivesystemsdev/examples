@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "a5c707171dc189ed91200d9091129af3f9a1a26d",
-  tag: "skills-v1.39.0",
-  version: "1.39.0",
+  commit: "4163105b1983a3e8b35299afcff48a388bc57856",
+  tag: "skills-v1.40.0",
+  version: "1.40.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,18 +15,18 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    pinned: "1d36e23495b781bb59ba67784d6d8c9ba7d9056dde954f1977a2b5e60d4781ff" }],
-  ["first-postgres-worker", { ...examplesZip, sha: "39b29182822b564a92d02bdc6e3060a519ee8ae4dac27550b3faf17821329de8",
-    pinned: "15c3d3920e630b774e2c514dee5aa5ce749d3dc5a46891e043afd7f792f5b7af" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "fa99a609598b5bab42b34859849f670024a55fc677fc36b8eb62bc77f080168d",
+    pinned: "6d681e18b7c605f3107055b37138de5e44ccf03392591b73004dd7fdf0416cb9" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "bff108c14b748a1a60c495d1e87a930b10495cbe404b7420cb13925f5be915ae",
+    pinned: "0f19f8c576a66a95648036ec0c197f427fcf614bfc961c3ebd365ab0c5bce74f" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "776b2265b3743011721b7cc9ab9618ca47f337462b288390263d50c15f5436ac",
-    pinned: "99f129311eaa9aa574cc5f343c3d16b39af02703d2798aea95cc17ea49a77c2e" }],
+    pinned: "ab809ab8d6a0a11744f719cdae7752c19a03fb49cc229e87692732808c76f1cc" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    pinned: "42977a7ad9b548fbd680ed16dda7165d0ddbdfa84b5b0d9b486fca4666b69a48" }],
+    pinned: "41ffec35872e8ba179826a644c750321489c2a74478aa7b668825e5eefaf28ac" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "f825e043e3b477346e6bf14893e6f7d8a5f983279c8b89597504002e56944e89" }],
+    pinned: "26d2050546e0a7fdab879fd2bd7cb28fd9208bdb3e7579f81faf909bb329253d" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "45b20c5166e7fe473553af167ce4466130530d37eba9d03330c58e1e398cd26a",
+    pinned: "ece14eb853359a2601b425de76daed0b689a2b772e9ddd51ccdad8e5f0e7bc2b",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -47,7 +47,7 @@ const examples = {
     },
   },
   "first-postgres-worker": {
-    summary: "Read live orders when the report runs. To preserve the amounts at request time, save a snapshot. Your app and a separate worker share PostgreSQL without sharing a disk. For a 15-minute report, use a separate queue only after the month is frozen. Using TanStack Start? Choose “Check a lost reply” below.",
+    summary: "For a new Next.js or TanStack Start route, open “Add worker files” below. Read live orders when the report runs. To keep amounts as they were at request time, save a snapshot. Your app and a separate worker can use PostgreSQL without sharing a disk. A 15-minute report needs a separate queue and a frozen month.",
     question: "Our Next.js report takes 15 minutes. We use PostgreSQL and customers can still get refunds. What needs to change first? How can we save the approval with the job, then check a lost reply without saving twice? Show me the plan before running SQL or changing files.",
     text: "Review the PostgreSQL report guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
@@ -83,7 +83,7 @@ const examples = {
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
   },
   "first-nextjs-export": {
-    summary: "Check for a saved export after a lost HTTP reply. The starter includes an offline exercise where two workers take turns and leave one 4,107-byte CSV.",
+    summary: "Choose PostgreSQL above for live orders in an existing app. This standalone starter checks for a saved CSV after a lost HTTP reply. Its offline exercise leaves one 4,107-byte CSV.",
     question: "The HTTP reply was lost after I requested an export. How can I check for the CSV before trying again? Look at our current setup first.",
     text: "Run the starter's offline CSV check",
     link: "https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check",
@@ -102,6 +102,8 @@ const examples = {
   },
 };
 
+byId("nextjs").textContent = "gh first-worker postgres --nextjs";
+byId("tanstack").textContent = "gh first-worker postgres --tanstack";
 const agent = byId("agent");
 for (const client of clients) agent.add(new Option(client.label, client.id));
 
@@ -146,6 +148,7 @@ function render(event) {
   }
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
+  byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;
   byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";
@@ -211,7 +214,7 @@ agent.addEventListener("change", render);
 for (const button of document.querySelectorAll("[data-copy]")) {
   const id = button.dataset.copy;
   const isQuestion = id === "prompt";
-  const label = isQuestion ? "question" : id + " command";
+  const label = isQuestion ? "question" : (button.dataset.label || id) + " command";
   button.addEventListener("click", async () => {
     const code = byId(id);
     const request = resetCopy();

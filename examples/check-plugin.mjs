@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.14");
+assert.equal(firstCfg.version, "1.0.15");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -167,7 +167,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.44.0";
+const npmPin = "first-worker@0.47.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -190,7 +190,13 @@ for (const step of [
 assert.doesNotMatch(pgInstructions, /`{3}sh|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b/);
 assert.doesNotMatch(setup, /POST \/(?:api\/)?reports|node demo\.mjs/);
 const fastapi = skillGuide.split("## FastAPI or Django")[1];
-assert.ok(fastapi.includes("GET /api/reports/march"));
+const existingReport = fastapi.split("For a new report")[0];
+assert.ok(existingReport.includes("GET /api/v1/reports/march"));
+assert.ok(existingReport.includes("GET /api/reports/march"));
+assert.doesNotMatch(existingReport, /POST |--init/);
+assert.ok(fastapi.includes("/releases/tag/fastapi-template-reports-691756d6"));
+assert.ok(fastapi.includes("efa8093893b24998c40e616f5378baa9cd68d4a13e97f493a14586804a6d2f32"));
+assert.ok(fastapi.includes("disposable development database"));
 assert.doesNotMatch(fastapi, /POST \/reports\/requests\/confirm/);
 assert.ok(guide.includes("SKILL.md#use-existing-postgresql"));
 const waitingTitle = "## Start the worker before the first job";
@@ -225,7 +231,7 @@ assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
 assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
 assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
 const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
-assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.13.0"));
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.19.0"));
 assert.ok(editor.includes("gh first-worker invoice --vscode"));
 for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
   assert.ok(editor.includes("primitive-" + task));
@@ -297,6 +303,10 @@ for (const step of steps) {
   cursor = next;
 }
 assert.equal(own.split("request report-1 < sample.json").length, 2);
+const savedFile = own.split("### Save a function’s CSV")[1];
+assert.ok(savedFile.includes("node first-job/save-text.mjs --check report-1 sample.json report.csv"));
+assert.ok(savedFile.includes("gh first-worker check-text report-1 sample.json report.csv"));
+assert.ok(comparison.includes("hostedTrialIssue"));
 assert.ok(trial.includes("confirm demo-1 < ./invoice-worker/sample.json"));
 assert.doesNotMatch(trial, /^\s*cd |node (?:\.\/)?first-job\/|< (?:\.\/)?sample\.json/m);
 assert.ok(guide.includes("first-worker@primitive-tools` version `" + firstCfg.version + "`"));

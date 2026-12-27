@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -21,8 +21,9 @@ const manifestText = (edit = {}) => JSON.stringify({
   ...edit,
 }, null, 2) + "\n";
 
-function command(...args) {
-  const child = spawnSync(process.execPath, [script, ...args], { env: {}, encoding: "utf8", timeout: 5000 });
+const command = (...args) => invoke(script, ...args);
+function invoke(file, ...args) {
+  const child = spawnSync(process.execPath, [file, ...args], { env: {}, encoding: "utf8", timeout: 5000 });
   assert.ifError(child.error);
   assert.ok(!(child.stdout + child.stderr).includes(secret), "untrusted text was printed");
   return child;
@@ -37,7 +38,7 @@ function fails(child, ...patterns) {
 function fixture(t, name = "my-job", timeout = 30, manifest = manifestText({ name, timeoutSeconds: timeout })) {
   const root = mkdtempSync(join(tmpdir(), "preview check "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const stage = join(root, "stage");
+  const stage = join(root, "review");
   mkdirSync(join(stage, "jobs"), { recursive: true });
   const contents = {
     [`jobs/${name}.ts`]: `throw Error("${secret} entry");\n`,
@@ -65,13 +66,16 @@ function fixture(t, name = "my-job", timeout = 30, manifest = manifestText({ nam
     comparison: join(stage, "comparison.json"), validate: join(root, "validate.json"), preview: join(root, "preview.json"),
   };
   const args = [stage, paths.validate, paths.preview];
-  function run(edit = () => {}, ...extra) {
+  function save(edit = () => {}) {
     const records = structuredClone(original);
     edit(records);
     for (const [key, value] of Object.entries(records)) writeFileSync(paths[key], JSON.stringify(value));
+  }
+  function run(edit, ...extra) {
+    save(edit);
     return command(...args, ...extra);
   }
-  return { root, stage, paths, args, files, contents, run };
+  return { root, stage, paths, args, files, contents, save, run };
 }
 
 test("matching files and previews pass despite new plan IDs, times and file order", t => {
@@ -459,4 +463,68 @@ test("missing files, invalid JSON and wrong arguments fail clearly", t => {
   fails(command(args[0], args[2], args[1]), /argument order/);
   rmSync(join(stage, "jobs/calculation.ts"));
   fails(run(), /calculation\.ts is missing/);
+});
+
+function trial(t, seconds = 30, cost = (seconds + 60) * 100) {
+  const { root, save, paths } = fixture(t, "my-job", seconds);
+  const records = join(root, "records");
+  const input = join(root, "my input.json");
+  const bytes = '{"rate":3}\n';
+  mkdirSync(records, { mode: 0o700 });
+  writeFileSync(input, bytes);
+  writeFileSync(join(records, "result.json"), '["ok"]\n');
+  save(data => {
+    priced(undefined, seconds + 60, cost)(data);
+    data.comparison.inputSha256 = sha(bytes);
+    data.comparison.resultSha256 = sha('["ok"]');
+    writeFileSync(join(records, "comparison.json"), JSON.stringify(data.comparison));
+  });
+  const cli = join(import.meta.dirname, "../first-worker.mjs");
+  const check = (...args) => invoke(cli, "--trial-settings", root, records, input, ...args);
+  return { check, records, input, paths };
+}
+
+test("trial settings print only three checked fields and leave records alone", t => {
+  for (const seconds of [30, 75, 120, 121, 300, 3600]) {
+    const { check, records } = trial(t, seconds);
+    const cost = (seconds + 60) * 100;
+    const limit = String(cost + 1);
+    if (seconds > 120) fails(check(flag, limit), /120 seconds/);
+    const child = check(flag, limit, ...(seconds > 120 ? ["--terminal"] : []));
+    assert.deepEqual([child.status, child.stdout, child.stderr], [0, `my-job ${seconds} ${cost}\n`, ""]);
+    assert.deepEqual(readdirSync(records).sort(), ["comparison.json", "result.json"]);
+  }
+});
+
+test("trial settings need an explicit limit, matching saved files and no prior attempt", t => {
+  const { check, records, input, paths } = trial(t);
+  const settings = () => check(flag, "9000");
+  for (const extra of [[], [flag, "9e3"], [flag, "9000", "--use-credit"], [flag, "9000", "--terminal", "--terminal"]]) {
+    const child = check(...extra);
+    assert.deepEqual([child.status, child.stdout], [2, ""]);
+  }
+  fails(check(flag, "8999"), /exceeds/);
+  fails(trial(t, 30, 1234).check(flag, "9000"), /usage-usd-1/);
+  writeFileSync(input, '{"rate":3}');
+  fails(settings(), /original input bytes/);
+  writeFileSync(input, '{"rate":3}\n');
+  writeFileSync(join(records, "result.json"), JSON.stringify(secret));
+  fails(settings(), /inline answer/);
+  writeFileSync(join(records, "comparison.json"), "{}");
+  fails(settings(), /differs from the stage/);
+  writeFileSync(paths.preview, "{}");
+  fails(settings(), /PREVIEW_JSON/);
+  for (const file of ["deployed.json", "trial.sqlite"]) {
+    const prior = trial(t);
+    writeFileSync(join(prior.records, file), "");
+    fails(prior.check(flag, "9000"), /existing deployment or trial/);
+  }
+});
+
+test("trial settings refuse a linked answer", { skip: process.platform === "win32" }, t => {
+  const { records, check } = trial(t);
+  const file = join(records, "result.json");
+  renameSync(file, file + ".copy");
+  symlinkSync(file + ".copy", file);
+  fails(check(flag, "9000"), /regular file/);
 });

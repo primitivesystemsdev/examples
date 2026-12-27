@@ -1,23 +1,23 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-**Already sent a request?** [Reopen the November export](#reopen-the-november-export) or [confirm your function or invoice](docs/first-worker.md#did-my-request-save) in the original queue. For a hosted TypeScript job, [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records). Don't resubmit.
+**Already sent a request?** Don’t resubmit. [Reopen the November export](#reopen-the-november-export), [confirm your function or invoice](docs/first-worker.md#did-my-request-save) or [confirm the PostgreSQL request](docs/nextjs.md) with the same account, ID and month. For hosted jobs, [check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records).
 
 A CSV export takes 90 seconds. Your endpoint times out after 10. [How does the customer get the file after closing the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
 
-Save the request and its owner before returning HTTP 202. A separate worker builds the file. When the customer comes back, check ownership before returning the status or the download.
+Save the request and its owner before returning HTTP 202. A worker builds the file. Check ownership again before showing the status or download.
 
-**Have a function already?** [Check the TypeScript export](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a new terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode) before installing a queue.
+**What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
-| What do you need to do? | Start here |
-| --- | --- |
-| Run my TypeScript calculation after the request ends | [Compare a saved result locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Already matched with a 120-second timeout? [Check the same answer in one development run](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals. |
-| My Next.js report outlasts the request | [Try two Server Actions with a saved answer](examples/next-hosted-report/README.md). Use a fixed input and one PostgreSQL receipt. Close the tab and check the same request again. |
-| Check live orders | [Connect Next.js to PostgreSQL](examples/next-postgres/README.md) or try Node.js with [npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or a [ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Run the worker [on a server](examples/postgres-service/README.md) or [on Railway](examples/postgres-service/RAILWAY.md). |
-| Save an approval and queue the report together | Use [node-postgres](examples/approve-report/README.md), [Drizzle with postgres.js](examples/drizzle-report/README.md) or [Prisma 8 and Next.js](examples/prisma-report/README.md). Lose the reply and check the same draft from a new process. |
-| Run a 15-minute report | Freeze orders, payments and refunds for every account first. Use a separate queue with [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). Each attempt has 30 minutes including the save. |
-| Match invoices from the admin panel | [Click twice in SQLAdmin](python/sqladmin_reports/README.md#try-a-restart) or [recover a lost reply in Starlette-Admin](python/starlette_admin_reports/README.md#try-a-lost-reply). One job finishes while the app is stopped. |
-| Export invoice counts to CSV | [Try two payments in Django admin](python/django_billing/CSV.md#try-it-without-a-project). One needs two invoices. A blank count means no match. |
-| Keep the amounts someone approved | [Run a FastAPI worker on another machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#use-postgresql-without-a-shared-disk). It uses the saved amounts even if invoices change. |
+```sh
+node examples/check.mjs
+```
+
+Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The CSV hash is the same in both cases. The worker uses the export ID as a unique key in SQLite. The demo removes its temporary databases.
+
+- **Read live orders.** Run your own PostgreSQL worker with [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md).
+- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from the [terminal](examples/bring-a-job/TERMINAL.md) or a [Next.js Server Action](examples/next-hosted-report/README.md). Uploading code and spending credit need separate approvals.
+
+[Try both Next.js paths offline](docs/nextjs.md#choose-where-to-start) with the [no-install ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) or [pick a different first example](#pick-a-different-first-example).
 
 ## Close the terminal before your CSV is ready
 
@@ -163,9 +163,14 @@ For a longer example, [run a stock forecast locally](examples/first-worker-packa
 
 [Find your framework or host](docs/first-worker.md#where-will-the-worker-run). Keep an existing worker if it meets your deadline.
 
+- **Your TypeScript report.** [Check the export](docs/first-worker.md#can-the-function-run-on-its-own) or [save a report with npm](examples/own-function/quick-report.md#run-your-own-report-with-npm) and check it from a fresh terminal. In OpenCode, [check where the work can run](docs/check-job-input.md#choose-a-worker-in-opencode).
+- **PostgreSQL.** Start with [npm](examples/first-worker-package/README.md#start-a-postgresql-worker) or a [ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Run the worker [on a server](examples/postgres-service/README.md) or [on Railway](examples/postgres-service/RAILWAY.md).
+- **Report approvals.** Save the approval and job together with [node-postgres](examples/approve-report/README.md), [Drizzle with postgres.js](examples/drizzle-report/README.md) or [Prisma 8 and Next.js](examples/prisma-report/README.md). Lose the reply and check the same draft from a new process.
+- **15-minute reports.** Freeze orders, payments and refunds for every account first. Use a separate queue with [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). Each attempt has 30 minutes including the save.
 - **Your Node.js function.** [Finish a request with your own code](examples/first-worker-package/README.md#run-a-function-from-your-app), then [return 202 from your route](docs/first-worker.md#return-202-from-a-node-route). You can [set a deadline for one job](examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline) or [check a report that keeps failing](examples/first-worker-package/README.md#if-a-report-keeps-failing). For Hono, [try the stock forecast](examples/hono-forecast/README.md).
 - **The invoice over HTTP.** After reviewing the generated route and its tests, run `node --test invoice-worker/route.test.mjs` in the original folder. [Test the handler and recover a lost reply](docs/first-worker.md#recover-a-lost-http-reply), then [connect it to your app](docs/first-worker.md#serve-the-invoice-from-your-app). For strict TypeScript, keep [`route.d.mts`](examples/invoice-job/README.md) beside `route.mjs`.
 - **Python.** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http) with Python 3.11+ and SQLite.
+- **Invoice matching.** [Click twice in SQLAdmin](python/sqladmin_reports/README.md#try-a-restart) or [recover a lost reply in Starlette-Admin](python/starlette_admin_reports/README.md#try-a-lost-reply). [Export counts from Django admin](python/django_billing/CSV.md#try-it-without-a-project). To keep the approved amounts even if invoices change, [run a FastAPI worker on another machine](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#use-postgresql-without-a-shared-disk).
 - **FastAPI.** [Start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#start-the-worker-before-the-request) in the [starter](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to yours](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template's sign-in](python/first_worker/full-stack-fastapi.md). You can also [compare BackgroundTasks with a saved request](worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request).
 - **GitHub CLI.** [Start a worker before the first request](docs/first-worker.md#start-a-worker-before-the-first-request), [recover a lost reply](docs/first-worker.md#recover-a-lost-reply-with-github-cli) or [try your TypeScript function](docs/first-worker.md#try-your-function-before-setup) with the [project skill](docs/plugins.md#try-a-typescript-function-with-github-cli).
 - **Longer calculations.** [Set a deadline for one pickup](docs/first-worker.md#run-a-15-minute-calculation).

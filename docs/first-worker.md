@@ -222,6 +222,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | Node.js without npm | [Download one report worker](../examples/own-function/quick-report.md), stop the caller and read the result in another terminal. |
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |
 | A Next.js app and PostgreSQL on separate hosts | [Return 202, close the tab and check November’s report](../examples/next-postgres/README.md) |
+| A TanStack Start app with PostgreSQL | [Generate a server route and browser client](../examples/tanstack-postgres/README.md#add-one-server-route), then [recover after a reload](../examples/tanstack-postgres/README.md#lose-the-reply-on-purpose) |
 | A Node app on Railway with PostgreSQL | [Start a second service and check the saved report](../examples/postgres-service/RAILWAY.md) |
 | A Node app on Fly.io with PostgreSQL | [Run the worker from the web image](../examples/postgres-service/fly/README.md). Only the web process needs an HTTP port. |
 | A Node app on Render with a PostgreSQL endpoint that passes TLS verification | [Confirm the pending job before starting a paid worker](../examples/postgres-service/RENDER.md#verify-the-pending-request-before-paying-for-a-worker). This pool can't use Render's internal Postgres URL. |

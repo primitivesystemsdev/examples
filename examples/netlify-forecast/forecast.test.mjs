@@ -40,6 +40,11 @@ if (process.argv[2] === "--invoke") {
     async setJSON(key, data, guard) {
       check(key, id);
       check(guard, f.entry ? { onlyIfMatch: f.entry.etag } : { onlyIfNew: true });
+      if (f.allowRetry && f.overlap && data.runId && f.writes === 1) {
+        // The retry wrote its claim before this receipt arrived. Its own reply was lost.
+        f.entry = { data: { ...f.entry.data, retried: true, ...f.overlap }, etag: String(++f.writes) };
+        return { modified: false };
+      }
       if (f.race || (f.dropReceipt && data.runId)) return { modified: false };
       const etag = String((f.writes ?? 0) + 1);
       f.writes = Number(etag);
@@ -141,6 +146,26 @@ if (process.argv[2] === "--invoke") {
     f.elapsed = 20 * 60000; // Fast-forward the app clock past the launch deadline.
     assert.deepEqual(invoke(f), [200, { state: "ready", result: { years: 1000, stockouts: 379 } }]);
     assert.deepEqual(f.calls, ["GET /v1/me", "GET /v1/runs/" + runId, "GET /v1/runs/" + runId + "/evidence"]);
+  });
+
+  test("save a late receipt across only the matching retry claim, then read without submitting", () => {
+    const f = { allowRetry: true, overlap: {} };
+    assert.deepEqual(invoke(f, "start"), [202, { state: "accepted" }]);
+    assert.equal(f.entry.data.runId, runId);
+    assert.equal(f.entry.data.retried, true);
+    assert.equal(f.entry.data.key, f.posts[0].key);
+    assert.deepEqual(invoke(f), [200, { state: "ready", result: { years: 1000, stockouts: 379 } }]);
+    assert.equal(f.posts.length, 1);
+
+    for (const overlap of [
+      { plan: { ...plan, owner: "another" } }, { plan: { ...plan, input: { ...input, seed: 42 } } },
+      { plan: { ...plan, id: "other" } }, { key: "other" }, { runId: "run_" + "6".repeat(32) }, { stopped: true },
+    ]) {
+      const conflict = { allowRetry: true, overlap };
+      assert.deepEqual(invoke(conflict, "start"), [409, { state: "check_status" }]);
+      assert.equal(conflict.writes, 2);
+      assert.equal(conflict.posts.length, 1);
+    }
   });
 
   test("an approved retry can start the first billable run", () => {

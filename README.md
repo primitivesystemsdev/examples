@@ -273,6 +273,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Start a worker from a SvelteKit form action | [Use `sv create` to add a local invoice worker](examples/own-function/sv/README.md#start-a-fresh-app) or [recover a saved reorder plan after restart](sveltekit/README.md) |
 | Close an Expo Web tab while a CSV is pending | [Save the request in Expo Router and finish it in a local Node process](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
+| Run a TanStack Start report on PostgreSQL | [Return 202 from a server route and check the same report after a reload](examples/tanstack-postgres/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
 | How do I let a Lovable user reopen a report without starting it twice? | [Try a React download button that forgets the file on sign-out](examples/edge-inventory/README.md#check-a-saved-report-in-lovable) |

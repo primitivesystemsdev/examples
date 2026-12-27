@@ -1,0 +1,89 @@
+# Add a PostgreSQL background worker to TanStack Start
+
+Your React app needs a month-end report that outlives the request. Save the request in PostgreSQL, return 202 and let a separate Node process read the orders. The customer can close the tab. If an existing queue handles this job, keep it.
+
+**Longer than five minutes?** Use [closed-month mode](../postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) only if you can freeze orders, payments and refunds. Restrict submissions to frozen months. The sample route only checks the month format. Keep a separate database and queue for closed months. Run `node demo.mjs work-closed-month` in place of `node demo.mjs work`. Never mix worker modes on a queue. Each claim has 30 minutes including the final save.
+
+## Add one server route
+
+Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. Reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
+
+From the app root, [generate the worker](../first-worker-package/README.md#start-a-postgresql-worker) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --postgres
+```
+
+```sh
+node --test postgres-worker/server/route.test.mjs
+```
+
+Copy [reports.$.ts](reports.$.ts) to `src/routes/reports.$.ts`. In `src/lib/report-access.server.ts`, adapt these imports to your app.
+
+```ts
+export { pool } from "./db.server";
+export { authorizedReportOwner } from "./permissions.server";
+export const reportOrigin = process.env.REPORT_ORIGIN;
+```
+
+- Use an autocommit `pg.Pool` on the primary with default parsers. Keep credentials server-side. A new `POST /reports` returns 202 after the insert commits.
+- `authorizedReportOwner(request: Request): Promise<string | null>` checks the session and report permission on every call. Return the stable account and user key used by the orders query, or `null` for 401. Never take the owner from the caller. Let outages throw for 503.
+- Before starting the server, set `REPORT_ORIGIN` to the exact trusted app origin, e.g. `http://localhost:3000`. Both POSTs require that Origin. Keep your CSRF checks and rate limits. Leave the body unread through middleware and auth so [the handler](../postgres-worker/route.mjs) can reject duplicate JSON keys and oversized input.
+
+## Lose the reply on purpose
+
+In `postgres-worker/server/`, follow [local database setup](../postgres-worker/README.md#set-up-the-local-database) through `demo-orders.sql` only. Use a fresh disposable PostgreSQL 17 database. Skip the terminal submission. Point the app at the same database, sign in as a test user mapped to `demo-alice` and leave the worker stopped.
+
+Copy [the browser client](../next-postgres/client.ts) to `src/lib/order-report.ts`. Put this control on an authenticated page in `src/routes/`.
+
+```tsx
+import { useState } from "react";
+import { orderReport, type ReportState } from "../lib/order-report";
+
+function November({ first = false }: { first?: boolean }) {
+  const [job] = useState(() => orderReport("november", "2026-11"));
+  const [action, setAction] = useState(first ? "Start" : "Check");
+  const [reply, setReply] = useState<ReportState>();
+
+  async function click() {
+    setAction("Wait");
+    try {
+      if (action === "Start") await job.saveOnce(); // Deliberately ignore the reply.
+      else setReply(await job.confirm());
+    } finally {
+      setAction("Check");
+    }
+  }
+
+  return <>
+    <button type="button" disabled={action === "Wait"} onClick={click}>{action}</button>
+    <output>{reply?.status === "succeeded"
+      ? `${reply.result.ordersChecked} checked, ${reply.result.exceptions.length} to review`
+      : reply?.status}</output>
+    {(reply?.status === "pending" || reply?.status === "succeeded") &&
+      <a href="/reports/november">Read saved status as JSON</a>}
+  </>;
+}
+```
+
+1. Render `<November first />` only for a newly approved request. Click **Start** once. It sends `{"id":"november","input":{"month":"2026-11"}}` to `POST /reports`. When **Check** appears, leave the page.
+2. On return or reload, render `<November />` without `first`. **Check** sends the same body to `POST /reports/requests/confirm`. It only reads. Expect `pending`. Open the JSON link. Refreshing `GET /reports/november` reads the saved status by ID alone.
+3. In the setup shell, run `node demo.mjs work` once. It takes the oldest available job, so keep only this request waiting. Wait at least two seconds between reads. Refresh the JSON or click **Check** again for **5 checked, 2 to review**.
+
+## Try the same queue from a terminal
+
+Only in this disposable database, [demo.mjs](../postgres-worker/demo.mjs) uses the fixed owner `demo-alice`, ID `november` and month `2026-11`. It bypasses app authentication. Never expose it as an endpoint.
+
+From `postgres-worker/server/`, use `node demo.mjs submit` **instead of Start** only on a fresh queue. After either submission, including a lost reply, run `node demo.mjs confirm`. Only on `pending`, run `node demo.mjs work` and confirm again.
+
+## What if the worker stops?
+
+Leave the original request in place. Check it with **Check** or `node demo.mjs confirm` in the demo. If another worker finds nothing to do, the stopped worker may still hold the claim. Keep polling with the same worker mode. After the claim expires, the next worker can take the job.
+
+In a test on PostgreSQL 17, we stopped the closed-month worker after it claimed November and before it read the orders. A second worker reported `idle`. After the five-minute claim expired, the next attempt saved the same five-order report. The queue held one request with two attempts and one result.
+
+## Use your own orders
+
+Save the ID and month with the owner before starting. A fresh page has no memory of previous clicks. Remount on account or request changes. After any lost reply, use `confirm()` before trusting an ID alone. A different month gives `conflict`. On `missing` or `unknown`, check access and the original database before confirming again. Stop on `conflict`, `failed` or `rejected`.
+
+For live orders, adapt [the owner-filtered query](../postgres-worker/report.mts) and run [a separate worker](../postgres-service/README.md). Keep the calculation read-only and well under the five-minute lease. A retry can see newer rows.

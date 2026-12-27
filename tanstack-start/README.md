@@ -4,6 +4,9 @@ A store wants to estimate how often 300 units will last the month. A POST
 starts the forecast and the customer can leave the page. What should
 the page show if the worker accepts the request but the reply never arrives?
 
+This demo simulates the service. To read orders from your own database,
+[run a PostgreSQL worker behind a TanStack Start route](../examples/tanstack-postgres/README.md).
+
 ## Try it locally
 
 Use Node 24.20+ on the 24.x line and npm 11 in this directory.

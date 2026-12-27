@@ -135,6 +135,8 @@ or runs a job. Only `check-csv` reads the existing private file. Look for
 If the file is missing or differs, stop and check the directory and original
 receipt. `verify` below replays a submission. It does not check the CSV.
 
+To compare the TypeScript calculation locally, [replay the saved answer](../invoice-replay/README.md) with `max-batch`. Your Python client can stay closed. This skips the submission test below.
+
 ## Replay the request on purpose
 
 This optional test isn't part of recovery. `verify` sends two submission

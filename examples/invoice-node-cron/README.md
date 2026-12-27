@@ -22,9 +22,10 @@ its temporary directory.
 
 ## Recover the two invoices yourself
 
-Use a fresh demo for these commands. If you already saved invoices with
-0.19.2, [finish them with the original worker](https://github.com/primitivesystemsdev/examples/blob/26e55150799d4cc28ff22d24e3ad23490a224fd5/examples/invoice-node-cron/README.md#recover-the-two-invoices-yourself).
-Updating the package leaves generated workers unchanged.
+Use a fresh demo for these commands. If your original handoff printed
+`confirm october < sample.json`, keep that worker and follow the steps for
+[0.36.0](https://github.com/primitivesystemsdev/examples/blob/fe91b056adfc8f9671bb5a97c66f366ca162f89f/examples/invoice-node-cron/README.md#recover-the-two-invoices-yourself)
+or [0.19.2](https://github.com/primitivesystemsdev/examples/blob/26e55150799d4cc28ff22d24e3ad23490a224fd5/examples/invoice-node-cron/README.md#recover-the-two-invoices-yourself).
 
 In terminal 1, run the same [handoff](./handoff.mjs) and stop before
 either calculation runs. The [demo task](./submit.mjs.fixture) deliberately
@@ -40,13 +41,15 @@ Copy the printed path and close terminal 1. The demo refuses to reuse
 an existing `billing-demo` folder. To resume, return to your original
 worker instead of submitting again.
 
-In terminal 2, substitute that path. Both invoices use the same sample
-amounts. Each `confirm` checks a different ID without saving or running it.
+In terminal 2, substitute that path. Before each request the task saves
+a private copy of that invoice's input. Even if `sample.json` changes,
+you can check the original bytes. A copy alone doesn't prove the request
+reached the queue. Run `confirm` for each ID without submitting it again.
 
 ```sh
 cd '/PASTE/THE/PRINTED/PATH' &&
-node first-job/worker.mjs confirm october < sample.json &&
-node first-job/worker.mjs confirm november < sample.json
+node first-job/worker.mjs confirm october < october.input.json &&
+node first-job/worker.mjs confirm november < november.input.json
 ```
 
 **Read each status before continuing.**
@@ -57,17 +60,17 @@ node first-job/worker.mjs confirm november < sample.json
   even though the command exits with code 0. Check the original request
   before choosing a new ID for a separate job.
 - If the command fails, the save is still unknown. Leave `request` and
-  `work-checked` alone. Restore the original queue if it's missing, then
-  confirm again. Check that queue before deciding to submit again.
+  `work-checked` alone for that ID. Restore any missing original input or
+  queue, then confirm again. Never recreate the copy from a changed source.
 
 After `pending` for October, finish just that invoice. Both commands
 check the original bytes and job definition again. If someone edited
-`sample.json` after you checked, the worker will refuse to run the job
-or print the total. Stop on any error and find the original file.
+`october.input.json` after you checked, the worker will refuse to run
+the job or print the total. Stop on any error and find the original file.
 
 ```sh
-node first-job/worker.mjs work-checked october < sample.json &&
-node first-job/worker.mjs result-checked october < sample.json &&
+node first-job/worker.mjs work-checked october < october.input.json &&
+node first-job/worker.mjs result-checked october < october.input.json &&
 node first-job/worker.mjs summary
 ```
 
@@ -75,8 +78,8 @@ Expect `{"count":3,"total":250}`. November is still pending. If its
 input also matched, finish it separately.
 
 ```sh
-node first-job/worker.mjs work-checked november < sample.json &&
-node first-job/worker.mjs result-checked november < sample.json &&
+node first-job/worker.mjs work-checked november < november.input.json &&
+node first-job/worker.mjs result-checked november < november.input.json &&
 node first-job/worker.mjs summary
 ```
 

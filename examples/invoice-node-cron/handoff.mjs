@@ -48,5 +48,5 @@ try {
 
 console.log('Both execute() calls rejected on daemon exit 42. Was either invoice saved?');
 console.log('From billing-demo/invoice-worker, check each ID using the original input.');
-console.log('node first-job/worker.mjs confirm october < sample.json');
-console.log('node first-job/worker.mjs confirm november < sample.json');
+console.log('node first-job/worker.mjs confirm october < october.input.json');
+console.log('node first-job/worker.mjs confirm november < november.input.json');

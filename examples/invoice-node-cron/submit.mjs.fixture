@@ -1,6 +1,6 @@
 // Test fixture. Only run in the disposable daemon created by handoff.mjs.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const ids = ['october', 'november'];
 
@@ -8,9 +8,14 @@ export async function task({ execution }) {
   if (execution.reason !== 'invoked') return;
 
   const id = ids.shift();
+  const input = readFileSync(new URL('sample.json', import.meta.url));
+  // Keep exactly what we send, even if the source changes before we confirm.
+  writeFileSync(new URL(`${id}.input.json`, import.meta.url), input, {
+    flag: 'wx', mode: 0o600, flush: true
+  });
   execFileSync(process.execPath, ['first-job/worker.mjs', 'request', id], {
     cwd: import.meta.dirname,
-    input: readFileSync(new URL('sample.json', import.meta.url)),
+    input,
     timeout: 5000
   });
 

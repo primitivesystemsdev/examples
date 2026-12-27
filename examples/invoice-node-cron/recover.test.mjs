@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -25,18 +25,23 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
     { cwd, input, encoding: 'utf8', timeout: 5000, stdio: 'pipe' }
   ));
   const ids = ['october', 'november'];
-  const input = readFileSync(join(cwd, 'sample.json'));
+  const source = join(cwd, 'sample.json');
+  const original = readFileSync(source);
+  const saved = (id) => readFileSync(join(cwd, `${id}.input.json`));
+  // Another invoice changes the source before we recover either reply.
+  const changed = original.toString().replace(/\d+(?=\D*$)/, (cents) => String(Number(cents) + 1));
+  writeFileSync(source, changed);
   assert.deepEqual(worker(['pending']), { ids, more: false });
 
   // Confirm compares the original bytes without saving or running anything.
   for (const id of ids) {
-    assert.deepEqual(worker(['confirm', id], input), { id, status: 'pending' });
+    assert.deepEqual(saved(id), original);
+    assert.deepEqual(worker(['confirm', id], saved(id)), { id, status: 'pending' });
   }
 
-  // Add one cent to the last amount. A conflict exits with code 0, so check status.
-  const changed = input.toString().replace(/\d+(?=\D*$)/, (cents) => String(Number(cents) + 1));
-  assert.equal(worker(['confirm', 'october'], changed).status, 'conflict');
-  assert.equal(worker(['confirm', 'october'], input).status, 'pending');
+  // A one-cent change conflicts even though confirm exits with code 0.
+  assert.equal(worker(['confirm', 'october'], readFileSync(source)).status, 'conflict');
+  assert.equal(worker(['confirm', 'october'], saved('october')).status, 'pending');
 
   // The file can change after confirmation. Neither command should accept it.
   const rejectsChange = (command) => assert.throws(
@@ -47,6 +52,7 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   assert.deepEqual(worker(['pending']), { ids, more: false });
 
   for (const id of ids) {
+    const input = saved(id);
     const receipt = worker(['work-checked', id], input);
     assert.equal(receipt.id, id);
     assert.equal(receipt.status, 'succeeded');

@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.15");
+assert.equal(firstCfg.version, "1.0.16");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -167,7 +167,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.47.0";
+const npmPin = "first-worker@0.48.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -303,7 +303,16 @@ for (const step of steps) {
   cursor = next;
 }
 assert.equal(own.split("request report-1 < sample.json").length, 2);
+const queueLink = "](#which-worker-saved-the-request)";
+const namedQueue = own.split("### Which worker saved the request?")[1].split("### Save a function’s CSV")[0];
+assert.ok(namedQueue.includes("--name report"));
+assert.ok(namedQueue.includes("node first-job-report/worker.mjs confirm report-1 < sample.json"));
+assert.ok(namedQueue.includes("node first-job-report/save-text.mjs --check report-1 sample.json units.csv"));
+assert.ok(namedQueue.includes("gh first-worker check-text report-1 sample.json units.csv --name report"));
+const ownRecovery = skillGuide.split("## Did the request save?")[1].split("### Older workers")[0];
+assert.ok(ownRecovery.split("node first-job/worker.mjs confirm")[0].includes(queueLink));
 const savedFile = own.split("### Save a function’s CSV")[1];
+assert.ok(savedFile.split("node first-job/save-text.mjs")[0].includes(queueLink));
 assert.ok(savedFile.includes("node first-job/save-text.mjs --check report-1 sample.json report.csv"));
 assert.ok(savedFile.includes("gh first-worker check-text report-1 sample.json report.csv"));
 assert.ok(comparison.includes("hostedTrialIssue"));

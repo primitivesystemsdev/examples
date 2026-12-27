@@ -34,7 +34,7 @@ In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-
 
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.1.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.1.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/d71ef7037700861099f334e2937809fa63d75f8f/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.1.0 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
@@ -52,7 +52,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
     "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/d71ef7037700861099f334e2937809fa63d75f8f/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
@@ -60,7 +60,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   }
   printf '%s\n' \
     '263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12  primitive-worker-planner-1.1.0.mcpb' \
-    '51a938da6a75c7218629579745c4321ea802017e9e371cbb25df708ccd634373  connect.mjs' | check_files || exit 1
+    '2811deeb467694cd7ba99b02f253564bd15e6be2d645c9337a4e45ef851eda7f  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -76,6 +76,7 @@ From the new `worker-planner-1.1.0` folder, run one command. If you already have
 | [Claude Code](https://code.claude.com/docs/en/cli-reference) | `node connect.mjs claude` | Save the JSON in a new private file outside your repo. From your project run `claude --mcp-config "/absolute/path/to/planner.json"` to use it for one session. |
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. [Compare a preview with a saved forecast](../../docs/mcp-clients.md#does-my-forecast-need-a-background-job). |
 | [Zed Agent](https://zed.dev/docs/ai/mcp#as-custom-servers) | `node connect.mjs zed` | [Add the local server and profile](#try-the-six-reports-in-zed) in your user settings. |
+| [OpenCode V2](https://opencode.ai/docs/mcp-servers/) | `node connect.mjs opencode` | In a trusted project’s private `opencode.jsonc`, merge only `worker_planner` under `mcp.servers`. OpenCode starts Node automatically. Run `opencode mcp list` there to check the connection. |
 
 Preserve existing settings. For Claude Code and Copilot, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client and review any approval requests.
 
@@ -171,6 +172,34 @@ The structured reply includes `path`, `reason`, `nextCheck` and a link in `guide
 Run `npm run demo` from your [source build](#build-from-source) to try it without a model. The last three calls start with the report above, then set `sharedPrivateDisk` to `false`, then also set `data` to `unknown`. Look for a local queue, a comparison with hosted execution, then a database queue.
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
+
+### Does the worker need the database?
+
+Try these two requests with the planner connected. The report takes 90 seconds in both cases. Change what the worker needs to read.
+
+```text
+Use choose_worker_placement for a report that reads live orders.
+The app and worker run on separate machines. It must finish after
+the request ends and the tab closes. Keep unknowns until I confirm.
+{"mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+ "mayRunInBrowser": false, "sharedPrivateDisk": false,
+ "calculation": "other", "jobSize": "unknown", "data": "unknown"}
+Show path and nextCheck. Stop before running a job.
+```
+
+Expect `database_queue`. [Try the generated route with sample orders](../tanstack-postgres/README.md#try-the-route-before-changing-your-app) to see which user can read the result.
+
+```text
+Use choose_worker_placement again. The app now saves a small,
+non-sensitive snapshot. A standalone TypeScript calculation needs
+only that JSON and returns a small result. No files or network.
+{"mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+ "mayRunInBrowser": false, "sharedPrivateDisk": false,
+ "calculation": "standalone_typescript", "jobSize": "small", "data": "non_sensitive"}
+Show path and nextCheck. Stop before uploading or running anything.
+```
+
+Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. If an existing queue meets the deadline, change `existingQueueMeetsDeadline` to `true` in either example. Both return `existing_queue`.
 
 ## Use your own timings
 

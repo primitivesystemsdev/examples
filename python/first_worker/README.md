@@ -235,7 +235,26 @@ If your app has a local [DuckDB file open for writing](https://duckdb.org/docs/2
 keep the query in that process. Give the worker the approved amounts in a
 separate SQLite queue. It never opens the warehouse.
 
-Try it without a checkout, an account or a FastAPI install. Use CPython 3.14
+**Already have a checkout and DuckDB 2.0.1?** The script imports `report_jobs`.
+From the repository root, copy the worker beside it and run offline.
+Use Bash or Zsh and CPython 3.14 with SQLite. No FastAPI install needed.
+
+```sh
+(
+  umask 077
+  demo=$(mktemp -d) &&
+  printf 'Demo source in %s\n' "$demo" &&
+  mkdir "$demo/report_jobs" &&
+  cp python/first_worker/duckdb_report.py "$demo/" &&
+  cp python/LICENSE python/first_worker/app_jobs/{__init__,__main__,calculation,jobs}.py "$demo/report_jobs/" &&
+  python3 -EB "$demo/duckdb_report.py"
+)
+```
+
+Expect `Pending`, a match with two invoices, then `Stale after refresh`.
+The script removes both demo databases. You can skip the downloads below.
+
+**Without a checkout**, use CPython 3.14
 with SQLite, Bash or Zsh and `shasum`. Review the [worker source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python)
 and [report](https://github.com/primitivesystemsdev/examples/blob/b357a595060e884f4aee8b1eb41d36cd91db6b48/python/first_worker/duckdb_report.py). Save both downloads in a new private folder.
 

@@ -1,5 +1,7 @@
 # Validate a job in an existing TypeScript server
 
+> **Coming from [Astro Tips](https://astro-tips.dev/recipes/recover-a-background-job/)?** [Recover a missing reply without installing Astro](../astro/README.md#recover-a-receipt-without-installing-astro). For an upload preview, [set up the current app](../astro/README.md#run-the-astro-form) and [validate `jobs/link-review.ts`](../astro/README.md#preview-the-upload-offline). Skip the order example below. The older app in the recipe lacks the pinned builder and the hosted checks for the bundle digest and input schema.
+
 Check a four-unit order at 125 cents per unit. The expected total is 500 cents. The local test runs your trusted code. The CLI separately checks the manifest and builds the module. Neither needs sign-in, a global CLI or a running service.
 
 ## Keep the two installations separate

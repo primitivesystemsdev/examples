@@ -1,5 +1,7 @@
 # Find a background worker with shadcn MCP
 
+**Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
+
 **No shared disk?** If the app and worker can reach the same database, [add a PostgreSQL worker](#add-a-postgresql-worker). It reads orders after the caller exits.
 
 **Does the job need only a few numbers?** [Compare two stock levels](#try-a-standalone-calculation) without a server. Use it to check the calculation before you choose a host.
@@ -39,6 +41,24 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesyste
 
 In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. To keep it available to the team, use the alias below. `registry add` expects a namespace or a namespace paired with a URL.
 
+## Try a Next.js report offline
+
+**Already started a report?** Skip setup. In the [November example](../examples/next-postgres/README.md), leave the box unchecked and choose **Check report** as the same user. Keep the original ID and month.
+
+For a new trial, [download `next-offline-c1dea2ef.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Check the SHA-256 on the release page, extract it outside your app and keep `node_modules/` in place. From `next-offline/` on macOS or Linux, use Bash or Zsh with Node 24.24+ on 24.x.
+
+```sh
+unset NEXT_REPORT_TEST_SOCKET
+node --test examples/next-postgres/client.test.mjs
+```
+
+Expect five passes, including a lost save reply and a fresh client checking the same request. PostgreSQL and browser requests are simulated. For a report with fixed input, `START.md` also has a Server Action test.
+
+For live orders, choose **one** installer. Both create `postgres-worker/`. Keep an existing worker in place.
+
+- [Add the shadcn item](#add-a-postgresql-worker) for a polling service. In shadcn MCP, search the pinned registry for `PostgreSQL`. The item adds `pg` and its types. [Connect your own Next.js route](../examples/next-postgres/README.md#add-one-app-router-route) and skip the worker download.
+- For [inactive Next.js templates](../examples/first-worker-package/README.md#add-a-background-worker-to-nextjs), run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.41.0 --init --postgres --nextjs` from a Next.js 16 TypeScript project with a root `app/` and an unused `/reports` subtree. Review the route, client and panel in `postgres-worker/nextjs/` before copying. You supply the database dependencies and access checks.
+
 ## Add a PostgreSQL worker
 
 Use a TypeScript app with shadcn configured, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check that `postgres-worker/` is unused. From the app root, inspect the [pinned source](https://github.com/primitivesystemsdev/examples/tree/5127c4ed6448198c6a3410da2f58f31f246436fe/examples/postgres-worker) and preview the changes.
@@ -49,7 +69,11 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
-Look for 17 new files in `postgres-worker/`, `pg@8.23.1` and `@types/pg@8.23.1`. To install, run the last command again without `--dry-run`. Review the diff. Installing the files leaves the database alone.
+Look for 17 new files in `postgres-worker/`, `pg@8.23.1` and `@types/pg@8.23.1`. To install, run the last command again without `--dry-run`. Review the diff. Installing the files leaves the database alone. Check the handler offline from the app root. Expect two passes.
+
+```sh
+node --test postgres-worker/server/route.test.mjs
+```
 
 For a report that needs several pages, [check whether the month is final](../examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) before starting a worker. Use a separate queue for fixed rows. If refunds can still arrive, use the single query below and keep it well under five minutes.
 

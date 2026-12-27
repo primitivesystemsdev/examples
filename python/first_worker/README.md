@@ -346,6 +346,10 @@ Stop on any error. The commands check the ZIP before extracting it.
 Review `README.md`, `run_batch.py` and `first_worker/model.py` in the
 printed folder. Stay there for the next step.
 
+**Could your CSV change while the job waits?**
+[Approve two shifts and add a third before pickup](#approve-a-small-csv-before-it-changes)
+to see which rows the worker totals.
+
 If you already generated `my-worker/` from the wheel, skip the ZIP.
 Save [run_batch.py](run_batch.py) beside `first_worker/` in `my-worker/`,
 review it and the timesheet, and enter `my-worker/`. If you started
@@ -455,6 +459,85 @@ the interpreter, flags and return values before retrying pending work.
 Keep `calculation.sqlite` with the original files for recovery. Once the
 answer matches, you can [add a router to your app](#add-a-worker-to-an-existing-fastapi-app)
 for repeated requests. The trial stays separate.
+
+#### Approve a small CSV before it changes
+
+A shift ends while a report waits for a worker. Should that shift count?
+Here the report covers only the two rows you approved. The worker checks
+`first_worker/model.py` for changes. A filename in that model would still
+let the worker read different rows later.
+
+Run just the [ZIP setup](#run-a-batch-without-http) in a fresh private
+folder. Keep that shell open. The next command creates a synthetic CSV
+and replaces the original sample model. It copies the minutes into
+`INPUT` as integers, so the worker never opens the CSV. Stop on any error.
+
+```sh
+python3 -ISB - <<'PY'
+import csv
+import hashlib
+from pathlib import Path
+
+model = Path("first_worker/model.py")
+sample = "5980dcc0fb28bef1973c073cdbcbe75426ec3c7ba45000e1f79ddcb6cd366228"
+original = hashlib.sha256(model.read_bytes()).hexdigest() == sample
+if not original or model.is_symlink() or Path("calculation.sqlite").exists():
+    raise SystemExit("Start in a fresh copy of the batch ZIP.")
+
+with open("shifts.csv", "x", encoding="utf-8") as output:
+    output.write("minutes\n30\n45\n")
+with open("shifts.csv", newline="", encoding="utf-8") as source:
+    minutes = tuple(int(row["minutes"]) for row in csv.DictReader(source))
+
+model.write_text(
+    f"INPUT = {minutes!r}\n\n\n"
+    "def calculate(shifts):\n"
+    '    return {"shifts": len(shifts), "minutes": sum(shifts)}\n',
+    encoding="utf-8",
+)
+print(model.read_text(encoding="utf-8"))
+PY
+```
+
+Check the printed function and `INPUT = (30, 45)`. Prepare once.
+
+```sh
+revision=$(python3 -EBS run_batch.py prepare) &&
+  echo "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+Save the folder and revision. Only if you see `ready` and approve those
+values and that function, run this once.
+
+```sh
+python3 -EBS run_batch.py approve "$revision"
+```
+
+After `pending`, add a 40-minute shift to the CSV before the worker starts.
+
+```sh
+printf '40\n' >> shifts.csv && cat shifts.csv &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+The CSV now totals 115 minutes. If the same revision is still `pending`,
+start one worker and read the saved answer.
+
+```sh
+python3 -EBS run_batch.py work "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+Expect `succeeded` with `{"minutes": 75, "shifts": 2}`. If a reply goes
+missing, [check the original receipt](#prepare-and-approve-one-batch)
+before doing anything else. Never approve again to recover a reply.
+
+Keep the folder private. The input is now in the source file. For a small
+CSV of your own, start a fresh batch with a copy named `shifts.csv` and
+a `minutes` column of whole numbers. Skip the two lines that create the
+sample CSV and the command that appends a shift. Review the new values
+before approving.
 
 ### Use the FastAPI endpoints
 

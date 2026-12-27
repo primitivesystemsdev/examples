@@ -57,6 +57,39 @@ npm ci --ignore-scripts --include=dev --include=optional &&
 
 The [test](check.mjs) submits the compiled form over loopback using the real SDK. It checks two identical submissions, one run, a separate session, rejected results and a capacity limit. The [fixture](fixture.mjs) delays the actual calculation for navigation. Both run in the same Node process. Stopping it discards the simulated service. An HTTP 429 stops submissions for that session.
 
+## Finish a review while Astro is stopped
+
+Use the current GitHub template with `queued.mjs` and one private disk
+that survives restarts. The offline ZIP only includes the in-memory demo.
+Use Node 24.24+ on 24.x. Keep the sample articles.
+After installing and building the app, stop the demo server. Review the
+[SQLite adapter](queued.mjs) and [calculation](jobs/link-review.ts).
+
+For a new queue only, with `first-job-links` unused, run these from the app
+directory. The first command can download First Worker from npm.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --from './queued.mjs#review' --name links --separate-state &&
+  node first-job-links/worker.mjs check-module
+```
+
+Stop on error. After `{"status":"loaded"}`, confirm `first-job-links/state/`
+is new and on the intended disk. Prepare it once.
+
+```sh
+node first-job-links/worker.mjs prepare-state &&
+  node queued.mjs
+```
+
+1. Open the printed URL in a fresh browser session. Click **Start link review**. Once you see **Review in progress**, stop Astro with Ctrl+C.
+2. Run `node first-job-links/worker.mjs work-next`. Expect `succeeded`, then `idle` on a second pickup if no other requests are pending.
+3. Run `node queued.mjs` again. Open the new URL in the same session. Expect **Night portraits ↔ A steady portrait**.
+
+Keep the same installation, source, queue and cookies. The local session
+lasts up to an hour and reinstalling dependencies can remove it. If the
+receipt is missing, keep the original session and use **Recover this request**
+after checking the disk. Never rerun setup or prepare the queue on restart.
+
 ## Add the form to an existing Astro site
 
 1. Use on-demand rendering, an adapter and [Astro sessions](https://docs.astro.build/en/guides/sessions/). See [the Node configuration](astro.config.mjs). Plain HTTP and its cookie setting are for loopback only. Keep origin checks enabled and use secure cookies on HTTPS.

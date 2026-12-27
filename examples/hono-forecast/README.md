@@ -4,6 +4,21 @@ A shop approves a stock forecast for November. The app saves the request, then e
 
 [Poll after a 202](#poll-an-asynchronous-api-after-a-202) or [compare the finished calculation for a serverless app](SERVERLESS.md). For a run you already submitted, [check the hosted result from Hono](HOSTED.md#check-a-saved-run-in-your-app).
 
+## Rehearse both lost replies
+
+Already saved a local request? Run `node visit.mts read` in its original folder. Do not repeat the POST.
+
+For a new synthetic forecast, review [the rehearsal](rehearse.mjs). Start at the repository root on Node 24.24+ (24.x) or 26.15.1+ (26.x). If the exact packages below are installed, run only the second line. Otherwise use a fresh checkout and approve the npm 11 download.
+
+```sh
+npm install --prefix examples/hono-forecast --workspaces=false --ignore-scripts --no-save --package-lock=false hono@5.0.5 @primitivesystemsdev/first-worker@0.49.0 &&
+node examples/hono-forecast/rehearse.mjs
+```
+
+Hono uses `app.request()` without a server or account. Expect `202 pending`, one pickup and two reads of `200 succeeded, 6.23% stockout risk` in fresh processes. Success removes the private temporary copy.
+
+If interrupted after saving, go to the temporary directory printed at startup and run `node visit.mts read` there first. [Check before retrying pickup](#try-it-on-one-private-disk).
+
 ## Try it on one private disk
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a POSIX shell. The app and worker need the same persistent local disk. This example uses Hono’s `app.request()` with test sessions. It opens no port.

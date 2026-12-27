@@ -2,6 +2,8 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
+**Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package.
+
 **Using TanStack Intent?** [Read the packaged forecast skill](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Already finished it? [Compare your saved result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
 
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
@@ -42,6 +44,28 @@ With First Worker 1.0.16 installed, open the project that contains `forecast-wor
 > I closed the terminal after trying to save the stock forecast. Check route-demo-1 in this project using the local read command. Tell me whether it's pending or finished. Don't install anything, save it again or run the calculation.
 
 Reading the status never starts the calculation. A finished sample returns 623 stockouts in 10,000 trials. If the agent can't confirm the status, keep the original files and investigate before doing anything else.
+
+## Check an invoice after closing Cursor
+
+**Already tried to save?** Reopen the original local `first-worker-trial/` and use the folder code you kept before saving. Skip setup. [Check the save in a terminal](../examples/antigravity/README.md#use-the-terminal-on-its-own) if the skill is missing. Stop if the code is missing, the folder check fails or the database might have been replaced in place. Never submit again to find out.
+
+For a first run, [verify and review the invoice ZIP](../examples/antigravity/README.md#start-from-the-zip). Stop after step 2. The worker is ready. Skip the plugin install. From the fresh `first-worker-trial/`, copy just the manual skill with permission. If you already have `try-first-worker` or a `.cursor` folder, use the terminal walkthrough instead.
+
+```sh
+mkdir .cursor &&
+mkdir .cursor/skills &&
+cp -R primitive-first-worker/skills/try-first-worker .cursor/skills/
+```
+
+Open only `first-worker-trial/` locally. In [Agent chat](https://cursor.com/docs/context/skills), type `/` and select `try-first-worker` for each request. Check that it’s the project copy. Use only the synthetic sample. Chat can share context with your provider.
+
+> Use the fresh ZIP and the folder check in `.cursor/skills/try-first-worker/scripts/check-folder.mjs`. Show me the folder code. Wait for my approval before saving demo-1 once. Stop before pickup.
+
+In a new chat, select the skill again and supply that original code.
+
+> Use `.cursor/skills/try-first-worker/scripts/check-folder.mjs` with my original code and confirm demo-1. Report only its status. Don’t save or start the job.
+
+If pending, confirm no worker is running before you approve finishing the job once. If it succeeded, only ask to read the result. Expect three items totaling 250 cents and one completed job. To remove the skill, delete only the `.cursor/skills/try-first-worker` copy you added.
 
 ## Try a first worker in Antigravity
 

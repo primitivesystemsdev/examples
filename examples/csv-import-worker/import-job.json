@@ -1,0 +1,4 @@
+{
+  "spec": "./invoices.mjs#parseInvoices",
+  "sha256": "c61f142392b1948a3d44ddae7dfb8658b88cc9e8f029f7e72cc9bf5e20c08756"
+}

@@ -10,16 +10,30 @@ For a longer calculation over fixed rows, start with [the 15-minute report](#run
 
 ## Add one App Router route
 
-Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree by default. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Check for conflicts before copying anything.
+Use an existing Next.js 16 TypeScript app with `app/` or `src/app/` and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree by default. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Check for conflicts before copying anything.
+
+In a workspace, the app root is the package containing Next.js, such as `apps/web`. Run the steps there. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
+
+**Using `src/app/`?** Keep `postgres-worker/` at the app root. Put every `app/` and `lib/` file below under `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root. Next.js would use it instead of your existing pages.
 
 **Already have a reports page?** For a new worker, use the npm command below and [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
 
 1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using one of [npm](../first-worker-package/README.md#add-a-background-worker-to-nextjs), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
 
-   For npm, run this once at the existing app root. Stop if `postgres-worker/` already exists.
+   For npm, pick one setup. Stop if `postgres-worker/` already exists. If your app already declares First Worker 0.49.0, resolve the installed CLI from there, even when npm placed it at the workspace root. Stop on a missing package or version mismatch.
 
    ```sh
-   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres --nextjs
+   test -f package.json && test ! -e postgres-worker && test ! -L postgres-worker &&
+   { { test -d app && test ! -d src/app; } || { test -d src/app && test ! -d app; }; } &&
+   manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+   test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+   node "${manifest%/*}/examples/first-worker.mjs" --init --postgres --nextjs
+   ```
+
+   For a one-off download with approval, use this instead.
+
+   ```sh
+   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --nextjs
    ```
 
    It creates only `postgres-worker/`. Its three templates stay inactive until you copy them to the app paths in the steps below. Stop if a destination already exists.
@@ -31,6 +45,14 @@ Use an existing Next.js 16 TypeScript app with a root `app/` directory and the N
    | `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
 
 2. For the default path, copy the npm template or, for shadcn or the ZIP, [route.ts](route.ts) to `app/reports/[[...path]]/route.ts`. Keep the original request intact. The handler checks the bytes for size, duplicate keys and the requested month.
+
+   For `src/app/`, the route needs one extra `../` **only on the worker import**. Keep the paths to `lib/` from your chosen route. For `/api/reports`, also make the [paired route and client edits](../postgres-worker/route.md#keep-an-existing-reports-page).
+
+   | Route under `src/app/` | Import `handleReportRequest` from |
+   | --- | --- |
+   | `reports/[[...path]]/route.ts` | `../../../../postgres-worker/server/route.mjs` |
+   | `api/reports/[[...path]]/route.ts` | `../../../../../postgres-worker/server/route.mjs` |
+
 3. Connect your existing database and [authorization checks](https://nextjs.org/docs/app/guides/authentication#route-handlers) in `lib/report-access.ts`. Adapt the two module names to your app.
 
 ```ts

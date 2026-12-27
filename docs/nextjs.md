@@ -9,12 +9,23 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
-| Local `first-job/` worker | [Run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with its ID and exact input file. |
+| Local `first-job/` or named worker | In the original project, [run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with that worker's own folder, ID and exact input file. For a worker named `report`, that could be `node first-job-report/worker.mjs confirm report-1 < sample.json`. Another folder has a different queue. |
+| Two-month local check | [Confirm `november`](../examples/bring-a-job/ORDERS.md#check-the-original) in its original folder. |
 | `submitDemo` below | Look up its saved run ID. If you have none, [follow the lost-response rules](#submit-and-recover). |
 
 ## Choose where to start
 
-Start with the [offline Next.js kit](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) if you want to see both cases before installing anything. Verify the ZIP against the published SHA-256. Extract it outside your app and keep the included `node_modules/`. From `next-offline/` in Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x, run either test. Leave `NEXT_REPORT_TEST_SOCKET` unset so the database test stays off.
+First decide when the report should read its orders. Suppose November has orders of 1,050 and 200 cents when a manager approves the report, and a 300-cent November order is added before a worker picks it up. This small simulation prints `{"snapshot":1250,"live":1550}`.
+
+```sh
+node -e 'const live = [1050, 200], snapshot = [...live], sum = rows => rows.reduce((a, b) => a + b)
+live.push(300); console.log(JSON.stringify({ snapshot: sum(snapshot), live: sum(live) }))'
+```
+
+- **Keep the 1,250 cents that were approved.** Save the order rows and date range together at approval. Saving only the dates doesn't freeze the rows. Try the [two-month local check](../examples/bring-a-job/ORDERS.md) with its fixed synthetic orders. It needs no HTTP route or hosted run. Expect `{"cents":1250,"previousCents":1000,"changeCents":250}`.
+- **Include the late order and report 1,550 cents.** Save the request and month, then let the [PostgreSQL worker](#read-live-postgresql-rows) read the orders at pickup. A retry can see newer rows. The sample worker flags orders to review, so adapt its query for monthly totals.
+
+Use the [offline Next.js kit](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) to try the PostgreSQL client or a hosted calculation with simulated services before installing anything. Verify the ZIP against the published SHA-256. Extract it outside your app and keep the included `node_modules/`. From `next-offline/` in Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x, run either test. Leave `NEXT_REPORT_TEST_SOCKET` unset so the database test stays off.
 
 ### Read live PostgreSQL rows
 
@@ -25,7 +36,9 @@ node --test examples/next-postgres/client.test.mjs
 
 Expect five checks with simulated requests and SQL. A customer asks for November’s orders. The reply disappears after the app saves the job. A new client finds the original request, even if the worker has yet to pick it up.
 
-For your app, [generate the PostgreSQL worker and three inactive templates](../examples/next-postgres/README.md#add-one-app-router-route). Review the route and your access checks. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
+**Using `apps/web`?** Run setup in the Next.js app, even when npm installs the CLI at the workspace root. If your pages live in `src/app/`, keep them there. Creating a second `app/` directory at the root can hide your existing pages.
+
+[Generate the PostgreSQL worker and three inactive templates](../examples/next-postgres/README.md#add-one-app-router-route). Review the route and your access checks. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
 
 Keep a live query well under five minutes. For a [15-minute report](../examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), use a separate queue over a month frozen for every account. With Drizzle, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app).
 
@@ -46,7 +59,7 @@ Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x in an empty folder outsid
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --where
 ```
 
 Expect `"path":"compare_hosted"`. [Change any answer](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) that doesn't fit.

@@ -1,0 +1,5 @@
+{
+  "name": "forecast-workspace",
+  "private": true,
+  "workspaces": ["apps/*"]
+}

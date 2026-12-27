@@ -1,0 +1,9 @@
+{
+  "dueCents": 1250,
+  "events": [
+    { "charge": "a", "state": "settled", "cents": 1250 },
+    { "charge": "a", "state": "settled", "cents": 1250 },
+    { "charge": "b", "state": "pending", "cents": 1250 },
+    { "charge": "c", "state": "settled", "cents": 1250 }
+  ]
+}

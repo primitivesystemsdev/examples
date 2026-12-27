@@ -17,7 +17,17 @@ Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison.
 
 ## What if the approval reply never comes back?
 
-Try it with a sample report before connecting your app. Use a fresh copy of this examples repository on macOS or Linux with Node 24.24+ on 24.x and npm 11. Review [the rehearsal](rehearse.mjs) first. From the repository root, install its pinned SDK, then run the exercise offline.
+Try it with a sample report before connecting your app. Use macOS or Linux with Node 24.24+ on 24.x. Pick one path.
+
+**Without npm.** Download [`start-offline-222ee508.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508) and verify the SHA-256 below. Extract it outside your app, keep `node_modules` in place and review `START.md` and the script. From the extracted `start-offline/` folder run
+
+```sh
+node examples/tanstack-hosted-report/rehearse.mjs
+```
+
+ZIP SHA-256 `053e2c5c554b96010eb17e4ac171188363012593220ffbb7519ca28781729dcf`
+
+**From source.** In a fresh examples checkout, review [the rehearsal](rehearse.mjs). With npm 11 and permission to download the pinned SDK, run from the repository root
 
 ```sh
 npm install --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&

@@ -13,6 +13,32 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b/examples/next-hosted-report/README.md",
+      "title": "Did my Next.js Server Action start the report before the tab closed?",
+      "content_text": "As the same user, call only `check(id)` with the original ID. To rehearse a fixed snapshot with SDK 0.2.3, run `node examples/next-hosted-report/report.test.mjs --rehearse` from the checkout root. Two approval attempts send one job to a local stub. Checks return pending, then matched. If the receipt is missing, stop at unknown.",
+      "date_published": "2026-12-27T15:43:49Z",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "typescript",
+        "lost-reply"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/928ad5dd22408167040e4ab7e6c4de904149c977",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/928ad5dd22408167040e4ab7e6c4de904149c977/docs/nextjs.md",
+      "title": "Should a Next.js background job include orders that arrive after approval?",
+      "content_text": "Freeze the rows at approval for a total of 1,250 cents, or read PostgreSQL at pickup to include a late order and get 1,550. Lost the reply? Confirm the original ID and month under the same account. Try that recovery in the offline Next.js ZIP with a simulated database and no package install.",
+      "date_published": "2026-12-27T13:41:41Z",
+      "tags": [
+        "nextjs",
+        "background-jobs",
+        "postgresql",
+        "app-router"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a",
       "url": "https://github.com/primitivesystemsdev/examples/blob/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a/python/INVOICE-CHAT.md",
       "title": "Can a FastAPI app finish an approved invoice search after the chat closes?",

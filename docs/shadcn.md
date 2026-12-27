@@ -1,5 +1,11 @@
 # Find a background worker with shadcn MCP
 
+**Importing a CSV on one machine?** [Check the original batch after a lost reply](../examples/csv-import-worker/INSTALL.md) before any setup. For a new worker, choose a reviewed commit containing `csv-import-worker` in the [GitHub registry](../registry.json). The four-item release below predates this example. Replace both `SHA` placeholders with the same full commit hash.
+
+> Search for `CSV import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#SHA"]`. Inspect `primitivesystemsdev/examples/csv-import-worker#SHA` with `view_items_in_registries`. Stop before installing.
+
+In a configured app, preview the same item with `shadcn add --dry-run`. Only install with approval if all 11 files go into a new `csv-import-worker/` folder with no dependencies. Start with its README.
+
 **Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
 
 **No shared disk?** If the app and worker can reach the same database, [add a PostgreSQL worker](#add-a-postgresql-worker). It reads orders after the caller exits.

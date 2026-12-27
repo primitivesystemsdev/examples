@@ -277,6 +277,70 @@
         }
       ],
       "docs": "For ESM apps targeting ES2020 or later. Review the five files and SDK dependency, then run node forecast-job/check.mjs from the app root. Expect shortages in 379 versus 199 of 1,000 simulated years. The check uses no account and launches no hosted work. See forecast-job/README.md for the optional preview."
+    },
+    {
+      "name": "csv-import-worker",
+      "type": "registry:item",
+      "title": "Import a CSV after the upload request ends",
+      "description": "Run a local CSV import with a Node.js background worker. Validate invoices in SQLite, then check whether the batch committed after a lost reply. Use a new csv-import-worker/ directory on one private disk.",
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/LICENSE"
+        },
+        {
+          "path": "examples/own-function/.gitignore",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/.gitignore"
+        },
+        {
+          "path": "examples/csv-import-worker/INSTALL.md",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/README.md"
+        },
+        {
+          "path": "examples/csv-import-worker/app.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/app.mjs"
+        },
+        {
+          "path": "examples/csv-import-worker/invoices.csv",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/invoices.csv"
+        },
+        {
+          "path": "examples/csv-import-worker/invoices.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/invoices.mjs"
+        },
+        {
+          "path": "examples/csv-import-worker/import-job.json",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/first-job/job.json"
+        },
+        {
+          "path": "examples/function-client.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/first-job/client.mjs"
+        },
+        {
+          "path": "examples/function-worker.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/first-job/worker.mjs"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/first-job/check-job-input.mjs"
+        },
+        {
+          "path": "examples/own-function/serve.mjs",
+          "type": "registry:file",
+          "target": "~/csv-import-worker/first-job/_serve.mjs"
+        }
+      ],
+      "docs": "Read csv-import-worker/README.md before running the sample with Node 24.24+ on 24.x. Lost a reply? In the original csv-import-worker/ folder, run node app.mjs status apr. Stop on imported."
     }
   ]
 }

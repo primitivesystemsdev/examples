@@ -18,6 +18,7 @@
       </svg>Primitive Systems
     </a>
     <nav aria-label="More examples">
+      <a href="#import">Import a CSV</a>
       <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
       <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
       <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/retry">Source</a>
@@ -75,6 +76,13 @@
       <p><strong>Lost a browser reply?</strong> Use the original tab or, if you closed it, the same browser profile. Choose <strong>Check trial again</strong> if shown, <strong>Refresh</strong> for an open trial or <strong>Reload</strong> beside a read error. Follow the existing run. If there’s no trial to check or you can’t identify your run, stop. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">Find the right run</a>.</p>
       <p><a href="https://primitivesystems.dev/try">Open the free trial</a> without signing up or installing anything. It uses first-party cookies. Viewing the page starts no job. For a new test, leave <strong>Synthetic rows</strong> at 200 and choose <strong>Run worker crash</strong> only with approval to use shared capacity. Even <strong>Retry same request</strong> can start a job.</p>
       <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
+    </section>
+    <section class="explain" id="import">
+      <h2>Did the CSV import commit?</h2>
+      <p><strong>Kept batch <code>apr</code> from <code>START.md</code>?</strong> Stop if you can’t identify the original file and queue. In the original <code>examples/csv-import-worker/</code> folder, run <code>node app.mjs status apr</code>. If it says <code>imported</code>, you’re done.</p>
+      <p>For a fresh local demo, download <a href="https://github.com/primitivesystemsdev/examples/releases/download/csv-import-worker-e7bc006c/csv-import-worker.zip">csv-import-worker.zip</a> and compare its SHA-256 with <code>SHA256SUMS</code> on the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/csv-import-worker-e7bc006c">release page</a>. Only extract a match into an empty folder. Review <code>START.md</code> in <code>csv-import-worker/</code> and run this there with Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
+      <pre><code>node examples/csv-import-worker/try.mjs</code></pre>
+      <p>The demo uses its own sample invoices. It drops each reply and checks the batch in a new process. At <code>validated</code>, billing still has zero invoices. At <code>imported</code>, it has three totaling 2,500 cents. The demo removes its temporary copy. No account or package install needed.</p>
     </section>
     <section class="explain" id="python">
       <h2>Replay a CSV write in Python</h2>

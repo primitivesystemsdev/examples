@@ -39,11 +39,13 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref140 = "4163105b1983a3e8b35299afcff48a388bc57856";
-const guide140 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide140 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.40.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref139 = "a5c707171dc189ed91200d9091129af3f9a1a26d";
 const guide139 = name => ["first-node-csv-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.39.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide140(name);
 const ref138 = "3e464c449a0947c33d06506607312a859641e1cd";
 const guide138 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.38.0.txt", import.meta.url)
@@ -301,6 +303,8 @@ test("verify the current worker source separately from older pinned installs", t
   writeFileSync(file, changed);
   assert.match(run().stderr, /differs from/);
   cpSync(releasedNode, file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide140("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -828,6 +832,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   writeFileSync(file, readFileSync(file, "utf8").replace("--app-jobs", "--app-jobx"));
   assert.match(run().stderr, /differs from/);
   cpSync(releasedCalculation, file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1409,6 +1415,7 @@ test("the two PostgreSQL recovery paths precede setup in the standalone guides",
   assert.ok(recovery.includes("POST /reports/requests/confirm"));
   assert.ok(node.includes("/skills/first-postgres-worker/SKILL.md"));
   assert.ok(fastapi.split("## Run the sample")[0].includes("/api/reports/march"));
+  assert.ok(fastapi.split("## Run the sample")[0].includes("/api/v1/reports/march"));
   assert.ok(fastapi.includes("/releases/tag/fastapi-postgres-worker-e0ca0c25"));
   assert.doesNotMatch(fastapi, /POST \/reports\/requests\/confirm/);
 });

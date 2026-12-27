@@ -37,6 +37,10 @@ test("a lost commit reply, bad final row and existing invoice never duplicate or
   const app = (action, id, input, exit) => run(["app.mjs", action, id], input, exit);
   const work = id => run(["first-job/worker.mjs", "work-next", "--id", id]);
   const file = join(cwd, "billing.sqlite");
+  const queue = join(cwd, "first-job", "requests.sqlite");
+  assert.equal(app("check", "apr", csv, 1), "");
+  assert.equal(existsSync(queue), false);
+  assert.equal(existsSync(file), false);
 
   app("request", "bad", header + "VALID,123\nPRIVATE,12.50\n");
   work("bad");
@@ -46,6 +50,7 @@ test("a lost commit reply, bad final row and existing invoice never duplicate or
   assert.equal(existsSync(file), false);
 
   app("request", "apr", csv); // Discard the first reply and recover in a fresh process.
+  assert.deepEqual(JSON.parse(app("check", "apr", csv)), { id: "apr", status: "pending" });
   assert.deepEqual(JSON.parse(app("status", "apr")), { id: "apr", status: "pending" });
   app("apply", "apr", undefined, 1);
   work("apr");
@@ -57,7 +62,12 @@ test("a lost commit reply, bad final row and existing invoice never duplicate or
     'import { applyImport } from "./app.mjs"; await applyImport("apr"); process.exit(42);',
   ], undefined, 42), "");
   const saved = { id: "apr", status: "imported", rows: 3 };
+  const before = [readFileSync(queue), readFileSync(file)];
   assert.deepEqual(JSON.parse(app("status", "apr")), saved);
+  assert.deepEqual(JSON.parse(app("check", "apr", csv)), saved);
+  assert.equal(app("check", "apr", csv.replace("350", "351"), 1), "");
+  assert.equal(app("check", "apr", csv.replaceAll("\n", "\r\n"), 1), "");
+  assert.deepEqual([readFileSync(queue), readFileSync(file)], before);
   assert.deepEqual(JSON.parse(app("request", "apr", csv)), saved);
   app("request", "apr", csv.replace("350", "351"), 1);
   work("apr");

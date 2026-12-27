@@ -34,7 +34,7 @@ Each row simulates 100,000 months with the same seed. The stockouts column count
 
 ## Connect an existing trigger
 
-[Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#cron-job-delivery-and-idempotency) can deliver the same invocation twice or miss one. [Kubernetes CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#job-creation) also need idempotent work. Treat a callback as a chance to check outstanding dates. Your existing application controls the schedule. The optional [Vercel Cron handler](#how-do-i-call-this-from-vercel-cron) runs only when you wire it into your app. The example sends no email.
+[Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) can deliver the same invocation twice or miss one. [Kubernetes CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#job-creation) also need idempotent work. Treat a callback as a chance to check outstanding dates. Your existing application controls the schedule. The optional [Vercel Cron handler](#how-do-i-call-this-from-vercel-cron) runs only when you wire it into your app. The example sends no email.
 
 Apply the optional [table](../saas-starter/daily-inventory.sql) to a development database after the [SaaS Starter](../saas-starter/README.md) user and team tables exist. Keep the [server functions](../saas-starter/daily-inventory.mjs) and [job manifest](../jobs/inventory.json) together. The example covers one stock series per owner membership and uses completed UTC dates. Each date represents the day the stock was measured, even if a retry arrives next week.
 
@@ -74,35 +74,60 @@ If you see `unconfirmed`, a run may already exist. Pause the schedule, keep the 
 
 ## How do I call this from Vercel Cron?
 
-What if two callbacks arrive for the same day? Try `npm run test:daily` in `saas-starter` first. The [test](../saas-starter/verify-daily.mjs) sends two simultaneous requests to [the handler](../saas-starter/cron.mjs) against the same Postgres rows. Only one job starts. It also drops a reply after acceptance and recovers the original job on a later callback. The test simulates delivery and the job service. It installs no schedule.
+The same Next.js route works with [Vercel Schedules](https://vercel.com/docs/schedules/handle-runs#path-targets) and [existing Cron Jobs](https://vercel.com/docs/schedules/cron-jobs). It checks a fixed window of approved days. **It only reads Postgres until you opt in.**
 
-In a Next.js App Router project, put the helper beside `daily-inventory.mjs` on the server. This example route assumes the server directory is at the project root.
+### Try the route before enabling a schedule
 
-```js
-// app/api/cron/route.js
-import { cronTick } from "../../../server/cron.mjs"
-import { loadInputs } from "../../../server/report-config.js"
+Run [the local test](#try-the-failure-locally). It calls the [GET handler](../saas-starter/app/api/cron/route.js.example) in separate processes. With an approved day and a job key in the test environment, a normal check leaves the row untouched. After opt-in the simulated job service accepts the submission and drops its reply. A duplicate callback leaves the lease alone. After the lease expires the handler recovers the saved result. Both submissions used the same key.
 
-export const runtime = "nodejs"
+In a Next.js App Router project with a root `app/` folder, add the files below without overwriting existing routes. If you use `src/app`, put both `server` and `jobs` inside `src` too.
 
-export function GET(request) {
-  return cronTick(request, process.env.CRON_SECRET, loadInputs)
+| Source | Destination |
+| --- | --- |
+| [GET handler](../saas-starter/app/api/cron/route.js.example) | `app/api/cron/route.js` |
+| [vercel.mjs](../saas-starter/vercel.mjs), [cron.mjs](../saas-starter/cron.mjs), [inventory-inputs.mjs](../saas-starter/inventory-inputs.mjs) and [daily-inventory.mjs](../saas-starter/daily-inventory.mjs) | `server/` with the same filenames |
+| [Job definition](../jobs/inventory.json) | `jobs/inventory.json` |
+
+Use Node 24.24+ on 24.x. Check your app’s dependencies first. These are the [versions the example uses](../saas-starter/package.json), including the local name it imports for the Primitive SDK.
+
+```sh
+npm install --ignore-scripts --save-exact postgres@3.4.11 zod@4.6.7 @primitivesystems/sdk@npm:@primitivesystemsdev/sdk@0.2.0
+```
+
+Prepare the [development table and approvals](#connect-an-existing-trigger) first. In the server environment, set `POSTGRES_URL` to a restricted connection to that database. For a remote primary, use a DNS name with a certificate that Node can verify. Set `INVENTORY_WINDOW` as in the [Railway example](#run-a-scheduled-report-on-railway) using the approved membership and dates. Keep the window fixed until every day has settled. No request parameter can change the selection.
+
+Set [`CRON_SECRET`](https://vercel.com/docs/schedules/handle-runs#path-targets) to at least 16 random visible ASCII characters without spaces. Keep it separate from the job key and out of browser code. Set `INVENTORY_CRON_MODE` to `check` or leave it unset. You can leave both Jobs variables unset.
+
+### Schedule one check a day
+
+For a new path schedule, merge this entry into your project’s `vercel.json`. [Path targets default to POST](https://vercel.com/docs/schedules/migrate-from-cron-jobs). The explicit `GET` matters. If you already call this route from a legacy `crons` entry, keep just one trigger.
+
+```json
+{
+  "schedules": {
+    "daily-inventory": {
+      "schedule": "0 7 * * *",
+      "timezone": "UTC",
+      "path": "/api/cron",
+      "requestMethod": "GET"
+    }
+  }
 }
 ```
 
-Implement `loadInputs` in your app. Return `{ sql, jobs, who, from, through }` using the stored approvals and date range described here. Start with the oldest unsettled date. Keep the database client, membership and job configuration on the server. Never load them from a query string. The helper authenticates the request before calling this function.
+Review the [environment and schedule](https://vercel.com/docs/schedules) before deploying. The schedule targets 07:00 UTC. Vercel sends the bearer token with the request. Redeploy after rotating the secret. Use the exact route without redirects or a query string. A check consumes function and database resources even when it starts no jobs.
 
-[Vercel Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs) sends a GET with a bearer token. Set `CRON_SECRET` to a randomly generated value of at least 16 visible ASCII characters without spaces. Keep it separate from your job key. Use the exact path without a redirect or query string. If you choose one callback a day at 07:00 UTC, the entry in the `crons` array in `vercel.json` is `{"path":"/api/cron","schedule":"0 7 * * *"}`. A production callback can start paid work. Confirm the approved range and budget before enabling it.
+**Advancing work can spend Primitive credit.** Get approval for the deployment, project, dates, frequency and budget. Set `JOBS_API_URL=https://primitivesystems.dev` and a scoped server-only `JOBS_API_KEY` for the approved project, then set `INVENTORY_CRON_MODE=advance-approved`. One call can collect a result and start the next approved day. The callback never approves new work. To stop new submissions, return to `check` and redeploy. Check the original run for work already in flight.
 
 | Reply | Next step |
 | --- | --- |
-| 202 `pending` | Check again on a later invocation. Another request may already hold the lease. |
-| 200 `ready` | Let the signed-in owner request the CSV through the app. The callback returns no file. |
-| 409 `missing`, `unavailable` or `review` | Check for a missing approval, changed access or a day requiring investigation. |
-| 503 `unconfirmed` | Check the saved state. The next callback uses the same request key. |
-| 400, 401 or 405 | Fix the path, bearer token or HTTP method. No job was submitted by this request. |
+| 202 `pending` | In check mode this reports the saved state. In advance mode another request may hold the lease. |
+| 200 `ready` | Let the signed-in owner download the CSV through the app. The callback returns no file. |
+| 409 `missing`, `unavailable` or `review` | Check approvals, membership and failed days before continuing. |
+| 503 `unconfirmed` | Check configuration and the original approval. After a lost reply, preserve the window and submission key for the next invocation. |
+| 400, 401 or 405 | Check the URL, secret and method. The handler refused the request before accessing Postgres. |
 
-Monitor the [report deadline](#why-did-cron-succeed-when-todays-report-is-missing) independently. A 202 can be a successful delivery of the callback while the report is still incomplete.
+Monitor the [report deadline](#why-did-cron-succeed-when-todays-report-is-missing) independently. We ran the route in a local Next.js 16.5.2 production build with PostgreSQL 17. We haven’t activated a Vercel schedule.
 
 ## Can I correct the closing balance after approval?
 

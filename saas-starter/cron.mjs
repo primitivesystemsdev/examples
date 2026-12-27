@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { advanceSchedule } from "./daily-inventory.mjs";
+import { advanceSchedule, dailyReport } from "./daily-inventory.mjs";
 
 const hash = (text) => createHash("sha256").update(text).digest();
 
@@ -23,7 +23,14 @@ function reply(status, state, headers) {
 //     cronTick(request, process.env.CRON_SECRET, loadInputs);
 // loadInputs returns { sql, jobs, who, from, through } from server records.
 // It runs only after authentication. Never derive its values from the request.
-export async function cronTick(request, secret, loadInputs) {
+// Existing callers supply a shared client and advance approved work.
+// For a per-request client, set close to true and return close() as well.
+export async function cronTick(
+  request,
+  secret,
+  loadInputs,
+  { readOnly = false, close = false } = {},
+) {
   // Next.js can answer HEAD by calling the exported GET handler.
   if (request.method !== "GET") return reply(405, "rejected", { allow: "GET" });
   if (!authentic(request, secret))
@@ -32,8 +39,15 @@ export async function cronTick(request, secret, loadInputs) {
 
   let report;
   try {
-    const { sql, jobs, who, from, through } = await loadInputs();
-    report = await advanceSchedule(sql, jobs, who, from, through);
+    const inputs = await loadInputs();
+    try {
+      const { sql, jobs, who, from, through } = inputs;
+      report = readOnly
+        ? await dailyReport(sql, who, from, through)
+        : await advanceSchedule(sql, jobs, who, from, through);
+    } finally {
+      if (close) await inputs.close();
+    }
   } catch {
     // The provider may have accepted a run. A later tick reuses its key.
     return reply(503, "unconfirmed");

@@ -1,0 +1,7 @@
+import { vercelCron } from "../../../server/vercel.mjs";
+
+export const runtime = "nodejs";
+
+export function GET(request) {
+  return vercelCron(request);
+}

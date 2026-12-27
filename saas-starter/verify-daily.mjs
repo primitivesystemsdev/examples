@@ -700,11 +700,15 @@ try {
      };`,
   );
   const day = "2024-07-05";
-  const command = (args = [], settings = {}) =>
+  const command = (
+    args = [],
+    settings = {},
+    entry = "saas-starter/railway.mjs",
+  ) =>
     new Promise((resolve) => {
       execFile(
         process.execPath,
-        ["--import", mock, "saas-starter/railway.mjs", ...args],
+        ["--import", mock, entry, ...args],
         {
           cwd: join(import.meta.dirname, ".."),
           timeout: 15000,
@@ -778,6 +782,59 @@ try {
   console.log(
     "Two command launches shared one run. A later process saved the result.",
   );
+
+  // Load the same GET route a Next.js app would install. As above, only
+  // the SDK provider is simulated. Each delivery opens its own client.
+  {
+    const date = "2024-07-06";
+    const entry = join(root, "request.mjs");
+    await cp(
+      new URL("app/api/cron/route.js.example", import.meta.url),
+      join(root, "app/api/cron/route.mjs"),
+    );
+    await symlink(import.meta.dirname, join(root, "server"), "dir");
+    await writeFile(
+      entry,
+      `import { GET } from "./app/api/cron/route.mjs";
+       const headers = { authorization: "Bearer " + process.env.CRON_SECRET };
+       const r = await GET(new Request("https://app.invalid/api/cron", { headers }));
+       console.log(r.status, r.headers.get("cache-control"), (await r.json()).state);`,
+    );
+    const check = async (status, outcome, mode) => {
+      const env = {
+        CRON_SECRET: cronSecret,
+        INVENTORY_WINDOW: JSON.stringify({ who, from: date, through: date }),
+        INVENTORY_CRON_MODE: mode,
+      };
+      assert.deepEqual(await command([], env, entry), [
+        0,
+        status + " no-store " + outcome + "\n",
+        "",
+      ]);
+    };
+    const row = async () =>
+      (await sql`SELECT * FROM daily_inventory WHERE day=${date}`)[0];
+    const original = requests.length;
+    const count = accepted.size;
+    assert.equal(await approveDay(sql, prepared(date, 303)), "approved");
+    const approvedDay = await row();
+    await check(202, "pending");
+    assert.deepEqual(await row(), approvedDay);
+    assert.equal(requests.length, original);
+
+    state.drop = true;
+    await check(503, "unconfirmed", "advance-approved");
+    const run = accepted.get("daily-inventory/" + approvedDay.submission_id);
+    const held = requests.length;
+    await check(202, "pending", "advance-approved");
+    assert.equal(requests.length, held);
+    await finish(run);
+    await expire(date);
+    await check(200, "ready", "advance-approved");
+    assert.equal((await row()).run_id, run.run.id);
+    assert.equal(accepted.size, count + 1);
+    console.log("Vercel GET checked first, then recovered the one accepted run.");
+  }
 
   // Opt in to a virtual clock. Each trial owns a separate team in the
   // disposable database so only the arrival times can affect the comparison.

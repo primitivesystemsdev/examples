@@ -14,12 +14,47 @@ Keep a worker that meets the deadline. Stay inline if the job fits and cancellat
   - Use the [Next.js templates](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [Start templates](examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) once. Review the session checks and trusted origin before adding routes. [Try both Next.js report paths offline](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) outside the app. In a workspace, run setup in the Next.js package. If pages use `src/app/`, put routes there. A second `app/` beside `src/` can hide them.
 - **15-minute PostgreSQL report.** A live query this long needs a different setup. Confirm a closed month with orders, payments and refunds frozen for all accounts, including late arrivals. Use a separate queue and worker for [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). The 30-minute limit includes the save.
 - **Drizzle with postgres.js.** For an approved export of live orders well under five minutes, [save the approval and job together](examples/drizzle-report/README.md#connect-your-app). Inside a transaction, pass `tx` to `approveReport` and wait for the outer commit before returning 202. Lost reply? Recheck access and use only `confirmReport` on the primary with the original owner, ID and month.
-- **First CPU job.** On one machine with private persistent disk, [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request) in SQLite. No function yet? [Try an invoice](README.md#run-your-first-background-job). For a [15-minute calculation](docs/first-worker.md#run-a-15-minute-calculation), allow 20 minutes at pickup on macOS or Linux. With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues.
+- **First CPU job.** [Run your own 90-second report](#run-one-90-second-report). On one machine with private persistent disk, [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request) in SQLite. No function yet? [Try an invoice](README.md#run-your-first-background-job). For a [15-minute calculation](docs/first-worker.md#run-a-15-minute-calculation), allow 20 minutes at pickup on macOS or Linux. With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues.
 - **No permanent worker?** Temporary disk can lose jobs. Hosting is optional. For offline TypeScript with small, fixed, non-sensitive JSON, [compare your code](#compare-before-hosting) or [try a local forecast](#serverless-forecast). For a sample, offer [one hosted CSV trial](#try-one-hosted-export). For an existing Next.js report, [rehearse a lost Server Action reply](examples/next-hosted-report/README.md#rehearse-a-lost-reply). For a TanStack Start demo, [rehearse a lost reply offline](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). For a real request, [check the original hosted report](examples/tanstack-hosted-report/README.md#check-after-a-lost-reply). After a refresh, check the same request first. Keep live queries and native binaries on your own worker.
 
 Ask before downloads, writes or running commands. Review the function, imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. SQLite workers run locally. The first-worker CLI deploys nothing. Its only hosted submission is the preset CSV with `--run-free-sample`.
 
 If unsure, ask to use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode) in OpenCode V2 or [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) in Worker Planner 1.1.0 or later. With 1.2.0, set [`includeExample`](examples/worker-planner/README.md#try-one-report-before-choosing-a-database) only when the user asks for an example. Show the steps and stop before running them. Or pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. Never send code or records. For a new `database_queue` report, [preview the route checks](docs/check-job-input.md#preview-a-postgresql-worker) with the First Worker plugin 0.53.0 in OpenCode only if asked for an example. For `compare_hosted`, compare a database worker with a hosted calculation. For the sample use `--where --demo` alone. With gh-first-worker v1.9.0 or later, use `gh first-worker where --demo`.
+
+## Run one 90-second report
+
+**Could it already be saved?** [Recover the request](#recover-a-request) first. Keep a queue that meets the deadline. For live PostgreSQL reads, [use a database worker](#choose-a-first-worker). For functions with runtime imports, [keep their dependencies beside them](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
+
+Use a pure, self-contained TypeScript export and a synthetic `sample.json` it accepts. Keep input and result within 256 KiB each. Use [Node and npm](#start-locally-with-nodejs) on macOS or Linux with private, persistent local disk. Use a saved worker here. The temporary queue from `gh first-worker try` disappears when the trial ends.
+
+Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your file and export below. Use `.mts` in a CommonJS package.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.53.0 --init --from './src/report.ts#buildReport'
+```
+
+Review `first-job/job.json` and the module. Run `node first-job/worker.mjs check-module` to import it with your permissions. Require exit 0 and `{"status":"loaded"}`. Skip the printed `demo-1` exercise. Save once as `report-1`.
+
+```sh
+node first-job/worker.mjs request report-1 < sample.json
+```
+
+Close the terminal. In a new one, verify the original directory and disk. Even if the reply was lost, check the same ID with unchanged input bytes.
+
+```sh
+node first-job/worker.mjs confirm report-1 < sample.json
+```
+
+Read the JSON. Stop on a wrong ID, missing request or `conflict` even with exit 0. For `succeeded`, skip to the result. A `pending` job may still be running. Use this command only for `pending` with no active worker and approval to run the calculation. Allow two minutes including startup.
+
+```sh
+node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 < sample.json
+```
+
+After a timeout or lost reply, confirm again before any retry. For `succeeded`, run `node first-job/worker.mjs result-checked report-1 < sample.json`. Compare the answer with the expected result. For a CSV string, [save the text](examples/first-worker-package/README.md#save-a-text-result-as-a-file) to avoid JSON quotes.
+
+- On one machine with shared private, persistent disk, [return 202 from the app](docs/first-worker.md#return-202-from-a-node-route).
+- Without shared disk, if asked about hosting a small, non-sensitive calculation, [stage and compare locally](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with `--timeout-seconds 120` on both commands. Review all three files before comparison. Stop there. A local match cannot predict hosted runtime. Upload and spending need separate approvals.
 
 ## Recover a request
 
@@ -68,13 +103,13 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-Use [first-worker 0.39.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
+For new workers, use [first-worker 0.53.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.
 - **TypeScript or JavaScript.** [Compare direct and queued calls](examples/own-function/README.md) via `node --test examples/own-function/worker.test.mjs`. For pure JSON functions [set up in the app package](docs/first-worker.md#move-a-typescript-function-out-of-the-request) using the [Node skill](skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function). On 0.15.0+ review entry and imports, get approval and run `node first-job/worker.mjs check-module` before saving. It executes top-level code. Require exit 0 and `{"status":"loaded"}`. [Fix aliases first](docs/first-worker.md#what-if-the-app-loads-the-module-but-node-cant).
 - On 0.3.0+ [call `requestJob` from the server](docs/first-worker.md#queue-it-from-your-server). Authorize owner, keep SQLite private and retain queue, ID and original bytes for retries. Different function? [Use another queue](docs/first-worker.md#run-an-edited-or-second-function).
-- **App restarts.** On macOS/Linux 0.5.0+ function workers can [run in the foreground](examples/first-job.md#keep-a-worker-running). Review code and pending IDs. With permission for all pending work run `node first-job/worker.mjs serve` in another terminal at app root. One per queue. Avoid external effects as work can repeat. Ctrl-C or SIGTERM stops new pickups. Wait for active work. Check status by ID and use `readJobResult` with a succeeded receipt. Older queues and CSV retain original commands.
+- **App restarts.** On macOS/Linux 0.5.0+ function workers can [run in the foreground](examples/first-job.md#keep-a-worker-running). Review code and pending IDs. With permission for all current and incoming work, run one loop per queue in another terminal at the app root. For a 90-second report use `node first-job/worker.mjs serve --timeout-ms 120000`. The loop keeps polling until stopped. The limit applies per call and defaults to 30 seconds. Allow for startup and the longest expected call, up to one hour. An error or timeout stops the loop. Check saved status before restarting. Avoid external effects as work can repeat. Ctrl-C or SIGTERM stops new pickups. Wait for active work. Check status by ID and use `readJobResult` with a succeeded receipt. Older queues and CSV retain original commands.
 
 ### GitHub CLI and editor setup
 

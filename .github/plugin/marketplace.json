@@ -40,7 +40,7 @@
       "name": "first-worker",
       "source": "./examples/first-worker-plugin",
       "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
-      "version": "1.0.18"
+      "version": "1.0.19"
     }
   ]
 }

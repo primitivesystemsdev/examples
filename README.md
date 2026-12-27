@@ -7,7 +7,7 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
-**Need your first worker?** [Start with the November CSV](#close-the-terminal-before-your-csv-is-ready). Save a request, close the terminal and finish the export from a new one.
+**[Run your own TypeScript report](AGENTS.md#run-one-90-second-report)**. Save a request, close the terminal and finish the calculation in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 

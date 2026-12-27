@@ -1,0 +1,15 @@
+// Inside your existing defineRailway((ctx) => { ... }) callback.
+// Reuse the reviewed GitHub source for the app. Add ...reportCron to resources.
+const reportCron = ctx.isEnvironment("staging")
+  ? [service("report-cron", {
+      source,
+      replicas: 1,
+      build: "node --version && node --check postgres-worker/server/pool.mjs && node --check postgres-worker/server/service.mjs && node --test postgres-worker/server/route.test.mjs",
+      start: "exec node postgres-worker/server/service.mjs --once",
+      deploy: { cronSchedule: "0 2 * * *", restartPolicyType: "NEVER" },
+      env: {
+        RAILPACK_NODE_VERSION: "24.24.0",
+        DATABASE_URL: ctx.shared.REPORT_WORKER_DATABASE_URL,
+      },
+    })]
+  : []

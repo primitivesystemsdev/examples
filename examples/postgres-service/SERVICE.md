@@ -1,6 +1,7 @@
 # Keep the report worker running
 
-[service.mjs](service.mjs) polls the PostgreSQL queue until you stop it.
+[service.mjs](service.mjs) polls PostgreSQL until you stop it.
+For a scheduled job, [run one pass](#pick-up-at-most-one-report).
 Installing these files starts nothing. Run the service in its own Node
 process, separate from your web app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
@@ -61,6 +62,35 @@ database alone. If you have connected the authenticated routes, try
 `route.md`. Start the service instead of running `node demo.mjs work`.
 Use `GET /reports/check-orders` as the same account after confirmation.
 The CLI status command always checks `november`.
+
+## Pick up at most one report
+
+For a scheduled job or a manual run, use the same setup as above. In
+terminal B, run this in place of the polling command.
+
+```sh
+node postgres-worker/server/service.mjs --once
+```
+
+The process makes one claim attempt and closes its pool. Check the original
+request in terminal A with `node demo.mjs confirm` before starting another
+execution. The worker can pick **any eligible report** in the queue.
+
+| Exit | What you see | What to do |
+| --- | --- | --- |
+| 0 | `{"status":"succeeded"}` | One report finished. Read your own receipt to see if it was yours. |
+| 0 | `{"status":"idle"}` | Nothing was available. Another worker may hold a lease or a row lock. |
+| 1 | An error on stderr | Check the saved status. A write can succeed even when the reply is lost. |
+| 2 | Usage | Check the flags before starting another process. |
+
+If you have just one request and no other worker, the first run should
+succeed and the second should be idle. A failed or exhausted claim ends the
+pass too. There is no automatic second pickup. Two overlapping executions
+can process different reports.
+
+For a separate queue that meets the [closed-month requirements](#run-a-long-report-on-a-closed-month),
+use `--once --closed-month` in that order. Older copies can ignore flags.
+Check your installed service before scheduling it.
 
 ## Run a long report on a closed month
 

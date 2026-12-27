@@ -1,10 +1,13 @@
 // Copy beside invoice-worker/ in a private demo folder, then generate invoice.d.ts.
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
+import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import createClient from "openapi-fetch";
 import type { paths } from "./invoice.d.ts";
 
-const [, , action, ...extra] = process.argv;
+const useDraft = process.argv[2] === "--draft";
+const command = useDraft ? "node demo-client.mts --draft" : "node demo-client.mts";
+const [action, ...extra] = process.argv.slice(useDraft ? 3 : 2);
 if (extra.length || (action !== undefined && action !== "submit" && action !== "finish")) {
   throw new Error("Use submit once, finish for a confirmed pending invoice, or no argument to check.");
 }
@@ -12,7 +15,43 @@ if (extra.length || (action !== undefined && action !== "submit" && action !== "
 // Keep the original input with its account. A real server authenticates all three
 // routes. Discard outstanding checks and results when the session changes.
 const owner = "local-demo";
-const invoice = { id: "november", cents: [50, 75, 125] };
+const invoice = useDraft ? approvedOrder() : { id: "november", cents: [50, 75, 125] };
+
+// One local order. Record approval before sending. Only the server can confirm acceptance.
+function approvedOrder() {
+  const id = "order-1";
+  const saved = new URL("./order-1.json", import.meta.url);
+  const submit = action === "submit";
+  const input = submit ? new URL("./draft.json", import.meta.url) : saved;
+  const file = lstatSync(input, { throwIfNoEntry: false });
+  if (!file?.isFile() || file.size > 16_384) throw new Error("Check the original input files. Do not resubmit.");
+  const text = readFileSync(input, "utf8");
+  let cents: unknown;
+  try {
+    const data = JSON.parse(text);
+    cents = submit ? data : data?.cents;
+  } catch {
+    throw new Error("Expected a complete JSON file. Keep the original order.");
+  }
+  if (!Array.isArray(cents) || !cents.length || cents.length > 1000 ||
+      !cents.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 100_000_000)) {
+    throw new Error("Expected 1–1000 amounts in whole cents.");
+  }
+  const record = JSON.stringify({ owner, id, cents });
+  if (submit) {
+    if (text.replace(/[ \t\r\n]/g, "") !== JSON.stringify(cents)) throw new Error("Use plain integers.");
+    try {
+      writeFileSync(saved, record, { flag: "wx", mode: 0o600, flush: true });
+    } catch {
+      throw new Error("Could not create order-1.json. Keep any existing file and check before retrying.");
+    }
+  } else {
+    if (text !== record) throw new Error("Check the original account and order-1.json. Do not resubmit.");
+    console.log("Checking order-1 from the original approval. Current draft ignored.");
+  }
+  return { id, cents };
+}
+
 const route = "./invoice-worker/route.mjs";
 const { handleInvoiceRequest } = await import(route);
 const lostReply = new Error("Simulated loss after the server saved the invoice.");
@@ -65,11 +104,11 @@ if (response.status === 202 && data?.status === "pending" && check.data.status =
       timeout: 30_000,
     });
     if (worker.status !== 0) {
-      throw new Error("Pickup unconfirmed. Check with node demo-client.mts before retrying.");
+      throw new Error(`Pickup unconfirmed. Check with ${command} before retrying.`);
     }
-    console.log("Check the result with node demo-client.mts.");
+    console.log(`Check the result with ${command}.`);
   } else {
-    console.log("Pending. If no worker is active, run node demo-client.mts finish.");
+    console.log(`Pending. If no worker is active, run ${command} finish.`);
   }
 } else if (response.status === 200 && data?.status === "succeeded") {
   console.log(`${data.result.count} amounts, ${data.result.total} cents`);

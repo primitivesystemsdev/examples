@@ -11,6 +11,7 @@ Choose one router. Both use `/reports/{key}`, but this one takes its
 inputs exclusively from a server-side approval. The POST has no body.
 
 Already sent the March request? [Check it in the template](#check-a-saved-report-from-the-dashboard)
+or [read it from Python](#check-a-saved-report-from-python)
 before running any setup or approval commands.
 
 **Tried SQLite already?** [Check existing receipts](#before-switching-from-sqlite)
@@ -222,6 +223,53 @@ Changes in this tab don’t trigger a storage event. If you switch accounts
 in place, pass `null` before changing sessions. After confirming access,
 pass a fresh non-secret view key for each login, owner or access change,
 even for the same UUID.
+
+## Check a saved report from Python
+
+If a Python script lost the reply, read the existing `march` receipt.
+Both pending and complete return **HTTP 200**. Generate a client from
+the mounted app so you get its actual URLs and separate `Pending` and
+`Succeeded` models. The schema leaves the result fields open. The reader
+checks the exact input, revision and integer answer for the 125-cent sample.
+
+Copy the three [reader files](reader/) into a new, empty private directory
+outside the template. They are separate from the worker ZIP. Use only
+your own trusted schema. Copy the [dashboard export](#check-a-saved-report-from-the-dashboard)
+`frontend/openapi.json` there, or export just the schema from the mounted
+template’s synced `backend/` directory. Set `reader` to the new absolute
+directory and `examples` as above. This imports your development app.
+
+```sh
+( set -C
+  FASTAPI_ENV=development PYTHONPATH="${examples:?Set examples first}/python" \
+    uv run --offline --no-sync python -c 'import app.main, json; print(json.dumps(app.main.app.openapi()))' \
+    > "${reader:?Set reader first}/openapi.json" )
+```
+
+From the reader directory, use an isolated Python 3.14 environment with
+`openapi-python-client==0.30.0` and `httpx2==2.18.2` installed.
+The rehearsal intercepts the requests locally. No account or server is needed.
+
+```sh
+python -m openapi_python_client generate --path openapi.json --config config.json --meta none --output-path reports_client --fail-on-warning &&
+  python rehearse.py
+```
+
+Expect pending, then two invoices, plus refusals for a different owner,
+changed input and invalid results. Stop on any error.
+
+For the [approved example](#approve-a-payment-and-check-the-result), call
+[`check_march(client, owner)`](reader/check_march.py) with a dedicated
+generated `AuthenticatedClient` for the original API origin and the UUID
+saved at approval. Keep the session fixed and redirects off. The reader
+checks `/api/v1/users/me` before reading `/api/v1/reports/march`.
+`None` means pending. Check again later. `2` confirms the saved answer.
+On any exception, keep the error private and verify the original request.
+Never resubmit to recover.
+
+The server enforces ownership. The reader rejects a generated SQLite
+submission signature without calling it. Identical receipts cannot prove
+which database the API uses. [Check the original store](#before-switching-from-sqlite).
 
 ## Approve a payment and check the result
 

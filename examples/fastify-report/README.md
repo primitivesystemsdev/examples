@@ -6,6 +6,9 @@ adds up the change and lists the five largest increases. This tiny calculation
 can run inline. Use the worker pattern when the real calculation should
 finish after the HTTP request ends.
 
+Need rows for a CSV tool? [Read the saved increases](#read-the-increases-for-a-csv-tool)
+after step 4. You can skip the download checks.
+
 ## Try it in a fresh app
 
 Use macOS or Linux with Bash or Zsh, npm 11 and Node 24.24+ on 24.x or
@@ -27,8 +30,8 @@ mkdir -m 700 "$HOME/fastify-report-demo" &&
   npm install --omit=dev --ignore-scripts --no-fund --no-audit &&
   cp "$recipe/src/report.ts" src/ &&
   cp "$recipe/src/routes/bundles.ts" src/routes/ &&
-  cp "$recipe/check.mjs" "$recipe/sizes.json" "$recipe/../own-function/result.mts" . &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --from './src/report.ts#compareBuilds' &&
+  cp "$recipe/check.mjs" "$recipe/sizes.json" . &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#compareBuilds' &&
   cp "$recipe/../check-job-input.d.mts" first-job/ &&
   pwd -P
 )
@@ -97,11 +100,33 @@ node check.mjs download
 ```
 
 Expect a report showing **800 bytes of net growth**.
-A new Fastify instance reads the [verified JSON attachment](../own-function/result.mts)
-and stops if it's missing or different. Only then does [the check](check.mjs)
-try one extra space and repeat the original upload, to test that the route
-rejects the first and returns the saved status for the second. It also checks
-that a different owner can't read the report.
+A new Fastify instance uses the generated `readJobResult` to verify the
+[JSON attachment](src/routes/bundles.ts) against its receipt. [The check](check.mjs) then
+tries one extra space and repeats the original upload. The route rejects the
+first and returns the saved status for the second. It also checks that a
+different owner can't read the report.
+
+## Read the increases for a CSV tool
+
+After `succeeded`, read just `largestIncreases` from the saved report. This
+checks the original input and job definition, then verifies the result
+against its receipt. It never uploads the file or runs the calculation.
+
+```sh
+cd "$HOME/fastify-report-demo/report-api" &&
+node check.mjs rows
+```
+
+On failure, stop and [inspect the original request](#3-inspect-or-recover).
+On success, standard output is one JSON array, ready for a CSV tool.
+
+```json
+[{"file":"café.css","deltaBytes":2200},{"file":"search.js","deltaBytes":1100}]
+```
+
+The report's net growth includes the 2,500 bytes saved in `app.js`. The
+array includes only files that grew. For the optional CSV upload below,
+use `node check.mjs rows --csv` after that job succeeds.
 
 ## Upload a CSV from a form
 

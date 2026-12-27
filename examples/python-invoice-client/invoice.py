@@ -112,6 +112,12 @@ def check(client):
     return True
 
 
+def recover(client):
+    """Read only. confirm exits on anything but a match, so GET never runs first."""
+    confirm(client)
+    check(client)
+
+
 def verify(client):
     if not check(client):
         raise SystemExit("Run the worker before verifying the replay.")
@@ -124,7 +130,13 @@ def verify(client):
 
 
 def main():
-    actions = {"submit": submit, "confirm": confirm, "check": check, "verify": verify}
+    actions = {
+        "submit": submit,
+        "confirm": confirm,
+        "check": check,
+        "recover": recover,
+        "verify": verify,
+    }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("socket", type=Path)
     parser.add_argument("action", choices=actions)

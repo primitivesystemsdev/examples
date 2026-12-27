@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import app from './src/app.ts'
-import { readJobStatusChecked } from './first-job/client.mjs'
+import { readJobResult, readJobStatusChecked } from './first-job/client.mjs'
 import { jobId } from './src/routes/bundles.ts'
 
 const csv = process.argv[3] === '--csv'
@@ -75,9 +75,19 @@ async function resume (work) {
   return finished.receipt
 }
 
-if (process.argv[2] === 'inspect' || process.argv[2] === 'work') {
+if (['inspect', 'work', 'rows'].includes(process.argv[2])) {
   try {
-    console.log(JSON.stringify(await resume(process.argv[2] === 'work')))
+    const receipt = await resume(process.argv[2] === 'work')
+    if (process.argv[2] === 'rows') {
+      if (receipt.status !== 'succeeded') throw new Error('Report still pending. Inspect before pickup.')
+      const result = await readJobResult(receipt)
+      if (!result.ok || !Array.isArray(result.value?.largestIncreases)) {
+        throw new Error('Report rows unavailable. Check the original request.')
+      }
+      console.log(JSON.stringify(result.value.largestIncreases))
+    } else {
+      console.log(JSON.stringify(receipt))
+    }
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
@@ -117,5 +127,5 @@ if (process.argv[2] === 'inspect' || process.argv[2] === 'work') {
   assert.deepEqual(replay.json(), { status: 'succeeded' })
   console.log(response.payload)
 } else {
-  throw new Error('Use save, inspect, work or download with node check.mjs')
+  throw new Error('Use save, inspect, work, download or rows with node check.mjs')
 }

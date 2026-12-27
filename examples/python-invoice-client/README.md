@@ -55,34 +55,77 @@ body and the Location header. The GET says `pending`.
 
 ## Recover a lost submit reply
 
-If the submit reply goes missing, skip `check` and run `confirm` first.
+If the submit reply goes missing, skip `check` and run `recover`.
 To practice after a restart, stop the server with Ctrl+C and start it
 again in the same directory with `TMPDIR=/tmp node server.mjs`. Update
 `socket` in the second terminal with the new path.
 
 ```sh
-.venv/bin/python invoice.py "$socket" confirm
+.venv/bin/python invoice.py "$socket" recover
 ```
 
 This sends the original ID and ordered amounts under the same account to
-`POST /invoices/requests/confirm`. It only reads. A **200** confirms the
-input and returns the matching path and `pending` or `succeeded`. It never
-returns the total. Only after confirmation, use `check` to read the result.
+`POST /invoices/requests/confirm`. A **200** confirms the input and returns
+the matching path and `pending` or `succeeded`. Only then does `recover` send
+one GET. Both requests only read. It never submits or retries, and it stops
+on any error. The GET line tells you what to do next.
 
-On this fresh demo queue the invoice should still be pending. Run the worker
-once, then try the separate replay test. If already complete, skip the worker.
+- **202 `pending`** — The invoice is saved but unfinished.
+  [Finish only this invoice](#finish-only-this-invoice).
+- **200 `succeeded`** — You have the result, 1,000 amounts totaling
+  **100,000,000,000 cents**. Skip the worker.
+
+You can still run `confirm` and `check` separately. If your copy of
+`invoice.py` has no `recover`, run `confirm`, then `check` only after a match.
+
+### Finish only this invoice
+
+Continue only if `recover` exited successfully, its GET returned **202**
+with `pending`, and no other worker is running.
+Avoid `work-next` here. It takes the oldest request, which could be another
+invoice. `work-checked` runs one named job, and only if its input matches
+the saved bytes.
+
+The route names the job with a hash of the owner and invoice ID. Its input is
+the amounts alone, written by `JSON.stringify` with no newline. This block
+rebuilds both for the demo's `local-demo` account. SQLite already holds the
+original amounts. The pipe passes them to the worker without writing another
+file. Run this in the second terminal, from the demo directory.
 
 ```sh
-(cd invoice-worker && node first-job/worker.mjs work-next) &&
-.venv/bin/python invoice.py "$socket" check &&
+(
+  set -o pipefail
+  cd invoice-worker &&
+  job=$(node -p 'require("node:crypto").hash("sha256", JSON.stringify(["local-demo", "max-batch"]))') &&
+  node -e 'process.stdout.write(JSON.stringify(Array(1_000).fill(100_000_000)))' |
+    node first-job/worker.mjs work-checked "$job"
+)
+```
+
+If it succeeds, run `recover` again. Expect **200** twice, with the total above.
+
+If the worker reports an error or its reply is lost, run `recover` before
+doing anything else. If you changed the amounts or owner and can't reproduce
+the originals exactly, including their order, leave the job pending. Keep the
+queue and worker files. Don't guess at the input, resubmit or fall back to
+`work-next`.
+
+## Replay the request on purpose
+
+This optional test isn't part of recovery. `verify` sends two submission
+requests, so run it only on this synthetic demo, after `recover` shows
+`succeeded`.
+
+```sh
 .venv/bin/python invoice.py "$socket" verify
 ```
 
-Expect **200** with 1,000 amounts totaling **100,000,000,000 cents**.
 `verify` checks the completed result, replays the original POST (202),
 changes the first amount under the same ID (409), checks that the original
-result is intact (200) and reads an unused ID (503). Stop the server with
-Ctrl+C. The SQLite file stays in the private demo directory.
+result is intact (200) and reads an unused ID (503).
+
+When you're done, with or without the replay, stop the server with Ctrl+C.
+The SQLite file stays in the private demo directory.
 
 ## Handle both GET success codes
 

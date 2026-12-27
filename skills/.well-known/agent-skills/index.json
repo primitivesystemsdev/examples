@@ -5,8 +5,8 @@
       "name": "first-node-csv-worker",
       "description": "Choose or add a first Node.js background worker for a slow report. Try CSV or serverless TypeScript. Return HTTP 202, recover lost replies or test in VS Code.",
       "type": "archive",
-      "url": "./first-node-csv-worker-a9f4b3d412e7e66bf9cf50dedd88e0f44b0b2b09721ae74927fc60b0f7ef2cda.zip",
-      "digest": "sha256:a9f4b3d412e7e66bf9cf50dedd88e0f44b0b2b09721ae74927fc60b0f7ef2cda"
+      "url": "./first-node-csv-worker-aa1aed2aabc1653cd206802a7ad100c0ed8e40f2ddcdf23191d319b74f94029a.zip",
+      "digest": "sha256:aa1aed2aabc1653cd206802a7ad100c0ed8e40f2ddcdf23191d319b74f94029a"
     },
     {
       "name": "first-fastapi-worker",
@@ -38,10 +38,10 @@
     },
     {
       "name": "first-postgres-worker",
-      "description": "Add a first PostgreSQL background worker to TanStack Start, Next.js or Node.js. Check a lost reply without saving twice, commit approval with a job using Drizzle, Prisma 8 or pg, or run a long report on a closed month.",
+      "description": "Add a first PostgreSQL background worker to Next.js App Router, TanStack Start or Node.js. Check a lost reply without saving twice, commit approval with a job using Drizzle, Prisma 8 or pg, or run a long report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-ce37b7b3f684bd0bd4757290236d4db9293ea10a9dc16d977aec11afa870a142.zip",
-      "digest": "sha256:ce37b7b3f684bd0bd4757290236d4db9293ea10a9dc16d977aec11afa870a142"
+      "url": "./first-postgres-worker-8599d59cd586268c07159e02bb38280ae4c27b2a907270e5212c1713be8d7c33.zip",
+      "digest": "sha256:8599d59cd586268c07159e02bb38280ae4c27b2a907270e5212c1713be8d7c33"
     }
   ]
 }

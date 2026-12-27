@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { classify, poll, supportsNode } from "./serve.mjs";
+import { classify, poll, supportsNode, timeoutAdvice } from "./serve.mjs";
 import { workerRuntimeError } from "../check-job-input.mjs";
 
 test("the installer, client, worker and standalone pickup agree on Node patch levels", () => {
@@ -123,6 +123,7 @@ export function report({ n, mode }: { n: number; mode: string }) {
   if (mode === "throw") throw new Error("private-error");
   if (mode === "print") console.log("private-output".repeat(10000));
   if (mode === "bad-exit") process.exitCode = 1;
+  if (mode === "linger") setTimeout(() => {}, 5000); // Keep the process alive after the commit.
   const cell = new Int32Array(new SharedArrayBuffer(4));
   while (mode === "wait" && !existsSync(gate)) Atomics.wait(cell, 0, 0, 25);
   return { n, marker: process.env.SERVE_TEST_MARKER ?? "absent", note: "private-result" };
@@ -240,6 +241,10 @@ test("timeout still applies after a stop and the pending job can finish later", 
   loop.child.kill("SIGTERM");
   await loop.exit(1);
   assert.match(loop.err, /within 2000 ms/);
+  assert.match(loop.err, /Do not resubmit\.\n/);
+  assert.match(loop.err, /node first-job\/worker\.mjs status ID\n/);
+  assert.match(loop.err, /Limit the loop with --max-jobs 1 --idle-timeout-ms 1 --timeout-ms N/);
+  assert.doesNotMatch(loop.err, /work-checked|confirm/); // An older worker may lack these.
   assert.deepEqual(app.pending(), ["private-1"]);
   app.release();
   const next = app.start();
@@ -248,6 +253,34 @@ test("timeout still applies after a stop and the pending job can finish later", 
   await next.exit(0);
   assert.equal(app.trace(), "1\n1\n");
   assert.equal(app.result(1).n, 1);
+});
+
+test("the maximum timeout gives a read-only check and hides renamed directories", () => {
+  for (const action of ["work-checked", "work-next", "standalone"]) {
+    const message = timeoutAdvice(3_600_000, action, "private-name");
+    assert.match(message, /original worker directory.*\nnode worker\.mjs (confirm|status) ID/);
+    assert.match(message, /\n3600000 ms is the maximum/);
+    assert.doesNotMatch(message, /private|work-checked|work-next|--timeout-ms N|--name/);
+    assert.match(timeoutAdvice(3_599_999, action, "first-job"), /above 3599999 and up to 3600000 ms/);
+  }
+});
+
+test("a standalone timeout after a commit leaves the next named job alone", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const named = app.queue("first-job-v2");
+  named.save(1, "linger");
+  named.save(2);
+  const loop = app.start("--name", "v2", "--timeout-ms", "2000");
+  await loop.exit(1);
+  assert.match(loop.err, /A result might already be saved/);
+  assert.ok(loop.err.includes("node first-job-v2/worker.mjs status ID\n"));
+  assert.match(loop.err, /this ID is the oldest pending request, no worker is active and you have approval/);
+  assert.match(loop.err, /--name v2 --max-jobs 1 --idle-timeout-ms 1 --timeout-ms N/);
+  assert.equal(named.result(1).n, 1);
+  assert.deepEqual(named.pending(), ["private-2"]);
+  assert.equal(app.trace(), "1\n");
+  assert.ok(loop.err.endsWith("node first-job-v2/worker.mjs pending\n"));
 });
 
 test("an error stops at the first request and prints only safe recovery guidance", posix, async t => {
@@ -259,6 +292,7 @@ test("an error stops at the first request and prints only safe recovery guidance
   const loop = app.start("--name", "v2");
   await loop.exit(1);
   assert.match(loop.err, /call failed/);
+  assert.doesNotMatch(loop.err, /--timeout-ms|Do not resubmit/);
   assert.ok(loop.err.endsWith("node first-job-v2/worker.mjs pending\n"));
   assert.equal(app.trace(), "1\n");
   assert.deepEqual(named.pending(), ["private-1", "private-2"]);
@@ -345,6 +379,9 @@ test("a generated worker keeps its timeout after a stop", posix, async t => {
   assert.match(loop.err, /within 2000 ms/);
   assert.ok(loop.err.endsWith("node first-job-v2/worker.mjs pending\n"));
   assert.ok(loop.err.includes("Run this from the app directory."));
+  assert.ok(loop.err.includes("\nnode first-job-v2/worker.mjs confirm ID < original.json\n"));
+  assert.match(loop.err, /above 2000 and up to 3600000 ms/);
+  assert.ok(loop.err.includes("\nnode first-job-v2/worker.mjs work-checked ID --timeout-ms N < original.json\n"));
   assert.deepEqual(named.pending(), ["private-1"]);
 });
 
@@ -456,6 +493,9 @@ test("a selected job keeps its deadline after SIGTERM and leaves no child runnin
   await job.exit(1);
   assert.equal(job.out, "");
   assert.match(job.err, /time limit.*status/);
+  assert.ok(job.err.includes("\nnode first-job/worker.mjs status ID\n"));
+  assert.match(job.err, /this ID is pending, no worker is active and you have approval/);
+  assert.ok(job.err.endsWith("\nnode first-job/worker.mjs work-next --id ID --timeout-ms N\n"));
   assert.deepEqual(app.pending(), ["private-1", "private-2"]);
 });
 
@@ -474,6 +514,7 @@ test("failed selected pickups never fall back to the oldest job or print child o
     const job = app.launch(tmpdir(), "first-job/worker.mjs", "work-next", ...args);
     await job.exit(1);
     assert.equal(job.out, "");
+    assert.doesNotMatch(job.err, /Do not resubmit/);
   }
   assert.equal(app.trace(), "2\n");
   // The output was malformed, but the result committed before the process exited.

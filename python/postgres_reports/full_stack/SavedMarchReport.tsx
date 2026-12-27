@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios"
 import { useLayoutEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import { ReportsService, type reportsSubmitData } from "@/client"
 
@@ -23,7 +24,24 @@ export default function SavedMarchReport({
 }: {
   viewKey: string | null
 }) {
+  const [sessionChanged, setSessionChanged] = useState(false)
+  useLayoutEffect(() => {
+    function onStorage({ key }: StorageEvent) {
+      if (key !== "access_token" && key !== null) return
+      // The template can still have the previous user cached. Unmount and
+      // cancel their check before another click or a late reply can land.
+      flushSync(() => setSessionChanged(true))
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [])
+
   if (typeof viewKey !== "string" || !viewKey.trim()) return null
+  if (sessionChanged) {
+    return (
+      <p role="status">Sign-in changed. Reload the dashboard to check again.</p>
+    )
+  }
   // A new access revision discards the old result and any active check.
   return <Report key={viewKey} />
 }

@@ -50,3 +50,9 @@ Follow the [approval and pickup steps](https://github.com/primitivesystemsdev/ex
 only for a new, approved report. The optional dashboard at
 `python/postgres_reports/full_stack/SavedMarchReport.tsx` reads an
 existing receipt without submitting anything.
+
+Use the panel from this ZIP. If sign-in changes in another tab, reload
+the dashboard and verify the account before checking the report. For
+account changes in this tab, hide the panel by passing `viewKey={null}`
+until the new account is confirmed. Give each login a fresh view key.
+Never use a credential as the key.

@@ -1,6 +1,6 @@
 # Generate a client for a CSV export
 
-[openapi.json](openapi.json) describes the three routes in [exports.mjs](exports.mjs) mounted at `/exports`. A 202 means SQLite holds the request. A separate worker still has to build the CSV.
+[openapi.json](openapi.json) describes the three key-based routes in [exports.mjs](exports.mjs) mounted at `/exports`. A 202 means SQLite holds the request. A separate worker still has to build the CSV.
 
 ## Try the three requests locally
 
@@ -22,6 +22,8 @@ node server.mjs
 5. **downloadExport** — Send `GET /exports/november/file`. Compare the CSV’s raw byte count and SHA-256 with the receipt. A pending file returns 409. Missing or inconsistent stored bytes return 500.
 
 ## Recover after a lost reply
+
+If you enabled [account history](README.md#find-an-export-from-another-device) before saving, a signed-in user can also find an export without the key. Those optional read routes are outside this contract.
 
 Keep the key and month in the signed-in user’s export history before sending PUT. After a lost reply or restart, use the same account and database. Check the key with GET first, as [the form](export-button.mjs) does.
 

@@ -1,8 +1,8 @@
 # Finish an Express CSV export while the API is stopped
 
-An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key.
+An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key. [Returning from another device without the key?](#find-an-export-from-another-device)
 
-Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
+Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three key-based routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
 
 **Already requested November?** Keep the original folder and database. After a restart, check the saved export with [Bruno](bruno/README.md), [Postman](postman/README.md) or [curl](#read-the-saved-export).
 
@@ -21,6 +21,32 @@ The [demo](restart.mjs) starts Express on a local port and saves the November re
 ## Lose the 202 response
 
 Run `npm test` in the same folder. Only installation needs internet access. The tests drop the first response after the save, close the HTTP listener and SQLite connection, and reopen the app to recover the request. They run the worker in a separate process and compare the downloaded bytes. Two users can both request `report` without sharing a receipt.
+
+## Find an export from another device
+
+The customer closes the tab before the save reply and returns tomorrow on another device. To let them find the export by signing back in, enable history **before** the first request. Use your app’s [authentication and permission check](#mount-the-router). The local demo shares one identity and leaves history off.
+
+```js
+app.use("/exports", requireUser, exportRouter(db, canExport, { history: true }));
+```
+
+Pass a function that checks current export access for the authenticated, tenant-scoped user ID. On each request only `true` allows access. A receipt alone grants none.
+
+Add a link to the signed-in account page. The customer can use it on a second device without the original tab, request key or ID.
+
+```html
+<a href="/exports/saved/list">My exports</a>
+```
+
+Sign back in and open **My exports**. Find the month and select **Check again** if it says **Pending**. Select **Download CSV** when ready. The server checks access again on download. The page only reads existing work. It needs no JavaScript or browser storage.
+
+For a custom client, use the JSON routes.
+
+1. Sign in to the same account and send `GET /exports`. Each entry contains a month and a random `ref`. The newest 20 come first. If `before` is non-null, use it in `GET /exports?before=…` for the next page.
+2. For the selected entry, send `GET /exports/saved/{ref}/status`. Check the month and wait for `succeeded` before reading `GET /exports/saved/{ref}/file`. The status and file checks match the original routes. If several entries match, check the receipts before choosing one.
+3. An empty history cannot rule out an in-flight save. Older exports and requests saved with history off still require the original key. Check the account and database before assuming a request is missing. Never send another PUT to check.
+
+SQLite commits the owner’s history entry and pending export together. That export is already the item `work-next` picks up, even if the app exits before replying. The extra table stores an account digest, a random reference and the worker ID. Keep it private and retain or delete it with the corresponding exports. It never stores the original request key.
 
 ## Keep the worker
 
@@ -43,7 +69,7 @@ The [November command](finish-november.mjs) uses the same synthetic owner and ke
 
 The [page](report.html) uses a [form adapter](export-button.mjs) that sends a PUT only when you submit. If that reply is lost, it uses GET to check the same key. A 404 enables the button again. Check the account, key and database before deciding whether to start new work. Closing the tab stops the checks and leaves the saved request alone.
 
-To reuse the form, take the stable key and month from the signed-in user's export history. Keep the form and API on the same origin. The demo serves only the HTML and two modules alongside the routes. Keep the SQLite database outside any public directory.
+To reuse the form, take the stable key and month from your app’s original record. A history reference cannot replace a PUT key. Keep the form and API on the same origin. The demo serves only the HTML and two modules alongside the routes. Keep the SQLite database outside any public directory.
 
 ### With curl
 
@@ -92,7 +118,7 @@ Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Stop the server again. Rep
 
 ## Resume from a browser tab
 
-Keep the original key and month with the signed-in user's export history. A page on the same origin as the API can import [the status reader](poll.mjs). Serve that module with your client code. The demo serves this reader at `/poll.mjs`.
+For polling by key, keep the original key and month with the signed-in user’s app record. A page on the same origin as the API can import [the status reader](poll.mjs). Serve that module with your client code. The demo serves this reader at `/poll.mjs`.
 
 ```js
 import { resumeExport } from "./poll.mjs";
@@ -132,6 +158,6 @@ The check can be async. Only `true` allows the save, status lookup or download, 
 
 Give the router a dedicated SQLite connection in autocommit mode. Otherwise a later rollback could erase a request after the caller received 202. An open transaction on that connection or a busy writer returns 503. Wait for the `Retry-After` interval and try again with the same key and month.
 
-Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. The router derives a worker ID from the signed-in user and the key on every read and write. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. A completed export with missing or mismatched bytes returns 500 on GET and HEAD. Keep its key and investigate the stored export before retrying. This small demo reads and hashes the whole file in memory on each download. The word `alice` in the CSV is a fixed sample label.
+Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. For the keyed routes, the router derives a worker ID from the signed-in user and the key. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. A completed export with missing or mismatched bytes returns 500 on GET and HEAD. Keep its key and investigate the stored export before retrying. This small demo reads and hashes the whole file in memory on each download. The word `alice` in the CSV is a fixed sample label.
 
 This adapter shares the table layout of first-worker 0.19.2. Point the web app and worker at the same dedicated `first-export.sqlite` on persistent local disk. Rerun the tests before upgrading. SQLite calls are synchronous and downloads buffer the whole CSV. For a real service, limit requests and storage, set a retention policy and arrange repeated worker pickup. Two workers can compute the same report. Only one saves it. See the [optional TypeScript comparison](../first-export/README.md#try-the-same-export-as-a-typescript-job) to check the same calculation offline with the SDK.

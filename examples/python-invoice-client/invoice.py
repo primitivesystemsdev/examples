@@ -1,7 +1,11 @@
 """Call the local Node invoice demo using a generated OpenAPI client."""
 
 import argparse
+import hashlib
 import json
+import os
+import stat
+import tempfile
 from pathlib import Path
 
 import httpx2
@@ -12,6 +16,7 @@ from invoice_client.errors import UnexpectedStatus
 from invoice_client.models import InvoiceRequest
 
 REFERENCE = "max-batch"
+CSV_NAME = "max-batch.csv"
 STATUS_PATH = f"/invoices/{REFERENCE}"
 CENTS = [100_000_000] * 1_000
 
@@ -97,25 +102,62 @@ def confirm(client):
     print(200, body)
 
 
-def check(client):
+def read_result(client):
     reply = request(get_invoice, client, id=REFERENCE)
     if reply.status_code == 503:
         raise SystemExit("503 unknown. Check your original confirmation before retrying GET.")
     if reply.status_code == 202:
         expect(reply, 202, {"status": "pending"})
-        return False
+        return None
     expect(
         reply,
         200,
         {"status": "succeeded", "result": {"count": len(CENTS), "total": sum(CENTS)}},
     )
-    return True
+    return reply.parsed.result
+
+
+def check(client):
+    return read_result(client) is not None
 
 
 def recover(client):
     """Read only. confirm exits on anything but a match, so GET never runs first."""
     confirm(client)
-    check(client)
+    return read_result(client)
+
+
+def invoice_csv(client, *, check_only):
+    result = recover(client)
+    if result is None:
+        raise SystemExit("Still pending. No CSV written. Finish only this invoice.")
+    # The demo ID is fixed and both fields are verified integers.
+    row = f"{REFERENCE},{result.count},{result.total}\r\n"
+    data = ("invoice_id,count,total_cents\r\n" + row).encode("ascii")
+    try:
+        if check_only:
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            with os.fdopen(os.open(CSV_NAME, flags), "rb") as saved:
+                mode = os.fstat(saved.fileno()).st_mode
+                if not stat.S_ISREG(mode) or mode & 0o077:
+                    raise SystemExit("Expected a private regular CSV file.")
+                if saved.read(len(data) + 1) != data:
+                    raise SystemExit("CSV does not match the confirmed result. Leave it unchanged.")
+        else:
+            # Link the complete private file into place without replacing anything.
+            with tempfile.NamedTemporaryFile(dir=".", prefix=".max-batch-") as tmp:
+                tmp.write(data)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+                os.link(tmp.name, CSV_NAME)
+    except FileExistsError:
+        raise SystemExit("CSV already exists. Use check-csv. Nothing was replaced.") from None
+    except OSError:
+        if check_only:
+            raise SystemExit("Cannot read max-batch.csv. Check the original directory and file.") from None
+        raise SystemExit("Save unconfirmed. Check hard link support and use check-csv.") from None
+    action = "Verified" if check_only else "Saved"
+    print(f"{action} {CSV_NAME} ({len(data)} bytes) SHA256 {hashlib.sha256(data).hexdigest()}")
 
 
 def verify(client):
@@ -135,9 +177,14 @@ def main():
         "confirm": confirm,
         "check": check,
         "recover": recover,
+        "save-csv": lambda client: invoice_csv(client, check_only=False),
+        "check-csv": lambda client: invoice_csv(client, check_only=True),
         "verify": verify,
     }
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Use check-csv to verify a saved file. The verify demo submits twice.",
+    )
     parser.add_argument("socket", type=Path)
     parser.add_argument("action", choices=actions)
     args = parser.parse_args()

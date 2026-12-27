@@ -73,7 +73,7 @@ on any error. The GET line tells you what to do next.
 - **202 `pending`** — The invoice is saved but unfinished.
   [Finish only this invoice](#finish-only-this-invoice).
 - **200 `succeeded`** — You have the result, 1,000 amounts totaling
-  **100,000,000,000 cents**. Skip the worker.
+  **100,000,000,000 cents**. Skip the worker. You can [save the CSV](#save-the-confirmed-total).
 
 You can still run `confirm` and `check` separately. If your copy of
 `invoice.py` has no `recover`, run `confirm`, then `check` only after a match.
@@ -109,6 +109,31 @@ doing anything else. If you changed the amounts or owner and can't reproduce
 the originals exactly, including their order, leave the job pending. Keep the
 queue and worker files. Don't guess at the input, resubmit or fall back to
 `work-next`.
+
+## Save the confirmed total
+
+After `recover` shows `succeeded`, run this once in the private demo directory.
+
+```sh
+.venv/bin/python invoice.py "$socket" save-csv
+```
+
+This creates `max-batch.csv` with the invoice ID, count and total in cents.
+The new file is private and never replaces an existing file. Saving needs
+a filesystem that supports hard links.
+
+**Lost the save output?** Check the existing file in the same directory instead
+of saving again. After a server restart, update `socket` first.
+
+```sh
+.venv/bin/python invoice.py "$socket" check-csv
+```
+
+Both commands confirm the original amounts and read the result. Neither submits
+or runs a job. Only `check-csv` reads the existing private file. Look for
+`Verified max-batch.csv` and the file SHA-256.
+If the file is missing or differs, stop and check the directory and original
+receipt. `verify` below replays a submission. It does not check the CSV.
 
 ## Replay the request on purpose
 

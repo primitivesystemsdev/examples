@@ -70,13 +70,22 @@ node demo-client.mts submit
 
 Expect `Simulated loss`, then `Pending`. The client used
 [`confirmInvoice`](#check-a-lost-reply-without-submitting-again) with the original
-amounts. It checked both URLs before the first GET. Run the only job in this
-fresh queue, then restart the client without `submit`.
+amounts. It checked both URLs before the first GET. After a lost reply,
+run `node demo-client.mts` without arguments to check again. Never repeat
+`submit` to find out whether the invoice was saved.
+
+Only for `Pending`, with no other worker active, run the reviewed local
+calculation in a separate process and reopen the result.
 
 ```sh
-(cd invoice-worker && node first-job/worker.mjs work-next) &&
-  node demo-client.mts
+node demo-client.mts finish && node demo-client.mts
 ```
+
+`finish` checks the ID and amounts again as `local-demo`. Only a pending
+GET lets it run `work-checked` with the same queue key and input bytes
+as the handler. Plain `work-next` could pick up another account’s invoice.
+Keep pickup on the worker host. If interrupted, check without arguments
+before deciding whether to run it again.
 
 Expect `3 amounts, 250 cents`. The client confirmed the saved job and read
 its result. You can repeat `node demo-client.mts` without submitting work.

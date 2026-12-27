@@ -15,7 +15,7 @@ node examples/check.mjs
 Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The CSV hash is the same in both cases. The worker uses the export ID as a unique key in SQLite. The demo removes its temporary databases.
 
 - **Read live orders.** Run your own PostgreSQL worker with [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md).
-- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from the [terminal](examples/bring-a-job/TERMINAL.md) or a [Next.js Server Action](examples/next-hosted-report/README.md). Uploading code and spending credit need separate approvals.
+- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from [TanStack Start](examples/tanstack-hosted-report/README.md), a [Next.js Server Action](examples/next-hosted-report/README.md) or the [terminal](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals.
 
 [Try both Next.js paths offline](docs/nextjs.md#choose-where-to-start) with the [no-install ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) or [pick a different first example](#pick-a-different-first-example).
 

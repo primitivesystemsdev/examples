@@ -8,6 +8,8 @@ Your report takes 45 seconds. The action waits for a receipt and returns while t
 
 This is one **paid development comparison** of a deterministic TypeScript function against its saved local answer. Use a small synthetic snapshot with no network, secrets or database access inside the job. If it needs live rows, try the [PostgreSQL worker](../next-postgres/README.md).
 
+Using React with TanStack Start? [Keep the receipt checks and use one server route](../tanstack-hosted-report/README.md).
+
 Have a local match for your own calculation? [Keep that stage](#prepare-your-report-once).
 
 ## Rehearse a lost reply

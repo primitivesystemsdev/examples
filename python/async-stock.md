@@ -32,6 +32,24 @@ Expect `ready` and then `pending`. Stop on any failure.
 )
 ```
 
+### Watch from a second terminal (optional)
+
+To see the result arrive, open another terminal in `python/`. Use a Python
+environment with `prompt-toolkit==3.0.52` or run the script with
+`uv run --script` in place of `python3` (uv may download dependencies).
+
+```sh
+python3 watch_stock.py "$HOME/async-stock-demo"
+```
+
+Leave it on `pending` while you run the worker below. Press **q** to leave at
+any time. Rerun the same command to see the result after closing the viewer.
+[The viewer](watch_stock.py) checks the saved revision once a second while
+pending. Like `read`, it can record an answer the worker already saved.
+It never approves or runs the forecast.
+
+### Run one worker
+
 The caller has exited. From `python/` in a fresh shell, run the worker once
 and read the result. Expect `succeeded` with 49,415 stockouts. A second
 pickup returns `{"saved": false}` without repeating the calculation.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-KldkjQ14kfX8LVt3fKtQn4FfdOWwcYYedOrrQkv8/wE='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-dYrd4gVmkn3g2OV/y/tbnYIP10whRE+zj/LRw+rMY9w='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Choose a PostgreSQL worker for Next.js or TanStack Start, a Next.js CSV export, or a Node.js, FastAPI, Django, Pydantic AI or AI SDK guide. Get GitHub CLI commands for your project.">
   <style>* { box-sizing: border-box }
@@ -390,10 +390,10 @@ const zips = new Map([
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. For a restored CSV, check the saved fields before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
-    question: "I closed VS Code after saving an invoice. How can I check the job and get the result without submitting it again?",
+    summary: "Try one invoice in VS Code. If you may have saved it already, reopen the original folder and confirm the request before doing anything else. For a restored CSV, check the saved fields before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
+    question: "How can I try my first invoice worker in a new VS Code folder? I want to save once, close the editor and get the total after reopening. Show me the steps before changing files or running commands.",
     text: "Try an invoice in VS Code",
-    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/editor/README.md#use-github-cli",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code",
     ask: "Ask about a VS Code invoice",
     topic: "VS Code",
     other: {
@@ -484,7 +484,10 @@ let shownGuide;
 let askOther = false;
 function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
-  byId("prompt").textContent = "“" + question + "”";
+  // A Copilot slash command must also work when the user copies it by hand.
+  byId("prompt").textContent = agent.value === "github-copilot"
+    ? "/" + shownGuide + " " + question
+    : "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
   byId("other-question").textContent = (askOther ? example.ask : example.other?.ask) ?? "";
@@ -584,7 +587,8 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const request = resetCopy();
     try {
       // Leave the display quotes out of the copied question.
-      await navigator.clipboard.writeText(isQuestion ? code.textContent.slice(1, -1) : code.textContent);
+      const value = code.textContent;
+      await navigator.clipboard.writeText(isQuestion && value.startsWith("“") ? value.slice(1, -1) : value);
       if (request !== lastCopy) return;
       button.textContent = "Copied";
       byId("status").textContent = "Copied the " + label + ".";

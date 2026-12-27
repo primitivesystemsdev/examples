@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "primitive-report-setup",
+      "detail": "Create first-job-report/ once using the installed GitHub CLI extension. Never use for recovery.",
+      "type": "process",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "GH_NO_UPDATE_NOTIFIER": "1", "GH_NO_EXTENSION_UPDATE_NOTIFIER": "1", "GH_PROMPT_DISABLED": "1" }
+      },
+      "command": "gh",
+      "args": ["first-worker", "init", "./src/report.ts#buildReport", "--name", "report"],
+      "problemMatcher": []
+    },
+    {
+      "label": "primitive-report-preview",
+      "detail": "Run your reviewed report on report-input.json without saving a request.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job-report/worker.mjs", "preview", "--input-file", "report-input.json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "primitive-report-save",
+      "detail": "Save report-demo in first-job-report/ once. If the reply is lost, use primitive-report-confirm.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job-report/worker.mjs", "request", "report-demo", "--input-file", "report-input.json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "primitive-report-confirm",
+      "detail": "Check report-demo without saving or running. Read the status, because conflict also exits 0.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job-report/worker.mjs", "confirm", "report-demo", "--input-file", "report-input.json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "primitive-report-run-saved",
+      "detail": "Run only a matching pending report-demo. Never saves a new request.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job-report/worker.mjs", "work-checked", "report-demo", "--input-file", "report-input.json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "primitive-report-read-saved",
+      "detail": "Read the saved answer only if report-demo still matches report-input.json.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job-report/worker.mjs", "result-checked", "report-demo", "--input-file", "report-input.json"],
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Return 202 from Next.js and run a report against live PostgreSQL rows
 
+**Already sent a report?** Use the same account, ID and month. For the November demo, choose **Check report** with the box unchecked or call `await orderReport("next-november", "2026-11").confirm()` with the [existing client](client.ts). Skip setup and keep the original database.
+
 A month-end report takes 90 seconds. Save the request in PostgreSQL, return 202 and let a separate worker read the orders. The app and worker need the same database primary. They can run on different machines without a shared disk.
 
 For a longer calculation over fixed rows, start with [the 15-minute report](#run-a-15-minute-report-from-nextjs) before setting up the queue.
@@ -29,49 +31,17 @@ Check existing Proxy or middleware rules for all three paths. Preserve the URL a
 
 Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server`. Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
 
-Copy [client.ts](client.ts) to `lib/order-report.ts`. Add this button in `app/NovemberReport.tsx`.
+Copy [client.ts](client.ts) to `lib/order-report.ts`. Copy [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. It opens on **Check report**. Only the fresh demo below offers a new save.
 
-```tsx
-"use client";
+Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside `/reports`. Get `viewKey` from your app’s live access state. Use a non-secret string that changes with the session, account or membership. Pass `null` while checking access, on sign-out or when permission is lost. The key only resets the UI. The route authorizes every request.
 
-import { useState } from "react";
-import { orderReport, type ReportState } from "../lib/order-report";
+1. **Save once.** On an empty demo queue, render `<NovemberReport viewKey={viewKey} demoStartFor="demo-alice-view" />` on a test page. Replace the literal with the test user’s exact view key. Never bind `demoStartFor` to the current viewer. Tick the box and click **Start report**. Wait for **Check report** to become available again. The panel hides a successful reply to `POST /reports`. If you see a rejection, stop. Either action closes the offer.
+2. **Recover.** Leave the page. Return as the same user to the ordinary panel without `demoStartFor`. Click **Check report**. If you reload the test page, leave the box unchecked. Each check posts the original ID and month to `/reports/requests/confirm` and only reads. Expect **Pending** (HTTP 202, `Location: /reports/next-november`). Another allowed month gives `conflict`.
+3. With only this job waiting, run `node demo.mjs work` once in the database setup directory. Wait at least the `Retry-After` interval (two seconds here) before checking again. Expect **5 checked, 2 to review**.
 
-export function NovemberReport({ returning }: { returning: boolean }) {
-  const [report] = useState(() => orderReport("next-november", "2026-11"));
-  const [started, setStarted] = useState(returning);
-  const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<ReportState>();
+In your app, keep the approved ID and month on the server **before sending**. Restore them for the authorized account and offer only **Check report** on return. Never start work in a render or effect. A second `saveOnce()` on the same handle rejects. A new handle has no memory of earlier clicks.
 
-  async function click() {
-    setBusy(true);
-    try {
-      if (started) setReply(await report.confirm());
-      else {
-        setStarted(true);
-        await report.saveOnce(); // Deliberately ignore the reply for this exercise.
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return <>
-    <button disabled={busy} onClick={click}>{started ? "Check report" : "Start report"}</button>
-    <output>{reply?.status === "succeeded"
-      ? `${reply.result.ordersChecked} checked, ${reply.result.exceptions.length} to review`
-      : reply?.status}</output>
-  </>;
-}
-```
-
-1. Render `<NovemberReport returning={false} />`. Click **Start report** once. Wait until **Check report** is enabled. The button has ignored the reply to `POST /reports`. Leave the page.
-2. Return as the same user with `<NovemberReport returning />`. Click **Check report**. Expect `pending` (HTTP 202, `Location: /reports/next-november`). Each check posts the original ID and month to `/reports/requests/confirm` and only reads. A different month gives `conflict`.
-3. With only this job waiting, run `node demo.mjs work` once in the database setup directory. Wait at least the indicated `reply.retryAfter` seconds (two here) before checking again. Expect **5 checked, 2 to review**.
-
-In your app, keep the approved ID and month on the server **before sending**. On return, load them for the authorized account and show only **Check report**. Never start work in a render or effect. A second `saveOnce()` on the same instance rejects. A new instance has no memory of earlier clicks.
-
-Remount the button when the account, ID or month changes. If you pass an `AbortSignal` to either call, catch cancellation and discard stale replies. Keep **Start report** disabled. A cancelled save can still commit.
+Remount for a different ID or month. If you add an `AbortSignal`, discard late replies and leave Start hidden. A cancelled save can still commit. The Next.js builds below used the earlier button. Test this panel with your app’s session changes.
 
 Stop on `failed`, `conflict` or `rejected`. Check access and [confirm again](../postgres-worker/route.md#try-an-interrupted-request) later for `unknown` or `missing`. After confirming the input, you can also read `GET /reports/next-november` as the same user.
 

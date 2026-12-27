@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "a5c707171dc189ed91200d9091129af3f9a1a26d";
+const pin = "4163105b1983a3e8b35299afcff48a388bc57856";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -17,7 +17,7 @@ const guideRows = [
   ["first-postgres-worker", "PostgreSQL", examplesRepo, pin],
   ["first-fastapi-worker", "FastAPI", examplesRepo, pin],
   ["first-django-worker", "Django", examplesRepo, pin],
-  ["first-nextjs-export", "Next.js", nextRepo, nextPin],
+  ["first-nextjs-export", "Next.js CSV", nextRepo, nextPin],
   ["first-pydantic-ai-worker", "Pydantic AI", examplesRepo, pin],
   [approval, "AI SDK", examplesRepo, pin],
 ];
@@ -67,8 +67,8 @@ function openPage(hash, { source = script, crypto = globalThis.crypto, writeText
     ...element(),
     getSelection: () => ({ selectAllChildren: node => selections.push(node) }),
   };
-  const copyButtons = [...page.matchAll(/<button\b[^>]*\bdata-copy="([^"]+)"/g)]
-    .map(([, copy]) => ({ ...element(), dataset: { copy } }));
+  const copyButtons = [...page.matchAll(/<button\b[^>]*\bdata-copy="([^"]+)"[^>]*>/g)]
+    .map(([tag, copy]) => ({ ...element(), dataset: { copy, label: tag.match(/data-label="([^"]+)"/)?.[1] } }));
   runInNewContext(source, {
     URL,
     crypto,
@@ -124,6 +124,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("repository").textContent, repository);
   assert.equal(get("commit").textContent, commit);
   assert.equal(get("source").href, expected.source);
+  assert.equal(get("postgres-setup").hidden, guide !== "first-postgres-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
   const [, , folder] = clientRows.find(([id]) => id === client);
@@ -449,7 +450,7 @@ test("gives Pydantic AI the same commands and paths as Django for every agent", 
 
 test("distinguishes live orders from saved invoice input before setup", () => {
   const beforeSetup = page.split('<div id="setup" hidden>')[0];
-  assert.match(beforeSetup, /No shared disk.*PostgreSQL.*Node.js or Next.js.*current orders when the worker runs.*FastAPI.*approved invoice amounts before returning HTTP 202/);
+  assert.match(beforeSetup, /Next.js.*TanStack Start.*Node.js.*current orders when the worker runs.*PostgreSQL.*Next.js CSV.*FastAPI.*approved invoice amounts before returning HTTP 202/);
   const { get, pickGuide } = openPage("#first-fastapi-worker/claude-code");
   assert.match(get("summary").textContent, /approved amounts in PostgreSQL before 202.*SQLite.*persistent disk/);
   assert.match(get("prompt").textContent, /another machine.*approved invoice amounts.*PostgreSQL.*lost reply without submitting twice/);
@@ -457,6 +458,24 @@ test("distinguishes live orders from saved invoice input before setup", () => {
   assert.match(get("summary").textContent, /live orders when the report runs.*request time.*snapshot/);
   assert.doesNotMatch(get("prompt").textContent, /invoice/);
   assert.equal(get("agent").value, "claude-code");
+});
+
+test("copy one framework setup without changing the PostgreSQL skill or client", async () => {
+  let copied;
+  const ui = openPage("#first-postgres-worker/claude-code", { writeText: text => { copied = text; } });
+  const install = ui.get("install").textContent;
+  for (const framework of ["nextjs", "tanstack"]) {
+    await ui.copyButton(framework).onclick();
+    assert.equal(copied, "gh first-worker postgres --" + framework);
+    const label = framework === "nextjs" ? "Next.js" : "TanStack Start";
+    assert.equal(ui.get("status").textContent, "Copied the " + label + " command.");
+    assert.equal(ui.get("install").textContent, install);
+    assert.equal(ui.location.hash, "#first-postgres-worker/claude-code");
+  }
+  ui.pickGuide("first-nextjs-export");
+  assert.equal(ui.get("postgres-setup").hidden, true);
+  assert.match(ui.get("summary").textContent, /PostgreSQL.*live orders/);
+  assert.equal(ui.get("status").textContent, "");
 });
 
 test("switch to a TanStack Start recovery without changing the PostgreSQL install", () => {
@@ -532,12 +551,12 @@ test("keeps the acceptance checks with the approved job through editor and guide
 test("checks only the pinned GitHub CLI files for the selected guide and agent", async () => {
   assert.ok(page.includes('<details id="check-pin" class="path" hidden>'));
   const hashes = {
-    "first-node-csv-worker": "1d36e23495b781bb59ba67784d6d8c9ba7d9056dde954f1977a2b5e60d4781ff",
-    "first-fastapi-worker": "99f129311eaa9aa574cc5f343c3d16b39af02703d2798aea95cc17ea49a77c2e",
-    "first-django-worker": "42977a7ad9b548fbd680ed16dda7165d0ddbdfa84b5b0d9b486fca4666b69a48",
-    "approved-job-receipt": "45b20c5166e7fe473553af167ce4466130530d37eba9d03330c58e1e398cd26a",
-    "first-pydantic-ai-worker": "f825e043e3b477346e6bf14893e6f7d8a5f983279c8b89597504002e56944e89",
-    "first-postgres-worker": "15c3d3920e630b774e2c514dee5aa5ce749d3dc5a46891e043afd7f792f5b7af",
+    "first-node-csv-worker": "6d681e18b7c605f3107055b37138de5e44ccf03392591b73004dd7fdf0416cb9",
+    "first-fastapi-worker": "ab809ab8d6a0a11744f719cdae7752c19a03fb49cc229e87692732808c76f1cc",
+    "first-django-worker": "41ffec35872e8ba179826a644c750321489c2a74478aa7b668825e5eefaf28ac",
+    "approved-job-receipt": "ece14eb853359a2601b425de76daed0b689a2b772e9ddd51ccdad8e5f0e7bc2b",
+    "first-pydantic-ai-worker": "26d2050546e0a7fdab879fd2bd7cb28fd9208bdb3e7579f81faf909bb329253d",
+    "first-postgres-worker": "0f19f8c576a66a95648036ec0c197f427fcf614bfc961c3ebd365ab0c5bce74f",
   };
   const reference = readFileSync(new URL("../../skills/approved-job-receipt/references/acceptance.md", import.meta.url));
   const acceptance = createHash("sha256").update(reference).digest("hex");
@@ -562,12 +581,12 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.39.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.40.0/";
   const digests = {
     [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
-    "first-node-csv-worker": "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    "first-postgres-worker": "39b29182822b564a92d02bdc6e3060a519ee8ae4dac27550b3faf17821329de8",
+    "first-node-csv-worker": "fa99a609598b5bab42b34859849f670024a55fc677fc36b8eb62bc77f080168d",
+    "first-postgres-worker": "bff108c14b748a1a60c495d1e87a930b10495cbe404b7420cb13925f5be915ae",
     "first-fastapi-worker": "776b2265b3743011721b7cc9ab9618ca47f337462b288390263d50c15f5436ac",
     "first-django-worker": "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
@@ -576,7 +595,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.39.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.40.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -619,7 +638,7 @@ test("hides mismatched releases independently when a source changes", () => {
 // Swap the Node.js digest for a small fixture's so matches use real SHA-256.
 const zipBytes = new TextEncoder().encode("guide zip");
 const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
-const source = script.replace("f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb", createHash("sha256").update(zipBytes).digest("hex"));
+const source = script.replace("fa99a609598b5bab42b34859849f670024a55fc677fc36b8eb62bc77f080168d", createHash("sha256").update(zipBytes).digest("hex"));
 const zipHash = "#first-node-csv-worker/codex";
 const matched = /^The SHA-256 matches\./;
 const mismatched = /^The SHA-256 doesn’t match\./;
@@ -637,7 +656,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.39.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.40.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");
@@ -757,7 +776,7 @@ test("shows every source and full commit without scripts", () => {
 });
 
 test("offers the packaged guide in a closed disclosure without scripts", () => {
-  const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog|check-pin|fastapi-local)")([^>]*)>([\s\S]*?)<\/details>/g)];
+  const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog|check-pin|fastapi-local|postgres-setup)")([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(blocks.length, 1);
   const [{ index, 1: attributes, 2: body }] = blocks;
   assert.equal(attributes.trim(), 'class="packaged"');

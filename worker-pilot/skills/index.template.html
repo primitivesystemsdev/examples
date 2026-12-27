@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, PostgreSQL, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Choose a PostgreSQL worker for Next.js or TanStack Start, a Next.js CSV export, or a Node.js, FastAPI, Django, Pydantic AI or AI SDK guide. Get GitHub CLI commands for your project.">
   <style>/* STYLES */</style>
 </head>
 <body>
@@ -26,7 +26,7 @@
     <h1>Add a worker skill to your project</h1>
     <div class="intro">
       <p>Pick a stack and a coding agent to preview one guide.</p>
-      <p class="path"><strong>No shared disk?</strong> If the app and worker share PostgreSQL, choose <strong>PostgreSQL</strong> for a Node.js or Next.js report that reads current orders when the worker runs. A 15-minute report needs a frozen month. Choose <strong>FastAPI</strong> to save approved invoice amounts before returning HTTP 202.</p>
+      <p class="path">For a Next.js, TanStack Start or Node.js report that reads current orders when the worker runs, choose <strong>PostgreSQL</strong>. Choose <strong>Next.js CSV</strong> for the standalone export on one machine or <strong>FastAPI</strong> to save approved invoice amounts before returning HTTP 202.</p>
     </div>
     <div id="setup" hidden>
       <div class="pick">
@@ -113,6 +113,16 @@
               </details>
             </li>
           </ol>
+          <details id="postgres-setup" class="packaged path" hidden>
+            <summary>Add worker files to a Next.js or TanStack Start app</summary>
+            <p>Already sent a report? Skip setup. Check the original ID and month as the same user. Leave the box unchecked in the demo.</p>
+            <p>Installing the guide adds instructions. To create files, use the separate <a href="https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#install">First Worker extension v1.16.0</a> and Node 24.24+ on 24.x. From the app root, choose one command. Stop if <code>postgres-worker/</code> or a <code>/reports</code> route already exists.</p>
+            <p><a href="https://github.com/primitivesystemsdev/examples/blob/4163105b1983a3e8b35299afcff48a388bc57856/examples/next-postgres/README.md#add-one-app-router-route">Next.js 16 App Router</a> with a root <code>app/</code> directory</p>
+            <div class="terminal"><code id="nextjs"></code><button type="button" data-copy="nextjs" data-label="Next.js" aria-label="Copy Next.js worker command">Copy</button></div>
+            <p><a href="https://github.com/primitivesystemsdev/examples/blob/4163105b1983a3e8b35299afcff48a388bc57856/examples/tanstack-postgres/README.md#add-one-server-route">TanStack Start</a> with React file routes in <code>src/routes/</code></p>
+            <div class="terminal"><code id="tanstack"></code><button type="button" data-copy="tanstack" data-label="TanStack Start" aria-label="Copy TanStack Start worker command">Copy</button></div>
+            <p>The commands create <code>postgres-worker/</code> with inactive templates. Review the files, then run <code>node --test postgres-worker/server/route.test.mjs</code> offline. Follow your app’s link above for access checks and wiring. Skip its setup command.</p>
+          </details>
           <p id="status" role="status"></p>
         </div>
       </div>
@@ -163,7 +173,7 @@
     <aside>
       <h2>What changes?</h2>
       <p>This page shows the commands. You choose whether to run them. GitHub CLI downloads the selected guide from GitHub. It starts no worker and creates no cloud account. Your agent decides when to use the guide. Review any proposed code or downloads before running them.</p>
-      <p>If your project already has a queue, see whether it fits the job first. The local examples assume one machine with a persistent disk.</p>
+      <p>Keep your existing queue if it fits the job. The SQLite examples need one machine with a persistent disk.</p>
     </aside>
   </main>
   <footer>

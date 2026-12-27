@@ -65,18 +65,27 @@ Working on a Node.js handler that returns 202? [Preview the stock forecast guide
 
 ## Build the catalog for the skills CLI
 
-The separate catalog lets someone install one guide from the page URL.
-It packages the guides in [skills/index.json](../../skills/index.json) from this checkout.
+To see the six guides before you pick one, give the skills CLI the project URL.
+Run this in an empty directory. It downloads the guides for inspection and leaves them uninstalled.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ --list --no-telemetry
+```
+
+The project URL and the [picker](https://primitivesystemsdev.github.io/examples/skills/) share one set of downloads.
+The builder packages the guides in [skills/index.json](../../skills/index.json) from this checkout.
 The Next.js example has its own release. The picker shows the URL commands for Codex and Claude Code.
 
 Run this from a reviewed checkout with Python 3.11+ and a fresh output directory.
 
 ```sh
-python3 -ISB worker-pilot/skills/discovery.py site/skills
+python3 -ISB worker-pilot/skills/discovery.py --site site
+python3 -ISB worker-pilot/skills/test_discovery.py
 ```
 
-Publish `site/skills/.well-known/agent-skills/` beside the built page.
-Keep the hidden directory and the filenames intact. Clients read
+Publish both `site/.well-known/agent-skills/` and `site/skills/.well-known/agent-skills/`.
+The first holds one index. The second holds the picker index and the six ZIPs.
+Keep the hidden directories and the filenames intact. Clients read
 `index.json` and check each ZIP against its SHA-256 digest. An install
 puts `SKILL.md` and `LICENSE` at the root of the guide folder. The
 approval guide also includes `references/acceptance.md`. The manual

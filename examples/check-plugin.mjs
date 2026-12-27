@@ -222,6 +222,11 @@ assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
 assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.40.0"]);
+const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
+for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
+  const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
+  assert.ok(instructions.includes("first-worker " + invoiceCli + "."), section);
+}
 const csvTrial = skillGuide.split("## Try a CSV export\n")[1].split("\n## ")[0];
 assert.ok(csvTrial.includes("gh first-worker csv"));
 assert.ok(csvTrial.includes("node worker.mjs work november"));

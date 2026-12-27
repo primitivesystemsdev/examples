@@ -1,0 +1,12 @@
+{
+  "period": { "previousFrom": "2026-10-01", "from": "2026-11-01", "to": "2026-12-01" },
+  "orders": [
+    { "day": "2026-09-30", "cents": 50000, "approved": true },
+    { "day": "2026-10-01", "cents": 875, "approved": true },
+    { "day": "2026-10-31", "cents": 125, "approved": true },
+    { "day": "2026-11-01", "cents": 1050, "approved": true },
+    { "day": "2026-11-04", "cents": 5000, "approved": false },
+    { "day": "2026-11-30", "cents": 200, "approved": true },
+    { "day": "2026-12-01", "cents": 4000, "approved": true }
+  ]
+}

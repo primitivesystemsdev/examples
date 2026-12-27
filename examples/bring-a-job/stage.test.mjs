@@ -127,7 +127,7 @@ test("still refuse to stage a completed .mjs entry", t => {
 
 test("reject unsupported input and a calculation that depends on its location", t => {
   const code = "export function buildReport(value: unknown) { return import.meta.filename.endsWith('report.ts'); }";
-  const nested = fixture(t, { code, input: '{"user":{"id":42}}' });
+  const nested = fixture(t, { code, input: '{"user":{"team":{"id":42}}}' });
   nested.finish();
   nested.make(false);
   assert(!existsSync(nested.stage));
@@ -157,6 +157,35 @@ test("distinguish an exact local match from an answer unusable in a hosted trial
     assert.match(child.stderr, /--name with an unused label/);
     assert.doesNotMatch(child.stderr, /private-label/);
   }
+});
+
+test("stage a saved report with one flat record and a list without changing the sample", async t => {
+  const range = { from: 2, to: 4, inclusive: false };
+  const sample = { range, days: [1, 2, 3, 4] };
+  const code = `export function buildReport({ range, days }: {
+    range: { from: number; to: number; inclusive: boolean }; days: number[]
+  }) {
+    return days.filter(day => day >= range.from && (range.inclusive ? day <= range.to : day < range.to));
+  }`;
+  const f = fixture(t, { input: JSON.stringify(sample), code });
+  f.finish();
+  const before = readFileSync(f.database);
+  f.make();
+  const jobs = join(f.stage, "jobs");
+  const manifest = JSON.parse(readFileSync(join(jobs, "measure.json")));
+  const number = { type: "number", minimum: -1e9, maximum: 1e9 };
+  assert.deepEqual(manifest.inputSchema.properties.range, {
+    type: "object", required: Object.keys(range), additionalProperties: false,
+    properties: { from: number, to: number, inclusive: { type: "boolean" } },
+  });
+  const { default: job } = await import(pathToFileURL(join(jobs, "measure.ts")));
+  assert.equal(job.input.parse(sample), sample);
+  for (const bad of [null, [], {}, { from: 1, to: 2 }, { ...range, extra: 1 },
+    { ...range, from: "2" }, { ...range, to: 1e10 }, { ...range, inclusive: 0 }]) {
+    assert.throws(() => job.input.parse({ ...sample, range: bad }), /Invalid calculation input/);
+  }
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+  assert.deepEqual(readFileSync(f.database), before);
 });
 
 test("stage a list of parcels and validate every record on replay", async t => {
@@ -230,6 +259,7 @@ test("reject inconsistent samples and oversized manifests before writing", t => 
   const code = "export function buildReport() { return true; }";
   const fields = make => Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i).padStart(40, "x"), make()]));
   for (const value of [
+    { range: {} }, { range: { days: [1] } }, { range: { start: null } },
     { parcels: [] }, { parcels: Array(1001).fill({ grams: 1 }) },
     { parcels: [{ grams: 1 }, { grams: 1, kg: 2 }] }, { parcels: [{ grams: 1, kg: 2 }, { grams: 1 }] },
     { parcels: [{ grams: 1 }, { kg: 2 }] }, { parcels: [{ grams: 1 }, { grams: "2" }] },

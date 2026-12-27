@@ -2,6 +2,8 @@
 
 If your web host discards local files between requests, keep the SQLite queue off that host. Start on the machine where a trusted `first-job/` request succeeded. Stage a standalone job and check its answer against the saved result before considering a paid run.
 
+Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal.
+
 Already matched your function? [Check the saved answer offline](#check-the-input-and-result) before installing the builder or signing up.
 
 Starting with Django instead? [Compare an invoice match with the saved Django task](../django-match/README.md)
@@ -256,6 +258,8 @@ By default, a staged job allows 30 seconds and one attempt. Local replay allows 
 The trial needs non-null inline JSON up to 64 KiB. Staging checks only the size on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
 
 For an object, supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
+
+A field can also hold a single flat record, as in `{"period":{"from":"2026-11-01","to":"2026-12-01"}}`. Use the same field and value limits inside the record. Keep arrays and other objects outside the record. First Worker 0.47.0 and earlier cannot stage this shape. Use [the checkout commands](#stage-and-compare) from your original app root without changing the input or creating a new worker.
 
 An array field can hold 1–1,000 numbers, short strings, booleans or matching flat records. Use one type per list and the limits above. First Worker 0.42.1 and earlier only stage lists of numbers or records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
 

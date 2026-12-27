@@ -2,6 +2,8 @@
 
 **Already approved a run or unsure?** [Check the original report](#check-after-a-lost-approval-reply) with the same account and request ID. Skip setup and approval. If the terminal sent the request, [read its original records](../bring-a-job/TERMINAL.md#read-the-original-records).
 
+**Lost only the preparation output, before anyone tried to approve?** [Read back the saved review](#recover-a-review-before-approval). Keep the original row and files.
+
 Your report takes 45 seconds. The action waits for a receipt and returns while the report runs. A second action can check the same request after a refresh. Use an existing PostgreSQL database for one receipt row. Primitive runs the job, so you don’t have to keep a worker process alive.
 
 This is one **paid development comparison** of a deterministic TypeScript function against its saved local answer. Use a small synthetic snapshot with no network, secrets or database access inside the job. If it needs live rows, try the [PostgreSQL worker](../next-postgres/README.md).
@@ -17,7 +19,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node --test examples/next-hosted-report/report.test.mjs
 ```
 
-The four tests run a real [latency report](../own-function/src/report.ts), stage it and compare the answer locally. They use SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
+The six tests run a real [latency report](../own-function/src/report.ts), stage it and compare the answer locally. They use SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. The operator can recover the same review before approval. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
 
 ### Optional PostgreSQL rehearsal
 
@@ -34,7 +36,7 @@ Try two approvals at the same time using PostgreSQL 17 on your development machi
 )
 ```
 
-Expect five passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect seven passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -75,18 +77,22 @@ If you still need a CLI 0.2.0 validation and offline preview, use the [30-second
 
 Apply [schema.sql](schema.sql) once in a private staging database. Use your existing `pg` pool on the primary. Give both roles SELECT on `report_trials`, the operator INSERT and the app UPDATE on the `receipt` column only. Commit each statement before returning. Never wrap an action in a transaction.
 
-Save this as `prepare.mjs` at the app root. Adapt the pool import. Run it once as the trusted operator. In that shell, set `TEST_OWNER_ID` to the stable internal owner ID of one authorized test account. Keep `local_id` set to the original request ID. This stores the exact input, local answer and review in your database without calling Primitive.
+Save this as `prepare.mjs` at the app root. Adapt the pool import. Keep it out of Server Actions. Run `prepare` once as the trusted operator. In that shell, set `TEST_OWNER_ID` to the stable internal owner ID of one authorized test account. Keep `local_id` set to the original request ID. This stores the exact input, local answer and review in your database without calling Primitive.
 
 ```js
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pool } from "./server/db.mjs";
-import { prepareReport } from "./examples/next-hosted-report/report.mjs";
+import { prepareReport, recoverReview } from "./examples/next-hosted-report/report.mjs";
 
-const [dir, input, owner, id] = process.argv.slice(2);
+const [mode, dir, input, owner, id] = process.argv.slice(2);
+if (process.argv.length !== 7 || !["prepare", "recover"].includes(mode)) {
+  throw Error("Choose prepare or recover and supply the records, input, owner and request ID.");
+}
+const operation = mode === "recover" ? recoverReview : prepareReport;
 const read = name => JSON.parse(readFileSync(join(dir, name + ".json")));
 try {
-  const review = await prepareReport(pool.query.bind(pool), {
+  const review = await operation(pool.query.bind(pool), {
     owner, id, workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
     originalBytes: readFileSync(input), savedResult: read("result"),
     comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
@@ -98,10 +104,22 @@ try {
 ```
 
 ```sh
-node prepare.mjs "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
+node prepare.mjs prepare "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
 Keep the review private. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
+
+### Recover a review before approval
+
+Use this **only if nobody has tried to approve**. A `prepared` row can still exist while an approval is in progress. If unsure, [check the report](#check-after-a-lost-approval-reply) instead.
+
+As the trusted operator, use the script above with the original database, records, input, workspace, project, owner and request ID. A SELECT-only connection to the primary is enough.
+
+```sh
+node prepare.mjs recover "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
+```
+
+This reads the saved row and checks the original bytes, answer and terms. It returns the same review and digest without writing, generating another key, calling Primitive or approving a run. It does not refresh the estimate. Verify the terms again. If recovery fails, stop and check the original records. Never prepare a replacement to recover a review.
 
 ## Wire the two actions
 

@@ -5,10 +5,9 @@ import { stagedRun } from "../bring-a-job/hosted.mjs";
 const valid = id => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id);
 const where = "owner_id=$1 AND request_id=$2";
 
-// One trusted operator task, never a Server Action. No Primitive requests.
-export async function prepareReport(query, { owner, id, workspaceId, projectId, deployed, ...sample }) {
+// Pure. Check the saved deployment and estimate against the expected project.
+function reviewedTarget({ id, workspaceId, projectId, deployed, preview }) {
   const { name, digest, versionId, planId, scope } = deployed;
-  const { preview, originalBytes, savedResult } = sample;
   const { timeoutSeconds, reservedSeconds, maxCreditMicroUsd } = preview;
   // Keep the matched stage's smaller reservation and this trial's two-minute ceiling.
   ok(Number.isSafeInteger(timeoutSeconds) && timeoutSeconds >= 30 && timeoutSeconds <= 120 &&
@@ -22,6 +21,12 @@ export async function prepareReport(query, { owner, id, workspaceId, projectId, 
     ok(target.baseUrl === "https://primitivesystems.dev" && target.environment === "development" &&
       target.projectId === projectId && (target.workspaceId === undefined || target.workspaceId === workspaceId));
   }
+  return { workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd };
+}
+
+// One trusted operator task, never a Server Action. No Primitive requests.
+export async function prepareReport(query, sample) {
+  const { owner, id, originalBytes, savedResult } = sample;
   const trial = stagedRun({
     async swap(_owner, _id, before, receipt) {
       ok(before === null);
@@ -31,8 +36,29 @@ export async function prepareReport(query, { owner, id, workspaceId, projectId, 
         [owner, id, originalBytes, JSON.stringify(savedResult), receipt]);
       return rows.length === 1;
     },
-  }, owner, id, { workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd });
+  }, owner, id, reviewedTarget(sample));
   return trial.prepare(sample);
+}
+
+// Trusted operator only, never a Server Action. If the terminal lost the review
+// before any approval, call this with the original prepareReport arguments.
+export async function recoverReview(query, sample) {
+  try {
+    const { owner, id, originalBytes, savedResult } = sample;
+    const trial = stagedRun({
+      async get() {
+        const { rows } = await query("SELECT original, answer, receipt FROM report_trials WHERE " + where, [owner, id]);
+        ok(rows.length === 1);
+        const [{ original, answer, receipt }] = rows;
+        ok(Buffer.from(original).equals(originalBytes) && answer === JSON.stringify(savedResult));
+        return receipt;
+      },
+    }, owner, id, reviewedTarget(sample));
+    return await trial.recover(sample);
+  } catch {
+    // Parser and database errors can quote private data.
+    throw Error("No review recovered. Check the original arguments and database access. If approval was attempted, only check the request.");
+  }
 }
 
 // authorize must check the current session and permission for this ID each time.

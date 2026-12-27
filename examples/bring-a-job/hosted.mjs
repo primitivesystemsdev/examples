@@ -81,8 +81,8 @@ export function stagedRun(store, owner, id, target) {
     return { text, row };
   }
 
-  // No HTTP. Use the comparison and bundle digest you checked before deployment.
-  async function prepare({ comparison, preview, originalBytes, savedResult }) {
+  // Pure. Validate the sample, then build the exact receipt and its public review.
+  function prepared({ comparison, preview, originalBytes, savedResult }, key) {
     ok(Buffer.isBuffer(originalBytes));
     const { inputSha256, resultSha256, inputEnvelope } = comparison;
     ok(comparison.name === name && sha(originalBytes) === inputSha256 && savedResult != null);
@@ -109,10 +109,26 @@ export function stagedRun(store, owner, id, target) {
     }
     const reviewed = { inputSha256, resultSha256 };
     if (inputEnvelope !== undefined) reviewed.inputEnvelope = inputEnvelope;
-    const plan = { owner, id, scope, key: randomUUID(), ...reviewed };
+    const plan = { owner, id, scope, key, ...reviewed };
     const reviewSha256 = digest(plan);
-    ok(await swap(null, { status: "prepared", plan, reviewSha256 }), "Check the existing request.");
-    return { ...scope, ...reviewed, reviewSha256 };
+    return { receipt: { status: "prepared", plan, reviewSha256 }, review: { ...scope, ...reviewed, reviewSha256 } };
+  }
+
+  // No HTTP. Use the comparison and bundle digest you checked before deployment.
+  async function prepare(sample) {
+    const { receipt, review } = prepared(sample, randomUUID());
+    ok(await swap(null, receipt), "Check the existing request.");
+    return review;
+  }
+
+  // Read only. Only the key comes from the saved text, which must match exactly.
+  async function recover(sample) {
+    const text = await store.get(owner, id);
+    const { key } = JSON.parse(text).plan;
+    ok(valid(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, key));
+    const { receipt, review } = prepared(sample, key);
+    ok(text === JSON.stringify(receipt));
+    return review;
   }
 
   async function submit(apiKey, approvedSha256, originalBytes) {
@@ -183,5 +199,5 @@ export function stagedRun(store, owner, id, target) {
       return { status: "unverified" };
     }
   }
-  return { prepare, submit, check };
+  return { prepare, recover, submit, check };
 }

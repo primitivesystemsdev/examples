@@ -1,12 +1,13 @@
 // Real local comparison and SDK. Synthetic deployment, auth, SQLite and HTTP.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { prepareReport, reportActions } from "./report.mjs";
+import { prepareReport, recoverReview, reportActions } from "./report.mjs";
 
 const id = "report-1", owner = "demo-alice";
 const workspaceId = "ws_" + "1".repeat(32), projectId = "prj_" + "2".repeat(32);
@@ -111,6 +112,7 @@ test("a named job staged with the default timeout keeps its smaller approval", a
     await assert.rejects(prepareReport(query, { ...staged, preview: { ...preview, ...changed } }));
   }
   const review = await prepareReport(query, staged);
+  assert.deepEqual(await recoverReview(query, staged), review);
   assert.equal(review.name, "latency-audit");
   assert.equal(review.timeoutSeconds, 30);
   assert.equal(review.reservedSeconds, 90);
@@ -171,6 +173,89 @@ test("wrong project, changed approval, other owner and revoked access cannot sub
   assert.equal(state.posts.length, 0);
 });
 
+const refused = { message: "No review recovered. Check the original arguments and database access. If approval was attempted, only check the request." };
+function recovery(query) {
+  const sql = [];
+  const recover = args => recoverReview((text, values) => (sql.push(text), query(text, values)), args);
+  return { recover, sql };
+}
+
+test("a review lost before approval is read back, then refused after approval", async t => {
+  const { actions, receipt, state, query } = fixture(t);
+  const { recover, sql } = recovery(query);
+  await assert.rejects(recover(sample), refused);
+  const original = await prepareReport(query, sample);
+  const saved = receipt();
+  const review = await recover(sample);
+  assert.equal(JSON.stringify(review), JSON.stringify(original));
+  assert.deepEqual(Object.keys(review).sort(), ["backend", "baseUrl", "digest", "environment", "inputSha256",
+    "maxAttempts", "maxCreditMicroUsd", "name", "projectId", "reservedSeconds", "resultSha256", "reviewSha256",
+    "timeoutSeconds", "versionId", "workspaceId"]);
+  assert.deepEqual(receipt(), saved);
+  assert.deepEqual(state.calls, []);
+  assert.deepEqual(await actions().approve(id, review.reviewSha256), { status: "accepted" });
+  const accepted = receipt();
+  state.calls.length = 0;
+  await assert.rejects(recover(sample), refused);
+  assert.deepEqual(receipt(), accepted);
+  assert.deepEqual(state.calls, []);
+  assert.ok(sql.length === 3 && sql.every(text => text.startsWith("SELECT ")));
+});
+
+test("changed arguments, changed records and an unknown submission return no review", async t => {
+  const { actions, receipt, state, query } = fixture(t);
+  const { recover, sql } = recovery(query);
+  const original = await prepareReport(query, sample);
+  const saved = receipt(), { plan } = saved;
+  const { comparison, preview, deployed, savedResult } = sample;
+  const sha = value => hash("sha256", value);
+  const otherProject = "prj_" + "7".repeat(32), otherDigest = "8".repeat(64);
+  const otherBytes = Buffer.concat([originalBytes, Buffer.from("\n")]), otherResult = { changed: true };
+  for (const changed of [
+    { owner: "other" }, { id: "report-2" }, { workspaceId: "ws_" + "7".repeat(32) }, { projectId: otherProject },
+    // These agree with each other but not with the receipt.
+    { projectId: otherProject, preview: { ...preview, target: { ...target, projectId: otherProject } },
+      deployed: { ...deployed, scope: { ...deployed.scope, projectId: otherProject } } },
+    { deployed: { ...deployed, versionId: "ver_" + "7".repeat(32) } },
+    { preview: { ...preview, digest: otherDigest }, deployed: { ...deployed, digest: otherDigest } },
+    { preview: { ...preview, timeoutSeconds: 60, reservedSeconds: 120, maxCreditMicroUsd: 12000 } },
+    { originalBytes: otherBytes, comparison: { ...comparison, inputSha256: sha(otherBytes) } },
+    { savedResult: otherResult, comparison: { ...comparison, resultSha256: sha(JSON.stringify(otherResult)) } },
+  ]) {
+    await assert.rejects(recover({ ...sample, ...changed }), refused);
+  }
+
+  const set = (column, value) => query("UPDATE report_trials SET " + column + "=$1", [value]);
+  const extraPlan = { ...plan, extra: true };
+  for (const [column, before, ...values] of [
+    ["original", originalBytes, otherBytes],
+    ["answer", JSON.stringify(savedResult), JSON.stringify(otherResult)],
+    ["receipt", JSON.stringify(saved), plan.key, ...[
+      { ...saved, status: "accepted" }, { ...saved, extra: true }, { ...saved, reviewSha256: otherDigest },
+      { ...saved, plan: { ...plan, key: "00000000-0000-4000-8000-000000000000" } },
+      { ...saved, plan: extraPlan, reviewSha256: sha(JSON.stringify(extraPlan)) },
+    ].map(value => JSON.stringify(value))],
+  ]) {
+    for (const value of values) {
+      set(column, value);
+      await assert.rejects(recover(sample), refused);
+    }
+    set(column, before);
+    assert.deepEqual(await recover(sample), original);
+  }
+  assert.deepEqual(receipt(), saved);
+  assert.deepEqual(state.calls, []);
+
+  state.lost = true;
+  assert.deepEqual(await actions().approve(id, original.reviewSha256), { status: "unknown" });
+  state.calls.length = 0;
+  await assert.rejects(recover(sample), refused);
+  assert.deepEqual(state.calls, []);
+  assert.equal(receipt().status, "unknown");
+  assert.equal(state.posts.length, 1);
+  assert.ok(sql.every(text => text.startsWith("SELECT ")));
+});
+
 const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeout: 15000 }, async t => {
   assert.ok(socket.startsWith("/"), "Use a local PostgreSQL socket directory");
@@ -189,7 +274,9 @@ if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeo
   const receipt = async () => JSON.parse((await observe(
     "SELECT receipt FROM report_trials WHERE owner_id=$1 AND request_id=$2", [owner, id])).rows[0].receipt);
   const { actions, state } = fixture(t, { query: write, receipt });
-  const { reviewSha256 } = await prepareReport(write, sample);
+  const review = await prepareReport(write, sample);
+  const { reviewSha256 } = review;
+  assert.deepEqual(await recoverReview(observe, sample), review);
 
   // Both requests must see the prepared row before either can claim it.
   const ready = Promise.withResolvers();
@@ -207,6 +294,7 @@ if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeo
 
   // A new action has only the original ID. Neither browser reply is needed.
   state.calls.length = 0;
+  await assert.rejects(recoverReview(observe, sample), refused);
   const resumed = actions(connect(true));
   state.owner = "demo-bob";
   assert.deepEqual(await resumed.check(id), { status: "missing" });

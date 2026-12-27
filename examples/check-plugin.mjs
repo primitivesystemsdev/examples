@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.12");
+assert.equal(firstCfg.version, "1.0.13");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -155,11 +155,24 @@ const firstChoices = skillGuide.split("**Adding your first worker?**")[1].split(
 assert.match(firstChoices, /#use-existing-postgresql[\s\S]*#start-without-a-persistent-disk/);
 const pgInstructions = skillGuide.split("## Use existing PostgreSQL\n")[1].split("## FastAPI or Django")[0];
 const pgRecovery = pgInstructions.split("Choose this path")[0];
+assert.ok(pgRecovery.includes("node examples/drizzle-report/trial.mts check"));
+assert.ok(pgInstructions.includes("bigint[]"));
 assert.ok(pgRecovery.includes("node demo.mjs confirm"));
 assert.ok(pgRecovery.includes("POST /reports/requests/confirm"));
-assert.doesNotMatch(pgRecovery, /--init|npx |node demo\.mjs (?:save|work)\b/);
+assert.ok(pgRecovery.includes("orderReport(id, month).confirm()"));
+assert.match(pgRecovery, /ownerKey.+omit `demoStartFor`/);
+assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/reports`|node demo\.mjs (?:save|submit|work)\b/);
+const tanstack = pgInstructions.split("### TanStack Start\n")[1].split("### Standalone PostgreSQL trial")[0];
+assert.deepEqual([...tanstack.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
+  "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres --tanstack",
+]);
+for (const step of [
+  "node --test postgres-worker/server/route.test.mjs", "src/lib/report-access.server.ts",
+  "`route.ts.template` to `src/routes/reports.$.ts`", "`client.ts.template` to `src/lib/order-report.ts`",
+]) assert.ok(tanstack.includes(step), step);
+assert.doesNotMatch(tanstack, /saveOnce|POST \/reports|node demo\.mjs/);
 assert.ok(pgInstructions.includes("gh first-worker postgres"));
-assert.ok(pgInstructions.includes("first-worker@0.35.0 --init --postgres"));
+assert.match(pgInstructions, /first-worker@0\.40\.0 --init --postgres\n`{3}/);
 assert.ok(pgInstructions.includes("node --test postgres-worker/server/route.test.mjs"));
 const fastapi = skillGuide.split("## FastAPI or Django")[1];
 assert.ok(fastapi.includes("GET /api/reports/march"));
@@ -197,7 +210,7 @@ assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
 assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
 assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
 const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
-assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.10.0"));
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.13.0"));
 assert.ok(editor.includes("gh first-worker invoice --vscode"));
 for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
   assert.ok(editor.includes("primitive-" + task));
@@ -208,7 +221,37 @@ assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)]
 assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
-assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.35.0"]);
+assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.40.0"]);
+const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
+for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
+  const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
+  assert.ok(instructions.includes("first-worker " + invoiceCli + "."), section);
+}
+const csvTrial = skillGuide.split("## Try a CSV export\n")[1].split("\n## ")[0];
+assert.ok(csvTrial.includes("gh first-worker csv"));
+assert.ok(csvTrial.includes("node worker.mjs work november"));
+assert.doesNotMatch(csvTrial, /work-next/);
+const csv = skillGuide.split("## Check a saved CSV\n")[1].split("\n## ")[0];
+assert.ok(csv.includes("0.39.0 and later"));
+assert.match(csv, /node worker\.mjs status november[\s\S]*node save-csv\.mjs --help[\s\S]*Only if it lists/);
+assert.deepEqual([...csv.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
+  "node save-csv.mjs --check november 2026-11 november.csv",
+]);
+assert.doesNotMatch(csv, /--init|node worker\.mjs (?:request|work)|node save-csv\.mjs (?!--help|--check)/);
+// Recovery must remain a read of the original records, even without gh.
+const recovery = skillGuide.split("## Recover a terminal trial\n")[1].split("\n## ")[0];
+assert.deepEqual([...recovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]), [
+  "set +x\nunset JOBS_API_KEY",
+  'gh first-worker inspect-trial "$records"',
+  'npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --inspect-trial "$records"',
+]);
+assert.ok(recovery.includes('node "$trial" read "$records"'));
+assert.doesNotMatch(recovery, /--init|--run-free-sample|node "\$trial" (?:submit|prepare)|Read and run/);
+const comparison = skillGuide.split("## Compare a saved TypeScript job\n")[1].split("\n## ")[0];
+assert.ok(comparison.includes('--max-credit-micro-usd 18000 --development-project "${JOBS_PROJECT_ID:?}"'));
+assert.ok(comparison.includes("--scopes read,deploy"));
+assert.match(comparison, /matchesSavedResult[\s\S]*Get approval to upload[\s\S]*Ask separately before sending/);
+assert.match(comparison, /\[terminal\]: https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/[a-f0-9]{40}\/examples\/bring-a-job\/TERMINAL\.md/);
 const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Start without a persistent disk")[0];
 const commands = Array.from(savedForecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g), match => match[1]);
 assert.equal(commands.length, 2);

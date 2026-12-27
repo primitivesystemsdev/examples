@@ -9,9 +9,10 @@ For a 15-minute report, try
 [closed-month mode](SERVICE.md#run-a-long-report-on-a-closed-month)
 in a fresh checkout. It needs orders that can no longer change.
 
-For occasional reports, [run a single pass on Azure Container Apps Jobs](azure/README.md).
-Start the job manually or give it a schedule. You can also
-[run one pass locally](SERVICE.md#pick-up-at-most-one-report).
+For occasional reports, [try two runs on a local database](LOCAL.md).
+The first finishes the report. The second finds the queue empty.
+For one report per scheduled run, see [Railway cron](RAILWAY.md#run-one-report-per-railway-cron-job)
+or [Azure Container Apps Jobs](azure/README.md).
 
 For faster pickup, keep a worker running on the host you already use.
 Check pricing first. These services stay up even when the queue is empty.
@@ -34,7 +35,7 @@ node --test examples/postgres-service/service.test.mjs examples/postgres-service
 
 1. Start with the [month-end example](../postgres-worker/README.md#run-one-report-locally)
    and its [request routes](../postgres-worker/route.md) on a disposable database.
-2. Look in `postgres-worker/server/`. If shadcn supplied `service.mjs`,
+2. Look in `postgres-worker/server/`. If npm or shadcn supplied `service.mjs`,
    follow the [two-terminal walkthrough](SERVICE.md#check-pickup-with-sample-orders).
    If the file is missing, copy [service.mjs](service.mjs) into that directory
    beside `queue.mjs`, `report.mts` and `input.mjs`.

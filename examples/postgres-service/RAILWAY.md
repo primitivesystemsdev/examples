@@ -2,7 +2,9 @@
 
 Your web app returns 202 for a report. A second [persistent service](https://docs.railway.com/services) picks it up and reads the orders. Both services use the same repository and PostgreSQL primary. They need no shared disk.
 
-Use a Node app with a root `package.json`, lockfile and `pg` runtime dependency. This recipe uses [Railpack](https://docs.railway.com/builds/railpack) and an always-on plan. Check [pricing](https://docs.railway.com/pricing/plans) first. Even an empty queue can cost money because [polling keeps services awake](https://docs.railway.com/pricing/free-plan).
+For occasional reports, [try one pass locally](LOCAL.md) or [run one report on a schedule](#run-one-report-per-railway-cron-job). Skip the always-on setup for a scheduled worker.
+
+Use a Node app with a root `package.json`, lockfile and `pg` runtime dependency. Both setups use [Railpack](https://docs.railway.com/builds/railpack). For continuous pickup, choose an always-on plan. Check [pricing](https://docs.railway.com/pricing/plans) first. Even an empty queue can cost money because [polling keeps services awake](https://docs.railway.com/pricing/free-plan).
 
 ## Save one request before starting the worker
 
@@ -48,6 +50,44 @@ In Settings, connect the app repository and reviewed branch. [Review staged chan
 If it stays pending, check the deployed revision, logs, database target and permissions. [Interrupted work can repeat](README.md#what-happens-on-a-restart). Keep the calculation read-only. For a one-off test, [remove the worker deployment](https://docs.railway.com/deployments/deployment-actions#remove) when finished.
 
 We tested the build and start commands locally on Node 24.24.0 and 26.15.1. With PostgreSQL 17 over a local socket, the worker finished one active report after SIGTERM and shut down on SIGINT while idle. We haven’t tested a Railway deployment or its TLS setup.
+
+## Run one report per Railway cron job
+
+A daily [Railway cron job](https://railway.com/features/cron-jobs) picks up **at most one report per run**. Two requests can take two days. Cron requires Hobby or higher. Check [pricing](https://docs.railway.com/pricing/plans) first. Even an idle check uses CPU and memory.
+
+Use the [November request above](#save-one-request-before-starting-the-worker) on a fresh staging primary with no other workers. Older workers can ignore `--once`. Set `recipe` to the absolute path of this checkout’s `examples/postgres-service`. Use a dedicated `pool.mjs` that verifies TLS for the staging primary. Leave the local socket example on your laptop. Check the files from the app root before committing. Skip the polling command printed by [prepare.mjs](prepare.mjs).
+
+```sh
+node "$recipe/prepare.mjs" --stage &&
+node "$recipe/prepare.mjs" --check
+```
+
+Check that `report-cron` is unused in `staging`. Use the [build command and database settings](#configure-only-the-new-service) above with one replica on the same primary. Replace the polling start command with the one below. Bound connection, query and statement times so the save fits well inside the five-minute lease. Choose one setup.
+
+**Dashboard.** Create an empty service named `report-cron`. In Settings choose [Restart Policy](https://docs.railway.com/deployments/restart-policy) **Never**, **Cron Schedule** `0 2 * * *` (daily around 02:00 UTC) and this **Start Command**.
+
+```sh
+exec node postgres-worker/server/service.mjs --once
+```
+
+Connect the reviewed app branch and deploy only this worker. New services [cannot use railway.json or railway.toml](https://docs.railway.com/config-as-code).
+
+**Existing Railway infrastructure as code.** Adapt [this fragment](report-cron.ts.example) inside your [current `.railway/railway.ts`](https://railway.com/guides/railway-infrastructure-as-code). It uses the app’s GitHub `source` and an existing [shared variable](https://docs.railway.com/infrastructure-as-code/reference#environment-variables) for the restricted worker role. Match references to your pool. Keep secrets out of code. Review [`railway config plan --environment staging`](https://docs.railway.com/cli/config). Apply through your usual process only if adding this worker is the sole change.
+
+### Check the first run by hand
+
+Well before the next slot, verify the project with `railway status`. With the request still pending and no active run in **Cron Runs**, [trigger one pass](https://docs.railway.com/cli/cron).
+
+```sh
+railway cron run --service report-cron --environment staging
+railway cron list --service report-cron --environment staging
+```
+
+Allow a few minutes. Repeat only `list`. Look for `EXITED` in the list and `{"status":"succeeded"}` in the logs. [Idle](SERVICE.md#pick-up-at-most-one-report) also exits cleanly. As the same owner, check `GET /reports/railway-november` for 200, five orders and two exceptions.
+
+[Railway skips a slot](https://docs.railway.com/cron-jobs) while the previous run is active. It won’t stop that run for you. On `SKIPPED` or a lost reply, check the active run and original request. Avoid overlapping manual runs. Once the worker exits, leave pending work for the next slot. Remove the trial service through the dashboard or your existing infrastructure workflow when finished.
+
+We tested this fragment with `railway/iac` 3.26.0 and TypeScript 5.9.3. It added one service in staging and none in production or preview. On Node 24 and 26 with local PostgreSQL 17, the first pass saved the report and the second was idle. The original owner got 200 and another account got 404. We haven’t deployed this schedule to Railway.
 
 ## Run a longer report on a closed month
 

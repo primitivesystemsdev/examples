@@ -102,7 +102,7 @@ test("the npm walkthrough recovers a report after both replies are lost", t => {
   const guide = readFileSync(new URL("./quick-report.md", import.meta.url), "utf8");
   const section = guide.split("## Run your own report with npm\n")[1].split("\n## ")[0];
   const [where, files, init, ...steps] = [...section.matchAll(/```sh\n([\s\S]*?)\n```/g)].map(m => m[1]);
-  const npx = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1";
+  const npx = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0";
   const spec = "./report.mts#buildReport";
   assert.equal(where, npx + " --where --demo");
   assert.equal(init, npx + " --init --from '" + spec + "' &&\npwd -P");
@@ -119,7 +119,14 @@ test("the npm walkthrough recovers a report after both replies are lost", t => {
   const printed = run([cli, "--init", "--from", spec]).split("\n").map(line => line.trim());
   assert.equal(steps.length, 5);
   const [check, request, confirm, work, result] = steps.map(line => {
-    assert.ok(printed.includes(line), "setup must print the documented step: " + line);
+    if (line.includes(" work-checked ")) {
+      assert.equal(line, "node first-job/worker.mjs work-checked demo-1 --timeout-ms 120000 < sample.json");
+      const untimed = line.replace(" --timeout-ms 120000", "");
+      assert.ok(printed.includes(untimed));
+      if (!["darwin", "linux"].includes(process.platform)) line = untimed;
+    } else {
+      assert.ok(printed.includes(line), "setup must print the documented step: " + line);
+    }
     const [cmd, stdin] = line.split(" < ");
     const [node, ...args] = cmd.split(" ");
     assert.equal(node, "node");

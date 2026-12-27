@@ -239,29 +239,35 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
       </ul>
     </section>
     <details class="packaged">
-      <summary><h2>Preview the First Worker guide with TanStack Intent</h2></summary>
+      <summary><h2>Choose a First Worker guide with TanStack Intent</h2></summary>
       <p>What if your app saves a job but the client misses the 202 response? Try a local stock forecast. Look up the request, then finish it in another terminal on the same machine.</p>
-      <p><a href="https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast">Read the forecast guide on TanStack Intent</a> before installing. The registry may show a different version from the one in your project.</p>
-      <p>In a Node.js project you trust, look for <code>node_modules/@primitivesystemsdev/first-worker/skills/primitive-local-forecast/SKILL.md</code>. If it’s there, use the steps below to load that copy.</p>
-      <p>Missing the file? Running First Worker once with <code>npx</code> leaves it outside the project. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">Try the packaged guide in a separate project</a>.</p>
+      <p><a href="https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast">Read the forecast guide on TanStack Intent</a>. The registry may show an older version. Use the guides installed in your app.</p>
+      <p>For another job, replace <code>primitive-local-forecast</code> in both <code>package.json</code> and the load command with one of these names.</p>
+      <ul>
+        <li><code>primitive-period-report</code> compares two months of fixed JSON orders on one machine.</li>
+        <li><code>primitive-nextjs-postgres</code> reports on live PostgreSQL orders in a Next.js 16 App Router app.</li>
+        <li><code>primitive-tanstack-postgres</code> reports on live PostgreSQL orders in a TanStack Start React app.</li>
+      </ul>
+      <p>In a trusted project, start in the app folder whose <code>package.json</code> lists <code>@primitivesystemsdev/first-worker</code>. Stay there even if npm hoisted the package or pnpm linked it. The workspace root can show different guides.</p>
+      <p>Missing First Worker or Intent? A one-off <code>npx</code> run doesn’t install a project dependency. With permission to download both tools, <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">try a separate project</a>.</p>
       <ol>
         <li>
-          <h3>Allow this guide</h3>
-          <p>In <code>package.json</code>, add the guide to <code>intent.skills</code>. Keep the other settings and any guides already listed. Here’s what the field looks like on its own.</p>
+          <h3>Check the app’s permissions</h3>
+          <p>Check <code>intent.skills</code> before editing. An empty list allows nothing. An app list replaces the inherited list. Respect workspace restrictions. If approved, merge the entry into the app’s <code>package.json</code>, preserving other guides and settings. This example allows just the forecast.</p>
           <div class="terminal"><code>{"intent":{"skills":["@primitivesystemsdev/first-worker#primitive-local-forecast"]}}</code></div>
         </li>
         <li>
-          <h3>Find it in the project</h3>
-          <p>Run both commands from the project root. Each can download and run TanStack Intent without asking. If you’ve allowed just this guide, look for one entry in the list.</p>
-          <div class="terminal"><code>npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7 list --json</code></div>
+          <h3>Find it in the app</h3>
+          <p>Use npm 11 and a trusted installed or cached Intent 0.5.7. Find your guide in the list and check <code>packageVersion</code> and <code>packageRoot</code> against your app. If it’s missing or conflicts, stop and check the folder, installation and permissions.</p>
+          <div class="terminal"><code>npx --offline --no --ignore-scripts @tanstack/intent@0.5.7 list --json</code></div>
         </li>
         <li>
           <h3>Print it for review</h3>
-          <p>Read the steps in your terminal before deciding which to run.</p>
-          <div class="terminal"><code>npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7 load '@primitivesystemsdev/first-worker#primitive-local-forecast'</code></div>
+          <div class="terminal"><code>npx --offline --no --ignore-scripts @tanstack/intent@0.5.7 load '@primitivesystemsdev/first-worker#primitive-local-forecast'</code></div>
+          <p>The workspace can have multiple versions. If the guide requires a different First Worker version from the one listed, stop before setup. Listing and loading start no worker.</p>
         </li>
       </ol>
-      <p>Listing and reading a guide starts no worker. Follow your project’s rules for downloads, edits and commands.</p>
+      <p>Prefer the project executable? Replace everything before <code>list</code> or <code>load</code> with the reviewed Intent 0.5.7 path. From <code>apps/web</code> use <code>./node_modules/.bin/intent</code> for an app install or <code>../../node_modules/.bin/intent</code> for a root install.</p>
     </details>
     <aside>
       <h2>What changes?</h2>

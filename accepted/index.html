@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-LIyJ4Dc2kQSYU9hvgzFLQ3rk51OLBOhwtL7EfBsxMP0='; script-src 'sha256-Pcc5griDJYw8HSyUmf5Iwn89xXngmNh/Orz803H4W8A='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-aSDP7gaY4GJFunb/B3C4QvZZ5nw1bISqtZzTkEKFxi0='; script-src 'sha256-uVxaiFj5S+1YQtyYXOCz94vaWYyxcfTqPjSx9TRhENc='">
   <title>HTTP 202 Accepted and API polling with a background job | Primitive Systems</title>
   <meta name="description" content="Try a lost POST response, a slow worker and a late GET. See when an asynchronous API can return 200, then run the same polling client in Node.js and Hono.">
   <style>* { box-sizing: border-box }
@@ -54,6 +54,8 @@ input[type="range"] { grid-column: 1 / -1; width: 100%; height: 2rem }
 .drop input { width: 1.2em; height: 1.2em; flex-shrink: 0 }
 .quiet { font-size: .94rem; color: var(--muted); margin-top: 1rem }
 .terminal { display: flex; flex-direction: column; color: #fcfdfa; border-radius: 0 1.1rem 1.1rem 0; background: #102c3a }
+.terminal button:focus-visible { outline-color: #87e5cf }
+.terminal button[aria-disabled="true"] { background: transparent; border-color: #8aa3af; color: #bdd2da; cursor: default }
 .route { gap: .25rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid #4a6572 }
 .route span { color: #87e5cf; margin: 0; font-size: .72rem }
 code { font: .9rem var(--mono) }
@@ -100,7 +102,7 @@ h3 { font-size: 1.42rem; letter-spacing: -.025em }
       </svg>Primitive Systems
     </a>
     <nav aria-label="More examples">
-      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/#lost-202">Recover a FastAPI request</a>
       <a href="https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker">Install a skill</a>
     </nav>
   </header>
@@ -132,7 +134,7 @@ h3 { font-size: 1.42rem; letter-spacing: -.025em }
         <p class="quiet">Simulation in seconds, starting at the save. Requests take no time here. The controls run locally and send no requests.</p>
       </div>
       <div class="terminal">
-        <p class="route"><span>ONE SAVED JOB</span> <code>/forecasts/november</code></p>
+        <p class="route"><span>ONE SAVED JOB</span> <code id="resource">/forecasts/november</code></p>
         <table>
           <caption>Requests for this forecast</caption>
           <thead><tr><th scope="col">Time</th><th scope="col">Method</th><th scope="col">Client sees</th></tr></thead>
@@ -142,6 +144,7 @@ h3 { font-size: 1.42rem; letter-spacing: -.025em }
           <h3 id="answer"></h3>
           <p id="detail"></p>
         </div>
+        <div class="actions" id="manualAction" hidden></div>
       </div>
     </section>
     <noscript><p>In this example the result is ready at 7 seconds. Reopen at 1 second and GET returns 202 at 1, 2 and 4 seconds, then 200 at 8 seconds. The app sends only one POST.</p></noscript>
@@ -150,7 +153,7 @@ h3 { font-size: 1.42rem; letter-spacing: -.025em }
       <section>
         <h2>How long should the client poll?</h2>
         <p>Try a GET when the page opens. This client waits 1, 2, 4 and then 8 seconds between pending replies. After five reads it stops. The worker can still finish.</p>
-        <p>In <strong>Slow worker</strong>, the client stops at 17 seconds. The worker finishes at 23 seconds. Open the page later to see the answer. For a long wait, offer a <strong>Check result</strong> button.</p>
+        <p>Try <strong>Slow worker</strong>. Polling stops at 17 seconds. Simulate one more GET when the worker finishes at 23 seconds. A real client can’t predict that time, so offer a <strong>Check result</strong> button that can still show pending.</p>
       </section>
       <section>
         <h2>What if the save failed?</h2>
@@ -160,9 +163,9 @@ h3 { font-size: 1.42rem; letter-spacing: -.025em }
     </div>
     <section class="run">
       <h2>Try it with a real worker</h2>
-      <p>Use Node.js and Hono on one persistent disk. Save the job, close the shell and poll from a new one. Start the worker separately. With the sample input, 623 of 10,000 simulated months run out of stock.</p>
+      <p>Run a Hono forecast on one private disk. The rehearsal discards the save reply and the worker’s reply. Fresh Node.js processes check the same forecast. GET returns 202 before pickup and 200 with a 6.23% risk of running out of stock afterward.</p>
       <div class="actions">
-        <a class="action" href="https://github.com/primitivesystemsdev/examples/tree/main/examples/hono-forecast">Run the Hono example <span aria-hidden="true">↗</span></a>
+        <a class="action" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/README.md#rehearse-both-lost-replies">Rehearse both lost replies <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/watch.mjs">Read the polling code</a>
       </div>
       <p class="quiet">Serverless app? Keep the queue off temporary storage. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/SERVERLESS.md">Compare this calculation locally</a> before choosing a host.</p>
@@ -232,6 +235,30 @@ function eventRow({ atMs, code, method, received }) {
   return row;
 }
 
+function showManualCheck(result) {
+  const actions = get("manualAction");
+  actions.replaceChildren();
+  actions.hidden = result.clientOutcome !== "pending";
+  if (actions.hidden) return;
+
+  // Only this simulation knows when the worker finishes.
+  const atMs = result.serverFinishedAtMs;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Simulate one manual GET at " + atMs / 1000 + " s";
+  button.addEventListener("click", () => {
+    // Keep keyboard focus, but ignore repeat activations and clicks from a previous trace.
+    if (button !== actions.lastElementChild || button.getAttribute("aria-disabled") === "true") return;
+    button.setAttribute("aria-disabled", "true");
+    button.textContent = "Manual GET simulated at " + atMs / 1000 + " s";
+    get("trace").append(eventRow({ atMs, method: "GET", code: 200, received: true }));
+    get("answer").textContent = "Result received at " + atMs / 1000 + " s";
+    get("detail").textContent = "The manual GET for " + get("resource").textContent +
+      " returned 200. The client sent only one POST.";
+  });
+  actions.append(button);
+}
+
 function render() {
   const ready = Number(finish.value);
   const check = Number(reopen.value);
@@ -245,12 +272,13 @@ function render() {
 
   const result = timeline({ finishMs: ready * 1000, reopenMs: check * 1000, lostReply: drop.checked });
   get("trace").replaceChildren(...result.events.map(eventRow));
+  showManualCheck(result);
   const reads = result.events.length - 1;
   const seen = result.resultSeenAtMs;
   if (seen === null) {
     get("answer").textContent = "Still pending at " + result.lastCheckMs / 1000 + " s";
-    get("detail").textContent = "The client stopped after five checks. Reopen at " + ready +
-      " s or later to get the result with one GET.";
+    get("detail").textContent = "Polling stopped after five checks. Try a manual GET when the simulated worker " +
+      "finishes at " + ready + " s.";
   } else {
     get("answer").textContent = "Result received at " + seen / 1000 + " s";
     const delay = seen / 1000 - ready;

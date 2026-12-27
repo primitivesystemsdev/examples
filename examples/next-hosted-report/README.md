@@ -173,4 +173,8 @@ export function SavedReport({ requestId, canRead, viewKey }) {
 
 Set `canRead` only while the current user can read this request. Clear it on sign-out and while permissions are loading. Change `viewKey` on sign-in, account switches and membership changes, even when the request ID stays the same. Use a non-secret string such as your UI’s access revision.
 
-These changes clear the old answer and discard late replies. The Server Action still checks permission. Keep session tokens, API keys, reviews and receipts off this page.
+These changes clear the old answer and discard late replies. So does hiding the panel with React Activity. It returns clean and waits for a click. This only controls what the page shows. The Server Action must check permission on every call.
+
+After 30 seconds without a reply, the panel lets you check again. The first check isn't canceled. Its reply can still appear until you click again, hide the panel or change the view. Next.js may queue the new check behind the stalled one. If it also stalls, reload the page and check the same request. Server work may continue after a reload, but `check` never submits a job.
+
+Keep session tokens, API keys, reviews and receipts off this page.

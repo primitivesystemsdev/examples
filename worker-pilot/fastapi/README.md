@@ -167,7 +167,8 @@ Keep the old request. Approving again is unnecessary. A new worker starts an int
 - If the caller can wait, keep the calculation in the request.
 - For a short task you can afford to lose, use a callback.
 - For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. For a forecast, [start the worker before approval](../../python/first_worker/README.md#start-the-worker-before-approval). For invoices, [keep a worker waiting](#keep-a-worker-waiting-for-requests).
-- If you need automatic retries or multiple machines, check what your existing queue supports.
+- On separate machines with a shared PostgreSQL primary, [try a new invoice report](../../python/postgres_reports/README.md#try-the-calculation-without-a-database) and [check worker shutdown offline](../../python/postgres_reports/SERVICE.md#check-shutdown-offline). The service keeps polling. The one-shot worker checks once. Both hold a row lock during the calculation, so keep it short.
+- If you already have a queue that meets your retry needs, keep it.
 - No queue or persistent disk yet? [Try a hosted export on Primitive](https://primitivesystems.dev/try) or [check it from Python](../../python/README.md#verify-a-free-hosted-export-from-python). The worker saves a CSV, crashes and retries. Check for one write and 200 synthetic rows. This is a separate sample. Your FastAPI app and invoice data stay local.
 
 ## Build the replay offline

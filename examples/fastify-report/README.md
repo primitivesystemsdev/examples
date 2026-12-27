@@ -6,8 +6,8 @@ adds up the change and lists the five largest increases. This tiny calculation
 can run inline. Use the worker pattern when the real calculation should
 finish after the HTTP request ends.
 
-Need rows for a CSV tool? [Read the saved increases](#read-the-increases-for-a-csv-tool)
-after step 4. You can skip the download checks.
+Need a CSV? [Export the saved increases](#export-a-utf-8-csv) after step 4.
+You can skip the download checks.
 
 ## Try it in a fresh app
 
@@ -127,6 +127,46 @@ On success, standard output is one JSON array, ready for a CSV tool.
 The report's net growth includes the 2,500 bytes saved in `app.js`. The
 array includes only files that grew. For the optional CSV upload below,
 use `node check.mjs rows --csv` after that job succeeds.
+
+### Export a UTF-8 CSV
+
+Use the completed report from step 4 and trusted build filenames. npm may
+download [@mrodrig/json-2-csv-cli 5.7.5](https://github.com/mrodrig/json-2-csv-cli/tree/809506ad691d4af3c4c64f67af939810476b2682)
+on the first run. Each export gets a fresh private folder.
+
+```sh
+(
+  cd "$HOME/fastify-report-demo/report-api" &&
+  rows=$(node check.mjs rows) &&
+  out=$(mktemp -d "$HOME/build-growth.XXXXXXXX") &&
+  cd "$out" &&
+  printf '%s\n' "$rows" > rows.json &&
+  node -e 'for (const {file, deltaBytes} of require("./rows.json")) {
+    if (!/^[\p{L}\p{N}_.][^\p{C}]*$/u.test(file)) throw Error("Keep these filenames in JSON")
+    if (!Number.isSafeInteger(deltaBytes) || deltaBytes <= 0) throw Error("Check the report")
+  }' &&
+  npm exec --ignore-scripts --yes --package=@mrodrig/json-2-csv-cli@5.7.5 -- \
+    json2csv rows.json --keys file,deltaBytes --output growth.part &&
+  mv growth.part growth.csv &&
+  printf '%s\n' "$out/growth.csv"
+)
+```
+
+Open the printed file as UTF-8 with the first column as text.
+
+```csv
+file,deltaBytes
+café.css,2200
+search.js,1100
+```
+
+If nothing grew, expect only the header. The example rejects control
+characters and filenames that don't start with a letter, number, dot or
+underscore. Keep the JSON if you need other names.
+
+Lost the worker reply? [Inspect the same request](#3-inspect-or-recover).
+Once it says `succeeded`, you can repeat just the export. For the separate
+form upload below, use `node check.mjs rows --csv` in the block instead.
 
 ## Upload a CSV from a form
 

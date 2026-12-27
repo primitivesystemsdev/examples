@@ -119,7 +119,19 @@
       <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
         For a repeatable calculation on one persistent disk, try the
         <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
-        Use an existing queue if you need automatic retries or workers on other machines.</p>
+        If you already have a queue that meets your retry needs, keep it.</p>
+      <details class="trial" id="postgres">
+        <summary>Run the worker on another machine with PostgreSQL</summary>
+        <p>If both processes share a PostgreSQL primary, FastAPI can save approved invoices before it returns 202.
+          Keep the calculation short and repeatable. It holds a row lock. Check existing jobs in their original queue.</p>
+        <p>For a new report on macOS or Linux, <a href="https://github.com/primitivesystemsdev/examples/blob/2b6bd650f1e11386be8521e772b63d2ce9c513e4/python/postgres_reports/README.md#try-the-calculation-without-a-database">verify and unpack the ZIP</a>
+          and try the 12,000-cent example. In the same shell, check how the worker stops.</p>
+        <code class="command">(cd "${report_dir:?Finish ZIP setup first}" &amp;&amp; python3 -EBS -m unittest -v postgres_reports.test_service)</code>
+        <p>Expect five passes. These tests use real signals and simulated work. They save no job.
+          <a href="https://github.com/primitivesystemsdev/examples/blob/2b6bd650f1e11386be8521e772b63d2ce9c513e4/python/postgres_reports/DOWNLOAD.md#test-a-restart-on-a-disposable-database">Test a saved result on a disposable database</a>.</p>
+        <p>For jobs that arrive throughout the day, <a href="https://github.com/primitivesystemsdev/examples/blob/2b6bd650f1e11386be8521e772b63d2ce9c513e4/python/postgres_reports/SERVICE.md#run-beside-the-app">run the service beside your app</a>.
+          <code>postgres_reports.worker</code> exits after one check. <code>postgres_reports.service</code> keeps polling.</p>
+      </details>
       <p><strong>No queue yet and no persistent disk?</strong>
         <a href="https://primitivesystems.dev/try">Try a hosted export on Primitive</a> or
         <a href="https://github.com/primitivesystemsdev/examples/blob/13e759280d4962cde0663c1b7221c1ed3db9bea8/python/README.md#verify-a-free-hosted-export-from-python">check the retry from Python</a>.

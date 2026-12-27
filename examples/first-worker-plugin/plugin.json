@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.12",
-  "description": "Choose a first background worker. Run a report against PostgreSQL, finish a saved calculation or check a lost reply.",
+  "version": "1.0.13",
+  "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
@@ -16,6 +16,8 @@
     "sqlite",
     "postgresql",
     "nextjs",
+    "tanstack-start",
+    "csv",
     "vscode",
     "gh-extension",
     "serverless",
@@ -27,7 +29,7 @@
       "interface": {
         "displayName": "First Worker",
         "shortDescription": "Finish a report after a restart",
-        "longDescription": "Choose between reading live rows in PostgreSQL and saving the input up front. Try a report from Node.js or Next.js, run an invoice in VS Code, or recover a lost reply. Includes FastAPI and Django guidance. One skill with no servers, hooks or credentials.",
+        "longDescription": "Choose between reading live rows in PostgreSQL and saving the input up front. Try a report in Next.js or TanStack Start, check a saved CSV, run an invoice in VS Code or recover a lost reply. Includes FastAPI and Django guidance. One skill with no servers, hooks or credentials.",
         "developerName": "Primitive Systems",
         "category": "Developer Tools",
         "websiteURL": "https://primitivesystems.dev",
@@ -36,7 +38,7 @@
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
           "My Next.js app needs a 90-second report on live orders in Postgres. Show me how to finish it after the request ends.",
-          "Can a worker wait for my first request? Ask before trying an invoice with GitHub CLI.",
+          "My TanStack Start app needs its first Postgres worker. Show me the templates before changing any routes.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
       }

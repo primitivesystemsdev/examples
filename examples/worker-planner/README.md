@@ -157,7 +157,7 @@ Hosts that support MCP Apps can show a chart with a slider. Others still get the
 
 ## Choose where a job runs
 
-A report takes 90 seconds. The request times out after 10. There’s no queue yet. The app and worker can both write to the same private directory on persistent local disk. In version 1.1.0, ask your assistant to call `choose_worker_placement` with these seven fields.
+A report takes 90 seconds. The request times out after 10. There’s no queue yet. The app and worker can both write to the same private directory on persistent local disk. With version 1.1.0 or later, ask your assistant to call `choose_worker_placement` with these seven fields.
 
 ```json
 {
@@ -169,7 +169,7 @@ A report takes 90 seconds. The request times out after 10. There’s no queue ye
 
 You should see a suggestion to use a local queue. Save the request and its owner before returning 202. Try it with one synthetic job. Stop the app, run the worker and reopen the same request. You should get one result.
 
-The structured reply includes `path`, `reason`, `nextCheck` and a link in `guide`. The first matching row wins.
+By default the structured reply includes `path`, `reason`, `nextCheck` and a link in `guide`. The first matching row wins.
 
 | Fact | Path |
 | --- | --- |
@@ -187,6 +187,33 @@ The structured reply includes `path`, `reason`, `nextCheck` and a link in `guide
 Run `npm run demo` from your [source build](#build-from-source) to try it without a model. The last three calls start with the report above, then set `sharedPrivateDisk` to `false`, then also set `data` to `unknown`. Look for a local queue, a comparison with hosted execution, then a database queue.
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
+
+### Try one report before choosing a database
+
+With the [1.2.0 source build](#build-from-source), you can ask for a walkthrough. If you already submitted a report, check the original request in the same account first. Skip setup and keep the original worker.
+
+For a new export, try this prompt.
+
+```text
+Call choose_worker_placement once. Our report reads live orders.
+{"mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+ "mayRunInBrowser": false, "sharedPrivateDisk": false,
+ "calculation": "other", "jobSize": "unknown", "data": "sensitive",
+ "includeExample": true}
+Show the example and stop. Do not download anything or run a command.
+```
+
+Expect `database_queue`. The planner returns instructions in plain text and in `example`. It leaves your project alone. You can try the two commands without a database, driver or web server.
+
+1. Read `existingJob` and `before`. For a fresh trial, start in an empty private folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+2. With permission, run `setup` there. It downloads [First Worker 0.52.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.52.0). Review the generated files in `postgres-worker/`.
+3. Run `test` from the same folder. Two tests check which requests the routes reject, including a missing owner and an oversized body. They don’t test your app’s access controls or write to a database.
+
+To save and finish a report, [try a disposable PostgreSQL database](../postgres-service/LOCAL.md) separately.
+
+**What if the worker needs only a saved input?** Try `"includeExample": true` with the [first prompt](#choose-where-a-job-runs). The local example uses [First Worker 0.42.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.42.1) to save one forecast and check it from a fresh process. Expect 623 stockouts in 10,000 simulated months. For a `compare_hosted` answer you can compare that result locally. Stop if the staging folder already exists, staging fails or the results differ. Nothing is uploaded.
+
+An existing queue, the browser or the request itself may already be enough. Those decisions have no example. Omit `includeExample` for a decision alone or when using 1.1.0.
 
 ### Does the worker need the database?
 
@@ -246,7 +273,7 @@ Send 1 to 128 jobs in arrival order. Use relative times in whole milliseconds. T
 
 ## Know what leaves your machine
 
-The server reads no project or job files, makes no network requests and starts no jobs. Your MCP host sees your messages, the timings or seven placement values, and the results. It may send them to a model and keep them in chat history. Send only values you're happy to share, and don't paste code or records to answer the placement questions. Results omit the job list, but a maximum can still reveal one job's timing.
+The server reads no project or job files, makes no network requests and starts no jobs. Your MCP host sees your messages, the timings or placement answers, any request for an example, and the results. It may send them to a model and keep them in chat history. Send only values you're happy to share, and don't paste code or records to answer the placement questions. Results omit the job list, but a maximum can still reveal one job's timing.
 
 ## Test the answer
 

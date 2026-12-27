@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { choose, describePlacement } from "./placement.mjs";
 import { describe, plan } from "./plan.mjs";
+import { describeExample, placementExamples } from "./placement-example.mjs";
 import { placementInput, placementResult } from "./placement-schema.mjs";
 import { sizingInput, sizingResult } from "./schemas.mjs";
 
@@ -14,7 +15,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.1.0" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.2.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -42,13 +43,19 @@ serveStdio(() => {
     description: "Suggest where a job could run, using only the declared facts. " +
       "Ask about missing facts. Use unknown for uncertain size or sensitivity. " +
       "Runs locally. It starts no jobs and sends no data. " +
-      "The result offers a comparison only. Any action requires separate approval.",
+      "Set includeExample only if the user asks for an example. Any action requires separate approval.",
     inputSchema: placementInput,
     outputSchema: placementResult,
     annotations,
-  }, async input => {
-    const result = choose(input);
-    return { content: [{ type: "text", text: describePlacement(result) }], structuredContent: result };
+  }, async ({ includeExample, ...facts }) => {
+    const result = choose(facts);
+    const text = describePlacement(result);
+    const example = includeExample ? placementExamples[result.path] : undefined;
+    if (!example) return { content: [{ type: "text", text }], structuredContent: result };
+    return {
+      content: [{ type: "text", text: `${text}\n\n${describeExample(example)}` }],
+      structuredContent: { ...result, example },
+    };
   });
 
   registerAppResource(server, "Worker comparison", resourceUri, {

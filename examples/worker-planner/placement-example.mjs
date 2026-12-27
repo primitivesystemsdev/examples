@@ -1,0 +1,56 @@
+// Fixed instructions only. Nothing here runs, and no caller input is interpolated.
+// Key order is reading order: describeExample prints the values as they appear.
+const cli = version => `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
+const forecastCli = cli("0.42.1");
+const worker = action => `node forecast-worker/first-job/worker.mjs ${action} demo-1 < forecast-worker/sample.json`;
+const permission = "For a new demo, ask permission to create an empty private folder, download the CLI, run these commands and run the generated code. " +
+  "Use that folder for every command, with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.";
+
+const forecast = {
+  existingJob: "Existing job? Skip setup. Check the original ID and input in the worker that saved it. " +
+    "Already tried saving demo-1? Do not save it again. Use confirm below in the original folder with unchanged files. " +
+    "Stop on an error, missing ID or conflict, even with exit 0.",
+  before: `${permission} Use Bash or Zsh. Each npx command may download the CLI. The synthetic forecast simulates 10,000 months with 350 units in stock.`,
+  setup: `${forecastCli} --init --forecast`,
+  review: "Review forecast.ts, sample.json and first-job/job.json in forecast-worker/. Then save demo-1 once.",
+  save: worker("request"),
+  reopen: "Reopen the same folder and confirm the saved job.",
+  confirm: worker("confirm"),
+  pending: "If pending, wait for any active worker. Only if pending with no active worker, run work-checked once and confirm again. If succeeded, skip work-checked. After an interruption, confirm first.",
+  run: worker("work-checked"),
+  succeeded: "Only after confirm reports succeeded, read the result.",
+  result: worker("result-checked"),
+  expected: "Expect 10,000 trials, 623 stockouts and a total shortfall of 9,774.",
+};
+
+const comparison = {
+  ...forecast,
+  beforeStage: "Once the result matches, stage a local copy. Stop if forecast-worker/review already exists or if staging fails. Never compare an old or partial copy.",
+  stage: `(cd ./forecast-worker && ${forecastCli} --stage-job demo-1 measure review < sample.json)`,
+  beforeCompare: "Read all three files in forecast-worker/review/jobs. Then compare locally. This uploads nothing.",
+  compare: `${forecastCli} --compare-job forecast-worker/review < forecast-worker/sample.json`,
+  match: "Expect mode local, matchesSavedResult true and job measure. Stop here. Hosting or uploading needs separate approval.",
+};
+
+const databasePreview = {
+  existingJob: "Check for an existing job first. If you already tried saving one, skip setup. " +
+    "Confirm the original ID and input in the original worker's database under the original owner.",
+  before: `${permission} This preview needs no database, service or pg package.`,
+  setup: `${cli("0.52.0")} --init --postgres`,
+  review: "Read the generated files in postgres-worker/. Then run the route test, which uses synthetic requests.",
+  test: "node --test postgres-worker/server/route.test.mjs",
+  expected: "Expect the tests to pass. They check that requests without an owner, wrong methods, unknown paths, non-JSON requests, invalid input and oversized bodies are rejected.",
+  limits: "A pass does not save a job, run a worker or test a database, your sign-in, access to saved results or crash recovery.",
+  next: "To save a test job, get separate approval for a disposable local database. For a new demo, follow README.md and SERVICE.md in postgres-worker/server/.",
+};
+
+// Other paths have no example.
+export const placementExamples = {
+  local_worker: forecast,
+  database_queue: databasePreview,
+  compare_hosted: comparison,
+};
+
+export function describeExample(example) {
+  return Object.values(example).join("\n");
+}

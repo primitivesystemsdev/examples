@@ -16,7 +16,7 @@ const files = ["server.mjs", "comparison.html"];
 const windows = process.platform === "win32";
 const node = realpathSync.native(process.execPath);
 
-const usage = "Usage: node connect.mjs codex|claude|copilot|zed [directory]\n";
+const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
 const badFiles = "connect: Both files must match release 1.1.0 and be regular files with no links.\n";
 
@@ -66,6 +66,9 @@ test("prints only the requested configuration", t => {
   assert.deepEqual(JSON.parse(accepted(["copilot", dir])), {
     mcpServers: { worker_planner: { type: "stdio", command: node, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } },
   });
+  assert.deepEqual(JSON.parse(accepted(["opencode", dir])), {
+    mcp: { servers: { worker_planner: { type: "local", command: [node, server], codemode: false } } },
+  });
   const zed = JSON.parse(accepted(["zed", dir]));
   assert.deepEqual(zed.context_servers, {
     worker_planner: { command: node, args: [server], remote: false },
@@ -109,6 +112,17 @@ test("refuses control characters and editor variables in paths", t => {
   }
 });
 
+test("refuses paths OpenCode would expand", { skip: windows }, t => {
+  for (const name of ["{env:HOME}", "{file:notes.txt}"]) {
+    const dir = bundle(t, name);
+    const link = join(dirname(dir), "clean");
+    symlinkSync(dir, link, "junction");
+    refused(["opencode", dir], badPath);
+    refused(["opencode", link], badPath);
+    accepted(["claude", dir]);
+  }
+});
+
 const changes = {
   "missing file": path => rmSync(path),
   "directory": path => { rmSync(path); mkdirSync(path); },
@@ -140,6 +154,7 @@ for (const [name, change] of Object.entries(changes)) {
       change(join(dir, file));
       refused(["codex", dir], badFiles);
       refused(["zed", dir], badFiles);
+      refused(["opencode", dir], badFiles);
     }
   });
 }

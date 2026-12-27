@@ -18,8 +18,21 @@ before using the sample approval below.
 
 ## Prepare a copy for the template
 
-To give the app team the adapter, both migrations, the worker and the
-dashboard without a second checkout, run this from the examples root.
+[Download `fastapi-template-reports.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-template-reports-691756d6)
+into an empty private directory. It includes the adapter, both migrations,
+the worker and the dashboard. Check this release before unpacking it.
+
+```sh
+printf '%s  %s\n' efa8093893b24998c40e616f5378baa9cd68d4a13e97f493a14586804a6d2f32 fastapi-template-reports.zip |
+  shasum -a 256 -c - &&
+  python3 -ISB -m zipfile -e fastapi-template-reports.zip .
+```
+
+Stop on any error. Open `fastapi-template-reports/README.md` before
+connecting the app. The restart check needs a disposable PostgreSQL
+database and the template’s synced Python 3.14 environment.
+
+**Building from source instead?** From the root of this repository, run
 
 ```sh
 (cd python && python3 -EBS -m postgres_reports.bundle --full-stack ../fastapi-template-reports.zip)
@@ -39,8 +52,10 @@ and [the adapter](adapter.py). The template already includes Psycopg 3.
 
 Set `TEST_REPORT_DSN` privately to a **disposable PostgreSQL database**
 where the test role can create schemas. Use a plain Psycopg connection
-string. From the template’s `backend/`, set `examples` to the absolute
-path of the extracted folder or examples checkout. Leave the app source unchanged.
+string. For a URL, start with `postgresql://`. Keep the template’s
+`postgresql+psycopg://` setting for SQLAlchemy.
+From the template’s `backend/`, set `examples` to the absolute path of
+the extracted folder or examples checkout. Leave the app source unchanged.
 
 ```sh
 uv run --offline --no-sync python -IB "$examples/python/postgres_reports/full_stack/check.py"

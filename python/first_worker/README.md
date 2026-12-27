@@ -25,7 +25,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite. Or [try your existing function with its packages](#try-an-existing-function-with-its-python-packages).
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
-- **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
+- **Using the Full Stack FastAPI Template?** Keep its sign-in. [Try a report with SQLite](full-stack-fastapi.md) on one disk or [use the template’s PostgreSQL database](../postgres_reports/full_stack/README.md) across machines. Verify that a second user cannot read the report.
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.

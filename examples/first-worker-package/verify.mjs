@@ -168,8 +168,15 @@ try {
       [{}, "database_queue"],
     ]) {
       const { content } = await tools.get("primitive_choose_worker").execute({ ...facts, ...changes }, call);
-      assert.equal(JSON.parse(content).path, path);
+      const decision = JSON.parse(content);
+      assert.equal(decision.path, path);
+      assert.equal("example" in decision, false);
     }
+    const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
+    const { path, example } = JSON.parse(preview.content);
+    assert.equal(path, "database_queue");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres");
+    assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     await dispose();
     assert.equal(tools.size, 0);
   `);

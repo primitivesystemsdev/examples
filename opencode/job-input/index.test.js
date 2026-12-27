@@ -276,8 +276,25 @@ test("chooses a path without host access, including for unknown facts", async (t
       const reply = await chooser.execute({ ...input, includeExample }, call);
       const { example, ...decision } = JSON.parse(reply.content);
       assert.deepEqual(decision, result);
-      if (!includeExample || !["local_worker", "compare_hosted"].includes(path)) {
+      if (!includeExample || !["local_worker", "compare_hosted", "database_queue"].includes(path)) {
         assert.equal(example, undefined);
+        continue;
+      }
+      if (path === "database_queue") {
+        assert.deepEqual(Object.keys(example), [
+          "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
+        ]);
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres");
+        assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
+        assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
+        assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);
+        assert.match(example.review, /before running.*no database, service or pg package/);
+        assert.equal(example.checks.length, 2);
+        assert.match(example.checks[0], /without an owner.*before its body is read.*methods.*paths/);
+        assert.match(example.checks[1], /save and confirm.*non-JSON.*ambiguous.*oversized/);
+        assert.match(example.limits, /does not save a job, run a worker or test a database/);
+        assert.match(example.next, /separate approval.*disposable local.*README\.md and SERVICE\.md/);
+        assert.doesNotMatch(JSON.stringify(example), /postgres(ql)?:\/\/|DATABASE_URL|password|CREATE TABLE|INSERT INTO|--deploy|--submit/i);
         continue;
       }
       assert.match(example.setup, /--init --forecast$/);

@@ -1,12 +1,14 @@
 # Send a slow Next.js report to Primitive from a Server Action
 
+**Already approved a run or unsure?** [Check the original report](#check-after-a-lost-approval-reply) with the same account and request ID. Skip setup and approval. If the terminal sent the request, [read its original records](../bring-a-job/TERMINAL.md#read-the-original-records).
+
 Your report takes 45 seconds. The action waits for a receipt and returns while the report runs. A second action can check the same request after a refresh. Use an existing PostgreSQL database for one receipt row. Primitive runs the job, so you don’t have to keep a worker process alive.
 
 This is one **paid development comparison** of a deterministic TypeScript function against its saved local answer. Use a small synthetic snapshot with no network, secrets or database access inside the job. If it needs live rows, try the [PostgreSQL worker](../next-postgres/README.md).
 
 ## Rehearse a lost reply
 
-From a clean examples checkout with Node 24.24+ on 24.x, first review the [test](report.test.mjs). With permission to download SDK 0.2.3, run
+From a clean examples checkout with Node 24.24+ on 24.x, first review the [test](report.test.mjs). The default test needs no database. Start with `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.3, run
 
 ```sh
 npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
@@ -14,6 +16,23 @@ node --test examples/next-hosted-report/report.test.mjs
 ```
 
 The test runs a real [latency report](../own-function/src/report.ts), stages it and compares the answer locally. It uses SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
+
+### Optional PostgreSQL rehearsal
+
+Try two approvals at the same time using PostgreSQL 17 on your development machine. The SDK still uses the local stub. After the SQLite test, set `DEMO_PG_SOCKET` to the absolute path of the Unix socket directory for a disposable local instance. Set `PGUSER` and `PGPORT` for that instance if needed. Use a role that can create a database. With permission to install `pg` and create a database, run the whole block. Stop if the database already exists.
+
+```sh
+(
+  socket="${DEMO_PG_SOCKET:?Set the local test socket directory}"
+  unset PGHOSTADDR PGSERVICE
+  case "$socket" in /*) ;; *) exit 1 ;; esac
+  npm install --prefix examples/next-hosted-report --workspaces=false --ignore-scripts --no-save --package-lock=false pg@8.23.1 &&
+  createdb --no-password -h "$socket" --encoding=UTF8 --template=template0 primitive_next_report_demo &&
+  NEXT_REPORT_TEST_SOCKET="$socket" node --test examples/next-hosted-report/report.test.mjs
+)
+```
+
+Expect four passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -111,3 +130,25 @@ Show the reviewed terms to the operator. Only on an explicit **spend credit** cl
 If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with 0.2.3, then call only `check(id)` with the original ID.
 
 Never delete a claim to retry. This example tests one known input. It doesn’t establish that other inputs will finish within two minutes.
+
+### Check after a lost approval reply
+
+A paid run may already have started. Reopen the original report under the same account. Show **Check report** without a spend button. Each click calls `check(id)` once. The panel never submits or polls.
+
+Copy [Trial.jsx](Trial.jsx) beside `app/actions.js`. Use it in your private report view with the original request ID and your app’s live access state.
+
+```jsx
+"use client";
+
+import { check } from "./actions";
+import Trial from "./Trial";
+
+export function SavedReport({ requestId, canRead, viewKey }) {
+  if (canRead !== true) return null;
+  return <Trial id={requestId} viewKey={viewKey} checkAction={check} />;
+}
+```
+
+Set `canRead` only while the current user can read this request. Clear it on sign-out and while permissions are loading. Change `viewKey` on sign-in, account switches and membership changes, even when the request ID stays the same. Use a non-secret string such as your UI’s access revision.
+
+These changes clear the old answer and discard late replies. The Server Action still checks permission. Keep session tokens, API keys, reviews and receipts off this page.

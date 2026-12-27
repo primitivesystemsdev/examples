@@ -43,14 +43,18 @@ function localMatch() {
 }
 const sample = localMatch();
 
-function fixture(t) {
+function sqlite(t) {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
   const query = (sql, args) => ({ rows: db.prepare(sql).all(Object.fromEntries(args.map((v, i) => ["$" + (i + 1), v]))) });
-  const state = { owner, calls: [], posts: [], output: sample.savedResult };
   const receipt = () => JSON.parse(db.prepare("SELECT receipt FROM report_trials").get().receipt);
-  const actions = () => reportActions(query, async (_, action) => ({ owner: state.owner, apiKey: "fake-" + action }));
+  return { query, receipt };
+}
+
+function fixture(t, { query, receipt } = sqlite(t)) {
+  const state = { owner, calls: [], posts: [], output: sample.savedResult };
+  const actions = (run = query) => reportActions(run, async (_, action) => ({ owner: state.owner, apiKey: "fake-" + action }));
   const runId = "run_" + "6".repeat(32);
   const run = { id: runId, versionId, job: name, createdAt: "2026-01-01T00:00:00Z",
     status: "queued", statusUrl: "/v1/runs/" + runId };
@@ -72,11 +76,12 @@ function fixture(t) {
         return Response.json({ reservedSeconds, maxCreditMicroUsd });
       case "GET /v1/usage": return Response.json({ currency: "USD", availableSeconds: 180, remainingProjectSeconds: 180 });
       case "GET /v1/jobs":
+        await state.beforeClaim?.();
         if (state.revoke) state.owner = null;
         return Response.json({ items: [{ name, activeVersionId: versionId, versions: [
           { name, id: versionId, digest, active: true, timeoutSeconds: 120, maxAttempts: 1 }] }] });
       case "POST /v1/jobs/measure/runs":
-        state.posts.push([receipt().status, request.headers.get("idempotency-key"), await request.json()]);
+        state.posts.push([(await receipt()).status, request.headers.get("idempotency-key"), await request.json()]);
         if (state.lost) throw Error("lost upstream reply");
         return Response.json(run, { status: 202 });
       case "GET " + run.statusUrl:
@@ -139,4 +144,51 @@ test("wrong project, changed approval, other owner and revoked access cannot sub
   state.revoke = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.equal(state.posts.length, 0);
+});
+
+const socket = process.env.NEXT_REPORT_TEST_SOCKET;
+if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeout: 15000 }, async t => {
+  assert.ok(socket.startsWith("/"), "Use a local PostgreSQL socket directory");
+  const { Pool } = await import("pg");
+  function connect(readOnly) {
+    const pool = new Pool({
+      host: socket, database: "primitive_next_report_demo", ssl: false,
+      options: "-c search_path=public" + (readOnly ? " -c default_transaction_read_only=on" : ""),
+      connectionTimeoutMillis: 3000, statement_timeout: 5000,
+    });
+    t.after(() => pool.end());
+    return pool.query.bind(pool);
+  }
+  const write = connect(false), observe = connect(true);
+  await write(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+  const receipt = async () => JSON.parse((await observe(
+    "SELECT receipt FROM report_trials WHERE owner_id=$1 AND request_id=$2", [owner, id])).rows[0].receipt);
+  const { actions, state } = fixture(t, { query: write, receipt });
+  const { reviewSha256 } = await prepareReport(write, sample);
+
+  // Both requests must see the prepared row before either can claim it.
+  const ready = Promise.withResolvers();
+  let arrivals = 0;
+  state.beforeClaim = () => {
+    if (++arrivals === 2) ready.resolve();
+    return ready.promise;
+  };
+  const approve = () => actions().approve(id, reviewSha256);
+  const replies = await Promise.all([approve(), approve()]);
+  assert.deepEqual(replies.map(r => r.status).sort(), ["accepted", "check"]);
+  assert.equal(arrivals, 2);
+  const saved = await receipt();
+  assert.deepEqual(state.posts, [["unknown", saved.plan.key, { input: JSON.parse(originalBytes) }]]);
+
+  // A new action has only the original ID. Neither browser reply is needed.
+  state.calls.length = 0;
+  const resumed = actions(connect(true));
+  state.owner = "demo-bob";
+  assert.deepEqual(await resumed.check(id), { status: "missing" });
+  assert.deepEqual(state.calls, []);
+  state.owner = owner;
+  assert.deepEqual(await resumed.check(id), { status: "matched", result: sample.savedResult });
+  assert.equal(state.calls.length, 3);
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+  assert.deepEqual(await receipt(), saved);
 });

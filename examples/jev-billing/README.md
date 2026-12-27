@@ -4,6 +4,27 @@
 
 Already tried to save this ticket? [Check the original first](#resume-ticket-1). Keep its directory, ID and exact invoice bytes.
 
+## Try it without installing packages
+
+[Download the offline billing ZIP](https://github.com/primitivesystemsdev/examples/releases/download/jev-billing-f4d31f1d/jev-billing-offline.zip). It replays Jev’s saved demo decision and runs the invoice check locally. No API key, model or payment is involved.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the download directory, verify the ZIP before extracting it into a fresh private folder. Stop on any error.
+
+```sh
+printf '%s  %s\n' 1e22efa1789e7ee39d80278fc028faaa90c72ce116aa781d9e0398aa24d8ac9d jev-billing-offline.zip | shasum -a 256 -c - &&
+app=$(mktemp -d "$HOME/jev-billing.XXXXXXXX") &&
+unzip -q jev-billing-offline.zip -d "$app" &&
+cd "$app/jev-billing" && pwd
+```
+
+Review `START.md` and the code. With permission, run the disposable check.
+
+```sh
+node verify.mjs
+```
+
+Expect one completed ticket after two lost replies and `{"settled":2,"paidCents":2500,"review":true}`. This removes its temporary queue. To keep a ticket across terminals, follow `START.md` in the extracted folder.
+
 ## Start one local check
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and Bash or Zsh. From the root of a trusted checkout, review [the handoff](handoff.mjs), [the calculation](check.mts) and [the sample](invoice.json). Only use this synthetic invoice. The two npm commands can download and run packages. No model call, sign-in, customer contact or payment is involved.
@@ -67,6 +88,19 @@ node first-job/worker.mjs result-checked ticket-1 < invoice.json
 Expect `{"settled":2,"paidCents":2500,"review":true}`. Charge `a` appears twice but counts once, `b` is pending and `c` settled separately. The invoice was for 1,250 cents. A person should review the difference.
 
 The calculation is tiny so you can inspect it. Keep simple sums inline. Use this handoff for slower checks that need to outlast their caller. A real app must authorize the ticket owner on every operation, validate the snapshot and keep the worker and queue together on durable storage.
+
+## Which routes reach billing?
+
+Preview three hand-written cases without creating a ticket or calling a model. From the checkout root, review [the preview](preview-routes.mjs) and [the handoff](handoff.mjs). Run this only with permission to download and run Jev through npm.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes jev-recipes@0.10.0 demo route --compare |
+  node examples/jev-billing/preview-routes.mjs
+```
+
+The comparison returns `cases[]`. The single-ticket handoff looks for `result`, so feeding it the whole comparison skips even the clear billing match. The preview passes each case’s `status` and `route` to the handoff in a fresh temporary directory. Only the clear match prints `Ready for billing`. Both review cases print `No billing check`. One suggests technical support. The other has confidence 0.95 but no matching route. Never use `suggestedRoute` as approval or replace your original `decision.json` with the comparison.
+
+You can check the mapping without Jev or npm. Run `node --test examples/jev-billing/preview-routes.test.mjs` from the checkout root.
 
 ## Rebuild the offline example
 

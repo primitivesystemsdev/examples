@@ -26,7 +26,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -80,7 +80,7 @@ A `verified` receipt means every byte matches. The check leaves the file and que
 
 No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity. Using the CLI? [Choose whether to keep the CSV](docs/hosted-export.md#try-the-export-without-cloning-the-repo) before you start. If the reply went missing, [check what you have](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) without launching another job.
 
-[Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
+[Find the CSV worker in VS Code or Cursor](docs/mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) · [Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
 ## Run your first background job
 

@@ -8,6 +8,20 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 **First background job?** [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner.
 
+## Find the CSV worker in VS Code or Cursor
+
+You can look up the example without cloning this repository. If your editor already has `primitiveDocs` or the URL above, use that connection. Otherwise, check your workspace policy and [data settings](documentation-privacy.md) first.
+
+[Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522primitiveDocs%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fprimitivesystems.dev%252Fmcp%2522%252C%2522headers%2522%253A%257B%2522X-Primitive-Telemetry%2522%253A%2522off%2522%257D%257D) · [Review in Cursor](https://cursor.com/install-mcp?name=primitiveDocs&config=eyJ1cmwiOiJodHRwczovL3ByaW1pdGl2ZXN5c3RlbXMuZGV2L21jcCIsImhlYWRlcnMiOnsiWC1QcmltaXRpdmUtVGVsZW1ldHJ5Ijoib2ZmIn19)
+
+The link may open your editor. Before adding the server, check the name `primitiveDocs`, HTTP URL `https://primitivesystems.dev/mcp` and one header, `X-Primitive-Telemetry: off`. It opts out of aggregate measurement. Stop if prompted for a Primitive key or local command.
+
+In a new chat, ask one question.
+
+> Call only `primitiveDocs` → `get_example` with `{"example":"worker"}`. Which command picks up the pending CSV export after the first process exits? Show the command without running anything or reading my files.
+
+Look for **Run a first Node.js worker locally** and `node worker.mjs work-next`. That command takes the next pending job. Only try it in the [isolated sample queue](../README.md#close-the-terminal-before-your-csv-is-ready). To disconnect, remove the server you added from the editor’s MCP settings.
+
 ## How many workers would meet a deadline?
 
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.

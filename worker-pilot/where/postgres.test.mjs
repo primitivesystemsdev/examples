@@ -6,7 +6,7 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.42.1";
+const version = "0.44.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -253,22 +253,30 @@ test("the PostgreSQL setup has the supported commands and review link", () => {
 });
 
 test("only the PostgreSQL setup has the framework steps, with no nested toggle", () => {
-  const guide = "https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/examples/first-worker-package/README.md#";
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/examples/first-worker-package/README.md#";
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.ok(!setup.includes("<details"));
   assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => href.startsWith(guide)), [
     `${guide}add-a-background-worker-to-nextjs`,
     `${guide}run-a-background-job-in-tanstack-start`,
+    `${guide}start-a-postgresql-worker`,
   ]);
   const outside = html.replace(setup, () => "");
   for (const text of [guide, "--nextjs", "--tanstack"]) assert.ok(!outside.includes(text), text);
 
+  const mount = "https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/examples/postgres-worker/route.md#keep-an-existing-reports-page";
+  assert.ok(setup.includes(`href="${mount}"`));
+  assert.ok(!outside.includes(mount));
+
   // Each location must come before the commands it applies to.
   const steps = [
+    "POST /reports/requests/confirm",
     "Never run two in the same directory",
     "from the app root",
     "templates stay inactive",
+    "/api/reports",
+    mount,
     "--postgres --nextjs</pre>",
     "--postgres --tanstack</pre>",
     "Start in a new private directory",

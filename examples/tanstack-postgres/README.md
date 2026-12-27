@@ -8,12 +8,12 @@ Your React app needs a month-end report that outlives the request. Save the requ
 
 Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. By default reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
 
-**Already have a reports page?** If your npm client template exports `reportPath`, [use `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page) instead. Use that path for every step below. Older templates require a free `/reports` subtree.
+**Already have a reports page?** For a new worker, use the npm command below and [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
 
 From the app root, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres --tanstack
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres --tanstack
 ```
 
 ```sh
@@ -34,7 +34,7 @@ export const reportOrigin = process.env.REPORT_ORIGIN;
 
 Copy both generated templates. Keep `postgres-worker/` at the app root. Stop if a destination already exists.
 
-| From the app root | Copy to |
+| From the app root | Default destination |
 | --- | --- |
 | `postgres-worker/tanstack/route.ts.template` | `src/routes/reports.$.ts` |
 | `postgres-worker/tanstack/client.ts.template` | `src/lib/order-report.ts` |

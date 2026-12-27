@@ -2,14 +2,33 @@
 
 Replay the Full Stack FastAPI Template’s completed March example in
 TypeScript or [start a new local demo](#save-work-replay). The [script](compare.py)
-uses the same Python calculation revision for both. Start at the examples
-repository root in Bash or Zsh and stop on any error.
+uses the same Python calculation revision for both. The [March check](#already-have-the-125-cent-march-receipt)
+also works from a small ZIP. For the checkout commands, start at the
+examples repository root. Use Bash or Zsh and stop on any error.
 
 For the local check you need macOS or Linux, Python 3.11+ with SQLite,
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You can run it offline
 without installing packages or creating an account.
 
-**No receipt yet?** [Try March without an account](#try-march-without-an-account).
+## Download the March example
+
+Download [`fastapi-match.zip`](https://github.com/primitivesystemsdev/examples/releases/download/fastapi-march-f2190ad4/fastapi-match.zip)
+into a new private folder outside your app. Open a terminal there and
+check the download before extracting it.
+
+```sh
+printf '%s  %s\n' e7a91c3e15661e1948307aeb99d616e6d526bef92afdf9bae853c31799970921 fastapi-match.zip |
+  shasum -a 256 -c - &&
+  python3 -ISB -m zipfile -e fastapi-match.zip .
+```
+
+Open `fastapi-match/README.md` in the extracted folder. **Try March
+without an account** runs a new local job. **Check a saved receipt**
+uses the file you already have. Keep that file private.
+`gh fastapi-worker compare` runs a separate demo.
+
+Already have the checkout? [Try March without an account](#try-march-without-an-account)
+or check the file below.
 
 ## Already have the 125-cent March receipt?
 
@@ -18,6 +37,8 @@ check the original account and database first. The receipt identifies neither.
 Save only the completed JSON body from `GET /api/v1/reports/march` (HTTP 200)
 to a private file. Keep headers, keys and customer data out. Use the synthetic
 50- and 75-cent invoices only.
+
+[Use the ZIP](#download-the-march-example) or run these commands from the examples checkout.
 
 ```sh
 umask 077

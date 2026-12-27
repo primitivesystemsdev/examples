@@ -44,6 +44,11 @@ Expect `{"minimumInvoices":2}`. The two 6,000-cent invoices match the
 [the database test instructions](DOWNLOAD.md#test-a-restart-on-a-disposable-database)
 or [try the worker shutdown checks](SERVICE.md#check-shutdown-offline).
 
+For a signed-in app, [mount the routes](#mount-the-routes) and
+[try one approval](#try-one-approval-in-a-development-app). From this
+point on, use the extracted `fastapi-postgres-worker/` directory in
+place of `python/` when running the app or worker.
+
 ## Build the ZIP from source
 
 To build a portable ZIP from a reviewed checkout, run these commands from
@@ -100,7 +105,7 @@ Use the same database and trusted schema for the app and worker. Keep
 the existing sign-in, authorization, CSRF checks and request limits.
 
 Install `psycopg[binary]==3.3.11` alongside FastAPI in both processes. Use the same immutable
-checkout in both. From `python/`, the app wiring looks like this.
+source in both. From `python/`, the app wiring looks like this.
 
 ```python
 import os
@@ -140,6 +145,51 @@ rollback to the router. The shared row lock prevents a concurrent change
 to the approval until the report insert commits. The worker can finish
 accepted work after approval is removed. Removing access to the report
 itself is a separate decision for `current_owner`.
+
+### Try one approval in a development app
+
+This standalone example approves a 12,000-cent payment. If your app uses
+the Full Stack FastAPI Template, follow the [125-cent March example](full_stack/README.md#approve-a-payment-and-check-the-result)
+instead. The approval tables and routes differ.
+
+**Already tried the POST?** Skip setup. As the original owner, GET
+`/api/reports/march` from the original app and database. Never replace
+an approval to recover a lost response.
+
+The worker migration creates `invoice_reports` only. If your app already
+stores approvals, adapt the lookup above. Otherwise use this
+[test schema](test_reports.py) once in a disposable development database.
+
+```sql
+CREATE TABLE approved_payments (
+    owner_key text,
+    request_id text,
+    revision text NOT NULL,
+    batch jsonb NOT NULL,
+    PRIMARY KEY (owner_key, request_id)
+);
+```
+
+The API needs to read and lock the row with `FOR SHARE`. Keep approval
+changes operator-only. Use `owner_key` on the ID returned by
+`current_owner`. For example, `owner_key(42)` gives `int:42`. Never take
+the owner or amounts from the request.
+
+For a new test, review the batch below and verify the SHA-256 of
+`first_worker/app_jobs/calculation.py` matches the revision below.
+Only after explicit approval, run this in `psql` as the operator on
+the same database and schema.
+
+```sql
+\prompt 'Approved owner key? ' approved_owner
+INSERT INTO approved_payments (owner_key, request_id, revision, batch)
+VALUES (:'approved_owner', 'march',
+        'c30f883cd0d825adebbfa73f635be3e89ac3d5fa3bfb42c727e70d6f8bd30407',
+        '{"invoices":[6000,2500,9000,6000,3500],"payment":12000}');
+```
+
+Expect one committed row. Stop on error, including a duplicate key.
+Then [submit once](#submit-once-and-check-the-result).
 
 ## Keep the worker running
 

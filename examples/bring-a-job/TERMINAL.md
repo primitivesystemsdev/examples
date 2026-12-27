@@ -202,7 +202,7 @@ unset JOBS_API_KEY
 records="$HOME/measure-trial"
 ```
 
-**Optional offline lookup.** Recover a saved run ID without setting up the helper or looking up the project IDs. Choose **one** command. Both read the original private folder and never submit or retry the job.
+**Check the receipt offline.** The [hosted-trial-7958fa36 download](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36) can print a `runId` from an incomplete receipt. Check the original records folder first. You don't need the helper or project IDs. Choose **one** command. Both read the original private folder and never submit or retry the job.
 
 **Without GitHub CLI**, use npm 11 from a trusted directory, with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the package on first use. The inspection is local and needs no login or key.
 
@@ -231,7 +231,7 @@ export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
 node "$trial" read "$records"
 ```
 
-The keyless read is offline. Expect exit 1 and read the JSON. A saved `runId` appears beside `unverified` for an accepted request. No JSON? Check the paths, IDs and Node version, then reconcile the original request in Runs.
+The keyless read is offline. Expect exit 1 and read the JSON. A saved `runId` appears beside `unverified` for an accepted request. If the helper prints an ID that the offline lookup didn't confirm, stop and check Runs. No JSON? Check the paths, IDs and Node version, then reconcile the original request in Runs.
 
 To verify an accepted run, inject a development **Read** key for this project as `JOBS_API_KEY` with tracing off. Repeat **only** `node "$trial" read "$records"`. Only `matched` exits zero. This means the helper verified the run evidence and the answer matched the saved result. Clear the read key when finished.
 

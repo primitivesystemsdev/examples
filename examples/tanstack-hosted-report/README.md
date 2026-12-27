@@ -15,6 +15,19 @@ Use a trusted, deterministic TypeScript function with small, non-sensitive JSON.
 
 Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison. Stop on an error or `hostedTrialIssue`, even on exit 0. This trial accepts a non-null inline answer up to 64 KiB without a file reference. Keep the worker, original input bytes, request ID and comparison.
 
+## What if the approval reply never comes back?
+
+Try it with a sample report before connecting your app. Use a fresh copy of this examples repository on macOS or Linux with Node 24.24+ on 24.x and npm 11. Review [the rehearsal](rehearse.mjs) first. From the repository root, install its pinned SDK, then run the exercise offline.
+
+```sh
+npm install --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
+node examples/tanstack-hosted-report/rehearse.mjs
+```
+
+The forecast runs locally. The handler records one simulated submission and the reply gets dropped. A new process opens the database read-only. Another user sees no report. The original owner checks `report-1` and sees `pending`, then `matched`, with 623 stockouts and a total shortfall of 9,774 units.
+
+The exercise uses temporary SQLite, a simulated session and simulated service replies. It needs no key or credit. To check a real approval, [open the original request](#check-after-a-lost-reply).
+
 ## Add the Start route
 
 Use a TanStack Start React app with **Node 24.24+ on 24.x**, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. SDK 0.2.3 specifies Node 24.x even if you ran the local calculation on Node 26. Use your existing server-side `pg` pool on the primary.

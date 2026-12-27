@@ -51,6 +51,7 @@
             <option value="browser">Work that can stop with the tab</option>
             <option value="short">Quick lookup, safe to cancel</option>
             <option value="private">Sensitive report, separate machines</option>
+            <option value="orders">90-second CSV of live orders, separate machines</option>
             <option value="custom">My own answers</option>
           </select>
         </div>
@@ -76,11 +77,17 @@
           <summary>Try a worker with PostgreSQL</summary>
           <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
           <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
-          <p><strong>Trying a short report?</strong> Start in a new private directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.38.0">Review the CLI</a> before npm downloads it.</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --postgres</pre>
-          <p>Review the generated files. Run both route tests offline from the same directory.</p>
+          <p><strong>Trying a short report?</strong> Choose one installer. Never run two in the same directory. Each creates <code>postgres-worker/</code>. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.42.1">Review the CLI</a> before npm downloads it.</p>
+          <p><strong>Already have a Next.js or TanStack Start app?</strong> Run its command from the app root. Check that <code>postgres-worker/</code> and the <code>/reports</code> routes are free. The templates stay inactive until you copy them into your app.</p>
+          <p><a href="https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs">Next.js 16</a> with TypeScript and <code>app/</code> in the project root</p>
+          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --postgres --nextjs</pre>
+          <p><a href="https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start">TanStack Start</a> with React, file routes in <code>src/routes/</code> and Node 24.24+ on 24.x</p>
+          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --postgres --tanstack</pre>
+          <p><strong>Trying it outside an app?</strong> Start in a new private directory.</p>
+          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --postgres</pre>
+          <p>Review the generated files. From the directory where you ran the installer, run both route tests before adding a driver. They work offline with simulated storage.</p>
           <pre>node --test postgres-worker/server/route.test.mjs</pre>
-          <p>Neither command opens a database. To run the worker, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
+          <p>These commands open no database and need no credentials. In an app, continue with its guide linked above. In a new directory, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
         </details>
 
         <details id="drizzle-worker" hidden>
@@ -105,7 +112,7 @@
           <p>Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
           <pre id="terminal"></pre>
           <p>Expect <code>path</code> to be <code id="expected"></code>.</p>
-          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.38.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
+          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.42.1">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
         </details>
       </div>
 

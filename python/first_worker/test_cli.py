@@ -355,6 +355,73 @@ class WorkCommandTest(unittest.TestCase):
         self.assertEqual(tuple(jobs), (1, 0))
         self.assertEqual(local.work(self.path, self.revision), EXPECTED)
 
+    def test_recover_only_the_selected_local_shop(self):
+        shop = self.path.parent / "shop" / "stock.sqlite"
+        marker = shop.with_name("revision")
+        command = ("receipt", "--shop-units", "335")
+        error = "saved local approval"
+        self.invoke(*command, error=error)
+        self.assertFalse(shop.parent.exists())
+        shop.parent.mkdir()
+        marker.write_text(self.revision)
+        self.invoke(*command, "--recover", self.revision, error=error)
+        self.assertFalse(shop.exists())
+
+        local.init(shop)
+        db = connect(shop)
+        self.addCleanup(db.close)
+        revision = record_stock(db, 1, 1, 335, local.TARGET)
+        with self.assertRaises(Stopped):
+            start(db, local.LocalJob(shop, lose_reply=True), 1, revision)
+
+        default = self.path.read_bytes()
+        original = shop.read_bytes()
+        recover = ("--recover", revision)
+        self.invoke(*command, *recover, error=error)  # Wrong marker.
+        marker.write_text(revision)
+        self.invoke(*command, "--recover", self.revision, error=error)
+        self.invoke("receipt", "--shop-units", "334", *recover, error=error)
+        self.assertEqual(
+            self.invoke(*command), {"revision": revision, "state": "unconfirmed"}
+        )
+        self.assertEqual(shop.read_bytes(), original)
+        self.assertIsNone(local.work(shop, revision))
+
+        expected = {"revision": revision, "state": "pending"}
+        for _ in range(2):
+            self.assertEqual(self.invoke(*command, *recover), expected)
+        jobs = db.execute("SELECT count(*), count(answer) FROM demo").fetchone()
+        self.assertEqual(tuple(jobs), (1, 0))
+        self.assertEqual(local.work(shop, revision)["stockouts"], 14135)
+        self.assertEqual(local.status(shop, revision)["state"], "succeeded")
+        self.assertEqual(self.path.read_bytes(), default)
+
+    def test_shop_check_refuses_another_owner_or_server(self):
+        shop = self.path.parent / "shop" / "stock.sqlite"
+        shop.parent.mkdir()
+        shop.with_name("revision").write_text(self.revision)
+        with self.assertRaises(Stopped):
+            start(self.db, local.LocalJob(self.path, lose_reply=True), 1, self.revision)
+        args = ("receipt", "--shop-units", "300", "--recover", self.revision)
+
+        def reject():
+            before = self.path.read_bytes()
+            shop.write_bytes(before)
+            self.invoke(*args, error="saved local approval")
+            self.assertEqual(shop.read_bytes(), before)
+
+        reject()
+        self.db.execute("DROP TABLE demo_session")
+        self.db.execute("UPDATE stock SET owner=2")
+        self.db.execute("UPDATE forecasts SET owner=2")
+        reject()
+
+    def test_shop_option_cannot_redirect_other_actions(self):
+        for args in (("work",), ("approve-local",), ("receipt", "--shop-units", "0")):
+            self.invoke(
+                *args, "--shop-units", "335", error="use receipt --shop-units", code=2
+            )
+
     def test_receipt_does_not_approve_or_create_a_job(self):
         recover = ("receipt", "--recover", self.revision)
         self.invoke(*recover, error="saved local approval")

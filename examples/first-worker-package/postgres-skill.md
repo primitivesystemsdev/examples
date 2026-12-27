@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.40.0'
+  library_version: '0.41.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -17,7 +17,7 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.40.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.41.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
@@ -51,7 +51,7 @@ node --test postgres-worker/server/route.test.mjs
 
 Review the inactive files in `postgres-worker/tanstack/`. Check that `/reports` and its children are free. Stop on file conflicts. With permission, use `route.ts.template` at `src/routes/reports.$.ts` and `client.ts.template` at `src/lib/order-report.ts`. Keep `postgres-worker/` at the app root.
 
-Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/2678545e6f7b1ca6658a1ea874b30c7a080f0ac0/examples/tanstack-postgres/README.md) starting with the access file. In `src/lib/report-access.server.ts`, export `authorizedReportOwner`, `reportOrigin` and `pool`. Verify report permission and session on every request. Never accept an owner from the caller. Leave the body unread for [the route](https://github.com/primitivesystemsdev/examples/blob/2678545e6f7b1ca6658a1ea874b30c7a080f0ac0/examples/tanstack-postgres/reports.$.ts). Keep the trusted Origin check on both POSTs. Use an autocommit pool on the primary. Only submit to `POST /reports` with approval.
+Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md) starting with the access file. In `src/lib/report-access.server.ts`, export `authorizedReportOwner`, `reportOrigin` and `pool`. Verify report permission and session on every request. Never accept an owner from the caller. Leave the body unread for [the route](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/reports.$.ts). Keep the trusted Origin check on both POSTs. Use an autocommit pool on the primary. Only submit to `POST /reports` with approval.
 
 ## Optional local demo
 

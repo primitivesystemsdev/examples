@@ -190,6 +190,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
   assert.match(help.stdout, /--init --postgres --tanstack\n +Create [\s\S]*never changes your app/);
+  assert.match(help.stdout, /^ +--init --postgres --nextjs$/m);
   assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
   assert.match(help.stdout, /After a timeout, confirm again/);
   assert.equal(help.stderr, "");
@@ -239,7 +240,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   mkdirSync(chosen);
   for (const args of [
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
-    ["--init", "--postgres", "--tanstack"], ["--stage-job", "one", "quote", "out"],
+    ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--inspect-trial", "records"],
   ]) {
@@ -895,7 +896,7 @@ test("--forecast rejects other options and leaves occupied destinations alone", 
 test("--init --forecast and --postgres refuse live and dangling links", { skip: process.platform === "win32" }, (t) => {
   const outside = tempDir(t);
   for (const target of [outside, join(outside, "missing")]) {
-    for (const [name, ...extra] of [["forecast"], ["postgres"], ["postgres", "--tanstack"]]) {
+    for (const [name, ...extra] of [["forecast"], ["postgres"], ["postgres", "--tanstack"], ["postgres", "--nextjs"]]) {
       const cwd = tempDir(t);
       symlinkSync(target, join(cwd, name + "-worker"));
       const result = spawnSync(process.execPath, [command, "--init", "--" + name, ...extra], { cwd, env: {}, timeout: 10_000 });
@@ -947,6 +948,7 @@ test("--init --postgres rejects mixed options and missing assets before writing"
 });
 
 const tanstackInit = ["--init", "--postgres", "--tanstack"];
+const nextjsInit = ["--init", "--postgres", "--nextjs"];
 const initIn = (cwd, args, script = command) => spawnSync(process.execPath, [script, ...args], {
   cwd, env: {}, encoding: "utf8", timeout: 10_000,
 });
@@ -958,13 +960,47 @@ function contents(dir) {
     .map(name => [name, readFileSync(join(dir, name))]));
 }
 
-test("--init --postgres --tanstack adds two inactive templates and leaves the app alone", (t) => {
+test("--init --postgres keeps app files intact when adding inactive TanStack or Next.js templates", async (t) => {
   const plain = tempDir(t);
   const base = initIn(plain, ["--init", "--postgres"]);
   assert.equal(base.status, 0, base.stderr);
   assert.doesNotMatch(base.stdout, /tanstack/i);
   const expected = contents(join(plain, "postgres-worker"));
   assert.equal(expected.size, 16);
+
+  // Reuse the plain setup above as the baseline.
+  await t.test("--nextjs adds three inactive templates to the same base", () => {
+    const cwd = tempDir(t);
+    const destinations = [
+      "app/reports/[[...path]]/route.ts", "lib/report-access.ts", "lib/order-report.ts", "app/NovemberReport.tsx",
+    ];
+    for (const name of destinations) {
+      mkdirSync(dirname(join(cwd, name)), { recursive: true });
+      writeFileSync(join(cwd, name), "my " + name);
+    }
+    const app = contents(cwd);
+    const result = initIn(cwd, nextjsInit);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+
+    const root = join(cwd, "postgres-worker");
+    const files = new Map(expected);
+    for (const name of ["route.ts", "client.ts", "NovemberReport.tsx"]) {
+      files.set(join("nextjs", name + ".template"), readFileSync(new URL("./next-postgres/" + name, import.meta.url)));
+    }
+    assert.deepEqual(contents(root), files);
+    if (process.platform !== "win32") {
+      assert.equal(statSync(join(root, "nextjs")).mode & 0o777, 0o700);
+      for (const name of files.keys()) assert.equal(statSync(join(root, name)).mode & 0o777, 0o600);
+    }
+    for (const step of [...destinations, 'orderReport("next-november", "2026-11").confirm()']) {
+      assert.ok(result.stdout.includes(step), step);
+    }
+
+    rmSync(root, { recursive: true });
+    assert.deepEqual(contents(cwd), app);
+    assert.deepEqual(readdirSync(cwd).sort(), ["app", "lib"]);
+  });
 
   const cwd = tempDir(t);
   for (const dir of ["src/routes", "src/lib"]) mkdirSync(join(cwd, dir), { recursive: true });
@@ -1005,7 +1041,7 @@ test("--init --postgres --tanstack adds two inactive templates and leaves the ap
   assert.deepEqual(readdirSync(cwd).sort(), ["package.json", "src"]);
 });
 
-test("--tanstack needs exactly --init --postgres --tanstack", (t) => {
+test("--tanstack and --nextjs each need exactly --init --postgres and one framework", (t) => {
   for (const args of [
     ["--tanstack"], ["--init", "--tanstack"], ["--postgres", "--tanstack"],
     ["--init", "--tanstack", "--postgres"], ["--postgres", "--init", "--tanstack"], ["--tanstack", "--init", "--postgres"],
@@ -1015,6 +1051,8 @@ test("--tanstack needs exactly --init --postgres --tanstack", (t) => {
     ["--init", "--postgres", "--separate-state", "--tanstack"],
     ...["--tanstack", "--separate-state", "--example", "--json", "--help", "other", ""].map(extra => [...tanstackInit, extra]),
     [...tanstackInit, "--name", "v2"],
+    ["--nextjs"], ["--init", "--nextjs"], ["--init", "--nextjs", "--postgres"], [...tanstackInit, "--nextjs"],
+    ...["--tanstack", "--separate-state", ""].map(extra => [...nextjsInit, extra]),
   ]) {
     // run() checks that nothing was written.
     const result = run(t, args);
@@ -1024,7 +1062,7 @@ test("--tanstack needs exactly --init --postgres --tanstack", (t) => {
   }
 });
 
-test("--init --postgres --tanstack needs both templates before writing", (t) => {
+test("--init --postgres --tanstack and --nextjs need all their templates before writing", (t) => {
   const { script, marker } = withStandIn(t);
   const dir = dirname(script);
   for (const name of ["postgres-worker", "tanstack-postgres", "next-postgres"]) mkdirSync(join(dir, name));
@@ -1049,22 +1087,40 @@ test("--init --postgres --tanstack needs both templates before writing", (t) => 
   restore();
   const complete = initIn(tempDir(t), tanstackInit, script);
   assert.equal(complete.status, 0, complete.stderr);
+
+  // The runs above passed without the two sources only --nextjs reads.
+  const nextAssets = ["route.ts", "client.ts", "NovemberReport.tsx"].map(name => join(dir, "next-postgres", name));
+  const restoreNext = () => nextAssets.forEach(asset => writeFileSync(asset, "placeholder"));
+  for (const missing of nextAssets) {
+    restoreNext();
+    rmSync(missing);
+    const result = run(t, nextjsInit, script);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Could not create the starter\./);
+  }
+  restoreNext();
+  const next = initIn(tempDir(t), nextjsInit, script);
+  assert.equal(next.status, 0, next.stderr);
   assert.equal(existsSync(marker), false);
 });
 
-test("--init --postgres --tanstack leaves an existing postgres-worker intact", (t) => {
-  for (const first of [["--init", "--postgres"], tanstackInit]) {
+test("--init --postgres --tanstack and --nextjs leave an existing postgres-worker intact", (t) => {
+  for (const first of [["--init", "--postgres"], tanstackInit, nextjsInit]) {
     const cwd = tempDir(t);
     assert.equal(initIn(cwd, first).status, 0);
     const root = join(cwd, "postgres-worker");
-    writeFileSync(join(root, first === tanstackInit ? "tanstack/route.ts.template" : "package.json"), "my edits");
+    writeFileSync(join(root, first[2] ? first[2].slice(2) + "/route.ts.template" : "package.json"), "my edits");
     const before = contents(cwd);
-    const result = initIn(cwd, tanstackInit);
-    assert.equal(result.status, 1);
-    assert.equal(result.stdout, "");
-    assert.match(result.stderr, /^postgres-worker already exists\. Keep it intact/);
-    assert.deepEqual(contents(cwd), before);
+    for (const args of [tanstackInit, nextjsInit]) {
+      const result = initIn(cwd, args);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /^postgres-worker already exists\. Keep it intact/);
+      assert.deepEqual(contents(cwd), before);
+    }
     assert.equal(existsSync(join(root, "tanstack")), first === tanstackInit);
+    assert.equal(existsSync(join(root, "nextjs")), first === nextjsInit);
   }
 });
 

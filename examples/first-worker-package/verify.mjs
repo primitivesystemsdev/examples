@@ -32,7 +32,9 @@ const postgresPackage = {
 };
 const guide = "skills/primitive-local-forecast/SKILL.md";
 const postgresGuide = "skills/primitive-tanstack-postgres/SKILL.md";
-const tanstack = ["examples/tanstack-postgres/reports.$.ts", "examples/next-postgres/client.ts"];
+const tanstackRoute = "examples/tanstack-postgres/reports.$.ts";
+const nextjs = ["route.ts", "client.ts", "NovemberReport.tsx"];
+const nextSource = name => "examples/next-postgres/" + name;
 const plugin = "opencode/job-input/index.js";
 const files = [
   plugin,
@@ -49,7 +51,7 @@ const files = [
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
   ...postgres.map(name => "examples/postgres-worker/" + name),
-  ...tanstack,
+  tanstackRoute, ...nextjs.map(nextSource),
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -59,6 +61,7 @@ assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide].toSorted());
+assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
@@ -609,8 +612,6 @@ try {
   assert.deepEqual(readdirSync(records), ["trial.sqlite"]);
   assert(readFileSync(ledger).equals(ledgerBytes), "Inspection changed the trial");
   // Scaffold the Postgres worker without installing its driver or connecting to a database.
-  const postgresProject = join(dir, "postgres-project");
-  mkdirSync(postgresProject, { mode: 0o700 });
   const postgresFiles = new Map([
     ["package.json", Buffer.from(JSON.stringify(postgresPackage, null, 2) + "\n")],
     ["LICENSE", readFileSync(new URL("LICENSE", root))],
@@ -618,41 +619,42 @@ try {
     ...postgres.map(name => ["server/" + name, readFileSync(new URL("examples/postgres-worker/" + name, root))]),
   ]);
   assert.equal(postgresFiles.size, 16);
-  const postgresPath = name => join(postgresProject, "postgres-worker", name);
-  const checkPostgres = () => {
-    // List the whole project so stray files and installed packages also fail.
-    assert.deepEqual(readdirSync(postgresProject, { recursive: true }).sort(), [
-      "postgres-worker", "postgres-worker/server",
-      ...[...postgresFiles.keys()].map(name => "postgres-worker/" + name),
-    ].sort());
-    for (const [name, data] of postgresFiles) {
-      assert(readFileSync(postgresPath(name)).equals(data), "postgres-worker/" + name);
+  for (const [framework, templates] of [
+    ["", []],
+    ["tanstack", [["route.ts", tanstackRoute], ["client.ts", nextSource("client.ts")]]],
+    ["nextjs", nextjs.map(name => [name, nextSource(name)])],
+  ]) {
+    const project = join(dir, framework || "postgres-project");
+    mkdirSync(project, { mode: 0o700 });
+    const args = ["--init", "--postgres"];
+    if (framework) args.push("--" + framework);
+    const init = () => runIn(project, bin, ...args);
+    const output = init().toString();
+    const path = name => join(project, "postgres-worker", name);
+    assert.deepEqual(JSON.parse(readFileSync(path("package.json"))), postgresPackage);
+    const expected = new Map(postgresFiles);
+    const folders = ["postgres-worker", "postgres-worker/server"];
+    if (framework) folders.push("postgres-worker/" + framework);
+    for (const [name, source] of templates) {
+      const file = framework + "/" + name + ".template";
+      expected.set(file, readFileSync(new URL(source, root)));
+      assert(output.includes("postgres-worker/" + file), file);
     }
-  };
-  const initPostgres = () => runIn(postgresProject, bin, "--init", "--postgres");
-  initPostgres();
-  assert.deepEqual(JSON.parse(readFileSync(postgresPath("package.json"))), postgresPackage);
-  checkPostgres();
-  const tanstackProject = join(dir, "tanstack-start");
-  mkdirSync(tanstackProject, { mode: 0o700 });
-  runIn(tanstackProject, bin, "--init", "--postgres", "--tanstack");
-  const tanstackFiles = new Map(postgresFiles);
-  tanstackFiles.set("tanstack/route.ts.template", readFileSync(new URL(tanstack[0], root)));
-  tanstackFiles.set("tanstack/client.ts.template", readFileSync(new URL(tanstack[1], root)));
-  assert.deepEqual(readdirSync(tanstackProject, { recursive: true }).sort(), [
-    "postgres-worker", "postgres-worker/server", "postgres-worker/tanstack",
-    ...[...tanstackFiles.keys()].map(name => "postgres-worker/" + name),
-  ].sort());
-  for (const [name, data] of tanstackFiles) {
-    assert(readFileSync(join(tanstackProject, "postgres-worker", name)).equals(data), name);
+    const check = () => {
+      // List the whole project so stray files and installed packages also fail.
+      assert.deepEqual(readdirSync(project, { recursive: true }).sort(), [
+        ...folders, ...[...expected.keys()].map(name => "postgres-worker/" + name),
+      ].sort());
+      for (const [name, data] of expected) assert(readFileSync(path(name)).equals(data), name);
+    };
+    check();
+    // A second run must refuse and keep a local edit.
+    const edited = framework ? framework + "/route.ts.template" : "server/report.mts";
+    expected.set(edited, Buffer.from("// Local edit\n"));
+    writeFileSync(path(edited), expected.get(edited));
+    assert.throws(init, error => error.status === 1);
+    check();
   }
-
-  // A second run must refuse and keep a local edit.
-  const edited = "server/report.mts";
-  postgresFiles.set(edited, Buffer.from("// Local edit\n"));
-  writeFileSync(postgresPath(edited), postgresFiles.get(edited));
-  assert.throws(initPostgres, error => error.status === 1);
-  checkPostgres();
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

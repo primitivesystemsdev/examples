@@ -94,6 +94,24 @@ class CompareTest(unittest.TestCase):
         self.parent.chmod(0o755)
         self.assertNotEqual(run("march", self.parent / "other", body=body).returncode, 0)
 
+    def test_fresh_march_replays_and_refuses_to_replace_the_queue(self):
+        trial = run("try-march", self.parent)
+        self.assertEqual(trial.returncode, 0, trial.stderr)
+        folder = self.parent / "fastapi-match"
+        receipt = (folder / "march.json").read_text()
+        self.assertEqual(receipt, trial.stdout)
+        self.assertEqual(json.loads(receipt)["result"], {"minimumInvoices": 2})
+        queue = folder / "jobs.sqlite3"
+        saved = queue.read_bytes()
+        stage = self.parent / "stage"
+        replay = run("march", stage, body=receipt)
+        self.assertEqual((replay.returncode, replay.stdout), (0, receipt), replay.stderr)
+        self.assertEqual(json.loads((stage / "input.json").read_text()),
+                         {"invoices": [50, 75], "payment": 125})
+        self.assertNotEqual(run("try-march", self.parent).returncode, 0)
+        self.assertEqual(queue.read_bytes(), saved)
+        self.assertEqual((folder / "march.json").read_text(), receipt)
+
     def test_unexpected_records_stop_before_work(self):
         for number, change in enumerate([
             "UPDATE app_jobs SET revision='stale'",
@@ -118,6 +136,7 @@ class CompareTest(unittest.TestCase):
     def test_shared_parent_stops_before_creating_a_queue(self):
         self.parent.chmod(0o755)
         self.assertNotEqual(run("save", self.parent).returncode, 0)
+        self.assertNotEqual(run("try-march", self.parent).returncode, 0)
         self.assertEqual(list(self.parent.iterdir()), [])
 
 

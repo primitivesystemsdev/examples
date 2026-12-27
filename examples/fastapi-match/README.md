@@ -9,6 +9,8 @@ For the local check you need macOS or Linux, Python 3.11+ with SQLite,
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You can run it offline
 without installing packages or creating an account.
 
+**No receipt yet?** [Try March without an account](#try-march-without-an-account).
+
 ## Already have the 125-cent March receipt?
 
 For the [template example](../../python/postgres_reports/full_stack/README.md#approve-a-payment-and-check-the-result),
@@ -33,6 +35,33 @@ request. If the receipt is pending or different, return to the original
 app and check it there. Never submit again to make a comparison.
 
 Review the three job files, then [replay the saved answer](#replay-the-saved-answer).
+
+## Try March without an account
+
+Only for a new local exercise. If you have a receipt, use the saved file
+instead. This demo uses the same Python worker with a fresh SQLite queue.
+It does not contact your app or check anyone’s account.
+
+From the folder containing `examples/`, review the files, then run this
+block in Bash or Zsh. Stop on error. Keep the printed directory.
+
+```sh
+(
+  umask 077
+  scratch=$(mktemp -d "$HOME/fastapi-march.XXXXXXXX") &&
+  printf 'Private demo in %s\n' "$scratch" &&
+  python3 -ISB examples/fastapi-match/compare.py try-march "$scratch" &&
+  stage="$scratch/stage" &&
+  python3 -ISB examples/fastapi-match/compare.py march "$stage" < "$scratch/fastapi-match/march.json" &&
+  node examples/bring-a-job/replay.mjs "$stage" < "$stage/input.json"
+)
+```
+
+The worker saves two invoices for 50 and 75 cents and matches the
+125-cent payment. Python reads the saved receipt in a fresh process.
+Expect `"minimumInvoices":2` and then `"matchesSavedResult":true`.
+To compare again, use the same `fastapi-match/march.json` with the
+saved receipt instructions. Keep this demo separate from app downloads.
 
 ## Save, work, replay
 

@@ -208,7 +208,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 
 </details>
 
-[Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
+[Agent quickstart](AGENTS.md) · [Frameworks and checks](WORKER-EXAMPLES.md) · [Versioned examples feed](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 
 ## Which example should I run?
 

@@ -56,6 +56,9 @@ select:hover { border-color: var(--teal) }
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.3rem; margin-top: 1.3rem }
 .result a { display: inline-flex; max-width: 100%; align-items: center; min-height: 2.75rem; color: var(--paper) }
 .result #guide { padding: .5rem 1rem; color: var(--teal); background: var(--paper); font-weight: 700 }
+.result details a { display: inline }
+.result select { margin-block: .4rem .8rem }
+.result pre { color: var(--ink) }
 .result :focus-visible { outline-color: var(--paper) }
 
 details { border-bottom: 1px solid var(--line) }

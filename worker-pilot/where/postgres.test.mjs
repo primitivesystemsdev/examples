@@ -6,7 +6,7 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.44.0";
+const version = "0.45.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -107,6 +107,7 @@ function expectPage(page, preset, path) {
   const facts = JSON.parse(prompt.split("\n\n")[1]);
   assert.equal(Object.keys(facts).length, 7);
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
+  assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
@@ -188,6 +189,33 @@ test("choices still work without the History API", async (t) => {
   page.select("example", "private");
   expectPage(page, "private", "database_queue");
   page.select("data", "non_sensitive");
+  expectPage(page, "custom", "compare_hosted");
+});
+
+test("the local comparison follows the stateless choice and keeps both limits together", async (t) => {
+  assert.equal(buildElements().get("compare-local").hidden, true);
+  const details = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
+  assert.match(details, /Next.js and TanStack Start trials accept a limit of at most 120 seconds/);
+  for (const tag of ["start-offline-222ee508", "next-offline-c1dea2ef"]) {
+    assert.ok(details.includes(`href="https://github.com/primitivesystemsdev/examples/releases/tag/${tag}"`));
+  }
+  const page = await openPage(t, { hash: "#stateless" });
+  expectPage(page, "stateless", "compare_hosted");
+  const terminal = page.element("terminal").textContent;
+  assert.equal(page.element("report-limit").value, "120");
+  for (const seconds of [180, 120]) {
+    page.select("report-limit", String(seconds));
+    const input = `--timeout-seconds ${seconds} < sample.json`;
+    const stage = page.element("stage").textContent;
+    assert.ok(stage.includes(`${CLI} --stage-job report-1 measure "$stage" ${input} &&`));
+    assert.ok(stage.endsWith('cat "$stage/jobs/"*'));
+    assert.equal(page.element("compare").textContent, `${CLI} --compare-job "\${stage:?}" ${input}`);
+    assert.equal(page.location.hash, "#stateless");
+    assert.equal(page.element("terminal").textContent, terminal);
+  }
+  page.select("jobSize", "unknown");
+  expectPage(page, "custom", "database_queue");
+  page.select("jobSize", "small");
   expectPage(page, "custom", "compare_hosted");
 });
 

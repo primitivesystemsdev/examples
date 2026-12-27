@@ -5,7 +5,7 @@ A report takes 90 seconds. The request times out after 10, and the report has to
 Change one answer at a time.
 
 - [Already have a queue that meets the deadline?](https://primitivesystemsdev.github.io/examples/where/#queue) Keep it.
-- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) The sample uses a small TypeScript function and synthetic data. Compare a database worker with hosted execution.
+- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) Open **Compare your saved report locally** to check one synthetic input with a longer timeout before choosing a database worker or hosted execution.
 - [Sensitive report on separate machines?](https://primitivesystemsdev.github.io/examples/where/#private) If you have PostgreSQL, [try a month-end report](../../examples/postgres-worker/README.md) in a disposable database. Check that the right account sees the result. Open **Try a worker with PostgreSQL** on the page for the commands.
 - [Live orders in a 90-second CSV?](https://primitivesystemsdev.github.io/examples/where/#orders) With separate machines and no queue, use a database worker. Open **Try a worker with PostgreSQL** for the Next.js and TanStack Start commands.
 - [Can the work stop with the tab?](https://primitivesystemsdev.github.io/examples/where/#browser) Consider a Web Worker if the browser can run the calculation and the user can see the code and data.
@@ -17,12 +17,12 @@ The page uses the same [decision function](../../examples/worker-planner/placeme
 Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.
 
 ```sh
-printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where
+printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where
 ```
 
 Expect `path` to be `local_worker`. Change `sharedPrivateDisk` to `false` and expect `compare_hosted`.
 
-You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.44.0) before npm downloads it. The check runs locally and starts no job.
+You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.45.0) before npm downloads it. The check runs locally and starts no job.
 
 ## Can the report survive a restart?
 
@@ -70,7 +70,7 @@ Read all three files. If you trust them, compare the original input in the same 
 node "$cli" --compare-job review --timeout-seconds 120 < sample.json
 ```
 
-Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#check-the-bundle) before deciding whether to host it. No upload or deployment has taken place.
+Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. If you see `hostedTrialIssue`, stop before building or uploading. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#check-the-bundle) before deciding whether to host it. No upload or deployment has taken place.
 
 ## Use it offline
 

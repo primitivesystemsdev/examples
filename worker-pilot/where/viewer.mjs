@@ -30,6 +30,20 @@ const choices = {
   compare_hosted: ["Compare two worker options", "Check the hosted limits"],
 };
 
+const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0";
+
+function showComparison() {
+  const seconds = element("report-limit").value === "180" ? 180 : 120;
+  const input = `--timeout-seconds ${seconds} < sample.json`;
+  element("stage").textContent = [
+    'scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&',
+    'stage="$scratch/review" &&',
+    `${cli} --stage-job report-1 measure "$stage" ${input} &&`,
+    'printf "%s\\n" "$stage" && cat "$stage/jobs/"*',
+  ].join("\n");
+  element("compare").textContent = `${cli} --compare-job "\${stage:?}" ${input}`;
+}
+
 function refresh() {
   const facts = Object.fromEntries(fields.map(key => {
     const value = element(key).value;
@@ -42,6 +56,7 @@ function refresh() {
   element("check").textContent = nextCheck;
   element("guide").textContent = label;
   element("guide").href = guide;
+  element("compare-local").hidden = path !== "compare_hosted";
   element("trial").hidden = path !== "compare_hosted";
   element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
@@ -57,7 +72,7 @@ function refresh() {
   ].join("\n\n");
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
-    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where`;
+    `printf '%s\\n' '${JSON.stringify(facts)}' | ${cli} --where`;
   element("expected").textContent = path;
 }
 
@@ -79,6 +94,8 @@ function linkPreset(key) {
   }
 }
 
+element("report-limit").addEventListener("change", showComparison);
+showComparison();
 example.addEventListener("change", () => {
   showExample(example.value);
   linkPreset(example.value === "custom" ? "" : example.value);

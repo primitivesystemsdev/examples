@@ -1307,9 +1307,11 @@ origin and PostgreSQL pool. The server must authorize every request.
 | `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
 
 [Connect the route and try losing the reply](https://github.com/primitivesystemsdev/examples/blob/c1dea2ef9af7f901d3c9f58c6ffd218f0d8a417e/examples/next-postgres/README.md#add-one-app-router-route).
-Use the templates above and skip the guide’s downloads. Load five sample
-orders in a disposable database. Save one report in the app, leave the page
-and confirm it before running the worker. Expect **5 checked, 2 to review**.
+Use the templates above and skip the guide’s downloads. Load all ten orders
+from `postgres-worker/server/demo-orders.sql` in a disposable database.
+Five belong to `demo-alice` in November. Save one report in the app, leave
+the page and confirm it before running the worker. Check again afterward.
+Expect **5 checked, 2 to review**.
 
 ## Run a background job in TanStack Start
 

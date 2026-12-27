@@ -43,3 +43,17 @@ uses every row.
 You can compare up to 64 slots. Each slot runs one job at a time. The
 replay assumes that run times stay the same when you add slots. In a real
 app, test that assumption before changing your worker count.
+
+## Plan the work with a coding agent
+
+After a valid replay of your own timings, open **Plan your first worker with
+a coding agent**. The plan includes job and late counts, slots, the deadline
+and whether a slot count meets it. It leaves out your timings and job numbers.
+Counts and settings can still be sensitive. Select the text, review it in a
+local editor and redact it before sharing. The page never copies or sends it.
+
+Test the built page from the repository root.
+
+```sh
+node --test worker-pilot/guide/viewer.test.mjs
+```

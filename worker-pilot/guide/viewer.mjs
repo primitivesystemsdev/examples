@@ -100,6 +100,38 @@ function renderResults(slots, deadlineMs) {
   const axisMs = Math.max(deadlineMs, maxTotalMs) * 1.03;
   byId('schedule').replaceChildren(...shown.map((index) => makeRow(index, schedule[index], deadlineMs, axisMs)));
   renderFit(slots, deadlineMs);
+  // Aggregates only. The plan never receives rows, timings or job positions.
+  return { count, late, slots, deadlineMs, first: cachedFit.first, jobTooLong: cachedFit.tooLong !== -1 };
+}
+
+// Each setting appears once, so a developer can redact it in one place.
+function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
+  let finding = `Smallest slot count with no late jobs: ${first}`;
+  let lastStep = 'Run a synthetic burst at the smallest slot count above. Measure each job from request to saved result, including its wait. Check CPU, memory and database connections too.';
+  if (jobTooLong) {
+    finding = 'At least one job runs longer than the deadline, even with no wait. More slots cannot fix that.';
+    lastStep = 'Profile the work with made-up input. Then compare making it faster, splitting it up and extending the deadline. Don’t add slots to fix this.';
+  } else if (first === null) {
+    finding = `Every job fits the deadline on its own, but no slot count from 1 to ${SLOT_LIMIT} gets them all done on time.`;
+    lastStep = 'Replay a synthetic burst locally. Then compare spreading out arrivals, shortening the work and extending the deadline before adding more slots.';
+  }
+  return [
+    'Help me plan a first background worker for a long-running web request.',
+    '',
+    'Results from a local first-in, first-out replay. Each slot runs one job at a time.',
+    `- Jobs: ${count}`,
+    `- Late jobs: ${late}`,
+    `- Slots: ${slots}`,
+    `- Deadline: ${formatSeconds(deadlineMs)}`,
+    `- ${finding}`,
+    '',
+    'Ask before you read my repo. Find how it handles slow requests and jobs today. Show the smallest change that saves the request before returning 202 and lets the owner check progress.',
+    'If the browser misses the response, how can it find the same job without starting another? Explain what happens if the same ID arrives with different input.',
+    'Wait for my approval before editing. Use a disposable local store and made-up jobs. Start two workers and check that only one worker claims each job at a time. Stop one mid-job, restart it and check for one saved result.',
+    lastStep,
+    '',
+    'Don’t change infrastructure, deploy, install packages or open private data or credentials.'
+  ].join('\n');
 }
 
 function refresh() {
@@ -114,7 +146,8 @@ function refresh() {
   minusButton.disabled = !(slots > 1);
   plusButton.disabled = !(slots < SLOT_LIMIT);
   const ready = activeRows !== null && problems.length === 0;
-  if (ready) renderResults(slots, deadlineMs);
+  let aggregates = null;
+  if (ready) aggregates = renderResults(slots, deadlineMs);
   else showFit('', null);
   byId('results').hidden = !ready;
   const sample = ready && !usingCustom;
@@ -123,6 +156,9 @@ function refresh() {
   byId('agent-prompt').textContent = sample
     ? `Call compare_worker_counts with source "example", deadlineMs ${deadlineMs} and maxWorkers ${Math.max(slots, activeRows.length)}. Leave out jobs. How many reports miss the deadline with ${plural(slots, 'worker')}? What’s the smallest count that finishes all six on time, if one exists?`
     : '';
+  const custom = ready && usingCustom;
+  byId('plan').hidden = !custom;
+  byId('plan-text').textContent = custom ? describePlan(aggregates) : '';
 }
 
 function setTrace(rows, custom, message = '') {

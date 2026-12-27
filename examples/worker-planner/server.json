@@ -3,7 +3,7 @@
   "name": "io.github.primitivesystemsdev/worker-planner",
   "title": "Background Worker Planner",
   "description": "Choose where a background job runs and compare queue delays against a deadline.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
   "repository": {
     "url": "https://github.com/primitivesystemsdev/examples",
@@ -13,8 +13,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb",
-      "fileSha256": "263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/primitive-worker-planner-1.2.0.mcpb",
+      "fileSha256": "970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7",
       "transport": {
         "type": "stdio"
       }

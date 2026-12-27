@@ -1,7 +1,7 @@
 {
   "name": "worker-planner",
-  "version": "1.1.0",
-  "description": "Choose where to run a background job and how many workers a queue needs. Check wait times and deadlines locally without starting a job.",
+  "version": "1.2.0",
+  "description": "Choose where a background job should run, ask for a local example or compare worker counts against a deadline. Starts no jobs.",
   "author": {
     "name": "Primitive Systems",
     "url": "https://primitivesystems.dev"
@@ -12,5 +12,5 @@
   "network": {
     "hosts": ["github.com", "release-assets.githubusercontent.com"]
   },
-  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb"
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/primitive-worker-planner-1.2.0.mcpb"
 }

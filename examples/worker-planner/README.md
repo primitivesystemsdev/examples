@@ -1,4 +1,4 @@
-# Compare worker counts before you choose hosting
+# Choose where a background job runs and how many workers it needs
 
 A monthly report has to finish after the user closes the tab. Where should it run, and how many workers does it need? This local MCP server has one tool for each question.
 
@@ -7,7 +7,7 @@ A monthly report has to finish after the user closes the tab. Where should it ru
 | Where should it run? | `choose_worker_placement` | [Try a local worker on one machine](#choose-where-a-job-runs) |
 | How many workers? | `compare_worker_counts` | [The six sample reports need three workers to finish in a minute](#try-the-example) |
 
-[Download version 1.1.0](#use-the-desktop-bundle) or [build it from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
+[Download version 1.2.0](#use-the-desktop-bundle) or [build it from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
 
 With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
 
@@ -15,15 +15,15 @@ The sizing tool compares one to 64 workers using [Primitive’s queue replay](ht
 
 [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
-Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.1.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
+Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.2.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
 
 ## Use the desktop bundle
 
-[Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
+[Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/primitive-worker-planner-1.2.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
 
 ```sh
-shasum -a 256 primitive-worker-planner-1.1.0.mcpb
-# 263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12
+shasum -a 256 primitive-worker-planner-1.2.0.mcpb
+# 970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7
 ```
 
 In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, [choose where a job runs](#choose-where-a-job-runs) or [compare worker counts](#try-the-example).
@@ -32,35 +32,35 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
-You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.1.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
+You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.2.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](https://github.com/primitivesystemsdev/examples/blob/d71ef7037700861099f334e2937809fa63d75f8f/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.1.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.2.0 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
 ### Get the files
 
-Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built from source](#build-from-source), [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`. The 1.1.0 helper lists both tools in the Codex, Copilot and Zed permissions.
+Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built from source](#build-from-source), [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`. The 1.2.0 helper lists both tools in the Codex, Copilot and Zed permissions.
 
 ```sh
 (
   set -e
   umask 077
-  mkdir worker-planner-1.1.0 || exit 1
-  cd worker-planner-1.1.0 || exit 1
-  file=primitive-worker-planner-1.1.0.mcpb
+  mkdir worker-planner-1.2.0 || exit 1
+  cd worker-planner-1.2.0 || exit 1
+  file=primitive-worker-planner-1.2.0.mcpb
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/$file"
+    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/d71ef7037700861099f334e2937809fa63d75f8f/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
     fi
   }
   printf '%s\n' \
-    '263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12  primitive-worker-planner-1.1.0.mcpb' \
-    '2811deeb467694cd7ba99b02f253564bd15e6be2d645c9337a4e45ef851eda7f  connect.mjs' | check_files || exit 1
+    '970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7  primitive-worker-planner-1.2.0.mcpb' \
+    '9d8f75de88f1e79b56c1257acd2e7bf89f0884822248552cc851049670de5d40  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -68,12 +68,10 @@ Start in a private directory where you can leave the new folder in place. Stop i
 
 ### Try a 90-second report before connecting
 
-No account or client settings are needed. [Download and verify the current `smoke.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/main/README.md#try-a-90-second-report-offline)
-in an empty private folder. From there, pass the absolute path printed by
-[Get the files](#get-the-files). The older tagged script lacks this mode.
+No account or client settings are needed. In a new private folder, [download and verify `smoke-1.2.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#try-a-90-second-report-offline) for the 1.2.0 bundle. From there, pass the absolute path printed by [Get the files](#get-the-files). Using 1.1.0? Keep the [previous script and instructions](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a2d9e74851394b98aa3041d4969326581b22f8d8/README.md#try-a-90-second-report-offline) with that version.
 
 ```sh
-node smoke.mjs "/absolute/path/to/worker-planner-1.1.0" --report mcpb
+node smoke-1.2.mjs "/absolute/path/to/worker-planner-1.2.0" --report mcpb
 ```
 
 A 90-second job misses the 10-second request limit even without waiting.
@@ -82,13 +80,14 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From the new `worker-planner-1.1.0` folder, run one command. If you already have 1.0.0, keep the old folder until the host lists both tools from the new one. Review the absolute paths in the output. Keep these personal paths out of Git.
+From the new `worker-planner-1.2.0` folder, run one command. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/mcp/) | `node connect.mjs codex` | Add the table to `.codex/config.toml` in a trusted project. Run `codex mcp get worker_planner --json` there to check the paths and tool list. |
 | [Claude Code](https://code.claude.com/docs/en/cli-reference) | `node connect.mjs claude` | Save the JSON in a new private file outside your repo. From your project run `claude --mcp-config "/absolute/path/to/planner.json"` to use it for one session. |
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. [Compare a preview with a saved forecast](../../docs/mcp-clients.md#does-my-forecast-need-a-background-job). |
+| [JetBrains AI Assistant and Junie](../../docs/jetbrains-worker.md) | `node connect.mjs claude` | Use the JSON in AI Assistant’s STDIO settings for one trusted project. Review server access before passing tools to Junie. |
 | [Junie CLI](https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html) | `node connect.mjs claude` | `claude` selects the JSON format. It doesn't start Claude. Review the command before adding it to `.junie/mcp/mcp.json` at the root of one trusted project. Junie enables manual entries by default. Check `/mcp`. |
 | [Zed Agent](https://zed.dev/docs/ai/mcp#as-custom-servers) | `node connect.mjs zed` | [Add the local server and profile](#try-the-six-reports-in-zed) in your user settings. |
 | [OpenCode V2](https://opencode.ai/docs/mcp-servers/) | `node connect.mjs opencode` | [Optional offline check](#try-a-90-second-report-before-connecting). In a trusted project’s private `opencode.jsonc`, merge only `worker_planner` under `mcp.servers`. OpenCode starts Node automatically. Run `opencode mcp list` there to check the connection. |

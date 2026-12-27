@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.51.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.51.0.tgz
+  VERSION: '0.52.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.52.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -136,6 +136,8 @@ jobs:
             examples/next-postgres/route.ts
             examples/next-postgres/NovemberReport.tsx
             examples/tanstack-postgres/reports.$.ts
+            examples/postgres-service/SERVICE.md
+            examples/postgres-service/service.mjs
             examples/postgres-worker/README.md
             examples/postgres-worker/demo-orders.sql
             examples/postgres-worker/demo.mjs

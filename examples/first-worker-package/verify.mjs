@@ -24,6 +24,7 @@ const postgres = [
   "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
   "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
 ];
+const service = ["service.mjs", "SERVICE.md"];
 const postgresPackage = {
   name: "primitive-postgres-worker",
   private: true,
@@ -59,6 +60,7 @@ const files = [
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
   ...postgres.map(name => "examples/postgres-worker/" + name),
+  ...service.map(name => "examples/postgres-service/" + name),
   tanstackRoute, ...nextjs.map(nextSource),
 ];
 assert.equal(process.version, "v24.24.0");
@@ -655,8 +657,9 @@ try {
     ["LICENSE", readFileSync(new URL("LICENSE", root))],
     ["check-job-input.mjs", readFileSync(new URL("examples/check-job-input.mjs", root))],
     ...postgres.map(name => ["server/" + name, readFileSync(new URL("examples/postgres-worker/" + name, root))]),
+    ...service.map(name => ["server/" + name, readFileSync(new URL("examples/postgres-service/" + name, root))]),
   ]);
-  assert.equal(postgresFiles.size, 16);
+  assert.equal(postgresFiles.size, 18);
   for (const [framework, templates] of [
     ["", []],
     ["tanstack", [["route.ts", tanstackRoute], ["client.ts", nextSource("client.ts")]]],
@@ -668,6 +671,7 @@ try {
     if (framework) args.push("--" + framework);
     const init = () => runIn(project, bin, ...args);
     const output = init().toString();
+    assert.match(output, /route\.test\.mjs[\s\S]*dedicated pool[\s\S]*server\/SERVICE\.md[\s\S]*server\/service\.mjs --once/);
     const path = name => join(project, "postgres-worker", name);
     assert.deepEqual(JSON.parse(readFileSync(path("package.json"))), postgresPackage);
     const expected = new Map(postgresFiles);

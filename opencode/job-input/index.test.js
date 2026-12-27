@@ -57,6 +57,8 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/next-postgres/route.ts",
     "examples/next-postgres/NovemberReport.tsx",
     "examples/tanstack-postgres/reports.$.ts",
+    "examples/postgres-service/SERVICE.md",
+    "examples/postgres-service/service.mjs",
     "examples/postgres-worker/README.md",
     "examples/postgres-worker/demo-orders.sql",
     "examples/postgres-worker/demo.mjs",

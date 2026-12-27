@@ -495,7 +495,7 @@ const postgresTemplates = {
 };
 
 function installPostgres(framework) {
-  // Match postgres-worker/bundle.py. Read the complete sample before creating anything.
+  // Read the ZIP contents and the additional service files before creating anything.
   const root = "postgres-worker";
   const server = [
     "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
@@ -511,6 +511,8 @@ function installPostgres(framework) {
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
     ...server.map(name => ["server/" + name, readFileSync(new URL("./postgres-worker/" + name, import.meta.url))]),
+    ["server/service.mjs", readFileSync(new URL("./postgres-service/service.mjs", import.meta.url))],
+    ["server/SERVICE.md", readFileSync(new URL("./postgres-service/SERVICE.md", import.meta.url))],
     ["package.json", JSON.stringify(manifest, null, 2) + "\n"],
   ];
   // The .template suffix keeps the app from compiling these before they are connected.
@@ -526,10 +528,14 @@ function installPostgres(framework) {
 Review the files, then check the HTTP routes offline from this directory.
 
   node --test postgres-worker/server/route.test.mjs
+
+For one pass, review the dedicated pool setup in postgres-worker/server/SERVICE.md
+before running node postgres-worker/server/service.mjs --once.
 `);
   if (!framework) {
-    console.log(`For the month-end report, open postgres-worker/server/README.md. Follow the
-"From the ZIP" instructions with a new disposable local PostgreSQL 17 database.
+    console.log(`For the month-end report, open postgres-worker/server/README.md. Use the shell
+block under "From the ZIP" to install the driver, then follow "Set up the local
+database" with a new disposable local PostgreSQL 17 database.
 For fixed orders, try work-closed-month after confirming the saved request.`);
     return;
   }

@@ -32,8 +32,11 @@ Keep the key and month in the signed-in user’s export history before sending P
 | 404 | The original save is unconfirmed. Check the account, key and database. Only repeat the same PUT if starting new work is acceptable. |
 | 401 | Sign in as the original user and check again. |
 | 403 | The [permission check](README.md#mount-the-router) denied access. After access is restored, GET the original key without submitting again. |
+| 500 | Stop. Keep the key, month and database. Check for an incomplete restore before running a worker or retrying. |
 | 503 | Wait at least the `Retry-After` seconds before checking again. |
 | No reply | Keep the key and month. Check again later. |
+
+The worker saves the CSV, row count, byte count and SHA-256 together. If a restore leaves some of those fields missing and others present, a matching PUT, status check or download returns 500. Recover a consistent database and check the original key with GET. Do not submit again to repair the row.
 
 A repeated PUT returns 202 while pending and 200 after completion. Both include `Location`. A different month returns 409 without changing the export. Using a new key or reusing one after deleting its row starts new work.
 

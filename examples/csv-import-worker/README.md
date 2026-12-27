@@ -4,6 +4,26 @@ A saved upload, a validated file and a committed import are three different thin
 
 Keep small imports inline when that works. Use this pattern when validation and writes need to finish after an upload request ends. The three synthetic rows here make the result easy to check.
 
+## Try one batch without keeping any files
+
+From the repository root with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
+
+```sh
+node examples/csv-import-worker/try.mjs
+```
+
+```text
+Dropping each reply and checking apr in a new process.
+After save, apr is pending. Billing has 0 invoices and 0 cents.
+After validation, apr is validated (3 rows). Billing has 0 invoices and 0 cents.
+After apply, apr is imported (3 rows). Billing has 3 invoices and 2500 cents.
+Temporary copy removed.
+```
+
+[The demo](try.mjs) generates a worker in a private temporary directory. It deletes its copy of the upload after saving, so validation must use the queued bytes. After each command exits, a new process checks the batch by ID. Only the final step creates the billing database. The demo checks the invoice IDs and amounts directly in SQLite.
+
+No packages, account or network needed. Each run starts fresh and cleans up on success or error. A hard interruption can leave a `csv-import-try-*` directory in your system temp folder. To keep a batch across terminals, follow the steps below.
+
 ## Save a batch
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x in a private checkout. From the repository root, run the local tests and generate a worker in a new `first-job/` directory. No installation, account or server is needed.

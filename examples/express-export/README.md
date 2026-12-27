@@ -61,6 +61,8 @@ curl -i "$URL"
 
 Continue only after a 200 for month `2026-11`. If it already succeeded, skip pickup. Stop on a different month or 409. A 404 or a lost GET leaves the original save unconfirmed. [Check the account and queue](CONTRACT.md#recover-after-a-lost-reply) before deciding whether to submit again. On 503 wait for `Retry-After` and retry GET.
 
+On **500**, stop. A partial restore can leave a CSV without its receipt or a receipt without its CSV. Keep the original database and key. [Check the saved export](CONTRACT.md#recover-after-a-lost-reply) before any pickup. Do not repeat PUT or run `work-next` to repair it.
+
 For a pending export, stop Express with Ctrl+C. In the first terminal, check the queue, finish one request and restart the API.
 
 ```sh

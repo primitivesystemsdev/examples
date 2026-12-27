@@ -232,6 +232,8 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Will a saved report still match if I move it to an SDK job? | [Compare one completed request locally](examples/own-function/README.md#would-the-sdk-job-return-the-same-result-for-a-saved-request) without submitting a job or changing the queue. |
 | Does my second TypeScript worker's result match a standalone copy? | [Stage and compare `first-job-v2/`](docs/first-worker.md#stage-and-compare-a-named-worker) on your machine before deciding whether to deploy. |
 | Finish a CSV export in Replit after closing Shell | [Save a request and pick it up in a new Shell or a manual workflow](docs/mcp-clients.md#replit-agent) |
+| A CSV upload timed out. Did the invoices make it into billing? | [Drop the replies and check the batch after each step](examples/csv-import-worker/README.md#try-one-batch-without-keeping-any-files) |
+| How many cases should I order after a sales report finishes? | [Save a restock plan from a SQLPage report and check it after restart](examples/sqlpage-restock/README.md) |
 | Which invoices could a payment cover? | [Check a CSV for two ways to match the same amount](examples/csv-import-worker/README.md#which-invoices-could-one-payment-cover) · Save the input and recover the answer after a timeout |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |

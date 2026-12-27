@@ -1,7 +1,11 @@
 // Run the real viewer against a small DOM fixture built from the page template.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { choose } from "../../examples/worker-planner/placement.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
@@ -33,16 +37,16 @@ const CHOICES = {
 };
 let loads = 0;
 
-function buildElements() {
+function buildElements(source = html) {
   const elements = new Map();
-  for (const [tag, id] of html.matchAll(/<[a-z][^>]*\sid="([^"]+)"[^>]*>/g)) {
+  for (const [tag, id] of source.matchAll(/<[a-z][^>]*\sid="([^"]+)"[^>]*>/g)) {
     elements.set(id, Object.assign(new EventTarget(), {
       hidden: /\shidden[\s>]/.test(tag),
       href: tag.match(/\shref="([^"]+)"/)?.[1],
       textContent: "",
     }));
   }
-  for (const [, id, body] of html.matchAll(/<select id="([^"]+)"[^>]*>(.*?)<\/select>/gs)) {
+  for (const [, id, body] of source.matchAll(/<select id="([^"]+)"[^>]*>(.*?)<\/select>/gs)) {
     const options = [...body.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value);
     let selected = body.match(/<option value="([^"]+)" selected>/)[1];
     // Like a browser, a select becomes empty if no option has the value.
@@ -66,23 +70,35 @@ function setGlobals(t, values) {
 }
 
 // Call once per test. Use reload() for a fresh page at the same address.
-async function openPage(t, { hash = "", replaceState } = {}) {
+// Pass a built page as source to run its inline script.
+async function openPage(t, { hash = "", replaceState, clipboard, source } = {}) {
   const location = new URL(`https://example.test/where/${hash}`);
   let elements;
   setGlobals(t, {
     document: { getElementById: id => elements.get(id) ?? null },
     history: { replaceState: replaceState ?? ((_state, _title, url) => { location.href = url.href; }) },
     location,
+    navigator: { clipboard },
     window: undefined,
   });
   const page = {
     location,
     element: id => elements.get(id),
     async reload() {
-      elements = buildElements();
+      elements = buildElements(source);
       globalThis.window = new EventTarget();
-      // A new query gives each load its own copy of the viewer.
-      await import(`./viewer.mjs?load=${++loads}`);
+      // A new query or comment gives each load its own copy of the viewer.
+      loads += 1;
+      if (source) {
+        const script = source.match(/<script type="module">(.*)<\/script>/s)[1];
+        await import(`data:text/javascript;base64,${Buffer.from(`${script}\n// ${loads}`).toString("base64")}`);
+      } else {
+        await import(`./viewer.mjs?load=${loads}`);
+      }
+    },
+    async copy() {
+      elements.get("copy-prompt").dispatchEvent(new Event("click"));
+      await nextTurn();
     },
     select(id, value) {
       elements.get(id).value = value;
@@ -95,6 +111,29 @@ async function openPage(t, { hash = "", replaceState } = {}) {
   };
   await page.reload();
   return page;
+}
+
+function openBuiltPage(t, options) {
+  const build = fileURLToPath(new URL("build.mjs", import.meta.url));
+  const source = execFileSync(process.execPath, [build], { encoding: "utf8" });
+  return openPage(t, { ...options, source });
+}
+
+// Each write stays pending until the test settles it.
+function fakeClipboard() {
+  const writes = [];
+  const reads = [];
+  return {
+    writes,
+    reads,
+    writeText(text) {
+      const { promise, resolve, reject } = Promise.withResolvers();
+      writes.push({ text, resolve, reject });
+      return promise;
+    },
+    async read() { reads.push("read"); return []; },
+    async readText() { reads.push("readText"); return ""; },
+  };
 }
 
 function expectPage(page, preset, path) {
@@ -132,6 +171,130 @@ test("each preset shows its own choice and survives a reload", async (t) => {
     expectPage(page, preset, path);
   }
 });
+
+test("the built page gives each path its own plan, check and guide", async (t) => {
+  const plans = {
+    existing_queue: [/queue as it runs today/, /finished after the worker restarted/],
+    inline: [/keep this work in the request/, /time both requests/],
+    browser: [/one Web Worker/, /after reopening the page/],
+    local_worker: [/separate worker process/, /original ID and owner after the app restarts/],
+    database_queue: [/claims jobs from the project’s database/, /second test account must be refused/],
+    compare_hosted: [/comparison that stays on this machine/, /outputs must match/],
+  };
+  const page = await openBuiltPage(t);
+  const seen = new Set();
+  for (const [preset, path] of Object.entries(PRESETS)) {
+    page.select("example", preset);
+    expectPage(page, preset, path);
+    seen.add(path);
+    const prompt = page.element("prompt").textContent;
+    const [, json] = prompt.split("\n\n");
+    const { reason, nextCheck, guide } = choose(JSON.parse(json));
+    assert.ok(prompt.includes(`suggests ${path}. ${reason}`), path);
+    assert.ok(prompt.includes(nextCheck), path);
+    assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [guide], path);
+    assert.match(prompt, /Use synthetic input only/);
+    assert.match(prompt, /Ask before making changes, installing anything or sending data elsewhere\./);
+    assert.doesNotMatch(prompt.replace(json, "").replace(guide, ""), /[:;]/, path);
+    for (const [other, patterns] of Object.entries(plans)) {
+      for (const pattern of patterns) assert.equal(pattern.test(prompt), other === path, `${path} ${pattern}`);
+    }
+    // Recovery must come before a check that saves a request.
+    const recovery = prompt.indexOf("Never submit it again to find out.");
+    if (["inline", "browser"].includes(path)) assert.equal(recovery, -1, path);
+    else assert.ok(recovery !== -1 && recovery < prompt.indexOf(nextCheck), path);
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(plans).sort());
+});
+
+test("a labeled copy button and status precede the keyboard-accessible prompt", () => {
+  assert.match(html, /<button id="copy-prompt" type="button">Copy prompt<\/button>\s*<span id="copy-status" role="status"><\/span>\s*<\/div>\s*<pre id="prompt" tabindex="0"><\/pre>/);
+});
+
+test("the built page copies the current prompt and clears old success", async (t) => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const status = page.element("copy-status");
+  assert.equal(page.element("copy-prompt").disabled, false);
+  assert.equal(status.textContent, "");
+  page.select("sharedPrivateDisk", "false");
+  expectPage(page, "custom", "compare_hosted");
+  assert.equal(clipboard.writes.length, 0);
+
+  await page.copy();
+  assert.equal(clipboard.writes.length, 1);
+  assert.equal(clipboard.writes[0].text, page.element("prompt").textContent);
+  assert.equal(status.textContent, "Copying the prompt.");
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied\./);
+
+  // Old success must clear on a new path and on new facts for the same path.
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "database_queue");
+  assert.equal(status.textContent, "");
+  await page.copy();
+  clipboard.writes[1].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied\./);
+  page.select("jobSize", "large");
+  expectPage(page, "custom", "database_queue");
+  assert.equal(status.textContent, "");
+  assert.deepEqual(clipboard.reads, []);
+});
+
+test("a changed answer or second click during a copy never shows false success", async (t) => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const status = page.element("copy-status");
+  await page.copy();
+  page.select("example", "private");
+  await page.copy();
+  assert.equal(clipboard.writes.length, 1);
+  assert.match(status.textContent, /^Still copying\./);
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Your answers changed during the copy\./);
+
+  await page.copy();
+  assert.equal(clipboard.writes[1].text, page.element("prompt").textContent);
+  assert.notEqual(clipboard.writes[1].text, clipboard.writes[0].text);
+  clipboard.writes[1].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied\./);
+  assert.deepEqual(clipboard.reads, []);
+});
+
+test("a failed copy keeps the prompt selectable and allows another try", async (t) => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const status = page.element("copy-status");
+  const prompt = page.element("prompt").textContent;
+  await page.copy();
+  clipboard.writes[0].reject(new Error("Denied"));
+  await nextTurn();
+  assert.equal(status.textContent, "Couldn’t copy the prompt. Select the prompt below and copy it.");
+  assert.equal(page.element("prompt").textContent, prompt);
+  assert.equal(page.element("copy-prompt").disabled, false);
+
+  await page.copy();
+  clipboard.writes[1].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied\./);
+  assert.deepEqual(clipboard.reads, []);
+});
+
+for (const [name, clipboard] of [["no clipboard", undefined], ["no writeText", {}], ["restricted access", { get writeText() { throw new Error("Unavailable"); } }]]) {
+  test(`the built page falls back to manual copying with ${name}`, async (t) => {
+    const page = await openBuiltPage(t, { clipboard });
+    for (const [preset, path] of [["report", "local_worker"], ["short", "inline"]]) {
+      page.select("example", preset);
+      expectPage(page, preset, path);
+      assert.equal(page.element("copy-prompt").disabled, true);
+      assert.match(page.element("copy-status").textContent, /isn’t available.*Select the prompt below and copy it\./);
+    }
+  });
+}
 
 test("live orders have their own facts and never lead to a hosted job", async (t) => {
   const separate = {

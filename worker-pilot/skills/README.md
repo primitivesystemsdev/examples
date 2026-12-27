@@ -4,7 +4,7 @@
 
 | Start here | Question to try |
 | --- | --- |
-| [Node.js](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | Did the invoice save before I closed VS Code? |
+| [Node.js](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | How can I save one invoice in VS Code and read its total after reopening? |
 | [Node.js on serverless](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | How do I get a result after closing this tab? |
 | [PostgreSQL](https://primitivesystemsdev.github.io/examples/skills/#first-postgres-worker) | Can a Next.js or Node.js report run for 15 minutes if orders can still change? |
 | [FastAPI](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker) | Can a customer still download a PDF after a restart? |

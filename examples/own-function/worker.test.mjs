@@ -68,6 +68,36 @@ test("the worker picks up a request after the caller exits and keeps the origina
   assert.equal(run(["app.mjs"], sample), json + "\n");
 });
 
+test("a checked timeout explains how to finish the original request", {
+  skip: !["darwin", "linux"].includes(process.platform),
+}, t => {
+  const { cwd, run } = temporaryProject(t);
+  const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
+  writeFileSync(join(cwd, "report.mts"), "export const report = ([n]: number[]) => n + 1;\n");
+  run([cli, "--init", "--from", "./report.mts#report", "--name", "v2"]);
+  const worker = "first-job-v2/worker.mjs";
+  const id = "private-1";
+  const input = "[41]\n";
+  run([worker, "request", id], input);
+  // One millisecond is too short for Node to start.
+  const late = spawnSync(process.execPath, [worker, "work-checked", id, "--timeout-ms", "1"], {
+    cwd, input, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  assert.ifError(late.error);
+  assert.equal(late.status, 1);
+  assert.equal(late.stdout, "");
+  assert.equal(late.stderr, "The selected job reached its time limit. A result might already be saved. " +
+    "Use confirm with the original ID and exact input. Do not resubmit.\n" +
+    "From the original app directory on the same disk, run\n" +
+    "node first-job-v2/worker.mjs confirm ID < original.json\n" +
+    "Only run again if this ID is pending, no worker is active and you have approval.\n" +
+    "Set N above 1 and up to 3600000 ms. Use whole milliseconds and allow for startup.\n" +
+    "node first-job-v2/worker.mjs work-checked ID --timeout-ms N < original.json\n");
+  assert.deepEqual(JSON.parse(run([worker, "confirm", id], input)), { id, status: "pending" });
+  assert.equal(JSON.parse(run([worker, "work-checked", id, "--timeout-ms", "8000"], input)).status, "succeeded");
+  assert.equal(run([worker, "result-checked", id], input), "42\n");
+});
+
 test("the npm walkthrough recovers a report after both replies are lost", t => {
   const guide = readFileSync(new URL("./quick-report.md", import.meta.url), "utf8");
   const section = guide.split("## Run your own report with npm\n")[1].split("\n## ")[0];

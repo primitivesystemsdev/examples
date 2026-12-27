@@ -147,6 +147,12 @@ function render(event) {
     try { history.replaceState(null, "", fragment); } catch { /* a sandbox may block changes */ }
   }
   byId("shared").hidden = !selected.file.startsWith(".agents/");
+  const copilot = agent.value === "github-copilot";
+  byId("copilot-check").hidden = !copilot;
+  // Rooted pathspecs also work from a nested app. Include ignored local copies.
+  const paths = [".github", ".agents", ".claude"].map(dir => `":/${dir}/skills/${guide}"`);
+  byId("copilot-files").textContent = copilot ? "git ls-files --full-name --cached --others -- " + paths.join(" ") : "";
+  byId("copilot-get").textContent = copilot ? "/skills get " + guide : "";
   byId("name").textContent = guide;
   byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;

@@ -7,6 +7,8 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
 const version = "0.49.0";
+// The recipe for a developer's own function pins a later published release.
+const recipeVersion = "0.54.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -108,7 +110,9 @@ function expectPage(page, preset, path) {
   assert.equal(Object.keys(facts).length, 7);
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
   assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
-  assert.equal(page.element("workspace-worker").hidden, path !== "local_worker" || facts.calculation !== "standalone_typescript");
+  for (const id of ["local-function", "workspace-worker"]) {
+    assert.equal(page.element(id).hidden, path !== "local_worker" || facts.calculation !== "standalone_typescript", id);
+  }
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
@@ -267,6 +271,26 @@ test("only local TypeScript offers the workspace kit, with recovery before setup
   expectPage(page, "custom", "compare_hosted");
 });
 
+test("the local function recipe saves once and confirms before pickup", () => {
+  assert.equal(buildElements().get("local-function").hidden, true);
+  const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(recipe);
+  const worker = "node first-job/worker.mjs";
+  const commands = [...recipe.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command.replaceAll("&lt;", "<"));
+  assert.deepEqual(commands, [
+    `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${recipeVersion} --init --from './src/report.mts#buildReport'`,
+    `${worker} check-module`,
+    `${worker} request report-1 < sample.json`,
+    `${worker} confirm report-1 < sample.json`,
+    `${worker} work-checked report-1 --timeout-ms 120000 < sample.json`,
+    `${worker} result-checked report-1 < sample.json`,
+  ]);
+  // Someone who lost a reply must see the way back before any setup command.
+  const recovery = recipe.indexOf("Never save again to check");
+  assert.ok(recovery !== -1 && recovery < recipe.indexOf("<pre>"));
+  assert.match(recipe, /<code>conflict<\/code>, a missing request or any error, stop/);
+});
+
 test("the PostgreSQL setup starts hidden and follows the answers", async (t) => {
   assert.equal(buildElements().get("postgres-setup").hidden, true);
   const page = await openPage(t, { hash: "#private" });
@@ -382,12 +406,15 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
   }
 });
 
-test("the chooser, guide and PostgreSQL setup use the same CLI release", () => {
+test("only the local function recipe uses the later CLI release", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
+  const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
+  assert.ok(recipe);
   for (const [name, text, expected] of [
     ["PostgreSQL setup", setup, version],
-    ["rest of the page", html.replace(setup, () => ""), version],
+    ["local function recipe", recipe, recipeVersion],
+    ["rest of the page", html.replace(setup, () => "").replace(recipe, () => ""), version],
     ["viewer.mjs", read("viewer.mjs"), version],
     ["README.md", read("README.md"), version],
   ]) {

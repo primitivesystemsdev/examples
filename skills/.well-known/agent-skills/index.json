@@ -38,10 +38,10 @@
     },
     {
       "name": "first-postgres-worker",
-      "description": "Add a first PostgreSQL background worker to Node.js or Next.js. Save an approval and a report together using Drizzle, Prisma 8 or pg, recover a lost reply, or run a long report on a closed month.",
+      "description": "Add a first PostgreSQL background worker to TanStack Start, Next.js or Node.js. Check a lost reply without saving twice, commit approval with a job using Drizzle, Prisma 8 or pg, or run a long report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-1e1f652a09b8e381a67d3f30be226d57d346a17a2a625b279a9e8d35f89a042b.zip",
-      "digest": "sha256:1e1f652a09b8e381a67d3f30be226d57d346a17a2a625b279a9e8d35f89a042b"
+      "url": "./first-postgres-worker-ce37b7b3f684bd0bd4757290236d4db9293ea10a9dc16d977aec11afa870a142.zip",
+      "digest": "sha256:ce37b7b3f684bd0bd4757290236d4db9293ea10a9dc16d977aec11afa870a142"
     }
   ]
 }

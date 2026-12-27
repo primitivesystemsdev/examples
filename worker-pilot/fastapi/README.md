@@ -4,7 +4,7 @@ A client can read `202 Accepted` and still lose the work. FastAPI’s [Backgroun
 
 [Move the stop point in the replay](https://primitivesystemsdev.github.io/examples/fastapi/), or run the same two apps locally. Both forecast how often demand exceeds a stock of 300. Only one saves the request in SQLite before replying.
 
-Did the caller lose the 202 itself? [Try recovering just their invoice match](#recover-one-invoice-match-after-a-lost-202) while someone else has the same report ID.
+Did the caller lose the 202 itself? [Try recovering just their invoice match](#recover-one-invoice-match-after-a-lost-202) while someone else has the same report ID. Try the offline ZIP for a new example. For an existing request, check the original receipt.
 
 ## Run it without cloning
 
@@ -25,7 +25,23 @@ Only the saved request survived the stop. A separate worker finished it.
 
 ## Recover one invoice match after a lost 202
 
+**For a real lost reply**, use the [starter’s read-only receipt check](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report) with your app’s authenticated owner and original approved snapshot. Stop after checking. Read a completed result through the original authenticated GET. Picking up a pending job requires a separate decision by the operator, the matching calculation and no other worker running.
+
+For the Full Stack template, [check the saved report from the dashboard](../../python/postgres_reports/full_stack/README.md#check-a-saved-report-from-the-dashboard) with the original account and database. The SQLite demo can return an identical receipt. Match the ID, revision and input digest to the approval before using the result.
+
+**Using the FastAPI starter?** Restore the original `REPORT_DB` in the same project and [check the March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#check-the-original-receipt). Don’t approve again. Once the 125-cent sample succeeds, [save the full GET response](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match) alongside the private queue.
+
+```sh
+uv run --locked --group demo python -B demo.py receipt march --save-receipt "$REPORT_DB.march.json"
+```
+
+This starts no work and won’t overwrite a file. In the [March ZIP](../../examples/fastapi-match/README.md#download-the-march-example), use **Check a saved receipt** with that file. The replay below and the temporary `recover` trial have no receipt to keep.
+
 Two owners approved reports named `march` with the same 125-cent payment and invoices for 50 and 75 cents. Owner 2 queued first. FastAPI sent both replies, but owner 1 never received theirs. [Try the replay](https://primitivesystemsdev.github.io/examples/fastapi/#lost-202). Pick **Take the next job**, then **Pick owner 1**. Each choice starts from the same two pending reports.
+
+In the separate reuse check, pick **Changed amounts**. Both pairs need two invoices, but only one pair matches the approval. Pick **Changed worker**. The new version has no answer yet.
+
+**For a new offline example**, [download and verify the March ZIP](../../examples/fastapi-match/README.md#download-the-march-example). Follow **Try March without an account** in the included README. Python saves a synthetic invoice match in SQLite and TypeScript checks it. Expect `"matchesSavedResult":true`. Use macOS or Linux, Python 3.11+ with SQLite and Node 24.24+ on 24.x or 26.15.1+ on 26.x. No package installs or server needed.
 
 For the real FastAPI test on macOS or Linux, [review the v1.6.1 example](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#recover-one-report-after-a-lost-202). In an empty private directory with Git and uv, run the following. Setup may download Python, the pinned project and dependencies.
 
@@ -52,8 +68,6 @@ The trial approves two synthetic requests. It calls FastAPI over ASGI, discards 
 ```
 
 The worker checks the original owner, ID, calculation revision and input digest before calling `work_request(1, "march")`. A fresh FastAPI process reads both receipts. Owner 1 gets a match with two invoices, without a second POST. Owner 2 must still be pending. A queue-wide worker limited to one job would have finished owner 2 first.
-
-**For a real lost reply**, use the [starter’s read-only receipt check](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report) with your app’s authenticated owner and original approved snapshot. Stop after checking. Read a completed result through the original authenticated GET. Picking up a pending job requires a separate decision by the operator, the matching calculation and no other worker running.
 
 ## Compare BackgroundTasks with a saved request
 
@@ -89,7 +103,7 @@ The command calls FastAPI directly through ASGI. After confirming that the app s
 
 Only one owner submitted a report in this comparison. A different owner gets 404. The trial removes its temporary queue on success. For the stock forecast over a real socket, use the Uvicorn tests on this page.
 
-If you need the request to survive a restart, [try the editable FastAPI starter](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#try-a-restart) or [keep your existing invoice handlers](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server). Both need one persistent disk. For a short callback you can afford to lose, keep `BackgroundTasks`.
+If you need the request to survive a restart, [try the editable FastAPI starter](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#try-a-restart) or [keep your existing invoice handlers](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#already-have-the-invoices-on-your-server). Both need one persistent disk. For a short callback you can afford to lose, keep `BackgroundTasks`.
 
 ## Keep a worker waiting for requests
 
@@ -173,10 +187,10 @@ Keep the old request. Approving again is unnecessary. A new worker starts an int
 
 ## Build the replay offline
 
-The browser models three stop points and the two-owner invoice queue. It runs no Python and sends no requests. From the repository root with Node.js installed, check the replay against the expected `recover` fields, including owner 2’s unchanged state. The tests also show who finishes if the worker simply takes the next job.
+The browser models three stop points, the two-owner invoice queue and a separate check for reusing an answer. It runs no Python and sends no requests. From the repository root with Node.js installed, check the replay against the expected `recover` fields, including owner 2’s unchanged state. The tests also show who finishes if the worker simply takes the next job.
 
 ```sh
-node --test worker-pilot/fastapi/restart.test.mjs
+node --test worker-pilot/fastapi/restart.test.mjs worker-pilot/fastapi/page.test.mjs
 ```
 
 Build one file in a fresh directory and open the printed path.

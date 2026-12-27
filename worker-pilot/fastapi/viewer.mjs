@@ -1,4 +1,4 @@
-import { replayInvoice, replayStop } from "./restart.mjs";
+import { checkReuse, replayInvoice, replayStop } from "./restart.mjs";
 
 const get = id => document.getElementById(id);
 const pointsControl = document.querySelectorAll('input[name="point"]');
@@ -76,3 +76,24 @@ for (const input of document.querySelectorAll('input[name="invoice"]')) {
 }
 showInvoice("check");
 get("invoice-replay").hidden = false;
+
+function showReuse(change) {
+  const { request, minimumInvoices, sameInput, advice } = checkReuse(change);
+  const { invoices, payment } = request.input;
+  get("reuse-facts").textContent =
+    `${request.id} · ${invoices.join(" + ")} cents · payment ${payment} cents · worker ${request.revision} · answer ${minimumInvoices ?? "unknown"}`;
+  get("reuse-advice").textContent = advice === "keep"
+    ? "Keep the saved result. The report, amounts and worker revision match."
+    : advice === "recheck"
+      ? "Recheck. Keep the r1 result. Compare r2 offline on the original input before trusting it."
+      : sameInput
+        ? "Stop. The saved result belongs to march. Look for april’s own receipt."
+        : "Stop. Both pairs need two invoices, but the amounts changed. Keep the saved answer with its original invoices.";
+}
+
+for (const input of document.querySelectorAll('input[name="reuse"]')) {
+  input.checked = input.value === "none";
+  input.addEventListener("change", () => showReuse(input.value));
+}
+showReuse("none");
+get("reuse-check").hidden = false;

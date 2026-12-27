@@ -50,3 +50,28 @@ export function replayInvoice(choice = "check") {
     otherAfter: other.state,
   };
 }
+
+// Compare a synthetic request with owner 1's saved result. r1 and r2 are made-up revisions.
+export function checkReuse(change = "none") {
+  const saved = { id: "march", revision: "r1", input: { invoices: [50, 75], payment: 125 } };
+  const changes = {
+    none: {},
+    amounts: { input: { invoices: [55, 70], payment: 125 } },
+    report: { id: "april" },
+    revision: { revision: "r2" },
+  };
+  if (!Object.keys(changes).includes(change)) throw new TypeError("Unknown request change");
+  const request = { ...saved, ...changes[change] };
+  const sameReport = request.id === saved.id;
+  const sameInput = JSON.stringify(request.input) === JSON.stringify(saved.input);
+  const sameRevision = request.revision === saved.revision;
+  return {
+    request,
+    // Both batches need two invoices on r1. Nothing has run on r2.
+    minimumInvoices: sameRevision ? 2 : null,
+    sameReport,
+    sameInput,
+    sameRevision,
+    advice: !sameReport || !sameInput ? "stop" : sameRevision ? "keep" : "recheck",
+  };
+}

@@ -84,9 +84,23 @@
     </section>
     <section class="proof" id="lost-202">
       <h2>Recover one invoice match after a lost 202</h2>
-      <p>Two people each approved a report called <code>march</code>. Both want to match 125 cents
+      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report">check the original approval</a>
+        against the saved receipt. Use the authenticated owner, report ID, calculation revision
+        and original invoice batch. Stop after the check. Running a pending job needs separate approval.</p>
+      <p><strong>Used the FastAPI starter?</strong> Restore the original <code>REPORT_DB</code> in that project and
+        <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#check-the-original-receipt">check the March receipt</a>. Don’t approve again. Once the 125-cent sample succeeds,
+        <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match">save its full GET response</a> in the private queue directory.</p>
+      <code class="command">uv run --locked --group demo python -B demo.py receipt march --save-receipt "$REPORT_DB.march.json"</code>
+      <p>This starts no work and won’t overwrite a file. In the
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/fastapi-match#download-the-march-example">March ZIP</a>,
+        choose <strong>Check a saved receipt</strong> to compare that file with TypeScript offline. For a fresh example, choose <strong>Try March without an account</strong>.</p>
+      <p><strong>Try the simulation.</strong> Two people each approved a report called <code>march</code>. Both want to match 125 cents
         against invoices for 50 and 75 cents. Owner 2 submitted first. FastAPI saved both requests,
         but owner 1 lost the reply.</p>
+      <noscript>
+        <p>The next job belongs to owner 2. Picking owner 1’s saved request finishes only that report.
+          The March ZIP works without the interactive replay.</p>
+      </noscript>
       <fieldset id="invoice-replay" class="trial" hidden>
         <legend>Which report would finish?</legend>
         <p class="caption">Each choice replays the same queue on your device. No jobs run here.</p>
@@ -100,18 +114,33 @@
           <p id="invoice-summary"></p>
         </div>
       </fieldset>
-      <p>Try the real FastAPI routes locally. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#recover-one-report-after-a-lost-202">Review v1.6.1</a>,
+      <p>Different invoices can give the same answer. Check the report, amounts and worker revision
+        before you reuse a saved result.</p>
+      <fieldset id="reuse-check" class="trial" hidden>
+        <legend>Can you reuse a saved answer of two invoices?</legend>
+        <p class="caption">Suppose owner 1’s march report finished on worker r1. This separate example uses made-up data.</p>
+        <div class="choices">
+          <label><input type="radio" name="reuse" value="none" checked> Original request</label>
+          <label><input type="radio" name="reuse" value="amounts"> Changed amounts</label>
+          <label><input type="radio" name="reuse" value="report"> Changed report</label>
+          <label><input type="radio" name="reuse" value="revision"> Changed worker</label>
+        </div>
+        <div role="status" aria-atomic="true">
+          <strong id="reuse-facts"></strong>
+          <p id="reuse-advice"></p>
+        </div>
+      </fieldset>
+      <p>Compare the input digest with the original approval. Check the owner and database in your app.</p>
+      <p>For a separate test with two owners, try the FastAPI routes locally.
+        <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#recover-one-report-after-a-lost-202">Review v1.6.1</a>,
         then run this with Git and uv in an empty private directory on macOS or Linux.
         Setup can download Python, the project and dependencies.</p>
       <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@19a2dcc2516bd5aa5dd9660cc4bb528f311860c2" --with fastapi==0.168.3 primitive-fastapi-worker recover</code>
-      <p>The trial uses synthetic approvals and temporary SQLite storage. No account, credentials,
+      <p>This test uses synthetic approvals and a temporary SQLite queue. It keeps no receipt. No account, credentials,
         app files or listening port needed. Look for <code>"after": "succeeded"</code>,
         <code>"minimumInvoices": 2</code> and <code>"otherAfter": "pending"</code>.</p>
       <p>Already have the extension? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#recover-one-invoice-match-after-a-lost-202">Check your version</a>
         before using <code>gh fastapi-worker recover</code>.</p>
-      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report">check the original approval</a>
-        against the saved receipt. Use the authenticated owner, report ID, calculation revision
-        and original invoice batch. Stop after the check. Running a pending job needs separate approval.</p>
     </section>
 
     <section class="proof">
@@ -147,8 +176,8 @@
           Here only one owner submitted a report. A second owner gets 404. The trial removes its queue on success.</p>
         <p>Already use GitHub CLI? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#compare-backgroundtasks-with-a-saved-request">Check your extension</a> before running <code>gh fastapi-worker compare</code>.</p>
       </details>
-      <p>For an editable version, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#try-a-restart">try the FastAPI starter</a>
-        or <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server">keep your existing invoice handlers</a>.</p>
+      <p>For an editable version, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#try-a-restart">try the FastAPI starter</a>
+        or <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#already-have-the-invoices-on-your-server">keep your existing invoice handlers</a>.</p>
       <p>Want a worker waiting before approval?
         <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#start-the-worker-before-approval">Wait for one stock forecast</a>
         or <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#keep-a-worker-waiting-for-requests">set up an invoice worker in a fresh folder</a>.

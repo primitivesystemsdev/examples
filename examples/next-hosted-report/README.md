@@ -14,14 +14,24 @@ Have a local match for your own calculation? [Keep that stage](#prepare-your-rep
 
 ## Rehearse a lost reply
 
-From a clean examples checkout with Node 24.24+ on 24.x, first review the [test](report.test.mjs). The default test needs no database. Start with `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.3, run
+Use this checkout for the walkthrough. The older offline ZIP runs a different set of tests. From the examples root with Node 24.24+ on 24.x, review the [test](report.test.mjs) and leave `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.3, run
 
 ```sh
 npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
-node --test examples/next-hosted-report/report.test.mjs
+node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-The six tests run a real [latency report](../own-function/src/report.ts), stage it and compare the answer locally. They use SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. The operator can recover the same review before approval. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
+The six tests run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+
+**The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
+
+```json
+{"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
+```
+
+**The SDK never got a run receipt.** In this separate case the check returns `unknown`. A run may have started. Stop and investigate the original request without approving again.
+
+The stub controls when the answer is ready. In your app, [check the original report](#check-after-a-lost-approval-reply) after a lost reply. To run the tests without the walkthrough, use `node --test examples/next-hosted-report/report.test.mjs`.
 
 ### Optional PostgreSQL rehearsal
 

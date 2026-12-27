@@ -2,7 +2,7 @@
 
 A server returns [202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) when it accepts work that is still incomplete. The HTTP response alone can't tell you whether a job will finish or survive a restart.
 
-[Try the interactive example](https://primitivesystemsdev.github.io/examples/accepted/). Change the time the worker finishes and when the tab reopens. Lose the reply and compare the requests. You can also [run the Hono example](../../examples/hono-forecast/README.md#try-it-on-one-private-disk) with a real SQLite queue and a separate Node.js worker.
+[Try the interactive example](https://primitivesystemsdev.github.io/examples/accepted/). Choose **Slow worker**. After five pending GETs, simulate a manual GET at 23 seconds. Try losing the save reply too. The table still shows just one POST. You can also [run the Hono example](../../examples/hono-forecast/README.md#try-it-on-one-private-disk) with a real SQLite queue and a separate Node.js worker.
 
 ## What should the app remember?
 

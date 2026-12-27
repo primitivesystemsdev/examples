@@ -30,7 +30,7 @@ const choices = {
   compare_hosted: ["Compare two worker options", "Check the hosted limits"],
 };
 
-const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0";
+const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
@@ -60,6 +60,7 @@ function refresh() {
   element("trial").hidden = path !== "compare_hosted";
   element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
+  element("workspace-worker").hidden = path !== "local_worker" || facts.calculation !== "standalone_typescript";
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";

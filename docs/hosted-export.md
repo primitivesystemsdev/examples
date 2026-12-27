@@ -9,9 +9,14 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 ## Keep the CSV or recover a lost reply
 
-**In the browser**, use [Try](https://primitivesystems.dev/try) if you want to keep the file. If a reply goes missing, choose **Check trial again** in the same tab. Follow the existing run if you see it. If you can’t tell which run is yours, stop. **Retry same request** with the original row count can start a job if the first request never arrived. Use it only while the request is valid and you still have approval to start that job.
+**In the browser**, return to [Try](https://primitivesystems.dev/try) in the original tab. If you closed it, reopen Try in the same browser profile before expiry. First-party cookies may still identify your trial. A new tab may lack the original request key.
 
-After success, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
+- Choose **Check trial again** if shown, **Refresh** for an open trial or **Reload** beside a read error. These controls only check existing work.
+- Follow the matching run. If several appear, use **Inspect run** to select the original run ID. If no check is available or you can’t identify your run, stop. An empty page doesn’t prove the request failed.
+
+**Run worker crash** starts a new job. Even **Retry same request** can start a job if the first request never arrived. Use it only with the original row count while the request is valid and you still have approval to start that job.
+
+Look for `succeeded` on your run ID, exits 42 then 0 and one confirmed write. The offline inspector can show `one_confirmed` before you start a job. On your successful run, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
 
 **With the [Python client](../python/README.md#verify-a-free-hosted-export-from-python) or npm command**, decide before launch whether to [save the CSV](#try-the-export-without-cloning-the-repo). Once cleanup runs, a receipt can’t reopen the hosted file.
 

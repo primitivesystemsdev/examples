@@ -1,7 +1,7 @@
 // Run: node --test worker-pilot/fastapi/restart.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { replayInvoice, replayStop } from "./restart.mjs";
+import { checkReuse, replayInvoice, replayStop } from "./restart.mjs";
 
 // point, pickUp, callback [starts, commits], durable [starts, commits, pickedUp]
 const cases = [
@@ -74,4 +74,41 @@ test("lost 202: recover only owner 1's march even though owner 2 queued first", 
   });
   assert.deepEqual(replayInvoice("recover"), expected);
   assert.throws(() => replayInvoice("march"), TypeError);
+});
+
+// change, minimumInvoices, sameReport, sameInput, sameRevision, advice
+for (const [change, answer, report, input, revision, advice] of [
+  ["none", 2, true, true, true, "keep"],
+  ["amounts", 2, true, false, true, "stop"],
+  ["report", 2, false, true, true, "stop"],
+  ["revision", null, true, true, false, "recheck"],
+]) {
+  test(`reuse after change ${change}: ${advice}`, () => {
+    const { request, ...actual } = checkReuse(change);
+    assert.deepEqual(actual, {
+      minimumInvoices: answer, sameReport: report, sameInput: input, sameRevision: revision, advice,
+    });
+  });
+}
+
+test("different amounts can give the same answer", () => {
+  const original = checkReuse();
+  const changed = checkReuse("amounts");
+  assert.deepEqual(original.request.input, { invoices: [50, 75], payment: 125 });
+  assert.deepEqual(changed.request.input, { invoices: [55, 70], payment: 125 });
+  for (const { request: { input }, minimumInvoices } of [original, changed]) {
+    // No single invoice covers the payment. The pair does.
+    assert.ok(!input.invoices.includes(input.payment));
+    assert.equal(input.invoices[0] + input.invoices[1], input.payment);
+    assert.equal(minimumInvoices, 2);
+  }
+  assert.notEqual(changed.advice, original.advice);
+});
+
+test("reuse checks reject unknown changes and share no state", () => {
+  for (const change of [null, "", "march", "toString", ["amounts"]]) {
+    assert.throws(() => checkReuse(change), TypeError);
+  }
+  checkReuse().request.input.invoices[0] = 55;
+  assert.equal(checkReuse().request.input.invoices[0], 50);
 });

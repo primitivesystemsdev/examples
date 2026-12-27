@@ -94,6 +94,35 @@ To make the same requests over HTTP,
 
 After `3 amounts, 250 cents`, you can [replay the saved calculation](../invoice-replay/README.md) locally with `november`. It uses the existing request and skips HTTP.
 
+### Check a saved order after editing the draft
+
+In the same private demo directory, try a separate `order-1` with synthetic
+amounts. Already tried saving? Skip setup and submission. Keep the original
+account, queue and `order-1.json`. Run `node demo-client.mts --draft` to check.
+
+For a new order only, start without `draft.json` or `order-1.json`. Create
+`draft.json` containing `[90,125,40]`. Review the amounts, then run once.
+
+```sh
+node demo-client.mts --draft submit
+```
+
+Before sending, the client records the account, ID and ordered amounts in
+`order-1.json` and refuses to overwrite it. That file records intent. Only
+confirmation proves the server saved the request.
+
+Edit **draft.json** to `[10]`, then reopen the demo directory in a new terminal.
+Keep **order-1.json** unchanged. Check the original order.
+
+```sh
+node demo-client.mts --draft
+```
+
+Only if pending with no other worker active, run `node demo-client.mts --draft finish`.
+Check again. Expect **3 amounts, 255 cents** even with the edited draft.
+If unconfirmed or in conflict, stop and check the original files and account.
+The plain command without `--draft` still checks November.
+
 ## Use the contract
 
 Give `examples/invoice-openapi/openapi.json` to a generator that supports

@@ -1,0 +1,21 @@
+{
+  "mode": "demo",
+  "recipe": "route",
+  "note": "Hand-authored fixture. No model was called; this does not measure accuracy.",
+  "result": {
+    "model": "demo-fixture",
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "status": "ready",
+    "route": "billing",
+    "suggestedRoute": "billing",
+    "confidence": 0.9,
+    "probabilities": {
+      "billing": 0.95,
+      "technical": 0.02,
+      "__review__": 0.03
+    }
+  }
+}

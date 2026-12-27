@@ -19,7 +19,7 @@ cd "$app" &&
 pwd
 ```
 
-Stop on any error. With permission, run the offline route demo once in this directory.
+Stop on any error. With permission, run Jev’s own offline route demo once in this directory. Jev uses a [hand-written response](https://github.com/agencyenterprise/jev-recipes/blob/fdaa8d5dd47c9dfd237a399c7993085253169ed1/recipes/route/demo.json) for this routing decision. The demo does not measure model accuracy.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes jev-recipes@0.10.0 demo route > decision.json &&
@@ -67,3 +67,14 @@ node first-job/worker.mjs result-checked ticket-1 < invoice.json
 Expect `{"settled":2,"paidCents":2500,"review":true}`. Charge `a` appears twice but counts once, `b` is pending and `c` settled separately. The invoice was for 1,250 cents. A person should review the difference.
 
 The calculation is tiny so you can inspect it. Keep simple sums inline. Use this handoff for slower checks that need to outlast their caller. A real app must authorize the ticket owner on every operation, validate the snapshot and keep the worker and queue together on durable storage.
+
+## Rebuild the offline example
+
+From this release’s checkout, use Python 3.10+ and a new output directory. The [builder](bundle.py) reads the saved Jev demo output and worker sources from the checkout. It never reads a working queue or downloads a package.
+
+```sh
+python3 -IBS examples/jev-billing/test_bundle.py &&
+python3 -IBS examples/jev-billing/bundle.py billing-kit
+```
+
+The output contains `jev-billing-offline.zip` and `SHA256SUMS`. The ZIP includes [Jev’s MIT notice](offline/JEV-LICENSE) alongside the saved response, and the example and worker licenses. To reproduce the decision yourself, use the [Jev CLI steps](#start-one-local-check) above.

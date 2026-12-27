@@ -43,7 +43,7 @@ At 100 million years, the same calculation took 14 minutes 53 seconds on one Mac
 ## Connect an existing Netlify app
 
 1. Use only non-sensitive JSON and a calculation that needs no network, native packages or app secrets. In the copy, use the [verified CLI](https://primitivesystems.dev/docs/install) and esbuild 0.28.2 to run `primitivectl validate jobs/stock-year.ts --json` and `primitivectl deploy --dry-run jobs/stock-year.ts --json`. Review all inputs, the digest and the maximum credit hold. Get separate approval to deploy and activate the job, then to spend credit on one run. Keep version changes paused during submission. The active version can change between preflight and acceptance. If it does, the app withholds the result but the run can still cost credit.
-2. In the app, use Node 24 with the same SDK and [`@netlify/blobs` 11.1.15](https://docs.netlify.com/build/data-and-storage/netlify-blobs/). Copy [forecast.mjs](forecast.mjs) and its `jobs/` directory to `lib/stock/`. Configure two server-only [Functions secrets](https://docs.netlify.com/build/functions/environment-variables/) for the same project and environment. Give `FORECAST_READ_KEY` only `read`, and `FORECAST_RUN_KEY` only `read` and `run`. Keep credentials out of browser code, records and logs. A site-wide store survives redeploys and is accessible to other deploy contexts. Use a separate trusted site if previews can run untrusted code.
+2. In the app, use Node 24 with `@primitivesystemsdev/sdk@0.2.3` and [`@netlify/blobs` 11.1.15](https://docs.netlify.com/build/data-and-storage/netlify-blobs/). Copy [forecast.mjs](forecast.mjs) and its `jobs/` directory to `lib/stock/`. Configure two server-only [Functions secrets](https://docs.netlify.com/build/functions/environment-variables/) for the same project and environment. Give `FORECAST_READ_KEY` only `read`, and `FORECAST_RUN_KEY` only `read` and `run`. Keep credentials out of browser code, records and logs. A site-wide store survives redeploys and is accessible to other deploy contexts. Use a separate trusted site if previews can run untrusted code.
 3. Supply your own `authorize` below. Put this request handler in `netlify/functions/stock.mjs`.
 
 ```js
@@ -77,6 +77,7 @@ If an approved retry loses its reply while the first request is still in flight,
 | --- | --- |
 | `202 accepted` or `200 pending` | Check the same URL with GET later. |
 | `409 check_status` | Another write may have won. Read the record with GET. |
+| `503 unavailable` | Check the server keys and restore SDK 0.2.3. Version 0.2.0 lacks `runs.snapshot`. Keep the original ID and check it with GET before any further POST. |
 | `409 changed`, `blocked`, `stopped` or `unverified` | Stop and review the original approval, receipt and job version. |
 | `200 ready` | Use the verified result for this owner and request. |
 

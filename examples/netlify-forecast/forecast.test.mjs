@@ -19,7 +19,9 @@ const plan = {
 };
 
 function invoke(state, action = "read") {
-  const data = execFileSync(process.execPath, [import.meta.filename, "--invoke"], {
+  const flags = state.withoutSnapshot
+    ? ["--import", new URL("./fixtures/without-snapshot.mjs", import.meta.url).href] : [];
+  const data = execFileSync(process.execPath, [...flags, import.meta.filename, "--invoke"], {
     input: JSON.stringify({ state, action }), env: {}, timeout: 10000,
   });
   const { saved, calls, result } = JSON.parse(data);
@@ -112,7 +114,7 @@ if (process.argv[2] === "--invoke") {
   const request = new Request("https://example.invalid/api/forecasts/" + id, read ? {} :
     { method: "POST", headers: { "x-forecast-action": action }, body: f.body });
   const response = await forecast(request, { params: { id } }, {
-    store, authorize, apiKey: read ? "fixture-read" : "fixture-run",
+    store, authorize, apiKey: f.noKey ? undefined : read ? "fixture-read" : "fixture-run",
   });
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   for (const [actual, expected] of checks) assert.deepEqual(actual, expected);
@@ -124,6 +126,41 @@ if (process.argv[2] === "--invoke") {
     await assert.rejects(job.run(input, { signal: AbortSignal.abort() }), { name: "AbortError" });
     const result = await job.run({ ...input, reserve: 3650 }, { signal: new AbortController().signal });
     assert.equal(result.stockouts, 0);
+  });
+
+  test("require snapshot support before claiming a start or spending a retry", () => {
+    const fresh = { withoutSnapshot: true };
+    assert.deepEqual(invoke(fresh, "start"), [503, { state: "unavailable" }]);
+    assert.deepEqual(fresh.calls, []);
+    assert.equal(fresh.entry, undefined);
+
+    const f = { dropAfter: true, allowRetry: true };
+    assert.equal(invoke(f, "start")[0], 503);
+    const claim = structuredClone(f.entry);
+    f.dropAfter = false;
+    f.withoutSnapshot = true;
+    assert.deepEqual(invoke(f, "retry"), [503, { state: "unavailable" }]);
+    assert.deepEqual(f.calls, []);
+    assert.deepEqual(f.entry, claim);
+    f.withoutSnapshot = false;
+    assert.deepEqual(invoke(f, "retry"), [202, { state: "accepted" }]);
+    assert.deepEqual(f.posts[1], f.posts[0]);
+    assert.equal(f.runs.length, 1);
+  });
+
+  test("keep the receipt through an SDK downgrade or a missing server key", () => {
+    const f = {};
+    assert.equal(invoke(f, "start")[0], 202);
+    for (const change of [{ withoutSnapshot: true }, { noKey: true }]) {
+      const offline = { ...f, ...change };
+      assert.deepEqual(invoke(offline, "start"), [202, { state: "accepted" }]);
+      assert.deepEqual(offline.calls, []);
+      assert.deepEqual(invoke(offline), [503, { state: "unavailable" }]);
+      assert.deepEqual(offline.calls, []);
+      assert.deepEqual(offline.entry, f.entry);
+    }
+    assert.deepEqual(invoke(f), [200, { state: "ready", result: { years: 1000, stockouts: 379 } }]);
+    assert.equal(f.posts.length, 1);
   });
 
   test("lose a receipt, check without creating, then recover one run with separate permission", () => {

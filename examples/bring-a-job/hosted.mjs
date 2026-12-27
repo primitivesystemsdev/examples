@@ -20,6 +20,8 @@ function requestInput(originalBytes, inputEnvelope) {
 
 async function connect(apiKey, target, submit) {
   const jobs = new Jobs({ baseUrl: target.baseUrl, apiKey, retries: 0 });
+  // Older SDKs can start a run but cannot verify the result against the same snapshot.
+  ok(typeof jobs.runs.snapshot === "function");
   const me = await jobs.me();
   ok(me.backend === target.backend && me.environment === target.environment &&
     me.workspaceId === target.workspaceId && me.projectId === target.projectId &&

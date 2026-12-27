@@ -69,13 +69,9 @@ From the app root, check that the helper can read a run snapshot. This stays off
 
 New to Primitive? [Sign up](https://primitivesystems.dev/signup), verify your email and [create a project](https://primitivesystems.dev/docs). Choose **development**. Check workspace credit and code deployment access before uploading.
 
-Use the same values throughout the CLI 0.2.0 walkthrough and the preparation command below.
+If you still need a CLI 0.2.0 validation and offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell and stage.
 
-- Replace `report-1` and `sample.json` with the original ID and input path. Keep the exact bytes, even for a list. The helper wraps it for submission.
-- Use the staged entry. For example, replace `jobs/measure.ts` with `jobs/stock-order.ts` for a job named `stock-order`.
-- Check the original timeout and your credit limit. For the 30-second default, omit `--timeout-seconds` and use `--max-credit-micro-usd 9000` only if that estimate is acceptable.
-
-If you still need validation and the offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell, validation, preview and stage. Follow the [development walkthrough](../bring-a-job/TERMINAL.md#get-the-terminal-helper) through saving the answer, checking the exact project and, **only with upload and activation approval**, deploying. Stop before “Review one run”. Keep the deployment receipt. Never run the terminal submission alongside this app.
+[Save the local answer](../bring-a-job/TERMINAL.md#save-the-answer) with `trial=''`, your original `local_id`, `input_file` and your credit limit. Keep the exact input bytes, even for a list. Check the job, timeout, estimate and destination. Deploy **only with upload and activation approval**. Follow [Review one run](../bring-a-job/TERMINAL.md#review-one-run) through the receipt and hash checks, then return here. Never submit from the terminal alongside this app.
 
 Apply [schema.sql](schema.sql) once in a private staging database. Use your existing `pg` pool on the primary. Give both roles SELECT on `report_trials`, the operator INSERT and the app UPDATE on the `receipt` column only. Commit each statement before returning. Never wrap an action in a transaction.
 
@@ -102,7 +98,7 @@ try {
 ```
 
 ```sh
-node prepare.mjs "${records:?}" "${app:?}/sample.json" "${TEST_OWNER_ID:?}" "${local_id:?}"
+node prepare.mjs "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
 Keep the review private. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.

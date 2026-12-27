@@ -11,8 +11,27 @@ places an order. Keep the files on one machine under the same user.
 
 ## Open the lesson
 
-If you have the ZIP, verify its SHA-256 against the release first. In Bash
-or Zsh, start in the download folder and unpack into a new directory.
+Already have a saved batch? Keep the original files and [check its
+revision](first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
+If you have a checkout, [start with the sample](#save-one-calculation).
+
+For a fresh copy, [download `stockroom-packing.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-da8555a6).
+In the download folder, run this in Bash or Zsh.
+
+```sh
+python3 -IBS - <<'PY'
+import hashlib
+from pathlib import Path
+
+data = Path("stockroom-packing.zip").read_bytes()
+expected = "cda1503a68c4379af333bffea77eaa10da6aba7b0652d463e8c53c3e9cd4b7bf"
+if hashlib.sha256(data).hexdigest() != expected:
+    raise SystemExit("Stop. The ZIP does not match.")
+print("ZIP matches")
+PY
+```
+
+Stop unless you see `ZIP matches`. Then unpack into a new directory.
 
 ```sh
 mkdir -m 700 packing-lab &&

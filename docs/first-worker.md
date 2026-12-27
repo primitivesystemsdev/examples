@@ -462,13 +462,15 @@ If your host discards files between requests, keep the SQLite queue on your deve
 - `--timeout-seconds` sets the staged job’s limit. Above 30, use the same value to stage, compare and check the preview. Changing a staged file invalidates the comparison.
 - `--max-credit-micro-usd` checks the estimate for one run. The longer preview requires it. This local check can’t set an account spending limit.
 
-No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
+No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
 
 **Finished the invoice example?** From the folder that contains `invoice-worker/`, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the original `sample.json`. If the comparison runs in a fresh shell, return to `invoice-worker/` and restore `scratch` and `stage` first. After a match, you can [check the cost](#check-the-cost-before-uploading-a-job) in the same shell.
 
 For your own function, start with a completed synthetic request in a trusted `first-job/` directory. If the result is in `first-job-v2/`, [use the named worker steps](#stage-and-compare-a-named-worker) instead. Both queues can hold `sample-1`, and the commands below read only `first-job/`. Run these commands from its parent. Keep the original worker, source and exact input bytes. Staging runs the worker’s read-only `confirm` command, available since 0.11.0. If you use separate state, mount the original queue first.
 
-Use a named export from one self-contained `.ts` or `.mts` file and a [small JSON object](../examples/bring-a-job/README.md#check-the-bundle) or top-level array. An array, on its own or in a field, can hold 1–1,000 numbers or 1–1,000 flat records with matching field names and types. For example, every item in `{"parcels":[{"grams":350},{"grams":420}]}` needs just one numeric `grams` field. Staging doesn't support `.mjs` entries or the generated CSV worker. [Check the entry](#can-the-function-run-on-its-own) before staging. Keep calculations that need other files or packages in the app's environment. For a different request, replace `sample-1` with its ID and `measure` with an unused job name.
+Use a named export from one self-contained `.ts` or `.mts` file and a [small JSON object](../examples/bring-a-job/README.md#check-the-bundle) or top-level array. An array can hold 1–1,000 values of one type, either at the top level or in a field. Use numbers, strings of 1–100 UTF-16 code units, booleans or flat records with matching field names and types. For example, every item in `{"parcels":[{"grams":350},{"grams":420}]}` needs just one numeric `grams` field. Staging doesn't support `.mjs` entries or the generated CSV worker. [Check the entry](#can-the-function-run-on-its-own) before staging. Keep calculations that need other files or packages in the app's environment. For a different request, replace `sample-1` with its ID and `measure` with an unused job name.
+
+**Passing a list of short strings or booleans?** [Compare a warehouse pick list](../examples/bring-a-job/README.md#compare-a-warehouse-pick-list) with the CLI from this checkout or use the npm commands below with your saved request. This needs first-worker 0.43.0 or later. With gh-first-worker v1.15.0 or earlier, use npm for this step.
 
 For the 30-second path, stage the job in Bash or Zsh with npm 11. The review copy keeps your exact source bytes in `jobs/calculation.ts` inside an ESM package. The calculation runs in the comparison step.
 
@@ -480,14 +482,14 @@ Already have gh-first-worker v1.6.0 or later? [Use its stage and compare command
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
@@ -540,7 +542,7 @@ npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=opti
 Stop on any error. Keep the stage and the two JSON files together and private. To check the reservation for one run, choose a limit in microdollars. This example sets it to one US cent.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
 With gh-first-worker v1.6.0 or later, you can replace that npm command with this one after validation and the dry run succeed. It makes the same checks offline without running the report.
@@ -760,14 +762,14 @@ Use the label from setup. **Without `--name v2`, staging reads `first-job/`**, w
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Look for `from first-job-v2/` in the first line of output. Stop on any error or another directory name. **Read all three files.** Check that `jobs/calculation.ts` in the new folder matches the function you meant to use. Staging copies the code without running the calculation. The next command runs it with your permissions. Continue in the same terminal only if you trust it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. `--compare-job` rejects `--name`. It checks the result digest that staging saved from `first-job-v2/`, so it can't switch queues.

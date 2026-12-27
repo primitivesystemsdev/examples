@@ -216,9 +216,9 @@ The inline JSON result must fit in 64 KiB. Staging checks the size recorded on t
 
 For an object, supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
 
-An array field can hold 1–1,000 numbers or 1–1,000 flat records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
+An array field can hold 1–1,000 numbers, short strings, booleans or matching flat records. Use one type per list and the limits above. First Worker 0.42.1 and earlier only stage lists of numbers or records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
 
-Starting with first-worker 0.25.0, you can also pass a [top-level list](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the same array limits. Stage and compare with the original bytes. For `[50,75,125]`, the hosted request contains `{"input":{"items":[50,75,125]}}`. Both wrappers count toward 256 KiB. The job unwraps the list before calling your function. If you started with an object, such as `{"items":[50,75,125]}`, the function still receives that object.
+Starting with first-worker 0.25.0, you can also pass a [top-level list](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the same array limits. [Try it with SKU codes](#compare-a-warehouse-pick-list) using this checkout. Stage and compare with the original bytes. For `[50,75,125]`, the hosted request contains `{"input":{"items":[50,75,125]}}`. Both wrappers count toward 256 KiB. The job unwraps the list before calling your function. If you started with an object, such as `{"items":[50,75,125]}`, the function still receives that object.
 
 **One sample cannot define your API.** Before accepting real application inputs, tighten both `input.parse` and `inputSchema` and test valid and invalid inputs. For this report, set both numeric minima to zero and require a nonblank region. Adapt the [local test](../../docs/validate-typescript.md#check-the-calculation) to the edited job and validate again. The original comparison covers only the unchanged files.
 
@@ -335,6 +335,57 @@ node "$bring/terminal.mjs" read "$records"
 ```
 
 Only `matched` exits zero on read. For `pending`, read later. Without a key you can recover a prepared review or an accepted run ID offline. For `unverified`, check access, the saved result and content expiry. For `unknown`, preserve the directory and reconcile in Runs. Any `reconcileId` is an unconfirmed lead. Never submit from a backup or start over after losing the ledger.
+
+## Compare a warehouse pick list
+
+How much backtracking could you avoid by grouping picks by aisle? Each SKU starts with its aisle letter. The packing desk is one space before aisle A. [The calculation](pick-route.mts) counts spaces crossed along the front corridor, including the return to the desk. It ignores travel within each aisle.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the root of this reviewed checkout, use one Bash or Zsh session. Stop on any error. These commands create an empty private folder and add five synthetic picks. No install or account is needed.
+
+```sh
+umask 077
+cli="$PWD/examples/first-worker.mjs"
+app=$(mktemp -d "${TMPDIR:-/tmp}/picks.XXXXXXXX") &&
+cp examples/bring-a-job/pick-route.mts "$app/" &&
+cd "$app" &&
+printf '%s\n' '["C05","A12","C04","D08","A12"]' > picks.json &&
+node "$cli" --init --from './pick-route.mts#pickRoute' &&
+cat first-job/job.json pick-route.mts
+```
+
+Review the code and check that `job.json` names `./pick-route.mts#pickRoute`. Use only `pick-1` here. Skip the generic `demo-1` commands printed by setup.
+
+```sh
+node first-job/worker.mjs check-module &&
+node first-job/worker.mjs request pick-1 < picks.json
+```
+
+Expect `loaded`, then `pending`. The caller has exited. Run only that request in a separate process.
+
+```sh
+node first-job/worker.mjs work-checked pick-1 < picks.json
+```
+
+After `succeeded`, or if you missed the reply, read the saved answer. This command can't start work. If the job is still pending, check for an active worker before retrying pickup. Never repeat `request` to check progress.
+
+```sh
+node first-job/worker.mjs result-checked pick-1 < picks.json
+```
+
+Expect `{"lines":5,"asListed":12,"byAisle":8}`. Grouping saves four crossings on this list. Use the original `picks.json` twice below, including its final newline. The staged job unwraps the list for you.
+
+```sh
+node "$cli" --stage-job pick-1 picking review < picks.json &&
+cat review/jobs/*
+```
+
+Read all three files. Only if you trust the code, run the standalone copy with your permissions.
+
+```sh
+node "$cli" --compare-job review < picks.json
+```
+
+Stop at `{"mode":"local","matchesSavedResult":true,"job":"picking"}`. You reproduced one saved answer locally. Nothing was uploaded.
 
 ## Check a helper at pickup
 

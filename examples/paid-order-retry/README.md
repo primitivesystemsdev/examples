@@ -6,6 +6,9 @@ synthetic deliveries. A quick check for mixed payment methods stands in
 for a slower report. The default exercise runs without a server. To see
 the connection break, [try it over HTTP](#try-it-over-http).
 
+Already sent a delivery? [Inspect the original](#inspect-your-own-delivery)
+in the same directory before retrying or starting a worker.
+
 ## Try it
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the examples repository
@@ -75,3 +78,56 @@ Use one trusted subscription per private, persistent disk queue. The job
 stores the order ID, methods and a digest of the original body. Keep the
 original bytes available securely for recovery. This assumes retries keep
 the same body. A worker can run more than once. Keep its work repeatable.
+
+## Inspect your own delivery
+
+An authorized operator can use [inspect.mjs](inspect.mjs) to check one
+delivery after a lost reply. Use it with the original `receiver.mjs`,
+`first-job/` and queue. Confirm the subscription and delivery ID with the
+sender first. Use a private terminal. The ID is a command argument.
+
+```sh
+node inspect.mjs "$delivery_id" < original-body.json
+```
+
+Pass the original verified body, up to 256 KiB. Reformatting the JSON or
+adding a newline changes the bytes. The command prints one JSON status
+without the ID, body or report. It never submits work or starts the
+calculation. A report status cannot tell you whether a customer was charged.
+
+| Status | Exit | What to do |
+| --- | --- | --- |
+| `pending` | 0 | This exact delivery is saved. Leave it to the worker. |
+| `succeeded` | 0 | The saved report checked out. No retry needed. |
+| `unknown` | 1 | Stop. Check the original directory, queue and worker. The save might have succeeded. |
+| `invalid` | 2 | Check the delivery ID and original paid order body. |
+| `conflict` | 3 | Stop. Compare the original delivery and job definition. Keep the ID. |
+
+### Try the inspection
+
+Start a fresh trial in the examples repository root. Use Bash or Zsh on
+macOS or Linux with Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+If you’ve tried this save already, skip straight to the read below.
+
+```sh
+cli="$PWD/examples/first-worker.mjs" &&
+demo="$HOME/paid-order-inspect" &&
+mkdir -m 700 "$demo" &&
+cp examples/paid-order-retry/*.mjs "$demo/" &&
+cd "$demo" &&
+node "$cli" --init --from './review.mjs#review' &&
+node try.mjs drop
+```
+
+Stop on any error. The last command saves a synthetic delivery and drops
+the reply. In a new terminal, read it with the same bytes. `printf '%s'`
+adds no newline.
+
+```sh
+cd "$HOME/paid-order-inspect" &&
+printf '%s' '{"event":"order.paid","data":{"orderId":"o17","payments":[{"method":"CASH","cents":300},{"method":"CARD","cents":700}]}}' |
+  node inspect.mjs delivery-7
+```
+
+If you see `{"status":"pending"}` and no worker is running, run
+`node try.mjs finish` once. Repeat the read. Expect `{"status":"succeeded"}`.

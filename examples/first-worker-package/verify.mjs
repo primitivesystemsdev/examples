@@ -32,6 +32,7 @@ const postgresPackage = {
 };
 const guide = "skills/primitive-local-forecast/SKILL.md";
 const postgresGuide = "skills/primitive-tanstack-postgres/SKILL.md";
+const nextGuide = "skills/primitive-nextjs-postgres/SKILL.md";
 const tanstackRoute = "examples/tanstack-postgres/reports.$.ts";
 const nextjs = ["route.ts", "client.ts", "NovemberReport.tsx"];
 const nextSource = name => "examples/next-postgres/" + name;
@@ -60,7 +61,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, nextGuide].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
@@ -101,6 +102,7 @@ try {
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
     [postgresGuide, new URL("./postgres-skill.md", import.meta.url)],
+    [nextGuide, new URL("./next-skill.md", import.meta.url)],
     ...files.map(name => [name, new URL(name, root)]),
   ]);
   for (const line of entries) {

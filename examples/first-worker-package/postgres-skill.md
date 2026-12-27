@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.43.0'
+  library_version: '0.44.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -17,11 +17,11 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.43.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.44.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
-Lost a reply? Skip setup and submission. As the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
+Lost a reply? Skip setup and submission. Keep the original route. With the default path, as the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
 
 For the fixed demo only, from the original project root with the same disposable database, run
 
@@ -49,9 +49,11 @@ node --test postgres-worker/server/route.test.mjs
 
 ## Connect TanStack Start
 
-Review the inactive files in `postgres-worker/tanstack/`. Check that `/reports` and its children are free. Stop on file conflicts. With permission, use `route.ts.template` at `src/routes/reports.$.ts` and `client.ts.template` at `src/lib/order-report.ts`. Keep `postgres-worker/` at the app root.
+Review the inactive files in `postgres-worker/tanstack/`. Reserve `/reports` and its children by default. Stop on file or route conflicts. With permission, use `route.ts.template` at `src/routes/reports.$.ts` and `client.ts.template` at `src/lib/order-report.ts`. Keep `postgres-worker/` at the app root.
 
-Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md) starting with the access file. In `src/lib/report-access.server.ts`, export `authorizedReportOwner`, `reportOrigin` and `pool`. Verify report permission and session on every request. Never accept an owner from the caller. Leave the body unread for [the route](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/reports.$.ts). Keep the trusted Origin check on both POSTs. Use an autocommit pool on the primary. Only submit to `POST /reports` with approval.
+If a page already uses `/reports`, reserve `/api/reports` and its children for the new worker. Follow **Keep an existing reports page** in `postgres-worker/server/route.md` before copying. Use `src/routes/api.reports.$.ts` instead, change the file route, set `reportPath` in the client and pass it to the handler. Use your chosen path throughout the guide.
+
+Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md) starting with the access file. In `src/lib/report-access.server.ts`, export `authorizedReportOwner`, `reportOrigin` and `pool`. Verify report permission and session on every request. Never accept an owner from the caller. Leave the body unread for [the route](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/reports.$.ts). Keep the trusted Origin check on both POSTs. Use an autocommit pool on the primary. Only submit to the chosen route with approval.
 
 ## Optional local demo
 

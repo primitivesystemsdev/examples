@@ -6,7 +6,9 @@ Your React app needs a month-end report that outlives the request. Save the requ
 
 ## Add one server route
 
-Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. Reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
+Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. By default reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
+
+**Already have a reports page?** If your npm client template exports `reportPath`, [use `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page) instead. Use that path for every step below. Older templates require a free `/reports` subtree.
 
 From the app root, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
 

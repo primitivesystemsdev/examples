@@ -19,6 +19,7 @@ For new installs, [review v1.21.0](https://github.com/primitivesystemsdev/gh-fir
 
 ### Frameworks and tools
 
+- NestJS. [Run a stock simulation after the request ends](examples/nest-report/README.md). If you lost the POST reply, [check the saved plan with a GET](examples/nest-report/README.md#recover-a-lost-reply) before starting a worker.
 - SvelteKit with a saved CSV? Skip setup and keep the original worker, ID and input. If the whole file is safe to share, [turn on the CSV check](examples/own-function/sv/README.md#download-a-saved-csv) and choose only **Check result**. Existing SvelteKit 3 app with no worker? [Add a report page](examples/own-function/sv/README.md#add-the-report-page) with `sv add` or copy the two route files. Fresh app? [Add invoices with `sv create`](examples/own-function/sv/README.md#start-a-fresh-app). In both setups, the worker lives beside the app. [Test two tabs and two restarts](sveltekit/README.md).
 - For TanStack Start, [add a local CSV worker](examples/tanstack-worker/README.md) to a new app or [queue a report in PostgreSQL](examples/tanstack-postgres/README.md) when the app and worker run on different machines.
 - In a new Expo Router project [finish a CSV after closing the web tab](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab) on one private machine. Lost reply? Choose **Check saved request** in the original project.

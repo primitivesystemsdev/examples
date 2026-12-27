@@ -1078,7 +1078,9 @@ To test your own worker, adapt the [four functions](../examples/verify-pickup.te
 
 This checks the final file and number of saved results. Two processes could still repeat the calculation. Test external effects such as sending email separately.
 
-With NestJS, [finish one approved invoice from a standalone command](../examples/invoice-nest/README.md). It checks the original request, runs just that ID and closes the app even if the calculation fails.
+For a first NestJS controller, [save a stock report and check it after the app exits](../examples/nest-report/README.md). The GET checks the same plan and revision without queuing a second job.
+
+You can also [finish one approved invoice from a standalone command](../examples/invoice-nest/README.md). It checks the original request, runs just that ID and closes the app even if the calculation fails.
 
 Using Croner? [Recover both 1 a.m. reports after a worker restart](../examples/hourly-reports/README.md). Each report has its own UTC end time, even when the same hour appears twice on the clock.
 

@@ -8,6 +8,8 @@ A shop approves a stock forecast for November. The app saves the request, then e
 
 Already saved a local request? Run `node visit.mts read` in its original folder. Do not repeat the POST.
 
+For just this example, [download the Hono practice kit](https://github.com/primitivesystemsdev/examples/releases/tag/hono-forecast-e513e931). Save both files in a new private folder and run `shasum -a 256 -c SHA256SUMS` before extracting. Follow the included README. The steps below are for a checkout.
+
 For a new synthetic forecast, review [the rehearsal](rehearse.mjs). Start at the repository root on Node 24.24+ (24.x) or 26.15.1+ (26.x). If the exact packages below are installed, run only the second line. Otherwise use a fresh checkout and approve the npm 11 download.
 
 ```sh

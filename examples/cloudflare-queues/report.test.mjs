@@ -14,7 +14,17 @@ const output = { trials: 100000, stockouts: 49415, totalShortfall: 1319085 };
 // Record real Queue delivery attempts and fail just the first continuation send.
 const harness = `
   import worker from "./worker.mjs";
+  import { checkReport, saveAndSend } from "./producer.mjs";
   export default {
+    async fetch(request, env) {
+      // Test-only request. The server already knows the owner and report id.
+      const input = { id: "${local}", owner: "store", stock: 300 };
+      if (request.method === "POST") {
+        await saveAndSend(env, input);
+        return new Response(null, { status: 503 }); // Sent, but the caller got no confirmation.
+      }
+      return Response.json(await checkReport(env.DB, input.owner, input.id));
+    },
     async queue(batch, env) {
       const msg = batch.messages[0];
       const id = msg.body.id;
@@ -37,6 +47,7 @@ async function setup(t, service) {
     modules: [
       { type: "ESModule", path: "harness.mjs", contents: harness },
       { type: "ESModule", path: "worker.mjs" },
+      { type: "ESModule", path: "producer.mjs" },
       { type: "ESModule", path: "hosted.mjs" },
     ],
     compatibilityDate: "2026-11-01",
@@ -76,18 +87,23 @@ async function setup(t, service) {
     await db.prepare(`INSERT INTO reports(id, owner, stock, workspace, project, version, approved_until)
       VALUES(?, 'store', 300, ?, ?, ?, unixepoch()+900)`).bind(remote, ...target).run();
   }
-  return { db, queue, waitFor, calls };
+  return { mf, db, queue, waitFor, calls };
 }
 
 test("a lost continuation retries from 25,000 and a duplicate cannot publish twice", async (t) => {
-  const { db, queue, waitFor, calls } = await setup(t);
-  await db.prepare("INSERT INTO reports(id, owner, stock) VALUES(?, 'store', 300)").bind(local).run();
+  const { mf, db, queue, waitFor, calls } = await setup(t);
+  const url = "https://store.test/report";
   await db.exec("CREATE TABLE publications(id TEXT)");
   await db.prepare(`CREATE TRIGGER published AFTER UPDATE ON reports WHEN NEW.phase='done'
     BEGIN INSERT INTO publications VALUES(NEW.id); END`).run();
   assert.equal(await readReport(db, "store", local), null);
-  await queue.send({ id: local });
+  assert.equal((await mf.dispatchFetch(url, { method: "POST" })).status, 503);
+  // Recover by reading the same request. The queue may already have advanced.
+  const saved = await (await mf.dispatchFetch(url)).json();
+  assert.equal(saved.stock, 300);
+  assert.ok(["ready", "done"].includes(saved.phase));
   const events = await waitFor(4);
+  assert.deepEqual(await (await mf.dispatchFetch(url)).json(), { stock: 300, phase: "done", trials: 100000 });
   assert.equal(events[0].msg, events[1].msg);
   assert.deepEqual(events.map((e) => [e.attempt, e.cursor]), [[1, 0], [2, 25000], [1, 50000], [1, 75000]]);
   await queue.send({ id: local });

@@ -52,6 +52,8 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/first-export/check-result-sdk.mjs",
     "examples/first-export/jobs/csv-export.ts",
     "examples/first-export/jobs/csv-export.json",
+    "examples/next-postgres/client.ts",
+    "examples/tanstack-postgres/reports.$.ts",
     "examples/postgres-worker/README.md",
     "examples/postgres-worker/demo-orders.sql",
     "examples/postgres-worker/demo.mjs",
@@ -76,9 +78,10 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   assert.ok(worker.keywords.includes("opencode-plugin"));
   // Only the Git package includes the type declaration for the input checker.
   const runtime = manifest.files.filter(file => file !== "examples/check-job-input.d.mts");
-  // Only npm exposes the forecast guide, Nuxt module and Svelte CLI add-on.
+  // Only npm exposes Intent guides, Nuxt module and Svelte CLI add-on.
   const npmOnly = [
     "skills/primitive-local-forecast/SKILL.md",
+    "skills/primitive-tanstack-postgres/SKILL.md",
     "examples/first-worker-package/nuxt/index.mjs",
     "examples/first-worker-package/nuxt/server.js",
     "examples/first-worker-package/nuxt/server.d.ts",

@@ -1,0 +1,72 @@
+---
+name: primitive-tanstack-postgres
+description: Use when a TanStack Start React app needs its first PostgreSQL background worker to report on live orders after HTTP 202, or to recover that report after a lost reply. The app and a separate Node process share the database.
+license: MIT
+metadata:
+  purpose: Generate and test First Worker's PostgreSQL queue and connect one authenticated TanStack Start server route.
+  type: framework
+  framework: react
+  library: '@primitivesystemsdev/first-worker'
+  library_version: '0.40.0'
+requires: []
+sources:
+  - primitivesystemsdev/examples:examples/first-worker.mjs
+  - primitivesystemsdev/examples:examples/postgres-worker/route.mjs
+  - primitivesystemsdev/examples:examples/tanstack-postgres/reports.$.ts
+---
+
+# Run a report after the tab closes
+
+Use the installed First Worker 0.40.0 CLI. No other skill is needed. Keep a queue that already works.
+
+## Recover before starting
+
+Lost a reply? Skip setup and submission. As the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
+
+For the fixed demo only, from the original project root with the same disposable database, run
+
+```sh
+(cd postgres-worker/server && node demo.mjs confirm)
+```
+
+Return a saved result. On pending, check the same request after the retry delay. On missing, conflict, failure or uncertainty, preserve the original and stop. Never resubmit to check acceptance.
+
+## Verify a new worker offline
+
+Use Bash or Zsh and Node 24.24+ on 24.x at the private npm project root. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
+
+```sh
+pwd -P &&
+test ! -e postgres-worker && test ! -L postgres-worker &&
+./node_modules/.bin/primitive-first-worker --init --postgres --tanstack
+```
+
+Review the generated files, then run both tests. No database, credentials, network or server needed.
+
+```sh
+node --test postgres-worker/server/route.test.mjs
+```
+
+## Connect TanStack Start
+
+Review the inactive files in `postgres-worker/tanstack/`. Check that `/reports` and its children are free. Stop on file conflicts. With permission, use `route.ts.template` at `src/routes/reports.$.ts` and `client.ts.template` at `src/lib/order-report.ts`. Keep `postgres-worker/` at the app root.
+
+Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/2678545e6f7b1ca6658a1ea874b30c7a080f0ac0/examples/tanstack-postgres/README.md) starting with the access file. In `src/lib/report-access.server.ts`, export `authorizedReportOwner`, `reportOrigin` and `pool`. Verify report permission and session on every request. Never accept an owner from the caller. Leave the body unread for [the route](https://github.com/primitivesystemsdev/examples/blob/2678545e6f7b1ca6658a1ea874b30c7a080f0ac0/examples/tanstack-postgres/reports.$.ts). Keep the trusted Origin check on both POSTs. Use an autocommit pool on the primary. Only submit to `POST /reports` with approval.
+
+## Optional local demo
+
+After approval to install the driver and set up PostgreSQL, open `postgres-worker/server/README.md`. You already have the files. From the project root, run only the shell block under **From the ZIP**, then **Set up the local database** through `demo-orders.sql`. Use a fresh local PostgreSQL 17 database `primitive_worker_demo`. Return to the project root in that shell with `cd ../..`.
+
+The demo bypasses app authentication with fixed owner `demo-alice`, ID `november` and month `2026-11`. Never expose it to users. With approval, submit once on an empty queue. Confirm as above even after a lost reply.
+
+```sh
+(cd postgres-worker/server && node demo.mjs submit)
+```
+
+Only on `pending`, with permission and no other jobs or workers, pick up the oldest request. Confirm again for five orders and two exceptions.
+
+```sh
+(cd postgres-worker/server && node demo.mjs work)
+```
+
+Keep live reports read-only and well under five minutes. For longer jobs, freeze orders, payments and refunds. Enforce frozen months at submission and use a separate database and queue. Substitute `node demo.mjs work-closed-month` for `node demo.mjs work`. Never mix modes. Each long claim has 30 minutes including the final save.

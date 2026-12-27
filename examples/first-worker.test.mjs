@@ -189,6 +189,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
+  assert.match(help.stdout, /--init --postgres --tanstack\n +Create [\s\S]*never changes your app/);
   assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
   assert.match(help.stdout, /After a timeout, confirm again/);
   assert.equal(help.stderr, "");
@@ -238,7 +239,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   mkdirSync(chosen);
   for (const args of [
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
-    ["--stage-job", "one", "quote", "out"],
+    ["--init", "--postgres", "--tanstack"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--inspect-trial", "records"],
   ]) {
@@ -894,10 +895,10 @@ test("--forecast rejects other options and leaves occupied destinations alone", 
 test("--init --forecast and --postgres refuse live and dangling links", { skip: process.platform === "win32" }, (t) => {
   const outside = tempDir(t);
   for (const target of [outside, join(outside, "missing")]) {
-    for (const name of ["forecast", "postgres"]) {
+    for (const [name, ...extra] of [["forecast"], ["postgres"], ["postgres", "--tanstack"]]) {
       const cwd = tempDir(t);
       symlinkSync(target, join(cwd, name + "-worker"));
-      const result = spawnSync(process.execPath, [command, "--init", "--" + name], { cwd, env: {}, timeout: 10_000 });
+      const result = spawnSync(process.execPath, [command, "--init", "--" + name, ...extra], { cwd, env: {}, timeout: 10_000 });
       assert.equal(result.status, 1);
       assert.deepEqual(readdirSync(outside), []);
     }
@@ -943,6 +944,128 @@ test("--init --postgres rejects mixed options and missing assets before writing"
   }
   assert.equal(run(t, ["--init", "--postgres"], script).status, 1);
   assert.equal(existsSync(marker), false);
+});
+
+const tanstackInit = ["--init", "--postgres", "--tanstack"];
+const initIn = (cwd, args, script = command) => spawnSync(process.execPath, [script, ...args], {
+  cwd, env: {}, encoding: "utf8", timeout: 10_000,
+});
+
+// Map each file under a directory to its bytes.
+function contents(dir) {
+  return new Map(readdirSync(dir, { recursive: true }).sort()
+    .filter(name => statSync(join(dir, name)).isFile())
+    .map(name => [name, readFileSync(join(dir, name))]));
+}
+
+test("--init --postgres --tanstack adds two inactive templates and leaves the app alone", (t) => {
+  const plain = tempDir(t);
+  const base = initIn(plain, ["--init", "--postgres"]);
+  assert.equal(base.status, 0, base.stderr);
+  assert.doesNotMatch(base.stdout, /tanstack/i);
+  const expected = contents(join(plain, "postgres-worker"));
+  assert.equal(expected.size, 16);
+
+  const cwd = tempDir(t);
+  for (const dir of ["src/routes", "src/lib"]) mkdirSync(join(cwd, dir), { recursive: true });
+  for (const name of ["package.json", "src/routes/reports.$.ts", "src/lib/order-report.ts", "src/lib/report-access.server.ts"]) {
+    writeFileSync(join(cwd, name), "my " + name);
+  }
+  const app = contents(cwd);
+  const result = initIn(cwd, tanstackInit);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+
+  const root = join(cwd, "postgres-worker");
+  const templates = join(root, "tanstack");
+  assert.deepEqual(readdirSync(templates).sort(), ["client.ts.template", "route.ts.template"]);
+  for (const [name, source] of [
+    ["route.ts.template", "./tanstack-postgres/reports.$.ts"], ["client.ts.template", "./next-postgres/client.ts"],
+  ]) {
+    const data = readFileSync(new URL(source, import.meta.url));
+    assert.deepEqual(readFileSync(join(templates, name)), data);
+    expected.set(join("tanstack", name), data);
+  }
+  assert.deepEqual(contents(root), expected);
+  if (process.platform !== "win32") {
+    for (const dir of [root, join(root, "server"), templates]) assert.equal(statSync(dir).mode & 0o777, 0o700);
+    for (const name of expected.keys()) assert.equal(statSync(join(root, name)).mode & 0o777, 0o600);
+  }
+
+  assert.ok(result.stdout.startsWith(base.stdout));
+  const added = result.stdout.slice(base.stdout.length);
+  assert.match(added, /conflicts[\s\S]*src\/routes\/reports\.\$\.ts\n.*tanstack\/route\.ts\.template/);
+  assert.match(added, /src\/lib\/order-report\.ts\n.*tanstack\/client\.ts\.template/);
+  assert.match(added, /src\/lib\/report-access\.server\.ts\n.*server-only[\s\S]*authorizedReportOwner[\s\S]*reportOrigin[\s\S]*pool/);
+  assert.match(added, /^https:\/\/github\.com\/primitivesystemsdev\/examples\/\S*\/tanstack-postgres\/README\.md$/m);
+  assert.doesNotMatch(added, /^\s*(?:cp|mv|install|cat|npm|npx)\s/m);
+
+  rmSync(root, { recursive: true });
+  assert.deepEqual(contents(cwd), app);
+  assert.deepEqual(readdirSync(cwd).sort(), ["package.json", "src"]);
+});
+
+test("--tanstack needs exactly --init --postgres --tanstack", (t) => {
+  for (const args of [
+    ["--tanstack"], ["--init", "--tanstack"], ["--postgres", "--tanstack"],
+    ["--init", "--tanstack", "--postgres"], ["--postgres", "--init", "--tanstack"], ["--tanstack", "--init", "--postgres"],
+    ["--init", "--example", "--tanstack"], ["--init", "--forecast", "--tanstack"],
+    ["--init", "--from", "--tanstack"], ["--init", "--from", "./report.ts#report", "--tanstack"],
+    ["--init", "--postgres", "--tanstack=true"], ["--init", "--postgres", "--tanstack-start"], ["--init", "--postgres", "tanstack"],
+    ["--init", "--postgres", "--separate-state", "--tanstack"],
+    ...["--tanstack", "--separate-state", "--example", "--json", "--help", "other", ""].map(extra => [...tanstackInit, extra]),
+    [...tanstackInit, "--name", "v2"],
+  ]) {
+    // run() checks that nothing was written.
+    const result = run(t, args);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
+});
+
+test("--init --postgres --tanstack needs both templates before writing", (t) => {
+  const { script, marker } = withStandIn(t);
+  const dir = dirname(script);
+  for (const name of ["postgres-worker", "tanstack-postgres", "next-postgres"]) mkdirSync(join(dir, name));
+  // Setup only copies these files, so placeholders are enough.
+  for (const name of ["README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
+    "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql", "../../LICENSE"]) {
+    writeFileSync(join(dir, "postgres-worker", name), "placeholder");
+  }
+  const assets = ["tanstack-postgres/reports.$.ts", "next-postgres/client.ts"];
+  const restore = () => assets.forEach(asset => writeFileSync(join(dir, asset), "placeholder"));
+  for (const missing of assets) {
+    restore();
+    rmSync(join(dir, missing));
+    const result = run(t, tanstackInit, script);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Could not create the starter\./);
+    // Plain setup never reads the templates.
+    const plain = initIn(tempDir(t), ["--init", "--postgres"], script);
+    assert.equal(plain.status, 0, plain.stderr);
+  }
+  restore();
+  const complete = initIn(tempDir(t), tanstackInit, script);
+  assert.equal(complete.status, 0, complete.stderr);
+  assert.equal(existsSync(marker), false);
+});
+
+test("--init --postgres --tanstack leaves an existing postgres-worker intact", (t) => {
+  for (const first of [["--init", "--postgres"], tanstackInit]) {
+    const cwd = tempDir(t);
+    assert.equal(initIn(cwd, first).status, 0);
+    const root = join(cwd, "postgres-worker");
+    writeFileSync(join(root, first === tanstackInit ? "tanstack/route.ts.template" : "package.json"), "my edits");
+    const before = contents(cwd);
+    const result = initIn(cwd, tanstackInit);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^postgres-worker already exists\. Keep it intact/);
+    assert.deepEqual(contents(cwd), before);
+    assert.equal(existsSync(join(root, "tanstack")), first === tanstackInit);
+  }
 });
 
 test("--init installs a standalone worker once, leaving existing files alone", (t) => {

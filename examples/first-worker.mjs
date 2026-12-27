@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --where [--demo] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --compare-job ... | --check-preview ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const tanstackGuide = "https://github.com/primitivesystemsdev/examples/blob/2678545e6f7b1ca6658a1ea874b30c7a080f0ac0/examples/tanstack-postgres/README.md";
+const usage = `Usage: primitive-first-worker [--json | --check-input | --where [--demo] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --compare-job ... | --check-preview ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -43,6 +44,10 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Includes a TypeScript report, HTTP routes and an optional worker
           for closed months that take longer than five minutes.
           Setup only copies files. It never installs pg or connects to a database.
+  --init --postgres --tanstack
+          Create the same postgres-worker with two inactive TanStack Start templates
+          in postgres-worker/tanstack. Setup never changes your app. You review
+          and place the route and browser client, then write the access checks.
   --init --example
           Create invoice-worker with a TypeScript function, sample input and worker.
           Includes route.mjs, a POST and GET handler to call from your own server.
@@ -458,7 +463,7 @@ and edits. Commands in that guide run inside forecast-worker.
 To try POST and GET with a separate request, review forecast-worker/route-demo.mjs.`);
 }
 
-function installPostgres() {
+function installPostgres(tanstack) {
   // Match postgres-worker/bundle.py. Read the complete sample before creating anything.
   const root = "postgres-worker";
   const server = [
@@ -477,8 +482,16 @@ function installPostgres() {
     ...server.map(name => ["server/" + name, readFileSync(new URL("./postgres-worker/" + name, import.meta.url))]),
     ["package.json", JSON.stringify(manifest, null, 2) + "\n"],
   ];
+  // The .template suffix keeps the app from compiling these before they are connected.
+  if (tanstack) {
+    files.push(
+      ["tanstack/route.ts.template", readFileSync(new URL("./tanstack-postgres/reports.$.ts", import.meta.url))],
+      ["tanstack/client.ts.template", readFileSync(new URL("./next-postgres/client.ts", import.meta.url))],
+    );
+  }
   mkdirSync(root, { mode: 0o700 });
   mkdirSync(join(root, "server"), { mode: 0o700 });
+  if (tanstack) mkdirSync(join(root, "tanstack"), { mode: 0o700 });
   for (const [name, data] of files) writeFileSync(join(root, name), data, { flag: "wx", mode: 0o600 });
   console.log(`Created postgres-worker. Setup did not install pg or open a database connection.
 Review the files, then check the HTTP routes offline from this directory.
@@ -488,6 +501,29 @@ Review the files, then check the HTTP routes offline from this directory.
 For the month-end report, open postgres-worker/server/README.md. Follow the
 "From the ZIP" instructions with a new disposable local PostgreSQL 17 database.
 For fixed orders, try work-closed-month after confirming the saved request.`);
+  if (!tanstack) return;
+  console.log(`
+Setup did not change your TanStack Start app. The two templates stay inactive
+until you add them. The guide expects postgres-worker/ in the app root.
+
+Review these locations for conflicts first. Keep existing files. Only use
+the templates once you have checked your access rules and paths.
+
+  src/routes/reports.$.ts
+    Use postgres-worker/tanstack/route.ts.template
+    Check src/routes for anything else that serves /reports or its children.
+  src/lib/order-report.ts
+    Use postgres-worker/tanstack/client.ts.template
+  src/lib/report-access.server.ts
+    Write this server-only file yourself. Export these three names.
+      authorizedReportOwner  Check the session and report permission on every call.
+                             Never take the owner from the caller.
+      reportOrigin           The exact trusted origin of your app
+      pool                   A server-side pg.Pool on the primary
+
+Use the guide for access, database setup and your first report. Skip its
+setup command and use the templates above in place of downloads.
+${tanstackGuide}`);
 }
 
 async function installStarter(spec, directory, example, separate) {
@@ -688,7 +724,8 @@ if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const forecast = args.length === 2 && args[0] === "--init" && args[1] === "--forecast";
-const postgres = !separate && args.length === 2 && args[0] === "--init" && args[1] === "--postgres";
+const tanstack = args.length === 3 && args[2] === "--tanstack";
+const postgres = !separate && (args.length === 2 || tanstack) && args[0] === "--init" && args[1] === "--postgres";
 const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
@@ -758,7 +795,7 @@ if (!custom && !example && !forecast && !postgres && (separate || (!simple && !v
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    if (postgres) installPostgres();
+    if (postgres) installPostgres(tanstack);
     else if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {

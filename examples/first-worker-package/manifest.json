@@ -1,7 +1,7 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.43.0",
-  "description": "Run a Node.js background worker with PostgreSQL or SQLite. Includes Next.js and TanStack Start report templates, Fetch routes, Nuxt and SvelteKit setup, and an OpenCode plugin for choosing where a job runs.",
+  "version": "0.44.0",
+  "description": "Node.js background workers for SQLite or PostgreSQL. After a local npm install, run npx --offline @primitivesystemsdev/first-worker --init in the project root for a sample CSV export. Includes Next.js, TanStack Start, Fetch, Nuxt, SvelteKit and OpenCode.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "sveltekit", "nuxt"],
   "type": "module",
@@ -31,6 +31,7 @@
     "opencode/job-input/index.js",
     "skills/primitive-local-forecast/SKILL.md",
     "skills/primitive-tanstack-postgres/SKILL.md",
+    "skills/primitive-nextjs-postgres/SKILL.md",
     "examples/first-worker-package/nuxt/index.mjs",
     "examples/first-worker-package/nuxt/server.js",
     "examples/first-worker-package/nuxt/server.d.ts",

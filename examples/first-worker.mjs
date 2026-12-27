@@ -532,9 +532,10 @@ Setup did not change your Next.js app. The three templates stay inactive until
 you add them. These paths assume Next.js 16 with TypeScript, a root app/
 directory and postgres-worker/ next to app/.
 
-Check the paths below for conflicts. Keep existing files. Reserve /reports and
-its children for this route. Check rewrites and middleware. The example
-assumes no base path or trailing slash. Review the access rules before use.
+Check paths and access rules first. Keep existing files. Reserve /reports and
+its children by default. If /reports is a page, see /api/reports under
+"Keep an existing reports page" in postgres-worker/server/route.md.
+Check middleware. Assume no base path, rewrites or trailing slash.
 
   lib/report-access.ts
     Write this server-only file yourself. Export these three names.
@@ -578,6 +579,8 @@ until you add them. The guide expects postgres-worker/ in the app root.
 
 Review these locations for conflicts first. Keep existing files. Only use
 the templates once you have checked your access rules and paths.
+If /reports is a page, see "Keep an existing reports page" in
+postgres-worker/server/route.md for /api/reports before copying.
 
   src/routes/reports.$.ts
     Use postgres-worker/tanstack/route.ts.template

@@ -54,6 +54,48 @@ test("lose the save reply, then confirm the same input in a new page", async t =
   }
 });
 
+test("leave the reports page alone when the worker uses /api/reports", async t => {
+  // Make the same one-line edit as the installed app. Never try a second URL on failure.
+  const app = await mkdtemp(join(tmpdir(), "report-api-"));
+  t.after(() => rm(app, { recursive: true, force: true }));
+  const client = join(app, "order-report.ts");
+  const source = await readFile(new URL("./client.ts", import.meta.url), "utf8");
+  await writeFile(client, source.replace(' = "/reports";', ' = "/api/reports";'));
+  const { orderReport, reportPath } = await import(pathToFileURL(client).href);
+  assert.equal(reportPath, "/api/reports");
+
+  const queries = [], paths = [], locations = [];
+  const pool = { async query(sql) {
+    queries.push(sql.split(" ")[0]);
+    return { rows: [{ input: JSON.stringify({ month }), status: "pending" }] };
+  } };
+  const handle = (path, init, mount = reportPath) =>
+    handleReportRequest(new Request("https://app.example" + path, init), "alice", pool, mount);
+  const body = JSON.stringify({ id, input: { month } });
+  const post = { method: "POST", headers: { "content-type": "application/json" }, body };
+  assert.equal((await handle("/reports", post)).status, 404);
+  assert.equal((await handle("/api/reports", post, "/reports")).status, 404);
+  assert.equal((await handle("/reports", post, "/bad")).status, 503);
+  assert.deepEqual(queries, []);
+
+  t.mock.method(globalThis, "fetch", async (path, init) => {
+    paths.push(path);
+    const reply = await handle(path, init);
+    locations.push(reply.headers.get("location"));
+    if (paths.length === 1) throw new TypeError("Reply lost");
+    if (paths.length === 3) reply.headers.set("location", "/reports/" + id);
+    return reply;
+  });
+  assert.equal((await orderReport(id, month).saveOnce()).status, "unknown");
+  const reopened = orderReport(id, month);
+  assert.equal((await reopened.confirm()).status, "pending");
+  assert.equal((await reopened.confirm()).status, "unknown");
+  assert.equal((await handle("/api/reports/" + id)).status, 202);
+  assert.deepEqual(paths, ["/api/reports", ...Array(2).fill("/api/reports/requests/confirm")]);
+  assert.deepEqual(locations, Array(3).fill("/api/reports/" + id));
+  assert.deepEqual(queries, ["INSERT", "SELECT", "SELECT", "SELECT"]);
+});
+
 test("a failed, missing or rejected report is different from an unreadable reply", async t => {
   const headers = { location: "/reports/" + id };
   const done = result => Response.json({ status: "succeeded", result }, { headers });

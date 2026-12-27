@@ -10,7 +10,9 @@ For a longer calculation over fixed rows, start with [the 15-minute report](#run
 
 ## Add one App Router route
 
-Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Stop if a page or route already owns that URL.
+Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree by default. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Check for conflicts before copying anything.
+
+**Already have a reports page?** If your npm client template exports `reportPath`, [use `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page) instead. Use that path for every step below. Older templates require a free `/reports` subtree.
 
 1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using one of [npm](../first-worker-package/README.md#add-a-background-worker-to-nextjs), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
 

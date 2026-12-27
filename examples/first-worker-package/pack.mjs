@@ -23,6 +23,7 @@ try {
   const guides = new Map([
     ["skills/primitive-local-forecast/SKILL.md", "./forecast-skill.md"],
     ["skills/primitive-tanstack-postgres/SKILL.md", "./postgres-skill.md"],
+    ["skills/primitive-nextjs-postgres/SKILL.md", "./next-skill.md"],
   ]);
   for (const path of manifest.files) {
     const guide = guides.get(path);

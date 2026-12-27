@@ -458,6 +458,9 @@ try {
   // Only dispatch is checked here. Real CLI previews need a separate build.
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
     "VALIDATE_JSON is missing or unreadable.");
+  assert.match(local(bin, ["--help"]).toString(), /--trial-settings SCRATCH RECORDS INPUT_FILE/);
+  refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,
+    "VALIDATE_JSON must be a regular file");
   const longer = ["--timeout-seconds", "120"];
   local(bin, ["--stage-job", "total-1", "measure", "slow", ...longer], original);
   refused(["--compare-job", "slow"], original, "same --timeout-seconds");

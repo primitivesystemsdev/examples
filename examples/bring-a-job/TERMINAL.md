@@ -74,42 +74,15 @@ Read the saved answer without running the calculation again. If the records dire
 )
 ```
 
-Keep both hashes. Run this read-only check in the same shell. It verifies the original input bytes and saved answer, then reads the job name and timeout. Stop unless it prints the job, timeout and estimate you expected.
+Keep both hashes. Stay in your app root. With permission, npm 11 can download First Worker 0.42.0. If you already have that version installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0` with `./node_modules/.bin/primitive-first-worker` in both checks below.
+
+Check the original input, saved answer, stage and both offline previews. The last flag applies only when `trial` names the terminal helper. Stop unless the job, timeout and estimate match your review. This reads local files and grants no approval.
 
 ```sh
 unset job_name job_seconds job_cost
-matched=$(
-  node --input-type=module - "${records:?}" "${input_file:?}" "${scratch:?}" "${max_credit:?}" "${trial?}" <<'NODE'
-import { ok } from "node:assert/strict";
-import { hash } from "node:crypto";
-import { readFileSync as read } from "node:fs";
-const [dir, input, scratch, limit, trial] = process.argv.slice(2);
-try {
-  const bytes = read(dir + "/comparison.json");
-  ok(bytes.equals(read(scratch + "/review/comparison.json")));
-  const saved = JSON.parse(bytes);
-  const answer = JSON.parse(read(dir + "/result.json"));
-  const v = JSON.parse(read(scratch + "/validate.json"));
-  const { name, timeoutSeconds: seconds, maxCreditMicroUsd: cost } = v;
-  ok(v.schemaVersion === 1 && v.operation === "validate" && v.status === "preview" && v.mode === "offline" && v.backend === "local-process");
-  ok(typeof name === "string" && name === saved.name && /^[a-z][a-z0-9-]{0,30}$/.test(name) && name !== "calculation");
-  ok(v.entry === "jobs/" + name + ".ts" && v.maxAttempts === 1);
-  const manifest = read(scratch + "/review/jobs/" + name + ".json");
-  ok(hash("sha256", manifest) === saved.manifestSha256 && JSON.parse(manifest).timeoutSeconds === seconds);
-  ok(Number.isInteger(seconds) && seconds >= 30 && seconds <= (trial ? 3600 : 120));
-  ok(v.priceRevision === "usage-usd-1" && v.maxIncrementalMicroUsd === 0 &&
-    v.reservedSeconds === seconds + 60 && cost === v.reservedSeconds * 100);
-  ok(/^[1-9][0-9]*$/.test(limit) && Number.isSafeInteger(+limit) && cost <= +limit);
-  ok(hash("sha256", read(input)) === saved.inputSha256 && answer != null && !answer.artifactId);
-  const json = JSON.stringify(answer);
-  ok(Buffer.byteLength(json) <= 65536 && hash("sha256", json) === saved.resultSha256);
-  console.log(name, seconds, cost);
-} catch {
-  console.error("Stop. Check the stage, input, saved result, timeout and credit limit.");
-  process.exitCode = 1;
-}
-NODE
-) &&
+matched=$(npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0 --trial-settings \
+  "${scratch:?}" "${records:?}" "${input_file:?}" \
+  --max-credit-micro-usd "${max_credit:?}" ${trial:+--terminal}) &&
 IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
 printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
 ```
@@ -151,11 +124,11 @@ cmp "$stage/comparison.json" "$records/comparison.json" &&
 gh first-worker check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
-Or use the installed npm CLI from the app root. If you use npm 11 without a local install, replace `./node_modules/.bin/primitive-first-worker` with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0` only with permission to download it.
+Or use the same npm command as before, from the app root.
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-./node_modules/.bin/primitive-first-worker --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
 Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.

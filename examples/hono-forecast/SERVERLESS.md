@@ -4,37 +4,69 @@ If the app and worker share one private, persistent disk, you can keep the [loca
 
 ## Reuse the finished request
 
-Work on the machine where you finished the [Hono example](README.md#try-it-on-one-private-disk). Stop the worker. Use Bash or Zsh in `examples/hono-forecast`. The key and input come from [visit.mts](visit.mts).
+Use the `forecast-worker/` from the [manual visit steps](README.md#try-it-on-one-private-disk). A successful quick rehearsal removes its temporary queue. If that’s all you ran, finish the manual steps first.
+
+Stop the worker. Use Bash or Zsh in the original Hono directory beside [visit.mts](visit.mts) and `forecast-worker/`.
 
 ```sh
-node visit.mts read &&
-node forecast-worker/first-job/worker.mjs result-checked bf7385b4635e49938898853697a583d2 < forecast-worker/sample.json
+unset forecast first
+folder=$(cd ./forecast-worker && pwd -P) &&
+visit=$(node visit.mts read) &&
+printf '%s\n' "$folder" "$visit" &&
+test "$visit" = '200 succeeded, 6.23% stockout risk' &&
+answer=$(node "$folder/first-job/worker.mjs" result-checked bf7385b4635e49938898853697a583d2 < "$folder/sample.json") &&
+printf '%s\n' "$answer" &&
+test "$answer" = '{"trials":10000,"stockouts":623,"totalShortfall":9774}' &&
+forecast="$folder"
 ```
 
-Expect `200 succeeded, 6.23% stockout risk`, then `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Stop if either differs.
+Check the printed directory. On `202 pending`, follow the [pickup instructions](README.md#try-it-on-one-private-disk). Stop on any error or mismatch. Don’t POST again. This sets `forecast` only after both answers match. In a new shell, repeat this read and the tool selection below.
 
 ## Compare the calculation locally
 
-The next command copies the source into a new folder. npm may download the package. Keep `forecast-worker/` private. This example [ignores it in Git](.gitignore). If `review/` already exists, keep it and choose a fresh name throughout.
+**First Worker 0.49.0 installed in this app or workspace** — resolve it once. Stop if any check fails.
 
 ```sh
-(umask 077 && cd forecast-worker &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --stage-job bf7385b4635e49938898853697a583d2 measure review < sample.json) &&
-cat forecast-worker/review/jobs/*
+unset first
+manifest=$(cd "${forecast:?}/.." && node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")') &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+test -x "${manifest%/*}/examples/first-worker.mjs" &&
+first="${manifest%/*}/examples/first-worker.mjs"
+```
+
+**Manual checkout with npx** — skip the block above. In the next two commands replace `"${first:?}"` with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0`. Get permission first. npm may download and execute the package.
+
+Keep `forecast-worker/` private. This example [ignores it in Git](.gitignore). If the comparison already printed `"matchesSavedResult":true` for this unchanged stage, [resume at preview](#preview-with-the-signed-cli). Keep existing files. For a fresh comparison, use a new folder name throughout.
+
+```sh
+(umask 077 && cd "${forecast:?}" &&
+  "${first:?}" --stage-job bf7385b4635e49938898853697a583d2 measure review < sample.json &&
+  cat review/jobs/*)
 ```
 
 **Stop and read all three files.** The next command runs them with your permissions. Continue only if you trust the code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --compare-job forecast-worker/review < forecast-worker/sample.json
+(cd "${forecast:?}" &&
+  "${first:?}" --compare-job review < sample.json)
 ```
 
-Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This verifies one input on your machine. Nothing has been uploaded or submitted.
+Continue only on `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This verifies one input locally. Keep `comparison.json` private.
 
 ## Decide where to run it
 
-Keep a quick calculation in the request. If the work needs database access, secrets or outbound calls, keep those operations in the app or a worker you control. For a longer, self-contained calculation, [check the bundle and budget](../bring-a-job/README.md#check-the-npm-forecast) from this directory. Use Node 24.24+ on 24.x and the verified CLI 0.2.0. Both previews run locally.
+Keep a quick calculation in the request. If the work needs database access, secrets or outbound calls, keep those operations in the app or a worker you control. For a longer, self-contained calculation, preview the bundle and budget first.
 
-A hosted trial is a new job. The local queue key cannot retrieve it. Approve the upload first and any spend separately. [Save the approved trial](../bring-a-job/FORECAST.md#save-the-trial) in a shared database before submitting it. Keep the owner, target, exact input and idempotency key with the approval. Record the hosted run ID for later checks. If submission is uncertain, reconcile the original request before doing anything else.
+### Preview with the signed CLI
+
+In the same shell, go straight to [Check the npm forecast](../bring-a-job/README.md#check-the-npm-forecast). Keep `forecast` and skip the other examples’ `demo-1` and `route-demo-1`. If you renamed `review`, adjust `stage` in both blocks.
+
+Use Node 24.24+ on 24.x, npm 11 and the verified CLI 0.2.0. For `--check-preview`, keep `"${first:?}"` for the installed 0.49.0. With npx, switch to `@primitivesystemsdev/first-worker@0.25.0` as shown there. Expect both offline previews to match all three files. The optional one-cent check compares an estimate only.
+
+**Stop here.** Ignore any apply command in the offline preview. These local builds do not confirm a deployment target.
+
+### Before a hosted trial
+
+A hosted trial is a new job. [Check the development target, files and cost](../bring-a-job/README.md#connect-the-app) before approving an upload and activation. [Save the trial](../bring-a-job/FORECAST.md#save-the-trial) in a shared database with the owner, target, exact input, full saved answer and stable request ID. Get separate approval to spend. If the submit reply is lost, check that same app request ID. The local queue key cannot retrieve a hosted run.
 
 The [local Hono route](routes.mts) reads SQLite. Use a separate [read-only Hono route](HOSTED.md) to compare that saved run with the local answer. You can try the route with a simulated service before deploying anything.

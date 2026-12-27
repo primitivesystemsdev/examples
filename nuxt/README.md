@@ -8,10 +8,11 @@ The price audit below uses demo sessions and a simulated job service.
 Already have a Nuxt 4 app and need a CSV export?
 
 - **Nuxt and the worker share a persistent disk.** [Add the Nuxt module](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/nuxt/README.md)
-  from `@primitivesystemsdev/first-worker@0.31.0`. Save a request in SQLite,
+  from `@primitivesystemsdev/first-worker@0.49.0` for a new setup. Save a request in SQLite,
   stop Nuxt and run a separate Node worker. Restart Nuxt and read the same
   ID to find the export of 100,000 synthetic rows. Keep the disk private
-  and authorize each save and read through your own sign-in.
+  and authorize each save and read through your own sign-in. If you already
+  started an export, [check the original request or file](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/nuxt/README.md#recover-a-missing-reply) before changing the installation.
 - **No shared disk.** [Practice recovering a lost receipt offline](#recover-a-csv-receipt-without-a-shared-disk)
   with a separate 200-row sample. After the reply goes missing, the
   handler uses only GET requests to find the result.

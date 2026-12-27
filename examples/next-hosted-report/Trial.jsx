@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
+const initial = { busy: false, json: "", text: "Check reads this request without starting another run." };
 const messages = new Map([
   ["pending", "Pending. Check again later."],
   ["prepared", "No claim recorded yet. Confirm the original ID with the operator. Do not resend."],
@@ -21,29 +22,48 @@ export default function Trial({ id, viewKey, checkAction }) {
 }
 
 function Report({ id, checkAction }) {
-  const busy = useRef(false);
-  const [view, setView] = useState({
-    busy: false, json: "", text: "Check reads this request without starting another run.",
-  });
+  const latest = useRef(null);
+  const [view, setView] = useState(initial);
+
+  // Runs on unmount and when React Activity hides the panel. Drop the attempt and answer.
+  useLayoutEffect(() => () => {
+    clearTimeout(latest.current?.timer);
+    latest.current = null;
+    setView(initial);
+  }, []);
 
   async function check() {
-    if (busy.current) return;
-    busy.current = true;
-    setView({ busy: true, json: "", text: "Checking… If this stalls, reload and check the same request." });
+    if (latest.current?.waiting) return;
+    const attempt = { waiting: true };
+    latest.current = attempt;
+    // Unlock the button only. The Server Action can't be canceled and may still reply.
+    attempt.timer = setTimeout(() => {
+      if (latest.current !== attempt) return;
+      attempt.waiting = false;
+      setView({
+        busy: false, json: "",
+        text: "No reply yet. You can check the same request again. Checking never starts another run.",
+      });
+    }, 30_000);
+    setView({ busy: true, json: "", text: "Checking…" });
+
+    let next;
     try {
       const reply = await checkAction(id);
       const json = reply?.status === "matched" && reply.result != null
         ? JSON.stringify(reply.result, null, 2) : "";
-      setView({
+      next = {
         text: json ? "Verified. The hosted result matches the saved answer."
           : messages.get(reply?.status) ?? "Could not verify this report. Check access and the original records.",
         busy: false, json,
-      });
+      };
     } catch {
-      setView({ busy: false, json: "", text: "The check did not finish. Check the same request again." });
-    } finally {
-      busy.current = false;
+      next = { busy: false, json: "", text: "The check did not finish. Check the same request again." };
     }
+    if (latest.current !== attempt) return; // Hidden, unmounted or replaced by a later click.
+    clearTimeout(attempt.timer);
+    latest.current = null;
+    setView(next);
   }
 
   return (

@@ -18,7 +18,7 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may dow
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --where
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. With a saved synthetic result, [compare locally with a 120-second limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Reports comfortably under 30 seconds can [use the default](#take-the-finished-calculation-to-a-serverless-app). Stop after the comparison and choose a host.
@@ -227,6 +227,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | A busy period and a deadline | [Compare worker counts](how-many-background-workers.md) before running more jobs in parallel |
 | Node.js without npm | [Download one report worker](../examples/own-function/quick-report.md), stop the caller and read the result in another terminal. |
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |
+| TanStack Intent lists only the forecast | For live orders, use the version in the [fresh trial](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Before starting, replace `primitive-local-forecast` in both `intent.skills` and `load` with `primitive-nextjs-postgres` for Next.js App Router or `primitive-tanstack-postgres` for TanStack Start. Keep the package prefix. |
 | A Next.js app and PostgreSQL on separate hosts | [Return 202, close the tab and check November’s report](../examples/next-postgres/README.md) |
 | A TanStack Start app with PostgreSQL | [Generate a server route and browser client](../examples/tanstack-postgres/README.md#add-one-server-route), then [recover after a reload](../examples/tanstack-postgres/README.md#lose-the-reply-on-purpose) |
 | A Node app on Railway with PostgreSQL | [Start a second service and check the saved report](../examples/postgres-service/RAILWAY.md) |
@@ -343,7 +344,7 @@ For a serverless host, start from a report saved in `first-job/`. A `try` run le
 If you already checked the export with GitHub CLI, go to [setup](#save-and-finish-one-request). With npm 11, check the TypeScript export before creating a queue with this command.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --check-entry './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --check-entry './src/report.ts#buildReport'
 ```
 
 Expect `Static ESM link passed` and the source digest. The check uses Node's experimental VM modules. It never runs the file, opens SQLite or uploads the source.
@@ -381,7 +382,7 @@ gh first-worker init './src/report.ts#buildReport'
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --init --from './src/report.ts#buildReport'
 ```
 
 **pnpm**
@@ -389,7 +390,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. Check `pwd`. With pnpm 10.34.10 and 11.29.1, `dlx` rejects `--filter`. Running from the workspace root can select an unrelated file with the same name.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport'
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.47.0 --init --from './src/report.ts#buildReport'
 ```
 
 After setup succeeds, check the entry and export in `first-job/job.json`. Review the code and dependencies. Get permission to run their top-level code in the worker environment. For a worker created before 0.15.0, [check the import manually](../examples/first-job.md#check-the-module-before-saving-a-request).
@@ -436,6 +437,26 @@ If the calculation throws, the request stays pending. List up to 20 waiting IDs 
 
 Everything here stays on your machine. Your route still calls the function directly until you change it. If your host discards local files, [compare a standalone copy with the saved answer](#take-the-finished-calculation-to-a-serverless-app). For the default 30-second job, [estimate the cost of one run](#check-the-cost-before-uploading-a-job) after a match.
 
+#### Save an existing function’s CSV
+
+If your function returned a CSV string, redirecting `result-checked` saves quoted JSON. [Use the text saver](../examples/first-job.md#save-a-text-result-as-a-file) if your original worker includes `save-text.mjs`. If you already tried saving, check for the file first. Workers generated with 0.47.0 or later can verify an existing file with `--check`.
+
+Without that file, workers from 0.20.0 onward can still read a completed request. In Bash or Zsh, use the original worker directory, ID and unchanged input. For a named worker, replace `first-job/` with its exact folder. If your ID was `demo-1`, use it in place of `sample-1`. Skip setup and submission.
+
+```sh
+(
+  saved=$(node first-job/worker.mjs result-checked sample-1 < sample.json) &&
+  printf '%s' "$saved" | node --input-type=module -e '
+    import { readFileSync, writeFileSync } from "node:fs";
+    const text = JSON.parse(readFileSync(0, "utf8"));
+    if (typeof text !== "string" || !text.isWellFormed()) throw Error("Expected a Unicode string");
+    writeFileSync("report.csv", text, { flag: "wx", mode: 0o600 });
+  '
+)
+```
+
+This preserves line endings and refuses to overwrite `report.csv`. Use the file only after exit 0. Keep it out of Git. Review untrusted values as text before opening a spreadsheet. On error, [check the original request](#did-my-request-save) before doing anything else.
+
 ### Return 202 from a Node route
 
 On one machine with persistent disk, import `createJobHandler` from `./first-job/route.mjs`. A worker generated with 0.22.0 or later includes the [handler and types](../examples/first-job.md#let-a-web-request-start-work). If that file is missing, keep the old worker and queue. Try the [forecast walkthrough](../examples/first-worker-package/README.md#return-202-for-your-own-function) in a new folder.
@@ -458,6 +479,12 @@ If anything is pending, finish it with the original files before editing. Changi
 
 If your host discards files between requests, keep the SQLite queue on your development machine. Check whether a standalone job can reproduce one saved result before you upload code or pay for a run. You can use the npm commands below without cloning this repository.
 
+**Did [Worker Planner](../plugins/worker-planner/README.md#choose-where-a-report-runs) or `--where` suggest `compare_hosted`?** Use a small, non-sensitive snapshot. If the function needs live data or you're unsure of the size or sensitivity, [test database pickup](#will-the-job-finish-if-the-customer-never-retries).
+
+- **Already tried saving?** [Check the original request](#did-my-request-save) first. Use your saved ID and exact file. The npm example uses `report-1` in place of `sample-1`.
+- **Have a function but no queue?** Get approval for any download and local execution. [Save your first result](../examples/first-worker-package/README.md#run-a-function-from-your-app) using a synthetic `sample.json`. Use the same TypeScript path and export for `--check-entry` and `--init --from`. Stop at the first `report-1` result.
+- **Ready to compare?** Keep the same ID and input. For a 90-second report, [allow 120 seconds](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). For a short calculation, [use 30 seconds](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Review all three staged files before comparing. Stop after the local check. Even a match can carry a [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue).
+
 **Already matched with a 120-second timeout?** Keep the original stage and input. Skip the 30-second commands below and [check the destination before you upload](#decide-whether-to-move-this-calculation).
 
 **Does the calculation take 30 seconds or more?** For a 45-second report, [stage it with a longer timeout](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh folder. Use that guide through the preview. If you saved `sample-1`, replace `report-1` with `sample-1` in the staging command and set `local_id=sample-1` in the [terminal guide](../examples/bring-a-job/TERMINAL.md#save-the-answer). If the calculation finishes comfortably within 30 seconds, follow the commands below.
@@ -468,7 +495,7 @@ If your host discards files between requests, keep the SQLite queue on your deve
 
 **Already used TanStack Intent or the HTTP demo?** [Compare the saved `route-demo-1` forecast](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http). Skip the `demo-1` exercise below.
 
-No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
+No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
 
 **Finished the invoice example?** From the folder that contains `invoice-worker/`, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the original `sample.json`. If the comparison runs in a fresh shell, return to `invoice-worker/` and restore `scratch` and `stage` first. After a match, you can [check the cost](#check-the-cost-before-uploading-a-job) in the same shell.
 
@@ -488,14 +515,14 @@ Already have gh-first-worker v1.6.0 or later? [Use its stage and compare command
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
@@ -742,7 +769,7 @@ If `first-job-v2` exists, choose an unused label and change it on every line. St
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport' --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --init --from './src/report.ts#buildReport' --name v2
 ```
 
 Review the new entry and dependencies. With permission to run their top-level code, check the new worker.
@@ -777,14 +804,14 @@ Use the label from setup. **Without `--name v2`, staging reads `first-job/`**, w
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Look for `from first-job-v2/` in the first line of output. Stop on any error or another directory name. **Read all three files.** Check that `jobs/calculation.ts` in the new folder matches the function you meant to use. Staging copies the code without running the calculation. The next command runs it with your permissions. Continue in the same terminal only if you trust it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). `--compare-job` rejects `--name`. It checks the result digest that staging saved from `first-job-v2/`, so it can't switch queues.

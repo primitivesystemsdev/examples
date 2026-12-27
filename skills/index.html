@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-W0WBprg4HaQlI3W6qCWAsvzcOAZB98vCg5BtxIu+CIw='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-KldkjQ14kfX8LVt3fKtQn4FfdOWwcYYedOrrQkv8/wE='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Choose a PostgreSQL worker for Next.js or TanStack Start, a Next.js CSV export, or a Node.js, FastAPI, Django, Pydantic AI or AI SDK guide. Get GitHub CLI commands for your project.">
   <style>* { box-sizing: border-box }
@@ -157,6 +157,12 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <div id="copilot-check" class="path" hidden>
+            <p><strong>Check for an existing guide first.</strong> A copy in <code>.github/skills</code> <a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations">takes priority in Copilot CLI</a> even when GitHub CLI lists the copy in <code>.agents/skills</code>.</p>
+            <div class="terminal"><code id="copilot-files"></code><button type="button" data-copy="copilot-files" data-label="project check" aria-label="Copy project check command">Copy</button></div>
+            <p>This lists matching files at the Git root. Stop on errors. If you see files, compare them with the guide before installing or copying a ZIP. Keep local edits.</p>
+            <p>In <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills">Copilot CLI</a>, run <code id="copilot-get"></code> to see which copy it found. After installing, run <code>/skills reload</code> and check again. Confirm the location matches the project folder below.</p>
+          </div>
           <details id="catalog" class="packaged path" hidden>
             <summary>Install from this page with npx</summary>
             <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and six small guide archives. The first lists the guides without installing them.</p>
@@ -499,6 +505,12 @@ function render(event) {
     try { history.replaceState(null, "", fragment); } catch { /* a sandbox may block changes */ }
   }
   byId("shared").hidden = !selected.file.startsWith(".agents/");
+  const copilot = agent.value === "github-copilot";
+  byId("copilot-check").hidden = !copilot;
+  // Rooted pathspecs also work from a nested app. Include ignored local copies.
+  const paths = [".github", ".agents", ".claude"].map(dir => `":/${dir}/skills/${guide}"`);
+  byId("copilot-files").textContent = copilot ? "git ls-files --full-name --cached --others -- " + paths.join(" ") : "";
+  byId("copilot-get").textContent = copilot ? "/skills get " + guide : "";
   byId("name").textContent = guide;
   byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;

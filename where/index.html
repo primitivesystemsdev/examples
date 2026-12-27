@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-x16UmShOu2QFX210jAoAN82Ys7L61SIJaIur5wMuzic='; script-src 'sha256-ND5ESc5vO8X1BIWdY3CePNmZO22ww0OUKCeHoVpJDdA='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-x16UmShOu2QFX210jAoAN82Ys7L61SIJaIur5wMuzic='; script-src 'sha256-WGRXmBgCu9Ott9EhYwBXYiLykUTaNm6KmJFObm0ozNI='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <style>* { box-sizing: border-box }
@@ -194,6 +194,27 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <pre id="compare"></pre>
             <p>Look for <code>"matchesSavedResult":true</code>. If <code>hostedTrialIssue</code> appears, stop and <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app">check the result format</a> before building or uploading. This checks one input locally. It uploads nothing and approves no hosted run.</p>
             <p>Want to try a dropped reply before connecting an app? Download the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508">TanStack Start forecast</a> or the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef">Next.js examples</a>. Both run offline with Node 24.24+ on 24.x and simulate the service.</p>
+          </details>
+          <details id="local-function" hidden>
+            <summary>Try it with your own TypeScript function</summary>
+            <p><strong>Already tried to save <code>report-1</code>?</strong> Go to step 3, even if you never saw a reply. Never save again to check.</p>
+            <p><strong>Before you start,</strong> choose a pure named export that takes and returns plain JSON, up to 256 KiB each way. Review the whole module. Keep emails, payments and other side effects out of the function. A crash can repeat the calculation. It should print nothing, start no processes and need no environment variables. Write a small synthetic <code>sample.json</code> with an answer you already know.</p>
+            <p>Work in the package that owns the function, on a private local disk that survives restarts. Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.54.0">Review the CLI</a> before npm downloads it.</p>
+            <p><strong>1. Create the worker.</strong> If <code>first-job/</code> already exists, stop and check what it’s for. Otherwise, replace the path and export name with yours.</p>
+            <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --init --from './src/report.mts#buildReport'</pre>
+            <p>Setup also prints a <code>demo-1</code> example. Skip it. Review <code>first-job/</code>, then check that the module loads. This runs its top-level code. Stop unless you see <code>loaded</code>.</p>
+            <pre>node first-job/worker.mjs check-module</pre>
+            <p><strong>2. Save one request.</strong> Run this once. It saves the input without running your function. After it exits, close the terminal.</p>
+            <pre>node first-job/worker.mjs request report-1 &lt; sample.json</pre>
+            <p><strong>3. Confirm the exact input.</strong> Open a new terminal in the same directory. Leave <code>sample.json</code> unchanged, including any final newline.</p>
+            <pre>node first-job/worker.mjs confirm report-1 &lt; sample.json</pre>
+            <p>Read <code>status</code>, because a conflict also exits with code 0. On <code>succeeded</code>, go to step 5. On <code>pending</code>, check that no worker is running before step 4. On <code>conflict</code>, a missing request or any error, stop and keep the files. Don’t save again or switch to a new ID.</p>
+            <p><strong>4. Approve one run.</strong> The worker runs your function with your permissions. The two-minute limit includes startup.</p>
+            <pre>node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 &lt; sample.json</pre>
+            <p>Once the worker exits, repeat step 3, even if you lost its reply. If the request is still <code>pending</code>, stop and find out why before approving another run.</p>
+            <p><strong>5. Read the checked result.</strong> Do this only after step 3 shows <code>succeeded</code>. If the output gets lost, you can read it again.</p>
+            <pre>node first-job/worker.mjs result-checked report-1 &lt; sample.json</pre>
+            <p>Stop if the answer isn’t the one you expected. If it matches, follow <code>first-job/README.md</code> to connect your app. Keep the SQLite files private and out of Git.</p>
           </details>
           <p class="next">
             <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
@@ -521,7 +542,9 @@ function refresh() {
   element("trial").hidden = path !== "compare_hosted";
   element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
-  element("workspace-worker").hidden = path !== "local_worker" || facts.calculation !== "standalone_typescript";
+  const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
+  element("local-function").hidden = !localTypeScript;
+  element("workspace-worker").hidden = !localTypeScript;
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";

@@ -1,9 +1,15 @@
 # Did the CSV import finish?
 
-Lost a reply? Keep the original folder, queue, billing database and CSV together.
-For the unchanged sample, run only `node app.mjs status apr` in `csv-import-worker/`.
-If it says `imported`, stop. If you cannot identify the original files, stop.
-The batch ID alone cannot tell you which file was saved.
+Lost a reply? In the original `csv-import-worker/` folder, keep the queue,
+billing database and CSV together. Stop if you cannot identify those files.
+
+```sh
+node app.mjs check apr < invoices.csv
+```
+
+This reads the receipt only if the CSV bytes (including line endings) and
+`first-job/job.json` match the saved request. It never saves or applies a batch.
+`status apr` checks by ID alone. Stop on any error or on `imported`.
 
 ## Try three invoices
 
@@ -21,14 +27,14 @@ node app.mjs request apr < invoices.csv
 Close the terminal. From the same directory in another terminal, check the save.
 
 ```sh
-node app.mjs status apr
+node app.mjs check apr < invoices.csv
 ```
 
 Only for the pending sample, validate its saved rows.
 
 ```sh
 node first-job/worker.mjs work-next --id apr &&
-node app.mjs status apr
+node app.mjs check apr < invoices.csv
 ```
 
 The worker validates the file. It never writes invoices. Only after
@@ -39,4 +45,4 @@ node app.mjs apply apr
 ```
 
 Expect `{"id":"apr","status":"imported","rows":3}`. The app commits the three
-invoices and their receipt together. If the reply disappears, check status above.
+invoices and their receipt together. If the reply disappears, run the check above.

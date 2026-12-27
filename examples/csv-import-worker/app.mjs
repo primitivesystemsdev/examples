@@ -1,7 +1,7 @@
 import { isUtf8 } from "node:buffer";
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { readJobResult, readJobStatus, requestJob } from "./first-job/client.mjs";
+import { readJobResult, readJobStatus, readJobStatusChecked, requestJob } from "./first-job/client.mjs";
 
 const file = new URL("./billing.sqlite", import.meta.url);
 const limit = 128 * 1024;
@@ -55,13 +55,27 @@ async function describe(reply, apply = false) {
   return invoices(receipt, rows, apply);
 }
 
-export async function requestImport(id, bytes) {
+function encodeCsv(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length > limit || !isUtf8(bytes) || bytes.includes(0)) {
     throw new Problem("Use at most 128 KiB of UTF-8 without NUL bytes.");
   }
   const input = Buffer.from(JSON.stringify(bytes.toString("utf8")));
   if (input.length > 262144) throw new Problem("Encoded request exceeds 256 KiB.");
-  return describe(await requestJob(id, input));
+  return input;
+}
+
+export async function requestImport(id, bytes) {
+  return describe(await requestJob(id, encodeCsv(bytes)));
+}
+
+export async function checkImport(id, bytes) {
+  const match = await readJobStatusChecked(id, encodeCsv(bytes));
+  if (!match.ok) {
+    throw new Problem(match.outcome === "conflict"
+      ? "This batch was saved with a different CSV or job definition."
+      : "Could not confirm the batch. Check the original folder, queue and ID.");
+  }
+  return describe(match);
 }
 
 export async function readImport(id) {
@@ -76,7 +90,7 @@ async function main([command, id, ...extra]) {
   if (id && !extra.length) {
     if (command === "status") return readImport(id);
     if (command === "apply") return applyImport(id);
-    if (command === "request" && !process.stdin.isTTY) {
+    if ((command === "request" || command === "check") && !process.stdin.isTTY) {
       const chunks = [];
       let size = 0;
       for await (const chunk of process.stdin) {
@@ -84,10 +98,11 @@ async function main([command, id, ...extra]) {
         if (size > limit) throw new Problem("CSV exceeds 128 KiB.");
         chunks.push(chunk);
       }
-      return requestImport(id, Buffer.concat(chunks));
+      const csv = Buffer.concat(chunks);
+      return command === "request" ? requestImport(id, csv) : checkImport(id, csv);
     }
   }
-  throw new Problem("Use request ID < invoices.csv, status ID or apply ID.");
+  throw new Problem("Use request ID < invoices.csv, check ID < invoices.csv, status ID or apply ID.");
 }
 
 if (import.meta.main) {

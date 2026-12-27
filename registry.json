@@ -340,7 +340,7 @@
           "target": "~/csv-import-worker/first-job/_serve.mjs"
         }
       ],
-      "docs": "Read csv-import-worker/README.md before running the sample with Node 24.24+ on 24.x. Lost a reply? In the original csv-import-worker/ folder, run node app.mjs status apr. Stop on imported."
+      "docs": "Read csv-import-worker/README.md before running the sample with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Lost a reply? In the original csv-import-worker/ folder, run node app.mjs check apr < invoices.csv. Stop on imported or any error."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Find a background worker with shadcn MCP
 
-**Importing a CSV on one machine?** For a lost reply, [check the original batch](../examples/csv-import-worker/INSTALL.md) before setup. For a new sample, [preview the 11 files](#import-three-invoices).
+**Importing a CSV on one machine?** For a lost reply, [check the original batch](#check-which-csv-was-saved) before setup. For a new sample, [preview the 11 files](#import-three-invoices).
 
 **Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
 
@@ -179,7 +179,7 @@ mkdir -m 700 csv-import-worker &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-systems/csv-import-worker --yes
 ```
 
-Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to validate the sample, apply the three rows and check the receipt.
+Follow [the 1.6.0 instructions](https://github.com/primitivesystemsdev/examples/blob/6e62c2b792273feb4fac84870e7d6d317c5182f6/examples/csv-import-worker/INSTALL.md) to validate the sample, apply the three rows and check the receipt.
 
 ### Check which CSV was saved
 

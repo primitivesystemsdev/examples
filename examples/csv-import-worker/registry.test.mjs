@@ -29,8 +29,9 @@ test("the installed CSV worker distinguishes a validated file from an imported b
   }
 
   const run = (args, input) => execFileSync(process.execPath, args, { cwd, env: {}, input, timeout: 15_000 });
-  const check = () => JSON.parse(run(["app.mjs", "status", "apr"]));
-  run(["app.mjs", "request", "apr"], readFileSync(join(cwd, "invoices.csv")));
+  const csv = readFileSync(join(cwd, "invoices.csv"));
+  const check = () => JSON.parse(run(["app.mjs", "check", "apr"], csv));
+  run(["app.mjs", "request", "apr"], csv);
   assert.deepEqual(check(), { id: "apr", status: "pending" });
   run(["first-job/worker.mjs", "work-next", "--id", "apr"]);
   assert.deepEqual(check(), { id: "apr", status: "validated", rows: 3 });

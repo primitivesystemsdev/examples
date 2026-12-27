@@ -82,6 +82,40 @@ test("keeps UTF-8 text exact without adding a newline", (t) => {
   }
 });
 
+test("checks exact bytes after a lost save reply, including empty text and CRLF", (t) => {
+  const args = ["--check", "report-1", "sample.json", "notes.txt"];
+  for (const value of ["café 😀\r\nlast line", ""]) {
+    const root = setup(t, { value });
+    const file = join(root, "notes.txt");
+    refuses(root, /Cannot read the output/, { args });
+    assert.equal(run(root, args.slice(1)).status, 0);
+    const before = lstatSync(file);
+    const checked = run(root, args);
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.deepEqual(JSON.parse(checked.stdout), {
+      status: "verified", file: "notes.txt", bytes: Buffer.byteLength(value), sha256: hash("sha256", value),
+    });
+    assert.equal(lstatSync(file).ino, before.ino);
+    assert.equal(lstatSync(file).mtimeMs, before.mtimeMs);
+    for (const changed of value ? [value.replace("café", "CAFÉ"), value.replace("\r", ""), value + "\n"] : ["x"]) {
+      writeFileSync(file, changed);
+      refuses(root, /does not match/, { args });
+      assert.equal(readFileSync(file, "utf8"), changed);
+    }
+  }
+});
+
+test("check requires a matching finished request and regular output", (t) => {
+  const args = ["--check", ...defaults];
+  refuses(setup(t, { status: "pending" }), /pending/, { args });
+  const root = setup(t);
+  writeFileSync(join(root, "copy.csv"), csv);
+  symlinkSync("copy.csv", join(root, "slow.csv"));
+  refuses(root, /Cannot read the output/, { args });
+  writeFileSync(join(root, "sample.json"), input.trimEnd());
+  refuses(root, /different input bytes/, { args });
+});
+
 test("refuses pending, unverified, non-string and malformed results", (t) => {
   refuses(setup(t, { status: "pending" }), /pending/);
   refuses(setup(t, { result: { ok: false, outcome: "unknown" } }), /Cannot verify/);
@@ -129,6 +163,8 @@ test("rejects bad arguments", (t) => {
   const names = ["../slow.csv", "first-job/slow.csv", join(root, "slow.csv"), ".slow.csv", "-slow.csv", "slow.json", "slow.csv\n"];
   const cases = [[], defaults.slice(0, 2), [...defaults, "extra"], ["../report-1", "sample.json", "slow.csv"],
     ...names.map((name) => ["report-1", "sample.json", name])];
+  cases.push(["--check", ...defaults.slice(0, 2)], ["--check", "--check", ...defaults],
+    ["report-1", "--check", "slow.csv"], ["--check", "report-1", "sample.json", "../slow.csv"]);
   for (const args of cases) refuses(root, /^Usage: node first-job\/save-text\.mjs /, { args, exit: 2 });
   mkdirSync(join(root, "first-job-billing"));
   copyFileSync(helper, join(root, "first-job-billing/save-text.mjs"));
@@ -175,6 +211,8 @@ test("a fresh reader saves the original CSV after the source changes, without pi
   assert.deepEqual(file, { status: "saved", file: "slow.csv", bytes: 23, sha256: hash("sha256", csv) });
   assert.equal(readFileSync(join(root, "slow.csv"), "utf8"), csv);
   refuses(root, /already exists/);
+  const verified = JSON.parse(ok("first-job/save-text.mjs", "--check", ...defaults));
+  assert.deepEqual(verified, { ...file, status: "verified" });
   assert.deepEqual(JSON.parse(worker("pending")), { ids: ["other"], more: false });
   assert.deepEqual(JSON.parse(worker("status", "report-1")), done);
 });

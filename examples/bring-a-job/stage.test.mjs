@@ -391,6 +391,40 @@ test("reject malformed timeouts before confirming, staging or replaying", t => {
   for (const path of [f.stage, join(f.cwd, "called"), join(f.cwd, "--timeout-seconds")]) assert(!existsSync(path));
 });
 
+test("explain a sample from another stage even if both give the same answer", t => {
+  const march = '{"invoices":[50,75],"payment":125}';
+  const demo = '{"invoices":[6000,2500,9000,6000,3500],"payment":12000}';
+  const code = 'process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");\n' +
+    "export function buildReport() { return { minimumInvoices: 2 }; }";
+  const f = fixture(t, { code, input: march });
+  f.finish();
+  f.make();
+  const runs = () => readFileSync(join(f.cwd, "runs.log"), "utf8");
+  const before = runs();
+
+  // The exact text also proves that no input, path or digest is echoed.
+  for (const other of [demo, march + "\n"]) {
+    assert.equal(f.replay(false, other),
+      "Sample mismatch. No job ran. " +
+      "Compare the file's SHA-256 with inputSha256 in comparison.json. Whitespace counts. " +
+      "Find the original file before replaying.\n");
+  }
+
+  // Wrong flags, invalid JSON and a damaged record still get the usage text.
+  assert.match(f.replay(false, demo, limit("29")), /^Use node replay\.mjs/);
+  assert.match(f.replay(false, "{"), /^Use node replay\.mjs/);
+  const record = join(f.stage, "comparison.json");
+  const saved = readFileSync(record, "utf8");
+  for (const damaged of ["{", "null", JSON.stringify({ ...JSON.parse(saved), inputSha256: undefined })]) {
+    writeFileSync(record, damaged);
+    assert.match(f.replay(false, march), /^Use node replay\.mjs/);
+  }
+  assert.equal(runs(), before);
+
+  writeFileSync(record, saved);
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+});
+
 test("fail at the selected limit even if the calculation exits cleanly", t => {
   const input = '{"n":21}';
   const code = 'if (process.getBuiltinModule("node:fs").existsSync("hang")) for (;;);\n' +

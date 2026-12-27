@@ -8,17 +8,17 @@ Your React app needs a month-end report that outlives the request. Save the requ
 
 Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. Reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
 
-From the app root, [generate the worker](../first-worker-package/README.md#start-a-postgresql-worker) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
+From the app root, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --postgres
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres --tanstack
 ```
 
 ```sh
 node --test postgres-worker/server/route.test.mjs
 ```
 
-Copy [reports.$.ts](reports.$.ts) to `src/routes/reports.$.ts`. In `src/lib/report-access.server.ts`, adapt these imports to your app.
+Create `src/lib/report-access.server.ts` or adapt the existing module to your app.
 
 ```ts
 export { pool } from "./db.server";
@@ -30,45 +30,30 @@ export const reportOrigin = process.env.REPORT_ORIGIN;
 - `authorizedReportOwner(request: Request): Promise<string | null>` checks the session and report permission on every call. Return the stable account and user key used by the orders query, or `null` for 401. Never take the owner from the caller. Let outages throw for 503.
 - Before starting the server, set `REPORT_ORIGIN` to the exact trusted app origin, e.g. `http://localhost:3000`. Both POSTs require that Origin. Keep your CSRF checks and rate limits. Leave the body unread through middleware and auth so [the handler](../postgres-worker/route.mjs) can reject duplicate JSON keys and oversized input.
 
+Copy both generated templates. Keep `postgres-worker/` at the app root. Stop if a destination already exists.
+
+| From the app root | Copy to |
+| --- | --- |
+| `postgres-worker/tanstack/route.ts.template` | `src/routes/reports.$.ts` |
+| `postgres-worker/tanstack/client.ts.template` | `src/lib/order-report.ts` |
+
 ## Lose the reply on purpose
 
 In `postgres-worker/server/`, follow [local database setup](../postgres-worker/README.md#set-up-the-local-database) through `demo-orders.sql` only. Use a fresh disposable PostgreSQL 17 database. Skip the terminal submission. Point the app at the same database, sign in as a test user mapped to `demo-alice` and leave the worker stopped.
 
-Copy [the browser client](../next-postgres/client.ts) to `src/lib/order-report.ts`. Put this control on an authenticated page in `src/routes/`.
+Copy [November.tsx](November.tsx) to `src/components/November.tsx`. On an authenticated page directly under `src/routes/`, render the panel with a stable, non-secret key from your session. Change the key when the account or user changes. Pass `null` during sign-out or while resolving the session.
 
 ```tsx
-import { useState } from "react";
-import { orderReport, type ReportState } from "../lib/order-report";
+import { November } from "../components/November";
 
-function November({ first = false }: { first?: boolean }) {
-  const [job] = useState(() => orderReport("november", "2026-11"));
-  const [action, setAction] = useState(first ? "Start" : "Check");
-  const [reply, setReply] = useState<ReportState>();
-
-  async function click() {
-    setAction("Wait");
-    try {
-      if (action === "Start") await job.saveOnce(); // Deliberately ignore the reply.
-      else setReply(await job.confirm());
-    } finally {
-      setAction("Check");
-    }
-  }
-
-  return <>
-    <button type="button" disabled={action === "Wait"} onClick={click}>{action}</button>
-    <output>{reply?.status === "succeeded"
-      ? `${reply.result.ordersChecked} checked, ${reply.result.exceptions.length} to review`
-      : reply?.status}</output>
-    {(reply?.status === "pending" || reply?.status === "succeeded") &&
-      <a href="/reports/november">Read saved status as JSON</a>}
-  </>;
+export function ReportPanel({ ownerKey }: { ownerKey: string | null }) {
+  return <November ownerKey={ownerKey} demoStartFor="november-demo" />;
 }
 ```
 
-1. Render `<November first />` only for a newly approved request. Click **Start** once. It sends `{"id":"november","input":{"month":"2026-11"}}` to `POST /reports`. When **Check** appears, leave the page.
-2. On return or reload, render `<November />` without `first`. **Check** sends the same body to `POST /reports/requests/confirm`. It only reads. Expect `pending`. Open the JSON link. Refreshing `GET /reports/november` reads the saved status by ID alone.
-3. In the setup shell, run `node demo.mjs work` once. It takes the oldest available job, so keep only this request waiting. Wait at least two seconds between reads. Refresh the JSON or click **Check** again for **5 checked, 2 to review**.
+1. **Start once.** For the signed-in test user, pass `november-demo` as the panel key. The server maps the session to `demo-alice` independently. Only on a fresh queue, tick the approval box and click **Start**. It sends `{"id":"november","input":{"month":"2026-11"}}` to `POST /reports`. The panel ignores a successful reply on purpose. Stop on rejection.
+2. **Recover.** Reload the page, even if the reply never arrived. Leave the box unchecked. Click **Check** to send the original ID and month to `POST /reports/requests/confirm` without writing. If the request is still missing, check the original account and database before checking again. Never start a second request to find the first. After a match the JSON link reads `GET /reports/november` by ID alone.
+3. **Finish.** When the panel says **Saved**, run `node demo.mjs work` once in the setup shell. It takes the oldest available job, so keep only this request waiting. Wait at least two seconds between checks. Click **Check** again for **5 checked, 2 to review**.
 
 ## Try the same queue from a terminal
 
@@ -84,6 +69,8 @@ In a test on PostgreSQL 17, we stopped the closed-month worker after it claimed 
 
 ## Use your own orders
 
-Save the ID and month with the owner before starting. A fresh page has no memory of previous clicks. Remount on account or request changes. After any lost reply, use `confirm()` before trusting an ID alone. A different month gives `conflict`. On `missing` or `unknown`, check access and the original database before confirming again. Stop on `conflict`, `failed` or `rejected`.
+Keep the original owner, ID and month on the server. The panel uses the key to clear results when the session changes. The server authorizes every request. Omit `demoStartFor` for a read-only panel. Use your own approval flow for new requests. Never infer approval from a URL or a missing result. Remount the panel for a different report.
+
+After a lost reply, confirm the original request before using the status link. On `missing` or `unknown`, check the account, database and connection before confirming again. Neither response approves another save. On a conflict, rejection or worker failure, keep the original request and investigate.
 
 For live orders, adapt [the owner-filtered query](../postgres-worker/report.mts) and run [a separate worker](../postgres-service/README.md). Keep the calculation read-only and well under the five-minute lease. A retry can see newer rows.

@@ -84,6 +84,7 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   const npmOnly = [
     "skills/primitive-local-forecast/SKILL.md",
     "skills/primitive-tanstack-postgres/SKILL.md",
+    "skills/primitive-nextjs-postgres/SKILL.md",
     "examples/first-worker-package/nuxt/index.mjs",
     "examples/first-worker-package/nuxt/server.js",
     "examples/first-worker-package/nuxt/server.d.ts",

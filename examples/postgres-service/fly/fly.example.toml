@@ -1,0 +1,13 @@
+app = "my-node-app"
+primary_region = "ord"
+kill_signal = "SIGTERM"
+kill_timeout = 120
+
+[processes]
+  app = "node server.mjs"
+  worker = "node postgres-worker/server/service.mjs"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  processes = ["app"]

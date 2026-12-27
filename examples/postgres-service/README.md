@@ -1,6 +1,6 @@
 # Keep a PostgreSQL report worker running
 
-Your Next.js app saves a month-end report and returns 202. The customer can
+Your Node app saves a month-end report and returns 202. The customer can
 close the tab. Run [service.mjs](service.mjs) in a separate Node process to
 pick up requests. The two processes can run on different machines with access
 to the same PostgreSQL primary.
@@ -9,7 +9,12 @@ For a 15-minute report, try
 [closed-month mode](SERVICE.md#run-a-long-report-on-a-closed-month)
 in a fresh checkout. It needs orders that can no longer change.
 
-If your web app runs on Railway, [add the worker as a second service](RAILWAY.md).
+Pick the host you already use. Check pricing first. Each option keeps a
+worker running even when the queue is empty.
+
+- [Fly.io](fly/README.md) runs the worker and web server from one image in separate process groups.
+- [Railway](RAILWAY.md) runs a second service.
+- [Render](RENDER.md) needs a PostgreSQL endpoint whose certificate Node can verify. The internal Render Postgres URL won't work with this example.
 
 ## Check it offline
 
@@ -18,7 +23,7 @@ The tests run the queue and report in a temporary directory with a fake pool.
 No database or install is needed. Run the signal tests on macOS or Linux.
 
 ```sh
-node --test examples/postgres-service/service.test.mjs
+node --test examples/postgres-service/service.test.mjs examples/postgres-service/prepare.test.mjs
 ```
 
 ## Connect the worker

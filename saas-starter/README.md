@@ -14,6 +14,8 @@ To show completed reports when an owner returns, try the [optional completion we
 
 If you need a row for every day, the [daily report test](../docs/daily-inventory.md) keeps each approved closing balance in a separate table. Run `npm run test:daily` in this directory after installation. It checks recovery and shows how [one callback a day](../docs/daily-inventory.md#can-one-cron-invocation-a-day-keep-up) can collect yesterday’s result and submit today’s approved work. No timer is installed. If you're using Railway, [check a saved report without spending credit](../docs/daily-inventory.md#run-a-scheduled-report-on-railway).
 
+On Next.js, [connect a Vercel schedule](../docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron). The route checks approved days in Postgres before you enable job submissions.
+
 ## Run the proof locally
 
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 or 12 and a complete PostgreSQL 14+ installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.

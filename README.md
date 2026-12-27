@@ -382,7 +382,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | What if my NestJS cron job loses the reply? | [Hand off a packing forecast between two schedulers without an automatic retry](examples/nest-schedule/README.md) |
 | What if my worker missed both 1 a.m. hours? | [Recover two hourly reports with Croner and a local TypeScript worker](examples/hourly-reports/README.md) |
 | Will a hosted run fit my budget? | [Check the credit reservation against a limit before uploading the job](docs/first-worker.md#check-the-cost-before-uploading-a-job) |
-| Recover missed daily reports after a cron outage | [Replay three dated forecasts, lose a reply and check the complete CSV](docs/daily-inventory.md) · [Handle duplicate Vercel Cron requests](docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron) |
+| Recover missed daily reports after a cron outage | [Replay three dated forecasts, lose a reply and check the complete CSV](docs/daily-inventory.md) · [Connect Vercel Schedules to a Next.js route and handle duplicate requests](docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron) |
 | Check a long-running report from GitHub Actions | [Preview an inventory CSV offline, hand off the run ID and verify the result in a later job](examples/inventory-action/README.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Compare staffing limits in a ProjectForecaster export | [Resume a schedule simulation from the last completed scenario](examples/project-forecast/README.md) |

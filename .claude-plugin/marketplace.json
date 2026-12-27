@@ -34,8 +34,8 @@
     {
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
-      "description": "Choose where to run a background job and how many workers a queue needs. Check wait times and deadlines locally without starting a job.",
-      "version": "1.1.0"
+      "description": "Choose where a background job should run, ask for a local example or compare worker counts against a deadline. Starts no jobs.",
+      "version": "1.2.0"
     }
   ],
   "metadata": {

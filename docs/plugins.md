@@ -1082,7 +1082,7 @@ If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/
 
 ## Compare worker counts in Claude Code
 
-A report takes 90 seconds and the request times out after 10. [Check where it could run](../plugins/worker-planner/README.md#choose-where-a-report-runs) with `choose_worker_placement`. A team with an existing queue can [compare worker counts](../plugins/worker-planner/README.md#try-six-synthetic-jobs) against a deadline instead. Version 1.1.0 of Worker Planner downloads an unsigned desktop bundle from GitHub. Both tools run locally and start no jobs. Share only facts and timings you can send to your model provider.
+A report takes 90 seconds and the request times out after 10. [Check where it could run](../plugins/worker-planner/README.md#choose-where-a-report-runs) with `choose_worker_placement`. A team with an existing queue can [compare worker counts](../plugins/worker-planner/README.md#try-six-synthetic-jobs) against a deadline instead. Ask for [an example you can try locally](../plugins/worker-planner/README.md#try-a-report-route) to see how the routes handle a missing owner before connecting a database. Version 1.2.0 of Worker Planner downloads an unsigned desktop bundle from GitHub. Both tools run locally and start no jobs. Share only facts and timings you can send to your model provider.
 
 ## Build a worker in Claude Code
 

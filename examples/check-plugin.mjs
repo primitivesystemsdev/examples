@@ -88,11 +88,11 @@ const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
 const registry = await load(repo, "examples/worker-planner/server.json");
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.1.0");
+assert.equal(registry.version, "1.2.0");
 assert.equal(registry.packages.length, 1);
 assert.equal(registry.packages[0].registryType, "mcpb");
 assert.equal(registry.packages[0].identifier,
-  "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb");
+  "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/primitive-worker-planner-1.2.0.mcpb");
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: registry.version,
@@ -119,10 +119,11 @@ assert.ok(plannerGuide.includes("claude mcp list"));
 assert.ok(plannerGuide.includes("plugin:" + planner.name + ":primitive-worker-planner"));
 assert.ok(plannerGuide.includes("compare_worker_counts"));
 assert.ok(plannerGuide.includes("choose_worker_placement"));
+assert.ok(plannerGuide.includes("includeExample"));
 const plannerManifest = await load(repo, "examples/worker-planner/manifest.json");
 assert.deepEqual(plannerManifest.tools.map(tool => tool.name), ["compare_worker_counts", "choose_worker_placement"]);
 assert.ok(plannerGuide.includes("**unsigned**"));
-assert.equal(registry.packages[0].fileSha256, "263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12");
+assert.equal(registry.packages[0].fileSha256, "970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7");
 
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",

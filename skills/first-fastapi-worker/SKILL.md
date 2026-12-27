@@ -5,9 +5,9 @@ description: Compare FastAPI BackgroundTasks with a first background worker for 
 
 # Finish a FastAPI calculation after the server stops
 
-**Lost the reply or got a 500?** Skip setup. Keep the original code, queue, journal and approval. [Restore access to the original disk](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#check-a-saved-report-after-a-500) if needed. As the same owner, GET the original URL (`/api/reports/march` in the PostgreSQL example). Match the ID, revision and input digest. Stop on a missing or mismatched receipt. Never resubmit or approve again to recover a reply.
+**Lost a POST or GET reply, or got a 500?** Skip setup. Keep code, queue, journal and approval. [Restore disk access](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#check-a-saved-report-after-a-500) if needed. As the same owner, GET the original URL on the original store (`/api/reports/march` for standalone PostgreSQL, `/api/v1/reports/march` for Full Stack). Verify ID, revision and input digest. Stop on missing or mismatched receipts. Never resubmit or reapprove to recover.
 
-**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With the [v1.5.0–1.6.1 runner](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#read-the-sample-receipt), an authorized operator can pipe the approved JSON privately to `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march`. Expect `pending` or the saved answer for owner 1. Stop on error. For [v1.2.0–1.4.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt), use the original receipt check.
+**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.7.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
 
 For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
@@ -19,10 +19,10 @@ Reuse a worker if it fits. Use pure calculations that can repeat after a crash. 
 
 Choose one path before downloading anything.
 
-- **PostgreSQL without shared disk** — [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) with permission. Follow its checksum and offline preview steps in an empty private directory. Expect `{"minimumInvoices":2}`. For an app, [mount the routes](https://github.com/primitivesystemsdev/examples/blob/6cdbca399261ebd15e180f1d6adec24918782b22/python/postgres_reports/README.md#mount-the-routes). Save approved amounts before 202. Get permission before applying the schema or starting the worker. It handles jobs for all owners.
+- **Standalone PostgreSQL** — [verify the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25). Its offline preview returns `{"minimumInvoices":2}`. [Mount routes](https://github.com/primitivesystemsdev/examples/blob/6cdbca399261ebd15e180f1d6adec24918782b22/python/postgres_reports/README.md#mount-the-routes). Save approved inputs before 202. Get permission for schema changes and starting the worker, which serves all owners.
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
 - **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
-- **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
+- **Full Stack FastAPI Template** — [recover or set up a worker](#use-the-full-stack-fastapi-template). The standalone ZIP lacks its adapter.
 - **First invoice match** — [try a local worker](#add-a-worker-to-an-existing-fastapi-app) with uvx or GitHub CLI, or mount its router in an authenticated app.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers. On a shared queue, [finish just one owner’s report](#finish-one-approved-report).
 - **Streamlit with a weekly CSV** — [compare two delivery dates](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit) before adding a worker. Get permission to download code, install Streamlit, read the file and open a local server. The planner queues nothing. Stop if the comparison is enough. If a job needs to finish after Streamlit stops, review the separate worker and get approval first.
@@ -30,17 +30,17 @@ Choose one path before downloading anything.
 - **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, stock PDF, standalone run or callback trial.** [Run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
-Use Python 3.11+ with SQLite. Some steps use uv for dependencies. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
+Use Python 3.11+ with SQLite and, where indicated, uv. Wheel steps assume macOS or Linux, `shasum` and Bash or Zsh. Get permission for downloads, installs and edits. Use fresh private folders outside uv workspaces. Stop on any error.
 
 ### Compare BackgroundTasks locally
 
-Use a trusted `python3` with FastAPI and Pydantic 2 in an empty directory. With permission, [check the extension](#add-a-worker-to-an-existing-fastapi-app) for v1.1.0 through v1.6.1. Stop before `init`. Otherwise use the [browser example](https://primitivesystemsdev.github.io/examples/fastapi/).
+With trusted `python3`, FastAPI, Pydantic 2 and [extension v1.1.0–1.7.0](#check-the-extension), run in an empty folder.
 
 ```sh
 gh fastapi-worker compare
 ```
 
-The comparison [simulates a stop after HTTP 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202) in disposable ASGI processes. It opens no port and leaves existing queues alone. Expect `2` from the normal callback and `null` when interrupted. The saved job goes from `pending` to `succeeded` with 2 invoices. Another owner gets 404.
+After HTTP 202 expect 2 from a normal callback and `null` after a crash. The saved job goes from `pending` to `succeeded` with 2 invoices. Another owner gets 404. Disposable ASGI processes open no port or existing queue.
 
 ### Start an editable app
 
@@ -72,41 +72,59 @@ It waits indefinitely, then exits after one job. It can take work for any owner.
 
 ### Use the Full Stack FastAPI Template
 
-Use the synced Python 3.14 environment in `backend/`. For a new app, [generate the router from the 0.0.5 wheel](#generate-the-router-from-a-wheel) there once. [Mount the router](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/full-stack-fastapi.md#mount-the-router) with `CurrentUser`. Skip that page’s setup. Review and save [check_full_stack.py](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/check_full_stack.py) beside `app/`. Disable custom startup hooks that contact services before testing.
+**Already tried or unsure?** Pause POSTs and retries. Let in-flight requests settle. As the original owner, GET `/api/v1/reports/march` from the original store. If SQLite and PostgreSQL could both have accepted it, check each. Match ID, revision and input digest to the approval. A 404 in one proves nothing about the other. Stop on missing, conflicting or duplicate receipts. Finish pending work only where saved.
+
+Choose one router. Keep the [template’s sign-in](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/python/postgres_reports/full_stack/README.md) and synced Python 3.14 backend.
+
+**PostgreSQL.** [Verify v1.7.0](#check-the-extension) and find `init-full-stack` in `gh fastapi-worker --help`. Otherwise use the template guide’s manual ZIP steps. With permission, run outside the app in an empty private folder.
+
+```sh
+gh release download fastapi-template-reports-691756d6 \
+  --repo primitivesystemsdev/examples --pattern fastapi-template-reports.zip &&
+  gh fastapi-worker init-full-stack
+```
+
+Setup verifies the ZIP and opens no database. Follow `fastapi-template-reports/README.md` for an approved restart test on disposable PostgreSQL. Supply `TEST_REPORT_DSN` privately. Expect two invoices and a 404 for the other user. Stop there.
+
+Get separate approval for edits, migrations, the grant, POST and worker. On the server bind `march` to the active owner’s UUID, reviewed revision, invoices of 50 and 75 cents and payment of 125 cents. POST once without a body. Then GET only. The worker serves all owners.
+
+**SQLite.** Keep the original disk. For new apps [generate once](#generate-the-router-from-a-wheel) in `backend/`. [Mount with CurrentUser](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/full-stack-fastapi.md#mount-the-router). Skip that page’s wheel. Review its `check_full_stack.py` and save beside `app/`. Disable hooks that contact services.
 
 ```sh
 uv run --offline --no-sync python -IB check_full_stack.py
 ```
 
-Expect the approved user to recover `pending`, then `succeeded` with `minimumInvoices` equal to 2. A second user gets 404 both times. The test substitutes synthetic users and removes its temporary SQLite queue. Stop before the optional signed-in trial.
+Expect `pending`, then `succeeded` with two invoices. User two gets 404 twice. Stop before signed-in use.
 
 ### Add a worker to an existing FastAPI app
 
-Already have `report_jobs/`? Keep the original files, absolute queue path and request IDs. Skip setup. Updating the extension leaves existing projects unchanged. For a new trial on macOS or Linux, choose one demo. Expect `march` to go from `pending` to `succeeded` with `minimumInvoices` of 2.
+For existing `report_jobs/`, keep files, absolute queue path and IDs. Skip setup. New demos use `march` and return two invoices.
 
-**No extension?** Review [v1.6.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#try-it-without-github-cli). With Git, uv and permission to download and run the project, Python and build dependencies, try this in an empty private folder.
-
-```sh
-uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@19a2dcc2516bd5aa5dd9660cc4bb528f311860c2' primitive-fastapi-worker demo
-```
-
-**GitHub CLI.** Use `env -S`, `python3` 3.11–3.14 and SQLite. With permission, check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker`. Match the tag or commit prefix. Keep v1.6.1 (`19a2dcc2`), v1.6.0 (`35e8ec1b`), v1.5.0 (`3789c8b9`), v1.4.0 (`94150d4a`), v1.3.0 (`85f12cf3`), v1.2.0 (`a719222a`), v1.1.0 (`6884c3a3`) or v1.0.0 (`3760a1cc`). Leave other installations untouched.
-
-If absent, use uvx or the wheel. To install with permission, review v1.6.1 first and verify the pin in `gh extension list` afterward.
+**No extension?** With Git, uv and permission to download and run the project, Python and build dependencies, use an empty private folder.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.6.1
+uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@ce1f8237f4f20b9d967a53ceccde3744e8114e75' primitive-fastapi-worker demo
 ```
 
-Run `gh fastapi-worker demo` offline. With v1.4.0 through v1.6.1, FastAPI and Pydantic 2, try `gh fastapi-worker recover` instead to simulate a lost 202. Only owner 1’s report finishes. Stop after the trial.
+#### Check the extension
 
-**Keep a worker?** With permission, use [the wheel](#generate-the-router-from-a-wheel) or run v1.6.1 in an empty private folder outside the app. With an older extension, keep it installed and use the wheel for new projects.
+On macOS or Linux use `env -S`, `python3` 3.11–3.14 and SQLite. With permission check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.7.0 (`ce1f8237`). Keep older installs. Verify them against the linked guide. Stop if unsure.
+
+Only if absent, [review v1.7.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#install), ask permission to install and verify the pin afterward.
+
+```sh
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.7.0
+```
+
+For the template or callback, return there now. Otherwise run `gh fastapi-worker demo` offline or, with v1.4.0–1.7.0, FastAPI and Pydantic 2, `gh fastapi-worker recover` to simulate a lost 202. Only owner 1 finishes. Stop here.
+
+**Keep a worker?** With permission, [use the wheel](#generate-the-router-from-a-wheel) or use v1.7.0 in an empty private folder outside the app.
 
 ```sh
 gh fastapi-worker init && gh fastapi-worker check
 ```
 
-For a waiting worker on v1.6.1, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. Setup creates no queue and starts nothing. Leave [starting a worker](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#try-it-in-two-terminals) to the operator. Run one per queue. It takes jobs for all owners. Skip wheel generation and [test the router](#test-the-router).
+For a waiting worker, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. No queue opens. The [operator](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#try-it-in-two-terminals) runs one worker per queue for all owners. [Test the router](#test-the-router).
 
 #### Generate the router from a wheel
 

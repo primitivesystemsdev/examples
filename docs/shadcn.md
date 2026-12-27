@@ -160,7 +160,7 @@ If the client can't see the registry, check that it opened the folder with the e
 
 ## Import three invoices
 
-Already sent the sample? In the original `csv-import-worker/` folder, keep the CSV and both databases together. Run only `node app.mjs status apr`. Stop if it says `imported` or you are unsure which batch this is.
+Already sent the sample? In the original `csv-import-worker/` folder, keep the CSV and both databases together. For the unchanged sample, run only `node app.mjs status apr`. Stop on `imported`. If the file may have changed, [check which CSV was saved](#check-which-csv-was-saved) before doing anything else.
 
 For a fresh example with the [1.6.0 project alias](#save-a-project-alias), try this in shadcn MCP.
 
@@ -180,6 +180,32 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-syste
 ```
 
 Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to validate the sample, apply the three rows and check the receipt.
+
+### Check which CSV was saved
+
+`status apr` checks the batch ID. It can say `imported` even if you replaced `invoices.csv` afterward. To check a small sample file, use Bash or Zsh in the original `csv-import-worker/` folder on the same disk. Stop if you cannot identify the original queue and billing database.
+
+```sh
+node --input-type=module <<'JS'
+import { isUtf8 } from "node:buffer";
+import { readFileSync } from "node:fs";
+import { readJobStatusChecked } from "./first-job/client.mjs";
+import { readImport } from "./app.mjs";
+
+const csv = readFileSync("invoices.csv");
+if (csv.length > 128 * 1024 || !isUtf8(csv)) throw new Error("Check the original CSV.");
+const input = Buffer.from(JSON.stringify(csv.toString("utf8")));
+const saved = await readJobStatusChecked("apr", input);
+if (saved.ok) {
+  console.log(JSON.stringify(await readImport("apr")));
+} else {
+  console.error("Cannot confirm this file for apr. Stop and check the original upload.");
+  process.exitCode = 1;
+}
+JS
+```
+
+This checks the saved bytes, including line endings, and the job definition before reading the app receipt. It never saves or applies a batch. Only `imported` confirms the invoices were written. Stop on any error.
 
 ## Try the report in three processes
 

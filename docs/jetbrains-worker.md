@@ -10,7 +10,7 @@ Start with Node 22.24.0 or newer, the unsigned [Worker Planner](../examples/work
 
 ```text
 970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7  primitive-worker-planner-1.2.0.mcpb
-9d8f75de88f1e79b56c1257acd2e7bf89f0884822248552cc851049670de5d40  connect.mjs
+a22ae37c2be78257a7965cce09c87e3a025d1e89c5b0ebc470190dccde173ffe  connect.mjs
 ```
 
 Unpack the bundle as a ZIP in a new private folder outside the project. Put the helper next to `server.mjs` and `comparison.html`. Run the helper from that folder.

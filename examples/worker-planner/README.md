@@ -13,7 +13,7 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
-[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
 Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.2.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
 
@@ -34,7 +34,7 @@ In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-
 
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.2.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.2.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/3aafc902e2b125d0f8f02db0bf34da9201d5fcfc/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.2.0 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
@@ -52,7 +52,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
     "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/3aafc902e2b125d0f8f02db0bf34da9201d5fcfc/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
@@ -60,7 +60,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   }
   printf '%s\n' \
     '970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7  primitive-worker-planner-1.2.0.mcpb' \
-    '9d8f75de88f1e79b56c1257acd2e7bf89f0884822248552cc851049670de5d40  connect.mjs' | check_files || exit 1
+    'a22ae37c2be78257a7965cce09c87e3a025d1e89c5b0ebc470190dccde173ffe  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -95,6 +95,40 @@ From the new `worker-planner-1.2.0` folder, run one command. If you have an olde
 Preserve existing settings. For Claude Code, Copilot and Junie, use the full JSON only in a new file. In an existing file, merge just the `worker_planner` entry into `mcpServers`. Stop if that name is taken. Keep one copy in each client and review any approval requests.
 
 Start a new session. Check that the host lists both `compare_worker_counts` and `choose_worker_placement`. [Try the report](#choose-where-a-job-runs) and expand the tool call to check which server answered. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
+
+### Call Worker Planner with MCPorter
+
+A report takes 90 seconds. The request times out after 10. The report reads live orders, the web host has temporary storage and there’s no queue. Where should you save the request?
+
+You can check from the terminal without a model or an editor change. Start with [MCPorter 0.20.1](https://github.com/openclaw/mcporter/tree/v0.20.1) with Node 24 or newer and the [verified files](#get-the-files). [OpenClaw’s MCPorter skill](https://github.com/openclaw/openclaw/blob/d934de53e56341668599b605d857d6d532c8cb7d/skills/mcporter/SKILL.md) uses the same CLI.
+
+From the private `worker-planner-1.2.0` folder, create a new file. Stop on any error. Keep it outside your project.
+
+```sh
+(umask 077 && set -C && node connect.mjs mcporter > planner.mcporter.json)
+```
+
+Review the file. Expect one server named `worker_planner`, the absolute Node and server paths in `command`, `lifecycle` set to `ephemeral` and both tools under `allowedTools`. Keep [`imports: []` and the explicit `--config`](https://github.com/openclaw/mcporter/blob/v0.20.1/docs/config.md#config-resolution-order) together so MCPorter skips your editor and other server settings. The call starts Node with access to your environment. Use a trusted shell without secrets and approve the command first. Send only the seven labels.
+
+```sh
+mcporter --config ./planner.mcporter.json call worker_planner.choose_worker_placement --output json --args - <<'JSON'
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "other", "jobSize": "unknown", "data": "sensitive"
+}
+JSON
+```
+
+Look for `path` set to `database_queue`. Read `nextCheck` before adding a worker. If your app and worker can write to the same private, persistent local disk on one machine, change just `sharedPrivateDisk` to `true`. You should see `local_worker`. If your current queue meets the deadline, `existingQueueMeetsDeadline: true` takes priority and gives `existing_queue`.
+
+For a separate sizing check, use the [six sample reports](#try-the-example). Look for `firstOnTimeSlots` equal to 3.
+
+```sh
+mcporter --config ./planner.mcporter.json call worker_planner.compare_worker_counts --output json --args '{"source":"example","deadlineMs":60000,"maxWorkers":4}'
+```
+
+Neither call starts a job. If the files move or Node changes, create a fresh config. When finished, you can remove the private config you created.
 
 ### Try the six reports in Zed
 

@@ -6,12 +6,12 @@ Generate a blank TanStack Start app, request a CSV and close your terminal. Fini
 
 ## Create the app
 
-Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/9e5b7812d46d878c9d2cd9e518e807b25ec561d5/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
+Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
 
 ```sh
 TANSTACK_CLI_TELEMETRY_DISABLED=1 npx --workspaces=false --ignore-scripts --yes @tanstack/cli@0.73.4 \
   create csv-app --blank --package-manager npm --no-install --no-git --no-intent -y \
-  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/9e5b7812d46d878c9d2cd9e518e807b25ec561d5/examples/tanstack-worker/add-on.json
+  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/142bd781a0a63cb0473603da29e69fce3744612c/examples/tanstack-worker/add-on.json
 ```
 
 This downloads the CLI and the pinned add-on. The generator can also look up framework versions. It skips the app install and Git initialization. The `--no-intent` flag skips agent skill setup. You can run the worker on its own. Stop if creation fails. Keep existing files intact by choosing a new directory. Already using TanStack Start? [Copy the export into your app](#use-the-export-in-an-existing-app) before running any worker commands.
@@ -42,7 +42,13 @@ To save the CSV on macOS or Linux, choose an unused filename on a local disk wit
 node --run save:csv -- november 2026-11 november.csv
 ```
 
-This checks the month, size and digest again and creates `first-export/november.csv`. If you missed the reply, check for the file before requesting another copy. The [save command](../first-export/save-csv.mjs) leaves the queue and any existing file intact.
+This checks the month, size and digest again and creates `first-export/november.csv`. If the terminal closed before you saw the reply, check the file from the same app root.
+
+```sh
+node --run save:csv -- --check november 2026-11 november.csv
+```
+
+The first `--` passes the rest to the [CSV saver](../first-export/save-csv.mjs). A `verified` receipt means every byte matches November. The command leaves the queue and file alone. If the file differs, keep it and save under an unused name. If you used an older add-on, [check from the original first-export directory](../first-export/README.md#did-the-file-save).
 
 The worker runs once per command. To [pick up the oldest request without knowing its ID](worker.md#pick-up-work-without-an-id), try `work-next` in a separate project where you control every request.
 

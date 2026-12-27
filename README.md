@@ -26,7 +26,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -62,7 +62,15 @@ node save-csv.mjs november 2026-11 november.csv &&
 head -n 2 november.csv
 ```
 
-Expect a `saved` receipt for 100,000 data rows and 2,377,880 bytes, then the header and `alice,2026-11,0,0`. The file has 100,001 lines including the header. The saver verifies the month, size and SHA-256. If the file exists, use a fresh name for another copy.
+Expect a `saved` receipt for 100,000 data rows and 2,377,880 bytes, then the header and `alice,2026-11,0,0`. The file has 100,001 lines including the header. The saver verifies the month, size and SHA-256.
+
+**Did the file save before the terminal closed?** From the same directory, compare it with the original report.
+
+```sh
+node save-csv.mjs --check november 2026-11 november.csv
+```
+
+A `verified` receipt means every byte matches. The check leaves the file and queue alone. If the file differs, leave it in place and save to an unused name. [Using an older starter?](docs/first-worker.md#save-a-csv-from-an-older-starter)
 
 [See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
 
@@ -81,7 +89,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --example &&
 pwd -P
 ```
 

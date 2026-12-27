@@ -1,11 +1,13 @@
 import { dev } from "$app/env";
 import { error, fail } from "@sveltejs/kit";
+import { hash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 // One reviewed report for a single developer. No paths, IDs or input from the form.
 const id = "latency-1";
+const offerCsv = false; // Opt in only for a reviewed CSV string safe to send in full.
 const fromApp = createRequire(resolve("package.json"));
 
 /** @typedef {Pick<import("@sveltejs/kit").RequestEvent, "url" | "request" | "getClientAddress">} LocalEvent */
@@ -45,6 +47,21 @@ async function report(event, save = false) {
 
     const result = await client.readJobResult(reply.receipt);
     if (!result.ok) return fail(503, { message: "Could not verify the saved result." });
+
+    if (offerCsv) {
+      const text = result.value;
+      if (typeof text !== "string" || !text || !text.isWellFormed()) {
+        return fail(422, { message: "Expected nonempty UTF-8 text." });
+      }
+      if (save) return { message: "Finished. Choose Check result to download the CSV." };
+
+      // The worker receipt covers JSON. Hash the actual file bytes separately.
+      const file = Buffer.from(text, "utf8");
+      return {
+        message: `CSV ready. ${file.length} bytes. SHA-256 ${hash("sha256", file)}`,
+        csv: `data:text/csv;charset=utf-8;base64,${file.toString("base64")}`
+      };
+    }
 
     // Adapt this check and summary together. Keep every other field on the server.
     const { requests, p95Ms, overBudget } = result.value ?? {};

@@ -2,6 +2,8 @@
 
 If your web host discards local files between requests, keep the SQLite queue off that host. Start on the machine where a trusted `first-job/` request succeeded. Stage a standalone job and check its answer against the saved result before considering a paid run.
 
+Already matched your function? [Check the saved answer offline](#check-the-input-and-result) before installing the builder or signing up.
+
 Starting with Django instead? [Compare an invoice match with the saved Django task](../django-match/README.md)
 using the same local replay and bundle checks.
 
@@ -75,7 +77,14 @@ If your job needs a helper, you can keep it local and [check a rule at pickup](#
 
 Replace `sample-1`, `measure` and `sample.json` with your completed ID, an unused job name and the original synthetic JSON file. Use a lowercase letter followed by up to 30 lowercase letters, digits or hyphens. The name `calculation` is reserved for your source file. The worker needs the read-only `confirm` command. Keep its original state folder mounted if you use separate state.
 
-Use the [checkout path](#try-it-locally) and start in your app root. Choose the queue that saved the request. Two queues can hold the same ID and input but different answers.
+Start in your app root. Choose the queue that saved the request. Two queues can hold the same ID and input but different answers.
+
+The commands use the [checkout](#try-it-locally). Already have a CLI? Replace `node "$bring/stage.mjs"` and `node "$bring/replay.mjs"` with the matching commands below. Keep the arguments and input unchanged.
+
+| Installed tool | Stage | Compare |
+| --- | --- | --- |
+| First Worker 0.43.0 or 0.44.0 | `./node_modules/.bin/primitive-first-worker --stage-job` | `./node_modules/.bin/primitive-first-worker --compare-job` |
+| gh-first-worker 1.16.0 | `gh first-worker stage` | `gh first-worker compare` |
 
 **Default worker** (`first-job/`)
 
@@ -87,13 +96,13 @@ node "$bring/stage.mjs" sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
-**Named worker** (`first-job-v2/`). For the [revised report](../../docs/first-worker.md#run-an-edited-or-second-function), use the label from setup. This requires the checkout CLI. The npm command at 0.29.0 cannot stage named workers.
+**Named worker** (`first-job-v2/`). For the [revised report](../../docs/first-worker.md#run-an-edited-or-second-function), use the label from setup.
 
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-node "$bring/../first-worker.mjs" --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+node "$bring/stage.mjs" sample-1 measure "$stage" --name v2 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -197,7 +206,7 @@ Stop and review all three files. The comparison runs the calculation again with 
 node "$bring/../first-worker.mjs" --compare-job "$stage" --timeout-seconds 120 < sample.json
 ```
 
-After a match, set `cli` as in [Check your own stage](#check-your-own-stage). Get permission for the esbuild download, then build and check both previews.
+After a match, [check the saved answer](#check-the-input-and-result), then set `cli` as in [Check your own stage](#check-your-own-stage). Get permission for the esbuild download, then build and check both previews.
 
 ```sh
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
@@ -210,9 +219,35 @@ Above 30 seconds, `--check-preview` requires both flags in this order. At price 
 
 ### Check the input and result
 
+**Already tried to submit?** Check the original request in your app or [read the terminal records](TERMINAL.md#read-the-original-records). Don't switch paths or submit again.
+
+The local comparison can match a `null` result or a top-level file reference (a truthy `artifactId`). Neither is an inline answer this trial can check. After `matchesSavedResult: true`, you can check the saved answer offline with Node alone. Review [check-answer.mjs](check-answer.mjs) and set `check` to its path. You can save just this file outside the stage.
+
+In Bash or Zsh from your app root, use the original worker (for example, `first-job-v2/worker.mjs`), ID, synthetic input and `stage` directory. If needed, set `stage` to the folder containing `comparison.json`. That file doesn't record the ID.
+
+```sh
+(
+  set -o pipefail
+  check="/absolute/path/to/check-answer.mjs"
+  worker=first-job/worker.mjs
+  local_id=sample-1
+  input_file=sample.json
+  node "$worker" result-checked "$local_id" < "$input_file" |
+    node "$check" "${stage:?Set stage to the compared folder}" "$input_file"
+)
+```
+
+Expect a single JSON line with the job name, byte count, timeout and `nextjsTimeoutSupported`. The check compares your files, input and answer with `comparison.json` without running your function. It assumes you trust the comparison file. Only an exit code of zero from the whole pipeline counts. Stop on error. To change the return type, keep the original queue and try a separate worker with a fresh sample.
+
+Keep jobs that need live data or persistent disk with your app. For a self-contained calculation, check the [30-second estimate](../first-worker-package/README.md#check-a-30-second-job-locally) or use just the [longer job build step](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) if you haven't already. Use the printed job name in place of `measure` and the same timeout.
+
+**Choose one path.** With `nextjsTimeoutSupported: true` (30–120 seconds), you can [use the Next.js actions](../next-hosted-report/README.md#prepare-your-report-once). The [terminal](TERMINAL.md) supports 30–3,600 seconds. A local match cannot guarantee completion within that limit. A hosted run needs workspace credit and separate approvals for deployment and submission.
+
+#### Input and result limits
+
 By default, a staged job allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
 
-The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
+The trial needs non-null inline JSON up to 64 KiB. Staging checks only the size on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
 
 For an object, supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
 

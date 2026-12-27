@@ -6,7 +6,7 @@ Start with a finished TypeScript calculation. Use the result you already saved a
 
 ## Start with the local match
 
-Already matched your own job? Keep that stage. If you need the offline build and preview check, use the [30-second default](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Use your staged entry in place of `jobs/measure.ts` and keep the original timeout. This example uses `measure` at 120 seconds with one attempt.
+Already matched your own job? Keep that stage. You can [check the saved answer with Node alone](README.md#check-the-input-and-result) before installing the builder. If you need the offline build and preview check, use the [30-second default](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Use your staged entry in place of `jobs/measure.ts` and keep the original timeout. This example uses `measure` at 120 seconds with one attempt.
 
 Continue only after `matchesSavedResult` is `true` for your job and the offline previews match the three staged files. Keep the same app, saved request, input bytes, `validate.json` and verified [CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `stage` at `$scratch/review` through deployment.
 

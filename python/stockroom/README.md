@@ -25,8 +25,10 @@ Both start with the same 12 weeks of sales.
 
 Using Jupyter? [Compare four and ten weeks](../stockroom.ipynb) in a
 local Python kernel. Change the available stock to see how each gap
-changes. The notebook uses synthetic data and leaves the optional batch
-to a separate terminal.
+changes. You can close Jupyter, run the optional batch in a terminal,
+then use the last cell in a fresh kernel to convert the saved forecast
+into whole cases. The synthetic ten-week sample needs 26 cases of 12
+with 180 units available.
 
 Tracking daily sales in Grist? [Check for missing days and save weekly
 totals](grist/README.md) before running the forecast.

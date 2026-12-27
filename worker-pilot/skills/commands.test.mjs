@@ -126,6 +126,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("source").href, expected.source);
   assert.equal(get("postgres-setup").hidden, guide !== "first-postgres-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
+  assert.equal(get("copilot-check").hidden, client !== "github-copilot");
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
   const [, , folder] = clientRows.find(([id]) => id === client);
   for (const id of ["approval-files", "zip-checks-note"]) assert.equal(get(id).hidden, guide !== approval);
@@ -160,6 +161,24 @@ for (const row of guideRows) {
     });
   }
 }
+
+test("checks all Copilot project folders before either install and follows the selected guide", async () => {
+  const copied = [];
+  const ui = openPage("#first-node-csv-worker/github-copilot", { writeText: value => copied.push(value) });
+  assert(page.indexOf('id="copilot-check"') < page.indexOf('id="zip"'));
+  assert(page.indexOf('id="copilot-check"') < page.indexOf('id="install"'));
+  for (const [guide] of guideRows) {
+    ui.pickGuide(guide);
+    const command = `git ls-files --full-name --cached --others -- ":/.github/skills/${guide}" ":/.agents/skills/${guide}" ":/.claude/skills/${guide}"`;
+    assert.equal(ui.get("copilot-get").textContent, "/skills get " + guide);
+    assert.equal(ui.get("copilot-files").textContent, command);
+    await ui.copyButton("copilot-files").onclick();
+    assert.equal(copied.at(-1), command);
+  }
+  ui.pickClient("claude-code");
+  assert.equal(ui.get("copilot-check").hidden, true);
+  for (const id of ["copilot-get", "copilot-files"]) assert.equal(ui.get(id).textContent, "");
+});
 
 test("rejects invalid IDs", () => {
   const [guide, client] = ["first-node-csv-worker", "codex"];

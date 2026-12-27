@@ -60,7 +60,9 @@ function refresh() {
   element("trial").hidden = path !== "compare_hosted";
   element("rehearsal").hidden = path !== "compare_hosted";
   element("handoff").hidden = path !== "local_worker";
-  element("workspace-worker").hidden = path !== "local_worker" || facts.calculation !== "standalone_typescript";
+  const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
+  element("local-function").hidden = !localTypeScript;
+  element("workspace-worker").hidden = !localTypeScript;
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";

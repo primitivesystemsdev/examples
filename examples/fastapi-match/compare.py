@@ -84,12 +84,32 @@ def unique_fields(pairs):
     return fields
 
 
+MARCH = {"invoices": [50, 75], "payment": 125}
+
+
+def try_march(parent):
+    """Run only the synthetic batch, in a new queue separate from any app."""
+    queue = demo_queue(parent)
+    queue.parent.mkdir(mode=0o700)
+    jobs = Jobs(queue)
+    jobs.init()
+    jobs.submit(1, "march", MARCH)
+    if not jobs.work_request(1, "march"):
+        raise SystemExit("The demo worker could not pick up March.")
+    receipt = jobs.read(1, "march")
+    if receipt is None or receipt.get("state") != "succeeded":
+        raise SystemExit("The demo has no completed March receipt.")
+    with (queue.parent / "march.json").open("x", encoding="utf-8") as output:
+        output.write(encode(receipt) + "\n")
+    return receipt
+
+
 def march(stage):
     """The template receipt omits the input. Only stage this known synthetic batch."""
     if not stage.is_absolute() or os.path.lexists(stage):
         raise SystemExit("Choose a new absolute stage path in a private directory.")
     require_private(stage.parent, stat.S_ISDIR)
-    sample = encode({"invoices": [50, 75], "payment": 125}).encode()
+    sample = encode(MARCH).encode()
     expected = {"id": "march", "state": "succeeded", "revision": REVISION,
                 "inputSha256": digest(sample), "result": RESULT}
     if sys.stdin.isatty():
@@ -136,12 +156,16 @@ def main():
         step.add_argument("parent", type=Path)
         if name == "work":
             step.add_argument("stage", type=Path)
+    step = steps.add_parser("try-march", help="Create a new local demo receipt in a private folder.")
+    step.add_argument("parent", type=Path)
     step = steps.add_parser("march", help="Read the completed template receipt from stdin.")
     step.add_argument("stage", type=Path)
     args = parser.parse_args()
     try:
         if args.step == "march":
             receipt = march(args.stage)
+        elif args.step == "try-march":
+            receipt = try_march(args.parent)
         elif args.step == "save":
             receipt = save(args.parent)
         else:

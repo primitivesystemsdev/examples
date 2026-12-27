@@ -162,7 +162,9 @@ body and the PostgreSQL client accepts no body. The type alone cannot
 tell you which database the live API is using.
 
 Copy [SavedMarchReport.tsx](SavedMarchReport.tsx) to
-`frontend/src/SavedMarchReport.tsx`. In the [dashboard](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/frontend/src/routes/_layout/index.tsx),
+`frontend/src/SavedMarchReport.tsx`. If you have the `691756d6` ZIP, use
+the linked panel for JSON downloads. It works with the same API.
+In the [dashboard](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/frontend/src/routes/_layout/index.tsx),
 add this import.
 
 ```tsx
@@ -182,6 +184,13 @@ For this single-user trial, sign in and reload the dashboard. Choose
 two invoices for the approved 125 cents. A check stops waiting after 30
 seconds. You can use the same button again. It never submits a job. If the receipt is missing,
 check the original account and database before doing anything else.
+
+After a match, **Download March JSON** checks access and the receipt
+again with a fresh GET. Confirm your browser saved `march.json` in an
+empty private folder. It contains only the completed response body for
+the [TypeScript replay](#compare-the-completed-march-example-with-typescript).
+If the download fails, check again with the same account. Never POST to
+recover a download.
 
 The template caches the user. If another tab changes `access_token` or
 clears storage, the panel drops the result and cancels any check. Reload

@@ -13,7 +13,11 @@ const revision =
   "c30f883cd0d825adebbfa73f635be3e89ac3d5fa3bfb42c727e70d6f8bd30407"
 const inputSha256 =
   "db9a9e44052b8ed579e7166d357fa98fde984fea07fc7d48c1010d4ba6d49879"
-const initial = "Check the report you already submitted."
+const initial = {
+  message: "Check the report you already submitted.",
+  complete: false,
+  offered: false,
+}
 const unexpected =
   "Unexpected reply. Stop and ask the operator to check the API release and saved report."
 const unknown =
@@ -69,11 +73,12 @@ function describeReply(data: unknown) {
     }
     if (
       data.state === "succeeded" &&
+      Object.keys(data).length === 5 &&
       isRecord(data.result) &&
       Object.keys(data.result).length === 1 &&
       data.result.minimumInvoices === 2
     ) {
-      return "Matched 125 cents with 2 invoices."
+      return { json: JSON.stringify(data) }
     }
   }
   return unexpected
@@ -94,28 +99,28 @@ function describeError(error: unknown) {
 }
 
 function Report() {
-  const [message, setMessage] = useState<string | null>(initial)
+  const [checkResult, setCheckResult] = useState<typeof initial | null>(initial)
   const active = useRef<AbortController | null>(null)
 
   useLayoutEffect(() => {
     return () => {
       active.current?.abort()
       active.current = null
-      setMessage(initial) // Also clear a view hidden by React Activity.
+      setCheckResult(initial) // Also clear a view hidden by React Activity.
     }
   }, [])
 
-  async function check() {
+  async function check(download = false) {
     if (active.current) return
     const controller = new AbortController()
     active.current = controller
-    setMessage(null)
+    setCheckResult(null)
 
-    function finish(next: string) {
+    function finish(message: string, complete = false) {
       clearTimeout(timeout)
       if (active.current !== controller) return
       active.current = null
-      setMessage(next)
+      setCheckResult({ message, complete, offered: complete && download })
     }
     const timeout = setTimeout(() => {
       finish(unknown)
@@ -131,11 +136,21 @@ function Report() {
         ...lookup,
         signal: controller.signal,
       })
-      finish(
-        status === 200 && headers["cache-control"] === "no-store"
-          ? describeReply(data)
-          : unexpected,
-      )
+      if (active.current !== controller) return
+      if (status !== 200 || headers["cache-control"] !== "no-store") {
+        return finish(unexpected)
+      }
+      const reply = describeReply(data)
+      if (typeof reply === "string") return finish(reply)
+
+      // Download only this fresh, owner-scoped GET. Never reuse an earlier reply.
+      if (download) {
+        const link = document.createElement("a")
+        link.download = "march.json"
+        link.href = `data:application/json;charset=utf-8,${encodeURIComponent(reply.json)}`
+        link.click()
+      }
+      finish("Matched 125 cents with 2 invoices.", true)
     } catch (error) {
       finish(describeError(error))
     }
@@ -148,12 +163,36 @@ function Report() {
       <button
         type="button"
         className="underline disabled:opacity-50"
-        disabled={message === null}
-        onClick={check}
+        disabled={checkResult === null}
+        onClick={() => check()}
       >
         Check saved report
       </button>
-      <p role="status">{message ?? "Checking the saved report…"}</p>
+      <p role="status">
+        {checkResult?.message ?? "Checking the saved report…"}
+      </p>
+      {checkResult?.complete && (
+        <button
+          type="button"
+          className="underline"
+          onClick={() => check(true)}
+        >
+          Download March JSON
+        </button>
+      )}
+      {checkResult?.offered && (
+        <p>
+          Check that your browser saved march.json.{" "}
+          <a
+            className="underline"
+            href="https://github.com/primitivesystemsdev/examples/blob/main/examples/fastapi-match/README.md#already-have-the-125-cent-march-receipt"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Compare it locally in TypeScript
+          </a>
+        </p>
+      )}
     </section>
   )
 }

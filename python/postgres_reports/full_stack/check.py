@@ -119,7 +119,14 @@ def run():
     if not base.strip():
         raise SystemExit("Set TEST_REPORT_DSN to a disposable PostgreSQL database.")
     schema = "test_reports_" + uuid4().hex
-    database = make_conninfo(base, options=f"-csearch_path={schema} -clock_timeout=5s")
+    try:
+        database = make_conninfo(base, options=f"-csearch_path={schema} -clock_timeout=5s")
+    except psycopg.ProgrammingError:
+        # The driver's parse error can include the entire connection string.
+        raise SystemExit(
+            "Set TEST_REPORT_DSN to a plain Psycopg connection string for a disposable "
+            "database. For URLs, use postgresql://."
+        ) from None
     with transaction(base) as db:
         db.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
     try:

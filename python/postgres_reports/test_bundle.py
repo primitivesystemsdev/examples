@@ -6,6 +6,7 @@ import stat
 import subprocess
 import sys
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile
@@ -53,6 +54,26 @@ class BundleTest(unittest.TestCase):
             self.assertEqual(archive.namelist(), [folder + name for name in sorted(expected)])
             for name, source in expected.items():
                 self.assertEqual(archive.read(folder + name), (bundle.ROOT / source).read_bytes())
+
+    @unittest.skipUnless(find_spec("psycopg"), "Requires the template's Psycopg dependency")
+    def test_full_stack_check_rejects_sqlalchemy_url_privately(self):
+        with TemporaryDirectory() as tmp:
+            with ZipFile(io.BytesIO(bundle.build(full_stack=True))) as archive:
+                archive.extractall(tmp)
+            backend = Path(tmp, "backend")
+            (backend / "app/api").mkdir(parents=True)
+            (backend / "app/api/deps.py").touch()
+            check = Path(tmp, "fastapi-template-reports/python/postgres_reports/full_stack/check.py")
+            result = subprocess.run(
+                [sys.executable, "-IB", str(check)], cwd=backend,
+                env={"TEST_REPORT_DSN": "postgresql+psycopg://example.invalid/private-test"},
+                capture_output=True, text=True, timeout=10,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("TEST_REPORT_DSN", result.stderr)
+        self.assertIn("postgresql://", result.stderr)
+        self.assertNotIn("private-test", result.stderr + result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_refuse_to_overwrite_an_earlier_download(self):
         with TemporaryDirectory() as tmp:

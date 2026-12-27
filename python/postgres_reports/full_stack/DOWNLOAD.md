@@ -8,13 +8,16 @@ The SQLite example uses the same URL and a different store.
 ## Try a new report in the Full Stack FastAPI Template
 
 Use a clean [template backend](https://github.com/fastapi/full-stack-fastapi-template/tree/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend)
-with its synced Python 3.14 environment. From the extracted folder run
-`examples="$(pwd -P)"`. Keep this shell open and change to `backend/`.
+with its synced Python 3.14 environment. In the extracted
+`fastapi-template-reports/` directory, review
+`python/postgres_reports/full_stack/check.py` and run `examples="$(pwd -P)"`.
+Keep this shell open and change to the template’s unmodified `backend/`.
 
-Review `python/postgres_reports/full_stack/check.py`. Export
-`TEST_REPORT_DSN` privately for a **disposable PostgreSQL database**.
-The check creates and drops a schema, creates synthetic users
-and runs the worker. It needs no server listening on a port.
+Export `TEST_REPORT_DSN` privately for a **disposable PostgreSQL database**
+where the test role can create schemas. Use a plain Psycopg connection
+string such as a `postgresql://` URL. The template’s `postgresql+psycopg://`
+prefix is for SQLAlchemy. The check creates and drops a schema, creates
+synthetic users and runs the worker without starting a web server.
 
 ```sh
 uv run --offline --no-sync python -IB "${examples:?Set examples first}/python/postgres_reports/full_stack/check.py"

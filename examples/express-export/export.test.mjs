@@ -13,7 +13,7 @@ import { exportRouter } from "./exports.mjs";
 
 const cli = fileURLToPath(import.meta.resolve("@primitivesystemsdev/first-worker/examples/first-worker.mjs"));
 
-function setup(t, canExport) {
+function setup(t, canExport, options) {
   const root = mkdtempSync(join(tmpdir(), "express-export-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (cwd, ...args) => execFileSync(process.execPath, args, { cwd, env: {}, encoding: "utf8" });
@@ -29,17 +29,18 @@ function setup(t, canExport) {
       req.user = user;
       if (dropReply) res.json = () => res.destroy();
       next();
-    }, exportRouter(db, canExport));
+    }, exportRouter(db, canExport, options));
     const server = app.listen(0, "127.0.0.1");
     try {
       await once(server, "listening");
       const url = `http://127.0.0.1:${server.address().port}/exports/report`;
-      const put = (month) => fetch(url, {
+      const put = (month, key = "report") => fetch(new URL(key, url), {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }),
       });
       const status = (method = "GET") => fetch(url, { method });
       const file = (method = "GET") => fetch(url + "/file", { method });
-      await exercise({ db, put, status, file });
+      const get = path => fetch(new URL(path, url));
+      await exercise({ db, put, status, file, get });
     } finally {
       await new Promise(resolve => server.close(resolve));
       db.close();
@@ -52,12 +53,104 @@ function setup(t, canExport) {
 const alice = { id: "alice" };
 const bob = { id: "bob" };
 
+test("a new device can find the export by account after a lost reply", async t => {
+  const allowed = new Set([alice.id, bob.id]);
+  const { asUser, work } = setup(t, owner => allowed.has(owner), { history: true });
+  await asUser(alice, async ({ put }) => {
+    await assert.rejects(put("2026-11", "forget-this-key"), TypeError);
+  }, true);
+
+  const history = "/exports/saved/list";
+  await asUser(alice, async ({ get }) => {
+    const page = await get(history);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("cache-control"), /no-store/);
+    const html = await page.text();
+    assert.match(html, /2026-11.*Pending/);
+    assert.doesNotMatch(html, /forget-this-key|Download CSV/);
+  });
+
+  // No HTTP process or notification is needed to find pending work.
+  const saved = work();
+  assert.equal(saved.status, "succeeded");
+  let path;
+  await asUser(alice, async ({ db, get }) => {
+    // Start from the account page alone and follow the rendered link.
+    const pageReply = await get(history);
+    assert.match(pageReply.headers.get("content-type"), /^text\/html/);
+    const html = await pageReply.text();
+    const href = html.match(/href="([^"]+\/file)"/)[1];
+    const download = new URL(href, "https://app.invalid" + history).pathname;
+    const file = await get(download);
+    assert.equal(file.status, 200);
+    assert.equal(hash("sha256", await file.bytes()), saved.sha256);
+    const stored = db.prepare("SELECT * FROM export_history").get();
+    assert.doesNotMatch(JSON.stringify(stored), /alice|forget-this-key/);
+    const list = await get("/exports");
+    assert.match(list.headers.get("cache-control"), /no-store/);
+    const page = await list.json();
+    const ref = page.entries[0].ref;
+    assert.match(ref, /^[a-f0-9-]{36}$/);
+    assert.deepEqual(page, { entries: [{ ref, month: "2026-11" }], before: null });
+    path = `/exports/saved/${ref}`;
+    assert.equal((await (await get(path + "/status")).json()).sha256, saved.sha256);
+    assert.equal(download, path + "/file");
+  });
+  await asUser(bob, async ({ get }) => {
+    assert.deepEqual((await (await get("/exports")).json()).entries, []);
+    const empty = await (await get(history)).text();
+    assert.match(empty, /No saved exports/);
+    assert.doesNotMatch(empty, /2026-11|Download CSV/);
+    assert.equal((await get(path + "/status")).status, 404);
+    assert.equal((await get(path + "/file")).status, 404);
+  });
+  allowed.delete(alice.id);
+  for (const [user, denied] of [[alice, 403], [undefined, 401]]) {
+    await asUser(user, async ({ get }) => {
+      for (const route of ["/exports", history, path + "/status", path + "/file"]) {
+        assert.equal((await get(route)).status, denied);
+      }
+    });
+  }
+  assert.equal(work().status, "idle");
+});
+
+test("history and the worker row commit together, without adopting older jobs", async t => {
+  const { asUser, dir } = setup(t, () => true, { history: true });
+  const legacy = new DatabaseSync(join(dir, "first-export.sqlite"));
+  assert.throws(() => exportRouter(legacy, undefined, { history: true }), /access check/);
+  exportRouter(legacy);
+  const id = hash("sha256", JSON.stringify([alice.id, "report"]));
+  legacy.prepare("INSERT INTO exports (id, month) VALUES (?, ?)").run(id, "2026-10");
+  legacy.close();
+  await asUser(alice, async ({ db, get, put, status }) => {
+    assert.equal((await (await status()).json()).month, "2026-10");
+    assert.deepEqual((await (await get("/exports")).json()).entries, []);
+    db.exec(`CREATE TRIGGER reject_history BEFORE INSERT ON export_history
+      BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
+    assert.equal((await put("2026-11", "new")).status, 500);
+    assert.equal((await get("/exports/new")).status, 404);
+    db.exec("DROP TRIGGER reject_history");
+    for (let i = 0; i < 21; i++) assert.equal((await put("2026-11", "n" + i)).status, 202);
+    assert.equal((await put("2026-11", "n0")).status, 202);
+    const first = await (await get("/exports")).json();
+    assert.equal(first.entries.length, 20);
+    const html = await (await get("/exports/saved/list")).text();
+    assert.ok(html.includes(`href="?before=${first.before}"`));
+    const last = await (await get("/exports?before=" + first.before)).json();
+    assert.equal(last.entries.length, 1);
+    assert.equal(last.before, null);
+    assert.equal(new Set([...first.entries, ...last.entries].map(row => row.ref)).size, 21);
+  });
+});
+
 test("a lost reply and a stopped Express app leave one recoverable export", async (t) => {
   const { asUser, work } = setup(t);
   await asUser(alice, async ({ put }) => {
     await assert.rejects(put("2026-11"), TypeError);
   }, true);
-  await asUser(alice, async ({ put, status, file }) => {
+  await asUser(alice, async ({ put, status, file, get }) => {
+    assert.equal((await get("/exports/saved/list")).status, 404);
     assert.deepEqual(await (await status()).json(), { status: "pending", month: "2026-11" });
     const retry = await put("2026-11");
     assert.equal(retry.status, 202);

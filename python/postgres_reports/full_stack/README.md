@@ -168,9 +168,14 @@ two invoices for the approved 125 cents. A check stops waiting after 30
 seconds. You can use the same button again. It never submits a job. If the receipt is missing,
 check the original account and database before doing anything else.
 
-The template caches the user. If your app switches sessions in place,
-pass `null` while access is uncertain and a new non-secret view key after
-each login, owner or access change, even for the same UUID.
+The template caches the user. If another tab changes `access_token` or
+clears storage, the panel drops the result and cancels any check. Reload
+the dashboard and verify the account before checking again.
+
+Changes in this tab don’t trigger a storage event. If you switch accounts
+in place, pass `null` before changing sessions. After confirming access,
+pass a fresh non-secret view key for each login, owner or access change,
+even for the same UUID.
 
 ## Approve a payment and check the result
 

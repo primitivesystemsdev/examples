@@ -145,7 +145,7 @@
       "name": "postgres-worker",
       "type": "registry:item",
       "title": "Run a TypeScript report with a PostgreSQL background worker",
-      "description": "Add a first background worker to a TypeScript app with Postgres and no shared disk. Return 202, confirm a lost reply and run a long-running worker service in a separate Node.js process. Reserve an empty postgres-worker/ directory.",
+      "description": "Add a first background worker for TypeScript report jobs. Confirm a lost reply after 202. Connect your own Next.js App Router handler. The long-running worker service uses Node.js and Postgres with no shared disk. Keep postgres-worker/ free.",
       "dependencies": [
         "pg@8.23.1"
       ],
@@ -239,7 +239,7 @@
           "target": "~/postgres-worker/server/SERVICE.md"
         }
       ],
-      "docs": "Open postgres-worker/server/README.md. Review schema.sql and try the demo in a disposable database. To keep a worker polling, follow postgres-worker/server/SERVICE.md. You supply pool.mjs and start service.mjs in a separate process. Follow postgres-worker/server/route.md to connect your authenticated routes."
+      "docs": "From the app root, run node --test postgres-worker/server/route.test.mjs (two checks without a database).\nIn postgres-worker/server/, see README.md for a disposable database demo and route.md for authenticated routes. For continuous pickup, follow SERVICE.md, supply pool.mjs and start service.mjs separately.\nFor Next.js, skip the worker download and connect your own route using https://github.com/primitivesystemsdev/examples/blob/a184462daf968d8c5d5f2649591c5abed664de59/examples/next-postgres/README.md#add-one-app-router-route"
     },
     {
       "name": "forecast-job",

@@ -96,6 +96,8 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
     "examples/own-function/sv/files/+page.svelte",
     "examples/own-function/sv/files/+page.server.js",
     "examples/own-function/sv/files/invoice.server.js",
+    "examples/own-function/sv/my-report/+page.svelte",
+    "examples/own-function/sv/my-report/+page.server.js",
   ];
   assert.deepEqual(worker.files.toSorted(), [...runtime, ...npmOnly].toSorted());
 });

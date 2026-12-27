@@ -18,7 +18,8 @@ test("install once, save in one process and read in another", t => {
   writeFileSync(join(cwd, "package.json"), '{"type":"module","private":true}');
   writeFileSync(join(routes, "+page.svelte"), "<p>Home</p>");
   const additions = [];
-  const install = () => addon.run({
+  const install = options => addon.run({
+    options,
     dependencyVersion: name => {
       assert.equal(name, "@types/node");
       return undefined;
@@ -30,8 +31,9 @@ test("install once, save in one process and read in another", t => {
         additions.push([name, version]);
       },
       file(path, edit) {
-        assert.match(path, /^src\/routes\/first-worker\//);
-        mkdirSync(join(routes, "first-worker"), { recursive: true });
+        const page = options?.page === "report" ? "my-report" : "first-worker";
+        assert(path.startsWith(`src/routes/${page}/`));
+        mkdirSync(join(routes, page), { recursive: true });
         writeFileSync(join(cwd, path), edit(""), { flag: "wx" });
       }
     }
@@ -73,4 +75,24 @@ test("install once, save in one process and read in another", t => {
   node(cwd, worker, "work-next", "--id", "svelte-demo-1");
   assert.deepEqual(visit("check"), { ok: true, message: "3 invoices total 250 cents." });
   assert.deepEqual(JSON.parse(node(cwd, worker, "work-next")), { status: "idle" });
+
+  const options = { page: "report" };
+  assert.match(addon.nextSteps({ options }).join(" "), /#use-your-own-report/);
+  assert.equal(addon.options.page.default, "invoice");
+  assert.throws(() => install({ page: "other" }), /Choose invoice or report/);
+  const report = join(root, "my-report");
+  writeFileSync(report, "occupied");
+  assert.throws(() => install(options), /existing .*my-report/);
+  assert.equal(readFileSync(report, "utf8"), "occupied");
+  assert(!existsSync(join(routes, "my-report")));
+  rmSync(report);
+  install(options);
+  for (const file of ["+page.svelte", "+page.server.js"]) {
+    assert.deepEqual(readFileSync(join(routes, "my-report", file)),
+      readFileSync(new URL(`./my-report/${file}`, import.meta.url)));
+  }
+  assert(!existsSync(report));
+  assert(!existsSync(join(routes, "my-report", "invoice.server.js")));
+  assert.throws(() => install(options), /unused/);
+  assert.equal(visit("check").message, "3 invoices total 250 cents.");
 });

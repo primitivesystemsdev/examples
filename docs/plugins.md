@@ -355,7 +355,9 @@ node examples/verify-skills.mjs --offline --django-source ../my-app codex
 
 Expect `codex first-django-worker matches`. Check `skills-lock.json` separately.
 
-The source checks compare your copy byte for byte with the guide in the checkout. They also stop if the checkout's own guide has changed from the reviewed version. They accept `codex` for `.agents/skills/` and `claude-code` for `.claude/skills/`. Compare an older source copy with the checkout it came from.
+The source checks compare your copy byte for byte with the guide in the checkout. They also stop if the checkout's own guide has changed from the reviewed version. Compare an older source copy with the checkout it came from.
+
+Use the directory to choose the last argument. For a project copy made by `skills@1.12.2`, use `codex` for `.agents/skills/` even if you chose Cursor, GitHub Copilot, OpenCode or [Windsurf](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/src/agents/definitions.ts#L810-L815). Use `claude-code` for `.claude/skills/`. The check reads files without starting an agent.
 
 GitHub CLI adds metadata to the file, so its copies fail the source checks. `--gh-installed` checks the whole file, including that metadata, against the revision you name.
 
@@ -376,9 +378,11 @@ GitHub CLI 2.94.0 uses the same folders for the [FastAPI](#try-a-first-fastapi-w
 | [Cline](https://github.com/cline/cline/pull/9074) | `client=cline` | `.agents/skills/` |
 | [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `client=gemini-cli` | `.agents/skills/` |
 
-If you already use a shared copy in `.agents/skills/`, check what the editor loads before installing another copy. Junie also reads that directory by default in trusted projects. Devin Local still reads the older Windsurf path. Check `.devin/skills/` too if you use Devin.
+Check what your editor already loads before installing another copy. Junie reads `.agents/skills/` in trusted projects. [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) reads `.devin/skills/`, `.agents/skills/` and the older `.windsurf/skills/`.
 
-After installation, start a fresh session and ask the agent to show the guide’s path before it runs anything. If you see two copies, compare their contents and keep the one you reviewed. The offline `--gh-installed` check verifies the file in the table. It can’t tell you which file the editor chose.
+If `gh` rejects `--agent windsurf`, [GitHub CLI 2.108.0](https://github.com/cli/cli/blob/v2.108.0/internal/skills/registry/registry.go#L175-L178) uses `devin` for `.devin/skills/`. For a fresh PostgreSQL guide, use the [shared project copy](../README.md#install-the-first-nodejs-worker-skill-in-your-project). Choose `skill=first-postgres-worker` and `--agent windsurf` with `skills@1.12.2`. [Verify that copy](#choose-the-check-for-your-copy) with `--postgres-source ../my-app codex`.
+
+After installation, start a fresh session and ask the agent to show the guide’s path before it runs anything. If you see two copies, compare their contents and keep the one you reviewed. For GitHub CLI copies, `--gh-installed` checks the path in the table above. It can’t tell you which file the editor chose.
 
 ## Try a first Django worker
 
@@ -1154,7 +1158,7 @@ To remove it, undo only the new directory for that skill. The separate installat
 
 If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
 
-Browse [the two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples). Building a worker instead? [List the repository’s guides and select one for Node.js, FastAPI or Django](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
+Browse [the two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples). For a first worker, [list the repository’s guides](../README.md#install-the-first-nodejs-worker-skill-in-your-project). For example, look under **First Worker** for `first-postgres-worker` to run a report after the request ends.
 
 To install the checklists, run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
 

@@ -600,8 +600,6 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 ### Decide whether to move this calculation
 
-After a 120-second match, [compare one development run with your saved answer](../examples/bring-a-job/TERMINAL.md) without cloning the repository. The first offline preview can pass with no destination. Before uploading, [check the fresh development preview](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with npm first-worker 0.39.0 or gh-first-worker v1.12.2. Pass `--development-project` last, after the credit limit.
-
 **Already tried to submit?** [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. With the writer stopped and `records` set to the original private directory, run `gh first-worker inspect-trial "$records"` (v1.12.0 through v1.12.2) or `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --inspect-trial "$records"`. npm may download the package. Both commands read the local files without a login or key. Exit 0 means the local ledger holds an accepted receipt. Keep the ID private. To verify the answer, look for `matched` from the terminal helper.
 
 A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
@@ -609,7 +607,16 @@ A match covers this input on your machine. A hosted job starts with a new reques
 - The staged job defaults to 30 seconds and one attempt. The local worker accepts up to 256 KiB each way. Staging checks that the saved result fits in 64 KiB of UTF-8 JSON. For a hosted run, keep the request including its `input` wrapper within 256 KiB. For longer work, use a development project and [stage again with `--timeout-seconds`](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), up to [one hour per attempt](#choose-where-the-job-runs).
 - The parser and schema come from one sample. Tighten both for your real inputs. Test valid and invalid inputs and validate again after editing.
 - A hosted job can’t call an API or query your database. Read the data in your app and send only the fields the calculation needs. If the local input is a top-level array, the hosted job takes it as `items`. The invoice becomes `{"items":[50,75,125]}` and the function still receives `[50,75,125]`.
-- Get approval to upload the code and set the active version. Ask separately before sending input or spending workspace credit on [one development run from the terminal](../examples/bring-a-job/README.md#test-one-hosted-run-from-the-terminal).
+- Get approval to upload the code and set the active version. Ask separately before sending input or spending workspace credit on [one development run from the terminal](../examples/bring-a-job/TERMINAL.md).
+
+#### Check a development project before uploading
+
+The local match and [cost check](#check-the-cost-before-uploading-a-job) need no account. You can stop there. For one hosted run, review [pricing](https://primitivesystems.dev/pricing) and [limits](https://primitivesystems.dev/limits) first.
+
+1. Use your verified account or [sign up](https://primitivesystems.dev/signup) and verify your email. In the [console](https://primitivesystems.dev/console), create or select an empty project and choose **development**. A **Saved trial** is read-only.
+2. Only the workspace owner can open **Settings**. Under **Projects**, look for “TypeScript deployments enabled for this workspace.” Adding credit won’t unlock a CSV-only workspace. Check that the project is active and enough credit is available. Copy **Workspace ID** at the top and **Project ID** under **Projects**.
+3. Keep the original stage. Skip the quickstart’s report starter. The [terminal guide](../examples/bring-a-job/TERMINAL.md#check-the-destination-before-you-deploy) uses a separate `read,deploy` CLI grant. The first offline preview can pass with no destination. Before uploading, [check the fresh development preview](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with npm first-worker 0.39.0 or gh-first-worker v1.12.2. Pass `--development-project` last, after the credit limit.
+4. Only after approval to spend credit, have the owner choose **Read and run** under **Settings → API keys → Key permissions** in development and select **Issue key**. Sign in again if prompted. Use **Read only** to check the result. Keep keys out of chat, logs and client code.
 
 To write the adapter yourself, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
 

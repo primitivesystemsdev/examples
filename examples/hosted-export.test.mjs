@@ -453,6 +453,7 @@ function runCli(t, fault, save = true) {
   mkdirSync(cwd, { mode: 0o700 });
   const fixture = join(dir, "fixture.mjs");
   const log = join(dir, "requests");
+  writeFileSync(log, "");
   writeFileSync(fixture, `
     import assert from "node:assert/strict";
     import { createHash } from "node:crypto";
@@ -461,10 +462,17 @@ function runCli(t, fault, save = true) {
       ${JSON.stringify({ trial, run, file, receipt, original, fault, name, log, recheck })};
     const response = ${response};
     const mock = (${service})(fault, 1);
-    if (fault === "interrupt") {
+    if (["interrupt", "no-links", "probe-collision", "early-race"].includes(fault)) {
       const { default: fs } = await import("node:fs");
       const { syncBuiltinESMExports } = await import("node:module");
-      fs.linkSync = () => process.exit(86);
+      const link = fs.linkSync;
+      fs.linkSync = (from, to) => {
+        if (fault === "interrupt" && to === name) process.exit(86);
+        if (fault === "no-links") throw new Error("Links unavailable");
+        if (fault === "probe-collision") writeFileSync(to, "keep", { flag: "wx" });
+        if (fault === "early-race") writeFileSync(name, "keep", { flag: "wx" });
+        link(from, to);
+      };
       syncBuiltinESMExports();
     }
     if (fault === "pipe") {
@@ -491,7 +499,7 @@ function runCli(t, fault, save = true) {
   const { status, stdout, stderr } = result;
   for (const hidden of [trial, run, file, receipt.versionId, "sample-secret", "id,total", name, cwd])
     assert.ok(!(stdout + stderr).includes(hidden), hidden);
-  const events = readFileSync(log, "utf8").trim().split("\n");
+  const events = readFileSync(log, "utf8").trim().split("\n").filter(Boolean);
   return { status, stdout, stderr, events, cwd, output: join(cwd, name) };
 }
 
@@ -514,6 +522,25 @@ test("the hosted CLI still leaves only a JSON receipt by default", (t) => {
   assert.deepEqual(result.events, verifiedEvents);
   assert.deepEqual(readdirSync(result.cwd), []);
 });
+
+for (const fault of ["no-links", "probe-collision", "early-race"]) {
+  test("--save-csv stops before opening a trial on " + fault, { skip: !saveSupported }, (t) => {
+    const result = runCli(t, fault);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /No request was sent/);
+    assert.deepEqual(result.events, []);
+    const files = readdirSync(result.cwd);
+    if (fault === "no-links") {
+      assert.match(result.stderr, /hard links/);
+      assert.deepEqual(files, []);
+    } else {
+      assert.equal(files.length, 1);
+      assert.equal(files[0] === name, fault === "early-race");
+      assert.equal(readFileSync(join(result.cwd, files[0]), "utf8"), "keep");
+    }
+  });
+}
 
 test("--save-csv keeps the verified bytes privately after cleanup", { skip: !saveSupported }, (t) => {
   const result = runCli(t);

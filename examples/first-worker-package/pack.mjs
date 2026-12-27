@@ -24,6 +24,9 @@ try {
     ["skills/primitive-local-forecast/SKILL.md", "./forecast-skill.md"],
     ["skills/primitive-tanstack-postgres/SKILL.md", "./postgres-skill.md"],
     ["skills/primitive-nextjs-postgres/SKILL.md", "./next-skill.md"],
+    ["skills/primitive-period-report/SKILL.md", "./period-skill.md"],
+    ["skills/primitive-period-report/orders.mts", "../bring-a-job/orders.mts"],
+    ["skills/primitive-period-report/november.json", "../bring-a-job/november.json"],
   ]);
   for (const path of manifest.files) {
     const guide = guides.get(path);

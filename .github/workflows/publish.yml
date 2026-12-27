@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.48.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.48.0.tgz
+  VERSION: '0.49.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.49.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -154,6 +154,9 @@ jobs:
             examples/first-worker-package/forecast-skill.md
             examples/first-worker-package/postgres-skill.md
             examples/first-worker-package/next-skill.md
+            examples/first-worker-package/period-skill.md
+            examples/bring-a-job/orders.mts
+            examples/bring-a-job/november.json
             examples/first-worker-package/manifest.json
             examples/first-worker-package/pack.mjs
             examples/first-worker-package/verify.mjs
@@ -184,7 +187,7 @@ jobs:
           (cd "$out" && "${clean[@]}" node "$stage/examples/first-worker-package/pack.mjs")
           tarball="$out/$ARCHIVE"
           [[ -f "$tarball" && ! -L "$tarball" ]]
-          printf 'package/%s\n' LICENSE README.md package.json skills/primitive-local-forecast/SKILL.md skills/primitive-tanstack-postgres/SKILL.md skills/primitive-nextjs-postgres/SKILL.md "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
+          printf 'package/%s\n' LICENSE README.md package.json skills/primitive-local-forecast/SKILL.md skills/primitive-tanstack-postgres/SKILL.md skills/primitive-nextjs-postgres/SKILL.md skills/primitive-period-report/SKILL.md skills/primitive-period-report/orders.mts skills/primitive-period-report/november.json "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
           tar -tzf "$tarball" | LC_ALL=C sort > "$out/files.txt"
           diff -u "$out/allowed.txt" "$out/files.txt"
           "${clean[@]}" node --test --test-concurrency=1 worker-pilot/where.test.mjs examples/first-worker.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/function-save-text.test.mjs examples/function-route.test.mjs examples/check-job-input.test.mjs

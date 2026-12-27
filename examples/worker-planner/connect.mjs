@@ -22,6 +22,10 @@ const formats = {
     json({ mcpServers: { worker_planner: { command, args: [server] } } }),
   copilot: (command, server) =>
     json({ mcpServers: { worker_planner: { type: "stdio", command, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } } }),
+  // OpenCode V2. Keep both tools individually discoverable outside Code Mode.
+  opencode: (command, server) => json({
+    mcp: { servers: { worker_planner: { type: "local", command: [command, server], codemode: false } } },
+  }),
   zed: (command, server) => JSON.stringify({
     context_servers: { worker_planner: { command, args: [server], remote: false } },
     agent: {
@@ -43,6 +47,7 @@ function check(ok) {
 
 // Refuse control characters, line separators and ${...} editor substitutions.
 function checkText(path) {
+  if (client === "opencode") check(!/\{(?:env|file):/u.test(path));
   check(path !== "" && path.isWellFormed() && !/[\p{Cc}\p{Zl}\p{Zp}]|\$\{/u.test(path));
 }
 
@@ -54,7 +59,7 @@ function canonical(path) {
 }
 
 const [client, directory, ...extra] = process.argv.slice(2);
-let problem = "Usage: node connect.mjs codex|claude|copilot|zed [directory]";
+let problem = "Usage: node connect.mjs codex|claude|copilot|zed|opencode [directory]";
 try {
   check(Object.hasOwn(formats, client) && extra.length === 0);
 

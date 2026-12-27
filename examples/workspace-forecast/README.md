@@ -1,4 +1,4 @@
-# Recover a forecast from an npm workspace
+# Recover a forecast from a workspace
 
 How often will demand exceed 350 units in a 30-day month? Simulate 10,000
 months. Save the request in `apps/web`, let the caller exit, then finish
@@ -10,16 +10,33 @@ Keep the original directory on a private, persistent disk.
 
 ## Set up once
 
-Use macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
-Start in a fresh copy of `workspace-forecast/` outside any other project.
-Review both manifests and [the demo](apps/web/demo.mjs). With permission
-to download the two pinned development tools, run
+Use macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Review both manifests and [the demo](apps/web/demo.mjs). Choose one setup.
+Get permission to download both pinned tools and stop on any error.
+
+**Fresh copy with npm 11.** Start in `workspace-forecast/` outside any other project.
 
 ```sh
 npm install --include=dev --ignore-scripts --no-audit --no-fund &&
 cd apps/web &&
 node demo.mjs guide
 ```
+
+**Existing pnpm workspace.** Use a trusted app at `apps/web` on a private disk.
+Stop if `demo.mjs` or `forecast-worker/` already exists there. With approval
+to change the app and workspace lockfile, copy just [demo.mjs](apps/web/demo.mjs)
+into that app. Merge the two exact `devDependencies` and the permitted
+`intent.skills` entry from [the example](apps/web/package.json) into the app’s
+manifest. Keep its other entries and leave the workspace settings alone.
+Keep `apps/web/forecast-worker/` out of Git. From the workspace root, run
+
+```sh
+pnpm --filter ./apps/web install --ignore-scripts &&
+cd apps/web &&
+node demo.mjs guide
+```
+
+## Review and save
 
 This prints the installed `primitive-local-forecast` guide. Follow the
 commands here once. Skip the separate `demo-1` request. If the guide is
@@ -29,7 +46,7 @@ with no app dependency can leave the guide out of Intent’s list.
 
 From `apps/web`, generate the files. Setup checks that Intent lists the
 guide and resolves the same First Worker version and directory as Node,
-including when npm puts it in the root `node_modules`.
+even when npm hoists the package or pnpm links it into the app.
 
 ```sh
 node demo.mjs setup

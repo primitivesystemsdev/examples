@@ -145,14 +145,32 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.13`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.13`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
+
+The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.13. In a new Codex session, select `first-worker:add-background-job` and try this request.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.13.
+
+Codex CLI 0.144.4 can show `local` after installation. In Bash or Zsh, set `installed` to the absolute path printed after `Installed plugin root` by the add command. From the root of the reviewed checkout, compare the three source files with the cached copies.
+
+```sh
+(
+  set -o pipefail
+  (cd examples/first-worker-plugin &&
+    shasum -a 256 plugin.json LICENSE skills/add-background-job/SKILL.md) |
+    (cd "${installed:?Set installed to the Installed plugin root directory}" &&
+      shasum -a 256 -c -)
+)
+```
+
+Expect three `OK` lines. Stop if any file is missing or differs. Check the root `plugin.json` even if the CLI also generated a file under `.codex-plugin/`.
+
+In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Use the editable invoice sample in a new private directory and keep it so I can inspect the result. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
@@ -250,7 +268,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.13. Your existing app and worker keep their files.
+Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.13. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -1135,9 +1153,18 @@ If your IDE has [Context7 MCP](https://github.com/upstash/context7#mcp-tools), c
 }
 ```
 
-If the answer points to the SaaS Starter, that example calculates a report from three numbers. It can’t read orders from your database. The index can lag behind GitHub. [Open the Next.js and PostgreSQL example on GitHub](https://github.com/primitivesystemsdev/examples/blob/252b1acd43b4c269389929e57244f0e8d0ec46ca/examples/next-postgres/README.md) for the route and separate worker.
+For TanStack Start, change the framework in the question. The index can lag behind GitHub. If it suggests the SaaS Starter, that example takes three numbers as input. Use the guides below for live orders.
 
-In the guide’s test, send the original body, `{"id":"next-november","input":{"month":"2026-11"}}`, to `POST /reports/requests/confirm` after a lost reply. The server checks the signed-in user’s permissions and compares the saved input without creating another job.
+**Already started a report?** Skip setup. In the same account, use the guide’s `orderReport` client in an async click handler. These examples check the November demos.
+
+| Guide and server route | Check the original demo request |
+| --- | --- |
+| [Next.js App Router](https://github.com/primitivesystemsdev/examples/blob/528d53049598a9f3d132fc0c3c85bc3784f2cdbd/examples/next-postgres/README.md) · `app/reports/[[...path]]/route.ts` | `await orderReport("next-november", "2026-11").confirm()` |
+| [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/528d53049598a9f3d132fc0c3c85bc3784f2cdbd/examples/tanstack-postgres/README.md) · `src/routes/reports.$.ts` | `await orderReport("november", "2026-11").confirm()` |
+
+The client sends the original JSON to `POST /reports/requests/confirm`. For the Next.js demo that’s `{"id":"next-november","input":{"month":"2026-11"}}`. Use your own saved ID and month for a real report.
+
+The server checks permission and reads the original request. A `202 pending` means the job was saved. For `missing` or `unknown`, check the account and database before confirming again. Stop on `failed`, `conflict` or `rejected`. Never submit another job to check the first.
 
 ### Connect Claude to the public docs
 

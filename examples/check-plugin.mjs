@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.18");
+assert.equal(firstCfg.version, "1.0.19");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -168,7 +168,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.52.0";
+const npmPin = "first-worker@0.53.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -295,10 +295,17 @@ const trial = skillGuide.split("## Try a restart in Node")[1].split("## Use a fu
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-checked demo-1 < ./invoice-worker/sample.json"));
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json"));
 const own = skillGuide.split("## Use a function from the app")[1].split("## Did the request save?")[0];
+assert.match(own, /Skip the temporary trial[\s\S]*gh first-worker try/);
+assert.match(own, /90-second report with a known answer, skip preview/);
+assert.match(own, /no worker or child is still running/);
+assert.ok(own.includes("--timeout-ms 1200000"));
+assert.ok(own.includes("serve --timeout-ms 120000`"));
+assert.ok(own.includes("approval to process the whole queue"));
 const steps = [
   "preview < sample.json", "request report-1 < sample.json",
-  "work-checked report-1 --timeout-ms 1200000 < sample.json",
-  "result-checked report-1 < sample.json", "](#connect-the-app)",
+  "confirm report-1 < sample.json", "For `succeeded`, skip pickup.",
+  "work-checked report-1 --timeout-ms 120000 < sample.json",
+  "Confirm again.", "result-checked report-1 < sample.json", "worker.mjs summary", "](#connect-the-app)",
 ];
 let cursor = -1;
 for (const step of steps) {

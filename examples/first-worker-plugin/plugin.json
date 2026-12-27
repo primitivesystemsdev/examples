@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",
@@ -38,7 +38,7 @@
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
           "My Next.js app needs a 90-second report on live orders in Postgres. Show me how to finish it after the request ends.",
-          "My TanStack Start app needs its first Postgres worker. Show me the templates before changing any routes.",
+          "My TypeScript report takes 90 seconds. Save one synthetic request and show me the result after the caller exits.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
       }

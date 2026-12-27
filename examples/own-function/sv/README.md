@@ -20,6 +20,10 @@ It doesn't run the Svelte CLI or render the page.
 
 ## Start a fresh app
 
+Already have a SvelteKit 3 app and a function? [Use your own report](#use-your-own-report)
+without installing the add-on. You can [download a saved CSV](#download-a-saved-csv)
+and verify its bytes after a restart.
+
 Use Node 24.24.0+ on 24.x, npm 11 and Bash or Zsh. Start in a new private
 directory with room for two folders, `app` and `invoice-worker`. The add-on
 works with SvelteKit 3 and the default `src/routes` directory.
@@ -90,11 +94,13 @@ storage. Avoid it on edge runtimes, ephemeral disks or separate replicas.
 
 ## Use your own report
 
-Keep the invoice demo. This adds `/my-report` in the same app with a
-separate worker outside Vite. It uses one reviewed input and one fixed ID.
-Use synthetic data on a private machine. There is no sign-in.
+Use a trusted SvelteKit 3 app with `src/routes`, Node types and Node 24.24.0+ on 24.x.
+This adds `/my-report` and a separate worker outside Vite. The form shares
+one reviewed input and one fixed ID. Use synthetic data on a private
+machine with persistent local storage. There is no sign-in.
 
-Stop Vite. From `app/`, create two new folders. Stop if either exists.
+Stop Vite. From your app root (`app/`), create two new folders. Stop if
+either exists.
 
 ```sh
 mkdir -m 700 ../my-report &&
@@ -106,7 +112,8 @@ mkdir src/routes/my-report
 - Put a self-contained [report.ts](../src/report.ts) exporting `buildReport`
   and [sample.json](../sample.json) in `../my-report/`. Use the linked
   latency example or your own reviewed function and fixed JSON input.
-  For your own output, change the field checks and summary in
+  If your function returns CSV text, [set up the download](#download-a-saved-csv)
+  before continuing. For other output, change the field checks and summary in
   `+page.server.js` before saving anything. Return only fields you want to show.
 
 Generate the worker once. This downloads the CLI from npm.
@@ -117,7 +124,9 @@ Generate the worker once. This downloads the CLI from npm.
 ```
 
 Review the generated `../my-report/first-job/job.json` and worker. From
-`app/` run `npm run check && npm run dev -- --host 127.0.0.1`.
+`app/`, run `node ../my-report/first-job/worker.mjs check-module` to import
+the module without calling the report. Stop unless it prints
+`{"status":"loaded"}`. Then run `npm run check && npm run dev -- --host 127.0.0.1`.
 Open `/my-report` on that address and choose **Save request** once.
 **Check result** confirms the same input without creating a request.
 If you lose the save reply, check first. If unconfirmed, stop and keep
@@ -130,7 +139,31 @@ finish just that request from `app/`. This runs your code with your permissions.
 node ../my-report/first-job/worker.mjs work-checked latency-1 --timeout-ms 60000 < ../my-report/sample.json
 ```
 
-Restart Vite on the same host and choose **Check result**. The sample shows
+Restart Vite on the same host and choose **Check result**. The default shows
 **20 requests. p95 260 ms. 2 over budget.** For a different function, use
 a fresh worker folder and update the server paths. Give new input a new ID
 in both the server and the command. Keep the old queue and exact input.
+
+### Download a saved CSV
+
+Set `offerCsv` to `true` in `+page.server.js` only if `buildReport` returns
+one CSV string safe to share in full. Checking sends the entire file to
+the page. Already saved a CSV? Keep the original worker, ID and input
+unchanged. Choose **Check result** without saving or running it again.
+
+For a fresh trial with the latency sample, rename `buildReport` to `measure` in
+your copy of `report.ts` and append this function before generating the worker.
+
+```ts
+export function buildReport(input: Samples) {
+  const { requests, p95Ms, overBudget } = measure(input);
+  return `requests,p95_ms,over_budget\n${requests},${p95Ms},${overBudget}\n`;
+}
+```
+
+Continue at **Generate the worker once** above. After the restart, choose
+**Check result**, then **Download report.csv**. The sample is 37 bytes.
+Compare the SHA-256 shown on the page with `shasum -a 256 report.csv` on
+macOS or `sha256sum report.csv` on Linux. The worker receipt hashes the
+JSON string, including quotes and escapes. The download contains the
+original UTF-8 text.

@@ -264,6 +264,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Generate a PDF in a Python background worker | [Approve a forecast in FastAPI and save the original PDF after the worker exits](python/forecast_pdf/README.md) |
 | Download an invoice PDF after the FastAPI app stops | [Render the file once and check access on every download](python/first_worker/README.md#download-a-saved-invoice-pdf) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
+| Build an Observable Framework dashboard from a finished job | [Read 100,000 sales rows and their receipt from one ZIP](examples/observable-export/README.md) |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
 | Export selected rows from Django admin | [Submit after commit and recover a lost reply](python/stock_reports/README.md). Download a CSV or [make an Excel workbook with django-import-export](python/stock_reports/EXCEL.md). [Get the 30 KB demo](https://github.com/primitivesystemsdev/examples/releases/download/django-stock-b80dc26a/django-stock-reports.zip). |
@@ -281,7 +282,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Can my Railtracks agent tell me when a report is ready? | [Check two saved payments without giving the agent amounts or permission to run them](python/invoice_package/RAILTRACKS.md) |
 | Add a background worker to a Pydantic AI tool in FastAPI | [Approve an invoice match, close the chat and read the result from the app](python/INVOICE-CHAT.md) |
 | A Pydantic AI chat needs a long calculation | [Run a deferred tool in a separate Python worker](python/CHAT.md) or [resume a paused chat after approval](python/CHAT.md#resume-the-same-chat-after-approval) |
-| Start a worker from a SvelteKit form action | [Use `sv create` to add a local invoice worker](examples/own-function/sv/README.md#start-a-fresh-app) or [recover a saved reorder plan after restart](sveltekit/README.md) |
+| Start a worker from a SvelteKit form action | [Download a saved CSV after a restart](examples/own-function/sv/README.md#download-a-saved-csv). [Use `sv create` to add a local invoice worker](examples/own-function/sv/README.md#start-a-fresh-app) or [recover a saved reorder plan after restart](sveltekit/README.md) |
 | Close an Expo Web tab while a CSV is pending | [Save the request in Expo Router and finish it in a local Node process](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Run an orders report in a T3 app | [Check a NextAuth session and Drizzle grant, then keep working after HTTP 202](examples/t3-postgres/README.md). The worker shares PostgreSQL with the app. |

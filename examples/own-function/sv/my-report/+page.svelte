@@ -10,5 +10,8 @@
   <p>Already tried saving? Check the result. Checking never submits work.</p>
   <form method="POST" action="?/check"><button>Check result</button></form>
   <p role="status">{form?.message ?? "Ready to check."}</p>
+  {#if form && "csv" in form && form.csv}
+    <a href={form.csv} download="report.csv">Download report.csv</a>
+  {/if}
   <form method="POST" action="?/save"><button>Save request</button></form>
 </main>

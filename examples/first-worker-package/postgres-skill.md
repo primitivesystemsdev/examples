@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.49.0'
+  library_version: '0.50.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -17,13 +17,13 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.49.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.50.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
 Lost a reply? Skip setup and submission. Keep the original route. With the default path, as the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
 
-For the fixed demo only, from the original project root with the same disposable database, run
+For the fixed demo only, from the original app root with the same disposable database, run
 
 ```sh
 (cd postgres-worker/server && node demo.mjs confirm)
@@ -33,13 +33,22 @@ Return a saved result. On pending, check the same request after the retry delay.
 
 ## Verify a new worker offline
 
-Use Bash or Zsh and Node 24.24+ on 24.x at the private npm project root. In a workspace, stay in the app directory even if the package is installed at the workspace root. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
+Use Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x at the app root. Stay in that app even if npm hoisted the package or pnpm linked it. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
 
 ```sh
 pwd -P &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.50.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --tanstack
@@ -61,7 +70,7 @@ Follow [the React guide](https://github.com/primitivesystemsdev/examples/blob/87
 
 ## Optional local demo
 
-After approval to install the driver and set up PostgreSQL, open `postgres-worker/server/README.md`. You already have the files. From the project root, run only the shell block under **From the ZIP**, then **Set up the local database** through `demo-orders.sql`. Use a fresh local PostgreSQL 17 database `primitive_worker_demo`. Return to the project root in that shell with `cd ../..`.
+After approval to install the driver and set up PostgreSQL, open `postgres-worker/server/README.md`. You already have the files. From the app root, run only the shell block under **From the ZIP**, then **Set up the local database** through `demo-orders.sql`. Use a fresh local PostgreSQL 17 database `primitive_worker_demo`. Return to the app root in that shell with `cd ../..`.
 
 The demo bypasses app authentication with fixed owner `demo-alice`, ID `november` and month `2026-11`. Never expose it to users. With approval, submit once on an empty queue. Confirm as above even after a lost reply.
 

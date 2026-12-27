@@ -4,6 +4,10 @@ Both `execute()` calls rejected. Is it safe to send the invoices again?
 Check each ID with the original input first. The scheduler can die after
 SQLite has already saved both requests.
 
+Already ran the manual October demo from [node-cron #654](https://github.com/node-cron/node-cron/pull/654)?
+[Check the original 0.8.1 request](../../docs/first-worker.md#did-my-node-cron-task-save-the-request)
+before starting over. Repeating `request` can create a job.
+
 ## Run the check
 
 [Download just this example](https://github.com/primitivesystemsdev/examples/releases/download/invoice-node-cron-a1619713/invoice-node-cron.zip)

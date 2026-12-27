@@ -7,7 +7,7 @@ description: Add a first background worker for a TypeScript calculation, CSV exp
 
 **Did you try to save the sample forecast from chat or TanStack Intent?** Skip setup and [read `route-demo-1`](#check-a-saved-forecast).
 
-**Lost the reply?** Stop before setup, submission or pickup. For `first-export/`, [check the saved CSV](#check-a-saved-csv). For a hosted TypeScript run from the terminal, [read the original records](#recover-a-terminal-trial). For an uncertain upload, ask before checking the active version and deployment history. Don’t upload again. For any other hosted job, get permission to read its status and use the saved ID only. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For `editor-demo` in VS Code, [confirm the saved bytes](#lost-the-save-reply). For `wait-1`, [confirm it in its original folder](#start-the-worker-before-the-first-job). For a PostgreSQL report in Node, Next.js or TanStack Start, [confirm the original request](#use-existing-postgresql). For a FastAPI invoice in PostgreSQL, [read the saved report](#fastapi-or-django). For another CLI job, [identify the worker](#which-worker-saved-the-request) before you [check the original request](#did-the-request-save).
+**Lost the reply?** Stop before setup, submission or pickup. For `first-export/`, including a saved export that now fails, [check the saved CSV](#check-a-saved-csv). For a hosted TypeScript run from the terminal, [read the original records](#recover-a-terminal-trial). For an uncertain upload, ask before checking the active version and deployment history. Don’t upload again. For any other hosted job, get permission to read its status and use the saved ID only. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For `editor-demo` in VS Code, [confirm the saved bytes](#lost-the-save-reply). For `wait-1`, [confirm it in its original folder](#start-the-worker-before-the-first-job). For a PostgreSQL report in Node, Next.js or TanStack Start, [confirm the original request](#use-existing-postgresql). For a FastAPI invoice in PostgreSQL, [read the saved report](#fastapi-or-django). For another CLI job, [identify the worker](#which-worker-saved-the-request) before you [check the original request](#did-the-request-save).
 
 **How many workers?** [Replay timings locally](#will-one-worker-be-enough) before setting one up.
 
@@ -36,7 +36,14 @@ For Node, use a synthetic sample before changing the handler. Use Node 24.24+ on
 
 ## Check a saved CSV
 
-Ask before reading the original `first-export/` directory. Use the saved ID, month and filename. For November, run `node worker.mjs status november`. Never repeat `work-next` to recover a reply. It can run another export. Stop on an error, a different ID or month, or `pending`.
+Ask before reading the original `first-export/` directory. Stay in that checkout and use its existing `worker.mjs` and `first-export.sqlite`. Skip setup. Use the saved ID, month and filename. For November, run `node worker.mjs status november`. Never repeat `work-next` to recover a reply. It can run another export. Stop on a different ID or month.
+
+| Reply | What it means |
+| --- | --- |
+| `pending` | The request is saved with no result. A worker may already be building it. Stop and check again later. |
+| `succeeded` with `rows`, `bytes` and `sha256` | The result is finished. This reads the receipt and doesn't verify the CSV bytes. |
+| `The saved export is incomplete`, or `succeeded` with any of those fields missing or null | Stop. Keep the files and check the original queue. You can’t confirm a complete result. |
+| Any other error | The outcome is unknown. Stop and check the original directory and ID. |
 
 The check ships with npm 0.39.0 and later and gh-first-worker v1.13.0 and later. Upgrades leave generated files unchanged. For `succeeded` with a lost file receipt, run `node save-csv.mjs --help`. Only if it lists `--check`, compare the existing file on macOS or Linux.
 
@@ -48,13 +55,13 @@ Only `verified` confirms an exact copy of the saved bytes. On error or older cop
 
 ## Try a CSV export
 
-For a new trial only, ask before creating files in a fresh private directory on a local disk that supports hard links. Use `gh first-worker csv` with [v1.19.0](#check-the-extension). Without it, ask before downloading the npm CLI and use this instead.
+For a new trial only, ask before downloading the npm CLI and creating files in a fresh private directory on a local disk that supports hard links.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init
 ```
 
-Review `first-export/README.md`. Inside `first-export/`, ask before testing, saving and running the sample. Stop at any error. If a reply is lost, [check the original export](#check-a-saved-csv).
+If npm isn't available, use `gh first-worker csv` with [v1.22.0](#check-the-extension) instead. Review `first-export/README.md`. Inside `first-export/`, ask before testing, saving and running the sample. Stop at any error. If a reply is lost, [check the original export](#check-a-saved-csv).
 
 ```sh
 node --test worker.test.mjs &&
@@ -74,7 +81,7 @@ set +x
 unset JOBS_API_KEY
 ```
 
-Choose one lookup. With [gh-first-worker v1.12.0 through v1.19.0](#check-the-extension) installed, read locally.
+Choose one lookup. With [gh-first-worker v1.12.0 through v1.22.0](#check-the-extension) installed, read locally.
 
 ```sh
 gh first-worker inspect-trial "$records"
@@ -83,7 +90,7 @@ gh first-worker inspect-trial "$records"
 Without gh, ask before using npm in a trusted directory. It may download the package. The command itself only reads local files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --inspect-trial "$records"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --inspect-trial "$records"
 ```
 
 Exit 0 means the ledger records `accepted`. Keep the `runId` private. The answer is still `unverified`. On `prepared`, `unknown`, missing records or an error, stop and ask before checking Runs. Never submit again to check.
@@ -94,7 +101,7 @@ To verify an answer or skip both tools, follow **Read the original records** in 
 
 This demo saves the job first. To start the worker first, [use `demo --wait`](#start-the-worker-before-the-first-job).
 
-This needs macOS or Linux, a supported Node and [extension v1.4.0 through v1.19.0](#check-the-extension). Without `gh` or with an older extension, use the [terminal trial](#try-a-restart-in-node), which keeps its files. Check that the system temporary directory is writable and outside the project. Ask before installing the extension and running this example.
+This needs macOS or Linux, a supported Node and [extension v1.4.0 through v1.22.0](#check-the-extension). Without `gh` or with an older extension, use the [terminal trial](#try-a-restart-in-node), which keeps its files. Check that the system temporary directory is writable and outside the project. Ask before installing the extension and running this example.
 
 ```sh
 gh first-worker demo
@@ -114,7 +121,7 @@ Never use this command to check a saved job. The terminal trial has its own `dem
 
 ## Start the worker before the first job
 
-On macOS or Linux with a supported Node and [extension v1.7.0 through v1.19.0](#check-the-extension), ask before running this offline demo. Use a writable temporary directory outside the project.
+On macOS or Linux with a supported Node and [extension v1.7.0 through v1.22.0](#check-the-extension), ask before running this offline demo. Use a writable temporary directory outside the project.
 
 ```sh
 gh first-worker demo --wait
@@ -128,11 +135,11 @@ The worker is ready before another process saves `wait-1`. It checks the queue i
 
 Check that `workerReadyBeforeRequest` is `true`, `after` is `succeeded` and the result and queue counts match. Otherwise report a failed demo and don't rerun it automatically. It removes its temporary queue. Never use it to check a saved job.
 
-Keep older extensions. Versions v1.7.0 through v1.19.0 support `--wait`. Without it, use two terminals below or [the original demo](#see-a-job-survive-an-exit) on v1.4.0 through v1.6.0.
+Keep older extensions. Versions v1.7.0 through v1.22.0 support `--wait`. Without it, use two terminals below or [the original demo](#see-a-job-survive-an-exit) on v1.4.0 through v1.6.0.
 
 **To keep the files**, use two terminals on macOS or Linux. Already tried to save `wait-1`? Skip to `confirm` in its original folder.
 
-Otherwise, choose a fresh private folder outside the project. **Never serve an existing or nonempty queue here.** With permission, run only the [npm setup block](#try-a-restart-in-node) for 0.48.0. Stop on failure. Review the files and skip `demo-1`. If `invoice-worker/` existed before setup, stop.
+Otherwise, choose a fresh private folder outside the project. **Never serve an existing or nonempty queue here.** With permission, run only the [npm setup block](#try-a-restart-in-node) for 0.51.0. Stop on failure. Review the files and skip `demo-1`. If `invoice-worker/` existed before setup, stop.
 
 Ask before running the code. In terminal A, start a worker that stops after one job or a minute without work.
 
@@ -171,7 +178,7 @@ Run `confirm` again before reading the result. Stop on `conflict`, a missing req
 
 ## Will one worker be enough?
 
-If the question is about capacity, try a timing replay before creating files. Use [extension v1.3.0 through v1.19.0](#check-the-extension). With permission, run this in place of the invoice trial.
+If the question is about capacity, try a timing replay before creating files. Use [extension v1.3.0 through v1.22.0](#check-the-extension). With permission, run this in place of the invoice trial.
 
 ```sh
 gh first-worker size 60000 4 --demo
@@ -191,6 +198,9 @@ Run `gh extension list` and look for `primitivesystemsdev/gh-first-worker`. If t
 
 | Version | Use this version or later for |
 | --- | --- |
+| v1.22.0 (`6c3d9222`) | Follow the generated `--init --from` command with an unused `--name` |
+| v1.21.0 (`52b63e6a`) | Try a function with `--input-file` |
+| v1.20.0 (`53a0a09e`) | Stage a date range alongside an array of orders |
 | v1.19.0 (`13c222c7`) | `check-text` verifies a saved text file |
 | v1.18.0 (`4444d6a5`) | `save-text` writes a string result to a new file |
 | v1.17.0 (`a7135b4f`) | Reports can use `/api/reports` when `/reports` is taken |
@@ -214,7 +224,7 @@ Run `gh extension list` and look for `primitivesystemsdev/gh-first-worker`. If t
 
 If the source is different or the version is unknown, leave it alone and skip its commands. If you lack a supported command, use the npm alternative with permission. Replace it only if the user asks, after checking its source and pin.
 
-If missing, [review v1.19.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/13c222c701b9e6cfad5c9fc6094ea18b9a953a09). With permission, run `gh extension install primitivesystemsdev/gh-first-worker --pin v1.19.0`, then `gh first-worker --help`. Return to the section that sent you here.
+If missing, [review v1.22.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/6c3d922266c0c3603119afe3514b4b6260fabe4b). With permission, run `gh extension install primitivesystemsdev/gh-first-worker --pin v1.22.0`, then `gh first-worker --help`. Return to the section that sent you here.
 
 ### Run the invoice in VS Code
 
@@ -294,7 +304,7 @@ For bounded, offline calculations on serverless, [try the two routes](https://gi
 For a local comparison before choosing a host, offer a stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -308,7 +318,7 @@ This terminal trial uses `demo-1`. Keep it in a separate folder from `editor-dem
 
 ```sh
 test ! -e ./invoice-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --example
 ```
 
 If `invoice-worker/` already exists, keep it and inspect its queue. npm downloads one package on first use. With a [suitable extension](#check-the-extension), you can run `gh first-worker invoice` instead of the npx command. Choose one setup. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. From the trial folder, save one approved input.
@@ -387,19 +397,29 @@ With the [GitHub CLI extension](#check-the-extension), check whether the file st
 gh first-worker check './src/report.mts#buildReport'
 ```
 
-This links a single `.ts` or `.mts` export without importing your module, running code or writing files. Without the extension, ask before using `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --check-entry './src/report.mts#buildReport'`. The check is for a file without static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
+This links a single `.ts` or `.mts` export without importing your module, running code or writing files. Without the extension, ask before using `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-entry './src/report.mts#buildReport'`. The check is for a file without static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
 
 Check where the app will run before creating files. The app and worker need the same private persistent disk on one machine. If they won't share one, choose shared durable storage first. You can still try a synthetic job locally with permission.
 
 For an existing job, [identify its queue](#which-worker-saved-the-request) and [check the saved request](#did-the-request-save). Skip setup.
 
-For this new trial, stop if `first-job/` already exists in the app package. Keep it intact. With permission to write files, prepare a small synthetic `sample.json` with a known answer. If that name is taken, choose a new one and use it in every command below. If the function fits, ask before creating the worker, then run this once.
+For a new trial, stop if `first-job/` already exists. With permission, prepare a small synthetic `sample.json` with a known answer. Use a fresh name throughout if needed.
+
+**Try the function once.** Only for a self-contained file that passed the check, with v1.21.0 or later and `try` with `--input-file` listed in `gh first-worker --help`. Review the entire module and input. Ask before executing code with local permissions. Keep the temporary directory outside the app.
+
+```sh
+gh first-worker try './src/report.mts#buildReport' --input-file sample.json
+```
+
+Check the answer and one completed job. The command deletes its temporary queue. Stop here for a one-off trial. On failure or an unexpected answer, stop and inspect the function. The trial runs a temporary `.mts` copy. Your app's `.ts` entry may still load differently under a nearer CommonJS `package.json`.
+
+**Keep a worker.** For a new request only, ask before creating the worker in the app. Run this once.
 
 ```sh
 gh first-worker init './src/report.mts#buildReport'
 ```
 
-Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function. Ask before running them.
+Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function. Ask before running them.
 
 ```sh
 node first-job/worker.mjs check-module &&
@@ -435,26 +455,26 @@ Two workers can save the same ID and input yet return different results. Find th
 For example, `--name report` on a new `--init --from` creates `first-job-report/`. For that worker, replace `first-job/` with `first-job-report/` in the Node commands below. Keep the original ID, input and filename.
 
 - Lost the reply? `node first-job-report/worker.mjs confirm report-1 < sample.json` checks the [request status](#did-the-request-save).
-- Already saved `units.csv`? With a worker generated by 0.47.0 or later, run `node first-job-report/save-text.mjs --check report-1 sample.json units.csv`. With gh-first-worker v1.19.0 you can also use `gh first-worker check-text report-1 sample.json units.csv --name report`.
+- Already saved `units.csv`? With a worker generated by 0.47.0 or later, run `node first-job-report/save-text.mjs --check report-1 sample.json units.csv`. With gh-first-worker v1.19.0 or later you can also use `gh first-worker check-text report-1 sample.json units.csv --name report`.
 
 ### Save a function’s CSV
 
 `result-checked` prints JSON. Redirecting a string result leaves quotes around the CSV. For a [named worker](#which-worker-saved-the-request), use its own Node helper. The commands below use the default worker. Use the original directory, ID and unchanged input. Ask before reading results or creating a file. Keep the file private and review untrusted values as text before opening a spreadsheet.
 
-- **File exists or the reply disappeared.** Leave the file in place. With a worker generated by 0.47.0 or later, use `node first-job/save-text.mjs --check report-1 sample.json report.csv`. With [gh-first-worker v1.19.0](#check-the-extension) and a matching worker, use `gh first-worker check-text report-1 sample.json report.csv` instead. Expect `verified`. On any mismatch or missing file, stop and [check the original request](#did-the-request-save).
+- **File exists or the reply disappeared.** Leave the file in place. With a worker generated by 0.47.0 or later, use `node first-job/save-text.mjs --check report-1 sample.json report.csv`. With [gh-first-worker v1.22.0](#check-the-extension) and a matching worker, use `gh first-worker check-text report-1 sample.json report.csv` instead. Expect `verified`. On any mismatch or missing file, stop and [check the original request](#did-the-request-save).
 - **First save.** If `save-text.mjs` is present and the new filename is free, run `node first-job/save-text.mjs report-1 sample.json report.csv` once. If the helper is missing, [use the existing worker](https://github.com/primitivesystemsdev/examples/blob/5462b96d3f898221a6a30fd6a31376178cd784fc/docs/first-worker.md#save-an-existing-functions-csv). Skip setup and submission.
 
 ## Compare a saved TypeScript job
 
 **Tried to submit a hosted run?** [Recover the original trial](#recover-a-terminal-trial). Lost an upload reply? Stop and ask before checking deployment history and the active version. Don’t upload again.
 
-Does the saved input include a date range? Use First Worker 0.48.0 to stage a field like `period: { previousFrom, from, to }` without rewriting the input. [Compare two months of approved orders](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/examples/bring-a-job/ORDERS.md) on local disk. The example starts a new worker. For a saved request, keep its original ID and files.
+Does the saved input include a date range? Use First Worker 0.51.0 to stage a field like `period: { previousFrom, from, to }` without rewriting the input. [Compare two months of approved orders](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/examples/bring-a-job/ORDERS.md) on local disk. The example starts a new worker. For a saved request, keep its original ID and files.
 
 For a report that takes about 45 seconds locally, use one self-contained `.ts` or `.mts` file without runtime imports, network access or external effects. Limit the wrapped synthetic request to 256 KiB and the non-null inline JSON answer to 64 KiB. Keep the original worker, ID and exact input bytes. The free CSV trial runs a preset job. A temporary `gh first-worker try` leaves no queue.
 
 Use macOS or Linux, Node 24.24+ on 24.x and a trusted app. Already matched at 120 seconds? Keep that stage and skip to the build.
 
-For `report-1` in `first-job/` with [gh-first-worker v1.12.0 through v1.19.0](#check-the-extension), ask before staging from the app package. This runs the worker’s `confirm`. For a different ID, named worker or npm-only setup, follow the [npm steps][build] with the original ID and label.
+For `report-1` in `first-job/` with [gh-first-worker v1.12.0 through v1.22.0](#check-the-extension), ask before staging from the app package. This runs the worker’s `confirm`. For a different ID, named worker or npm-only setup, follow the [npm steps][build] with the original ID and label.
 
 ```sh
 umask 077
@@ -541,13 +561,13 @@ Choose this path for live orders at pickup. Allow time for the final save within
 
 Using create-t3-app with NextAuth, Drizzle and a `src/app/` directory? Follow the [T3 test app](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/t3-postgres/README.md) instead of the table below. It uses a separate route with a per-user grant. Skip setup if a queue already exists. Ask before installing packages, changing a database or running code.
 
-If `postgres-worker/` exists, inspect it and skip generation. Ask before downloads, writes or execution. Run **one** setup from the trusted app root or an empty private folder for the standalone trial. For standalone only, an already installed [gh-first-worker v1.10.0 through v1.19.0](#check-the-extension) can run `gh first-worker postgres` instead of npm.
+If `postgres-worker/` exists, inspect it and skip generation. Ask before downloads, writes or execution. Run **one** setup from the trusted app root or an empty private folder for the standalone trial. For standalone only, an already installed [gh-first-worker v1.10.0 through v1.22.0](#check-the-extension) can run `gh first-worker postgres` instead of npm.
 
 | Project | npm 11 |
 | --- | --- |
-| [Next.js 16 App Router](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/next-postgres/README.md#add-one-app-router-route), TypeScript, root `app/`, Node runtime | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --postgres --nextjs` |
-| [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/tanstack-postgres/README.md#add-one-server-route), React, `src/routes/`, Node 24.24+ on 24.x | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --postgres --tanstack` |
-| Standalone | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.48.0 --init --postgres` |
+| [Next.js 16 App Router](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/next-postgres/README.md#add-one-app-router-route), TypeScript, root `app/`, Node runtime | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --postgres --nextjs` |
+| [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/tanstack-postgres/README.md#add-one-server-route), React, `src/routes/`, Node 24.24+ on 24.x | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --postgres --tanstack` |
+| Standalone | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --postgres` |
 
 Review the generated files. With permission, run `node --test postgres-worker/server/route.test.mjs` offline. Expect two passing tests.
 

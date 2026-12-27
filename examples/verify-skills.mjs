@@ -20,7 +20,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "610c662658ed3f9df7048c665c3fc8d2b04438cdd817fc29ae63c1f60072cb1c";
+const workerSource = "2340845f6e984cdf42353caae2abad13b21d5fe37322ff43e5ed6754273d6504";
 const django = "first-django-worker";
 const djangoSource = "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba";
 const approval = "approved-job-receipt";
@@ -29,7 +29,7 @@ const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e256
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "b50612419dcf93fe87b43285656104fdf853aba5123c110a68d205f35b56515c";
+const postgresSource = "d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -1721,6 +1721,8 @@ const githubCopies = new Map([
 // The 1.37.0 snapshots also cover Django since 1.16.0 and FastAPI since 1.36.0.
 // Share source bytes by reviewed digest, keeping each pin and tag's installed digest.
 const sharedFixtures = new Map([
+  ["610c662658ed3f9df7048c665c3fc8d2b04438cdd817fc29ae63c1f60072cb1c", "1.39.0"],
+  ["b50612419dcf93fe87b43285656104fdf853aba5123c110a68d205f35b56515c", "1.39.0"],
   ["0a22c9fead72017337f002a80c3e6ff567b800fc18abec74548c4682b84e8867", "1.38.0"],
   ["b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630", "1.37.0"],
   ["b7d346aa742f5e53093a7d8751ed4745614993751dccdba1656d530fcd9d0510", "1.37.0"],

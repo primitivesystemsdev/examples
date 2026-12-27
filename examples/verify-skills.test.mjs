@@ -39,16 +39,18 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref139 = "a5c707171dc189ed91200d9091129af3f9a1a26d";
-const guide139 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide139 = name => ["first-node-csv-worker", "first-postgres-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.39.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref138 = "3e464c449a0947c33d06506607312a859641e1cd";
 const guide138 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.38.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide139(name);
 const ref137 = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 const frozen137 = ["first-django-worker", "first-fastapi-worker", "first-postgres-worker"];
 const guide137 = name => frozen137.includes(name)
   ? new URL("./fixtures/" + name + "-1.37.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide139(name);
 const ref136 = "940d8d6bbfa08bbfb5722efc3827132f880e0db3";
 // The PostgreSQL guide was identical in 1.35 and 1.36.
 const guide136 = name => name === "first-postgres-worker"

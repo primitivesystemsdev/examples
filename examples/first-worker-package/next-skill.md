@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.49.0'
+  library_version: '0.50.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -27,12 +27,21 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.49.0 installed locally. In a workspace, stay in the app directory even if the package is installed at the workspace root. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.50.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.50.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -54,8 +63,17 @@ Use a Next.js 16 TypeScript app with a root `app/` directory and a Node.js serve
 
 ```sh
 test -d app && test ! -e postgres-worker && test ! -L postgres-worker &&
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.50.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs

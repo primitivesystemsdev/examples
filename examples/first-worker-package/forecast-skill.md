@@ -11,22 +11,31 @@ worker, the app and worker need the same persistent local disk. A disposable
 serverless filesystem can lose jobs. This demo uses a synthetic account and a
 Fetch handler. It opens no port and needs no network or credentials.
 
-**Lost a reply?** Skip setup and POST. From the same trusted project root
+**Lost a reply?** Skip setup and POST. From the original app directory
 use the GET below. Never resubmit to check whether a request was saved.
 
 ## Start once
 
 Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and the same
-project root for every block. In a workspace, stay in the app directory.
-Review First Worker 0.49.0 and get permission
+app directory for every block, even if npm hoisted the package or pnpm linked it.
+Review First Worker 0.50.0 and get permission
 to write in this private project. Stop on any error. Do not install missing
 tools or replace a worker.
 
 ```sh
 pwd -P &&
 test ! -e forecast-worker && test ! -L forecast-worker &&
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.50.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --forecast

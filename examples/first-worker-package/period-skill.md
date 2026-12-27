@@ -15,8 +15,8 @@ on the same machine and disk, even if you closed the terminal.
 
 ## Save once
 
-Start in the trusted app directory with First Worker 0.49.0 installed in
-the app or its workspace. Use Bash or Zsh
+Start in the trusted app directory with First Worker 0.50.0 installed,
+even if npm hoisted it or pnpm linked it. Use Bash or Zsh
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review `orders.mts` and
 `november.json` beside this installed guide. The sample counts approved orders
 in whole cents. October and November each include the first day and exclude
@@ -26,8 +26,17 @@ Get permission to create a new private folder on that disk. Stop on any error.
 Never replace an existing folder or install a missing tool to recover a request.
 
 ```sh
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.50.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 skill="${manifest%/*}/skills/primitive-period-report" &&

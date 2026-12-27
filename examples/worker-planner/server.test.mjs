@@ -191,3 +191,69 @@ test("placement uses only declared facts and is identical with and without UI su
   }
   assert.deepEqual(seen[0], seen[1]);
 });
+
+test("only an explicit request adds a local walkthrough in both response formats", { timeout: 60_000 }, async () => {
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
+      assert.equal(inputSchema.properties.includeExample.type, "boolean");
+      assert.equal(outputSchema.properties.example.additionalProperties, false);
+      assert.ok(!outputSchema.required.includes("example"));
+      const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@";
+      for (const [change, path] of placements) {
+        const input = { ...facts, ...change };
+        const plain = await expectPlacement(client, input, path);
+        const skipped = await expectPlacement(client, { ...input, includeExample: false }, path);
+        assert.deepEqual(skipped, plain);
+        const args = { ...input, includeExample: true };
+        if (!["local_worker", "compare_hosted", "database_queue"].includes(path)) {
+          assert.deepEqual(await expectPlacement(client, args, path), plain);
+          continue;
+        }
+        const reply = await client.callTool({ name: placementName, arguments: args });
+        assert.ok(!reply.isError);
+        const { example, ...decision } = reply.structuredContent;
+        assert.deepEqual(decision, plain.structuredContent);
+        assert.deepEqual(reply.content, [{
+          type: "text", text: [plain.content[0].text, "", ...Object.values(example)].join("\n"),
+        }]);
+        assert.match(example.existingJob, /original ID/);
+        assert.match(example.before, /permission.*empty private folder/);
+        assert.doesNotMatch(reply.content[0].text, /--submit|--deploy|--upload|DATABASE_URL/);
+        if (path === "database_queue") {
+          assert.equal(example.setup, cli + "0.52.0 --init --postgres");
+          assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
+          assert.match(example.limits, /does not save a job/);
+          assert.ok(example.next.includes("postgres-worker/server/"));
+          for (const key of ["save", "run", "stage", "compare"]) assert.ok(!(key in example));
+          continue;
+        }
+        assert.equal(example.setup, cli + "0.42.1 --init --forecast");
+        for (const [key, action] of Object.entries({
+          save: "request", confirm: "confirm", run: "work-checked", result: "result-checked",
+        })) {
+          assert.equal(example[key], "node forecast-worker/first-job/worker.mjs " + action +
+            " demo-1 < forecast-worker/sample.json");
+        }
+        assert.match(example.pending, /If succeeded, skip work-checked/);
+        assert.match(example.expected, /623 stockouts/);
+        if (path === "compare_hosted") {
+          assert.equal(example.stage, "(cd ./forecast-worker && " + cli +
+            "0.42.1 --stage-job demo-1 measure review < sample.json)");
+          assert.equal(example.compare, cli +
+            "0.42.1 --compare-job forecast-worker/review < forecast-worker/sample.json");
+          assert.match(example.beforeStage, /already exists or if staging fails/);
+          assert.match(example.match, /matchesSavedResult true/);
+        } else {
+          assert.ok(!("stage" in example || "compare" in example));
+        }
+      }
+      for (const includeExample of [null, 1, "true", { setup: "other" }]) {
+        await expectRefused(client, { ...facts, includeExample }, placementName);
+      }
+      await expectRefused(client, { ...facts, includeExample: true, example: {} }, placementName);
+      await expectPlacement(client, facts, "compare_hosted");
+    });
+  }
+});

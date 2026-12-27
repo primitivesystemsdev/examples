@@ -10,6 +10,20 @@ export const placementInput = z.strictObject({
   jobSize: z.enum(["small", "large", "unknown"])
     .describe("small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt."),
   data: z.enum(["non_sensitive", "sensitive", "unknown"]).describe("Sensitivity of the job's data. Send only this label, never the data."),
+  includeExample: z.boolean().optional()
+    .describe("Set true only when the user wants a synthetic walkthrough for local_worker, database_queue or compare_hosted. Returns fixed instructions and runs nothing. Omit for a decision alone."),
+});
+
+const text = z.string().min(1);
+const step = text.optional();
+const placementExample = z.strictObject({
+  existingJob: text, before: text, setup: text, review: text, expected: text,
+  // Local forecast
+  save: step, reopen: step, confirm: step, pending: step, run: step, succeeded: step, result: step,
+  // Local comparison after the forecast
+  beforeStage: step, stage: step, beforeCompare: step, compare: step, match: step,
+  // Database preview
+  test: step, limits: step, next: step,
 });
 
 export const placementResult = z.strictObject({
@@ -17,4 +31,5 @@ export const placementResult = z.strictObject({
   reason: z.string().min(1),
   nextCheck: z.string().min(1),
   guide: z.string().regex(/^https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/main\/docs\/first-worker\.md#[a-z0-9-]+$/),
+  example: placementExample.optional(),
 });

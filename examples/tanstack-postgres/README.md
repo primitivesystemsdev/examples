@@ -2,27 +2,63 @@
 
 Your React app needs a month-end report that outlives the request. Save the request in PostgreSQL, return 202 and let a separate Node process read the orders. The customer can close the tab. If an existing queue handles this job, keep it.
 
+**Already sent a report?** Keep its database and URL. As the original user, call `await orderReport(id, month).confirm()` with the saved values. This reads without submitting. Skip setup.
+
 **Can you read everything up front?** For a calculation on a small, non-sensitive snapshot with no network access, [try a hosted worker from TanStack Start](../tanstack-hosted-report/README.md). The app keeps the receipt. Primitive runs the TypeScript.
 
 **Longer than five minutes?** Use [closed-month mode](../postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) only if you can freeze orders, payments and refunds. Restrict submissions to frozen months. The sample route only checks the month format. Keep a separate database and queue for closed months. Run `node demo.mjs work-closed-month` in place of `node demo.mjs work`. Never mix worker modes on a queue. Each claim has 30 minutes including the final save.
 
-## Add one server route
+## Try the route before changing your app
 
-Use Node 24.24+ on 24.x, npm 11 and a React Start app with file routing under `src/routes`. By default reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
+Use Node 24.24+ on 24.x. In a workspace, run these commands in the trusted Start app (for example `apps/web`), whether npm hoists packages or pnpm links them.
 
-**Already have a reports page?** For a new worker, use the npm command below and [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
+This optional check uses First Worker 0.49.0 installed and declared in the app. Save the raw [rehearse.mjs](rehearse.mjs) file in `~/Downloads/` and review it before running either command.
 
-From the app root, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) in a new `postgres-worker/` folder. Review the files before running the tests. The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both).
+If you use TanStack Intent (tested with 0.5.7), this optional command prints the installed `@primitivesystemsdev/first-worker#primitive-tanstack-postgres` guide. Respect the project's `intent.skills` choices.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres --tanstack
+node --no-global-search-paths "$HOME/Downloads/rehearse.mjs" guide
 ```
+
+With permission to run the installed code in a temporary folder outside the app, try a dropped response. This works without Intent.
+
+```sh
+node --no-global-search-paths "$HOME/Downloads/rehearse.mjs" rehearse
+```
+
+The generated route, client and worker run in one process with a simulated session, HTTP transport and database. Expect one save, five orders checked and two exceptions. The script removes its temporary files. It opens no port, uses no existing queue and leaves your routes alone.
+
+## Add one server route
+
+Use a React Start app with file routing under `src/routes`. By default reserve `/reports` and its children, with no base path, rewrites or trailing slash. Tested with `@tanstack/react-start` 1.170.1, `@tanstack/react-router` 1.171.0 and Vite 8.4.5.
+
+**Already have a reports page?** For a new worker, [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
+
+Already generated `postgres-worker/` here? Keep it and skip both setup commands. Otherwise, with permission, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) once from the app root. Stop on any error.
+
+**Installed First Worker 0.49.0 (npm or pnpm).** Check the destinations below first. If the package is missing or the version differs, stop.
+
+```sh
+test -f package.json && test -d src/routes &&
+test ! -e postgres-worker && test ! -L postgres-worker &&
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'const p = require(process.argv[1]); p.name + "@" + p.version' "$manifest")" = '@primitivesystemsdev/first-worker@0.49.0' &&
+node "${manifest%/*}/examples/first-worker.mjs" --init --postgres --tanstack
+```
+
+**One-off download with npm 11.** Only use this alternative with approval.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --tanstack
+```
+
+Review the generated files before running the two offline tests.
 
 ```sh
 node --test postgres-worker/server/route.test.mjs
 ```
 
-Create `src/lib/report-access.server.ts` or adapt the existing module to your app.
+The app needs `pg` and, for development, `@types/pg` (tested with 8.23.1 for both). Create `src/lib/report-access.server.ts` or adapt the existing module to your app.
 
 ```ts
 export { pool } from "./db.server";

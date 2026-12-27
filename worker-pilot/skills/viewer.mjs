@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "4163105b1983a3e8b35299afcff48a388bc57856",
-  tag: "skills-v1.40.0",
-  version: "1.40.0",
+  commit: "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b",
+  tag: "skills-v1.41.0",
+  version: "1.41.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,18 +15,18 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "fa99a609598b5bab42b34859849f670024a55fc677fc36b8eb62bc77f080168d",
-    pinned: "6d681e18b7c605f3107055b37138de5e44ccf03392591b73004dd7fdf0416cb9" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "18fbc8218f1d65aff13c04971b9de8a2e74e6be675ed5a91d714d4097b4d3a06",
+    pinned: "09609a8acd90de7f592ccebba6d4541e5503e1b978e97588bb95d77d958864e5" }],
   ["first-postgres-worker", { ...examplesZip, sha: "bff108c14b748a1a60c495d1e87a930b10495cbe404b7420cb13925f5be915ae",
-    pinned: "0f19f8c576a66a95648036ec0c197f427fcf614bfc961c3ebd365ab0c5bce74f" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "776b2265b3743011721b7cc9ab9618ca47f337462b288390263d50c15f5436ac",
-    pinned: "ab809ab8d6a0a11744f719cdae7752c19a03fb49cc229e87692732808c76f1cc" }],
+    pinned: "ad25770465caee1fc9791d2ef5e2d52dc2fbab5f5be8a0f99563c605ac342405" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "b866199e738f11328644ea938afcd78ec216907c48665c8ab0c5518bb08a6a68",
+    pinned: "069d7067bcad2d3d3923fab06b25c435bf76824055afc77f3cb059c67c9a4adc" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    pinned: "41ffec35872e8ba179826a644c750321489c2a74478aa7b668825e5eefaf28ac" }],
+    pinned: "79d6f63b97bdab222c60c4f45b688d8785bc876c559727481d0104fc572b8910" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "26d2050546e0a7fdab879fd2bd7cb28fd9208bdb3e7579f81faf909bb329253d" }],
+    pinned: "06cc9a570122d805f7c523ebcf804f3059fdef8db10773c35eb4005c301f2091" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "ece14eb853359a2601b425de76daed0b689a2b772e9ddd51ccdad8e5f0e7bc2b",
+    pinned: "65749e7208acc0a44d2f8ecd261c22c07e3e0eefbb137d2329524444fedf54af",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);

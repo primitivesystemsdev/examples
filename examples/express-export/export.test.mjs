@@ -150,6 +150,36 @@ test("a failed permission check never saves the request", async (t) => {
   assert.deepEqual(work(), { status: "idle" });
 });
 
+test("a partial restore cannot acknowledge a retry or serve a receipt or file", async (t) => {
+  const { asUser } = setup(t);
+  await asUser(alice, async ({ put }) => assert.equal((await put("2026-11")).status, 202));
+  await asUser(alice, async ({ db, put, status, file }) => {
+    const csv = "id,item\n42,café\n";
+    const fields = [1, Buffer.byteLength(csv), hash("sha256", csv), csv];
+    const restore = db.prepare("UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ?");
+    const snapshot = db.prepare("SELECT * FROM exports");
+    for (const missing of [0, 1, 2, 3]) {
+      restore.run(...fields.with(missing, null));
+      const before = snapshot.all();
+      for (const response of [
+        await put("2026-11"), await status(), await status("HEAD"), await file(), await file("HEAD"),
+      ]) {
+        assert.equal(response.status, 500);
+        assert.equal(response.headers.get("location"), null);
+        assert.equal(response.headers.get("content-disposition"), null);
+        assert.match(response.headers.get("cache-control"), /no-store/);
+        assert.match(response.headers.get("content-type"), /^text\/plain/);
+        assert.equal(await response.text(), response.body ? "Internal Server Error" : "");
+      }
+      assert.equal((await put("2026-12")).status, 409);
+      assert.deepEqual(snapshot.all(), before);
+    }
+    restore.run(...fields);
+    assert.equal((await (await status()).json()).status, "succeeded");
+    assert.equal(await (await file()).text(), csv);
+  });
+});
+
 test("a file that contradicts its receipt is never sent", async (t) => {
   const { asUser, work } = setup(t);
   await asUser(alice, async ({ put }) => assert.equal((await put("2026-11")).status, 202));
@@ -184,7 +214,6 @@ test("a file that contradicts its receipt is never sent", async (t) => {
     for (const [name, set, ...values] of [
       ["wrong body with the same byte count", "csv = ?", wrong],
       ["truncated body", "csv = ?", csv.slice(0, 1000)],
-      ["missing file", "csv = NULL"],
       ["byte count mismatch", "bytes = bytes + 1"],
     ]) {
       change(set, ...values);
@@ -202,10 +231,6 @@ test("a file that contradicts its receipt is never sent", async (t) => {
       change("csv = ?, bytes = ?", csv, saved.bytes);
     }
 
-    // A row without a digest is still pending, even if it already has a body.
-    change("sha256 = NULL");
-    assert.equal((await file()).status, 409);
-    change("sha256 = ?", saved.sha256);
     await intact();
   });
 

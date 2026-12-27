@@ -9,9 +9,15 @@ export function exportRouter(db, canExport = () => true) {
     rows INTEGER, bytes INTEGER, sha256 TEXT, csv TEXT
   )`);
   const save = db.prepare("INSERT INTO exports (id, month) VALUES (?, ?) ON CONFLICT(id) DO NOTHING");
-  const read = db.prepare("SELECT month, rows, bytes, sha256 FROM exports WHERE id = ?");
+  // The worker saves all four fields together. Check for a partial restore
+  // without transferring the CSV to the app on every status poll.
+  const status = `CASE
+    WHEN rows IS NULL AND bytes IS NULL AND sha256 IS NULL AND csv IS NULL THEN 'pending'
+    WHEN rows IS NOT NULL AND bytes IS NOT NULL AND sha256 IS NOT NULL AND csv IS NOT NULL THEN 'succeeded'
+    END AS status`;
+  const read = db.prepare(`SELECT ${status}, month, rows, bytes, sha256 FROM exports WHERE id = ?`);
   // One SELECT keeps the receipt and the stored bytes in the same snapshot.
-  const file = db.prepare("SELECT month, bytes, sha256, CAST(csv AS BLOB) AS csv FROM exports WHERE id = ?");
+  const file = db.prepare(`SELECT ${status}, month, bytes, sha256, CAST(csv AS BLOB) AS csv FROM exports WHERE id = ?`);
 
   const router = express.Router();
   router.use((req, res, next) => {
@@ -46,8 +52,7 @@ export function exportRouter(db, canExport = () => true) {
   }
 
   function receipt(row) {
-    if (row.sha256 === null) return { status: "pending", month: row.month };
-    return { status: "succeeded", ...row };
+    return row.status === "pending" ? { status: "pending", month: row.month } : row;
   }
 
   router.put("/:key", express.json({ limit: "1kb" }), requireAccess, (req, res) => {
@@ -59,20 +64,23 @@ export function exportRouter(db, canExport = () => true) {
     save.run(id, month);
     const row = read.get(id);
     if (row.month !== month) return res.sendStatus(409);
+    if (row.status === null) return res.sendStatus(500);
     res.location(`${req.baseUrl}/${req.params.key}`);
-    res.status(row.sha256 === null ? 202 : 200).json(receipt(row));
+    res.status(row.status === "pending" ? 202 : 200).json(receipt(row));
   });
 
   router.get("/:key", requireAccess, (req, res) => {
     const row = read.get(res.locals.exportId);
     if (!row) return res.sendStatus(404);
+    if (row.status === null) return res.sendStatus(500);
     res.json(receipt(row));
   });
 
   router.get("/:key/file", requireAccess, (req, res) => {
     const row = file.get(res.locals.exportId);
     if (!row) return res.sendStatus(404);
-    if (row.sha256 === null) return res.sendStatus(409);
+    if (row.status === null) return res.sendStatus(500);
+    if (row.status === "pending") return res.sendStatus(409);
     // Never send a file that contradicts the receipt from the status route.
     if (row.csv?.byteLength !== row.bytes || hash("sha256", row.csv) !== row.sha256) return res.sendStatus(500);
     // Wrap the checked bytes in a Buffer view. Express would copy a Uint8Array.

@@ -66,6 +66,7 @@
             "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
             "content": { "text/html": { "schema": { "type": "string" } } }
           },
+          "500": { "$ref": "#/components/responses/IncompleteExport" },
           "503": { "$ref": "#/components/responses/Busy" }
         }
       },
@@ -99,6 +100,7 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/IncompleteExport" },
           "503": { "$ref": "#/components/responses/Busy" }
         }
       }
@@ -134,7 +136,7 @@
             }
           },
           "500": {
-            "description": "The stored file is missing or does not match its byte count or digest. No CSV is sent. Keep the key and investigate the stored export.",
+            "description": "The export is incomplete or the file does not match its byte count or digest. No CSV is sent. Keep the key and check the original database before running any worker.",
             "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
             "content": {
               "text/plain": { "schema": { "type": "string" }, "example": "Internal Server Error" }
@@ -203,6 +205,13 @@
         "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
         "content": {
           "text/plain": { "schema": { "type": "string" }, "example": "Not Found" }
+        }
+      },
+      "IncompleteExport": {
+        "description": "Only some result fields are present. Keep the original key and database. Do not resubmit or run the worker to repair the export.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "text/plain": { "schema": { "type": "string" }, "example": "Internal Server Error" }
         }
       },
       "Busy": {

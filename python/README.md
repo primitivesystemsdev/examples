@@ -48,6 +48,8 @@ Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stoc
 
 Building a Slack bot? [Acknowledge a slash command and compare two stock levels after the bot restarts](slack_stock/README.md). You can try both commands locally without a workspace.
 
+Using Jupyter or Voilà? [Queue an invoice match from a widget](invoice_widget.ipynb), stop the kernel and reopen the result after a separate worker finishes. Rerunning the cells only checks the saved request.
+
 Using marimo? [Approve two stock forecasts and compare their results after restarting the notebook](marimo_stock/README.md). Each local worker finishes one approved calculation.
 
 Need a PDF? [Stop FastAPI, build a report and download it again without running the calculation](forecast_pdf/README.md). The saved copy works with just Python and SQLite.
@@ -525,6 +527,17 @@ The receipt comes before the save. Only open `report.csv` if the command also ex
 If the command stopped, keep what you have and don't run it again. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
 
 ## Connect a development project
+
+> **Using Nushell?** [Recover a missing forecast offline](nushell_receipts/README.md).
+> If you loaded `primitive` from the root of `nu_scripts`, put an
+> [examples checkout](https://github.com/primitivesystemsdev/examples) beside it.
+> In the same Nu session, run `cd ../examples/python` and start at `let batch`.
+> Skip the download and `use` line. The second result changes from `missing`
+> to `ready` with 26,785 stockouts without another worker run.
+>
+> For a hosted job, follow the setup below through [the budget check](#check-the-hold-without-submitting-work).
+> Then [return to Nushell](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation)
+> instead of adding a Python router. Save real receipts outside both checkouts.
 
 ### Compare the forecast before uploading anything
 

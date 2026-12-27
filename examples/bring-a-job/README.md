@@ -18,19 +18,34 @@ Finished the [package skill](../first-worker-package/README.md#try-the-packaged-
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and Bash or Zsh. From the original private project folder containing `forecast-worker/`, check the answer against the unchanged input. Keep the project out of Git.
 
 ```sh
-node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast-worker/sample.json
+unset forecast first
+folder=$(cd ./forecast-worker && pwd -P) &&
+answer=$(node "$folder/first-job/worker.mjs" result-checked route-demo-1 < "$folder/sample.json") &&
+printf '%s\n' "$folder" "$answer" &&
+test "$answer" = '{"trials":10000,"stockouts":623,"totalShortfall":9774}' &&
+forecast="$folder"
 ```
 
-Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. On any error or a different answer, stop and keep the files. Don't save the request again.
+Expect the path and the exact answer above. On any error or a different answer, stop and keep the files. Don't save the request again.
 
-**Using TanStack Intent?** Use the First Worker installation that saved `route-demo-1`. Check `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` and stop if the version differs from the one you reviewed. You can stage and compare offline with `0.45.0`. Keep your existing installation if you followed the `0.23.0`, `0.24.0` or `0.25.0` guide.
+Keep the printed path and use the same shell. Another app can have the same ID and input but a different answer.
 
-For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0`. Use npm 11 and get permission first. It may download and run the CLI.
+**Installed First Worker.** Resolve it from the original app, including in a workspace. For an earlier guide (0.23.0, 0.24.0, 0.25.0 or 0.45.0), substitute the exact version you reviewed. Stop on error. Keep your installation.
 
 ```sh
-(cd ./forecast-worker &&
-  ../node_modules/.bin/primitive-first-worker --stage-job route-demo-1 measure review < sample.json) &&
-cat forecast-worker/review/jobs/*
+unset first
+manifest=$(cd "${forecast:?}/.." && node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")') &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+test -x "${manifest%/*}/examples/first-worker.mjs" &&
+first="${manifest%/*}/examples/first-worker.mjs"
+```
+
+**HTTP example without a local install.** Skip the block above. Replace `"${first:?}"` in both commands below with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0`. Use npm 11 and get permission first. It may download and run the CLI.
+
+```sh
+(cd "${forecast:?}" &&
+  "${first:?}" --stage-job route-demo-1 measure review < sample.json &&
+  cat review/jobs/*)
 ```
 
 This creates `forecast-worker/review/` locally. It uploads nothing. If the directory already exists, stop and inspect it. Keep it in place. The optional Next.js example expects this exact path.
@@ -38,7 +53,7 @@ This creates `forecast-worker/review/` locally. It uploads nothing. If the direc
 **Stop and read all three files.** The next command runs this code with your permissions. Continue only if you trust every line and have permission to run it.
 
 ```sh
-./node_modules/.bin/primitive-first-worker --compare-job forecast-worker/review < forecast-worker/sample.json
+(cd "${forecast:?}" && "${first:?}" --compare-job review < sample.json)
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](../../docs/first-worker.md#if-a-match-shows-hostedtrialissue). Keep `comparison.json` private.
@@ -134,31 +149,31 @@ Using a repository checkout? [Check your own stage](#check-your-own-stage). For 
 
 Using Next.js? [Read the saved answer in your local app](FORECAST.md#try-the-route-locally-before-deploying) before installing build tools or connecting a hosted job.
 
-Start here after the [package skill or HTTP example](#compare-a-forecast-saved-through-http) matches `route-demo-1`, the [npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1` or the [Hono example](../hono-forecast/SERVERLESS.md#compare-the-calculation-locally) matches its saved approval. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
+Start here after the [package skill or HTTP example](#compare-a-forecast-saved-through-http) matches `route-demo-1`, the [npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1` or the [Hono example](../hono-forecast/SERVERLESS.md#compare-the-calculation-locally) matches its saved approval. Use Bash or Zsh. Keep `forecast` from above. If starting here or reopening a terminal, set `forecast="/absolute/path/to/forecast-worker"` to the original directory you checked. If you staged under another name, change the `stage` line in both blocks.
 
-The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.25.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
+Use Node 24.24+ on 24.x and npm 11. Skip the first block if the stage already resolves `esbuild@0.28.2` with its platform binary. Otherwise get permission to install them in the stage.
 
 ```sh
 (
-stage="$PWD/forecast-worker/review"
+stage="${forecast:?}/review"
 [ -f "$stage/comparison.json" ] || { echo "Finish the local comparison first." >&2; exit 1; }
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2
 )
 ```
 
-Stop on any error. In the next block, replace the `cli` path with the absolute path to your verified CLI 0.2.0.
+Stop on any error. Set `cli` below to the absolute path to [verified CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `"${first:?}"` for the 0.49.0 installation resolved above. Otherwise replace it with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0` after approving the download. Both builds run locally.
 
 ```sh
 (
 cli="/absolute/path/to/node_modules/.bin/primitivectl"
-stage="$PWD/forecast-worker/review"
+stage="${forecast:?}/review"
 umask 077
 [ -f "$stage/comparison.json" ] || { echo "Finish the local comparison first." >&2; exit 1; }
 [ -x "$cli" ] || { echo "Set cli to the absolute path of primitivectl 0.2.0." >&2; exit 1; }
-out=$(mktemp -d "$PWD/forecast-worker/bundle-check.XXXXXXXX") &&
+out=$(mktemp -d "$forecast/bundle-check.XXXXXXXX") &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
+"${first:?}" --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
 printf 'Previews saved in %s\n' "$out"
 )
 ```
@@ -167,7 +182,7 @@ Expect `Both offline previews match the 3 staged files for measure.` Each run sa
 
 **Nothing is deployed.** `deploy --dry-run` builds a local preview without uploading code or using an account. A match does not approve a deployment. That is a separate step under [Connect the app](#connect-the-app), with its own approval.
 
-To compare the estimate with a one-cent budget, add `--max-credit-micro-usd 10000` right after `"$out/preview.json"` in the `npx` line and run the second block again. A match checks the files and the estimate. It cannot cap spending or tell you your balance. [Review the input limits](#check-the-input-and-result) before going further.
+To compare the estimate with a one-cent budget, add `--max-credit-micro-usd 10000` right after `"$out/preview.json"` in the `--check-preview` line and run the second block again. A match checks the files and the estimate. It cannot cap spending or tell you your balance. [Review the input limits](#check-the-input-and-result) before going further.
 
 ### Check your own stage
 

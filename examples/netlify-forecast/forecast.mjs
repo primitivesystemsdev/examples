@@ -71,6 +71,8 @@ export async function forecast(request, { params }, { store, authorize, apiKey }
         !plan.versionId || !/^[a-f0-9]{64}$/.test(plan.digest) ||
         !Number.isSafeInteger(plan.maxCreditMicroUsd)) return reply(503, "unavailable");
     const jobs = new Jobs({ apiKey, baseUrl, retries: 0, timeoutMs });
+    // Older SDKs can submit a run but cannot verify its result.
+    if (typeof jobs.runs?.snapshot !== "function") return reply(503, "unavailable");
     const me = await jobs.me();
     if (me.workspaceId !== plan.workspaceId || me.projectId !== plan.projectId ||
         me.environment !== plan.environment || me.backend !== "aws" ||

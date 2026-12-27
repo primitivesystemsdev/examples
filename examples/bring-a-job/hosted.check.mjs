@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { runTrial } from "./terminal.mjs";
 import { stagedRun } from "./hosted.mjs";
 
@@ -279,6 +280,35 @@ test("check inline result size and file references before saving or sending", as
   await trial.prepare(withResult(exact));
   assert.equal(current().status, "prepared");
   assert.deepEqual(calls, []);
+});
+
+test("an SDK without snapshot cannot claim or send the reviewed request", async t => {
+  const { app, store, calls, posts } = fixture(t);
+  const { reviewSha256 } = await app().prepare(sample);
+  const before = store.get("shop", "batch-7");
+  // Model SDK 0.2.0 with the installed client minus its later snapshot method.
+  const root = mkdtempSync(join(tmpdir(), "older-sdk-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const sdk = join(root, "node_modules/@primitivesystemsdev/sdk");
+  mkdirSync(sdk, { recursive: true });
+  writeFileSync(join(sdk, "package.json"), '{"exports":"./index.mjs"}');
+  writeFileSync(join(sdk, "index.mjs"), `
+    import { Jobs as Client } from ${JSON.stringify(import.meta.resolve("@primitivesystemsdev/sdk"))};
+    export class Jobs extends Client {
+      constructor(options) { super(options); delete this.runs.snapshot; }
+    }
+  `);
+  mkdirSync(join(root, "app"));
+  copyFileSync(new URL("../check-job-input.mjs", import.meta.url), join(root, "check-job-input.mjs"));
+  const file = join(root, "app/hosted.mjs");
+  copyFileSync(new URL("./hosted.mjs", import.meta.url), file);
+  const older = await import(pathToFileURL(file));
+  const trial = older.stagedRun(store, "shop", "batch-7", target);
+  assert.deepEqual(await trial.submit("fixture", reviewSha256, originalBytes), { status: "blocked" });
+  assert.deepEqual(calls, []);
+  assert.equal(store.get("shop", "batch-7"), before);
+  assert.equal((await app().submit("fixture", reviewSha256, originalBytes)).status, "accepted");
+  assert.equal(posts.length, 1);
 });
 
 test("commit the claim before one POST, restart and check only its result", async t => {

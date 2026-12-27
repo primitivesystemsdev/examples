@@ -259,6 +259,8 @@ Try the [test](hosted.check.mjs) from a clean checkout on Node 24.24+ (24.x). Ap
   node --test hosted.check.mjs)
 ```
 
+Before approving a run, [check the SDK in the app](../next-hosted-report/README.md#check-the-app-sdk-before-signing-up) to make sure `hosted.mjs` can read the result. The npm SDK 0.2.0 can submit a job but lacks `runs.snapshot`. The helper now returns `blocked` before claiming a request if that method is missing. For an existing receipt, keep the same record, switch to 0.2.3 and call only `trial.check`.
+
 Authorize the owner before every call. Use immutable server records for the development target and a stable request ID. The [test store](hosted.check.mjs) demonstrates atomic insert and update. On serverless hosts use a shared durable database. Keep the exact original input Buffer and parsed local `worker.mjs result` privately, preserving JSON key order. Read `comparison` and the checked offline deployment `preview` from the saved JSON files.
 
 ```js

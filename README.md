@@ -26,7 +26,7 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -43,7 +43,7 @@ Expect `{"id":"november","month":"2026-11","status":"pending"}`. Close the termi
 
 ### Reopen the November export
 
-Even if you missed the reply, open a new terminal in the original `first-export/`. Check `pwd -P` against the saved path and verify the disk holding `first-export.sqlite`. Another queue can have the same ID and month.
+Even if you missed the reply, open a new terminal in the original `first-export/`. Check `pwd -P` against the saved path and verify the disk holding `first-export.sqlite`. Another queue can have the same ID and month. If you find a journal, WAL or shared memory file without its database, [keep the files and find the original queue](docs/first-worker.md).
 
 ```sh
 node worker.mjs status november
@@ -89,7 +89,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --example &&
 pwd -P
 ```
 

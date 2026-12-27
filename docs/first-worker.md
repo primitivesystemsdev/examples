@@ -4,6 +4,8 @@ A customer clicks **Export**, closes the tab and returns after a deploy. Their f
 
 **Already sent a request?** Skip setup and don't submit again. [Check the saved ID and original file](#did-my-request-save), [confirm the invoice POST](#recover-a-lost-http-reply) or [recover an older CSV](#save-a-csv-from-an-older-starter). For a hosted TypeScript job, [read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records).
 
+**Restoring a local queue?** Stop the app and workers first. If a `-journal`, `-wal` or `-shm` file remains without its `requests.sqlite` or `first-export.sqlite`, keep the files together and find the original queue or a consistent backup. New workers from first-worker 0.42.1 on npm or gh-first-worker v1.15.0 stop in this case. Older copies stay unchanged. An empty folder can still start a new queue.
+
 ## Where should a 90-second report run?
 
 Keep your existing queue if it meets the deadline. Short work can stay in the request if cancellation is safe. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough).
@@ -30,7 +32,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 **Ready to add a local worker?** Use one machine with private, persistent storage. For other setups, [choose where the worker will run](#where-will-the-worker-run).
 
 - **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
-- **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [npm with your TypeScript or JavaScript function](../examples/own-function/quick-report.md#run-your-own-report-with-npm) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+- **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [npm with your TypeScript or JavaScript function](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 - **Existing Nuxt 4 app.** [Add the local module](../examples/first-worker-package/nuxt/README.md) to save a CSV request from a Nitro route. Nuxt and the worker need the same persistent disk.
 - **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
 
@@ -45,7 +47,7 @@ Try an editable TypeScript worker that totals three invoices in cents. Keep a su
 Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --example &&
 pwd -P
 ```
 
@@ -56,7 +58,7 @@ Stop if setup fails. Record the printed parent path. Run each command from there
 Start in the folder that contains `invoice-worker/`. Keep any serving worker stopped during manual pickup. Open `./invoice-worker/sample.json` to see the JSON array of amounts in cents. Leave the file unchanged, including its newline. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --check-input < ./invoice-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --check-input < ./invoice-worker/sample.json
 ```
 
 In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -172,9 +174,11 @@ It starts one worker and waits until it's ready. A second process saves `wait-1`
 
 The demo runs offline without npm or a Primitive account. It removes its temporary folder before printing the result. Your app stays unchanged.
 
-To keep the files, [run the example in two terminals](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#run-the-waiting-worker-yourself). Without GitHub CLI, [finish the first invoice with first-worker 0.28.0 from npm](../examples/first-worker-package/README.md#run-your-first-typescript-job) in a fresh private folder, then [start the waiting worker](../examples/first-worker-package/README.md#start-the-worker-before-the-request).
+To keep the files, [run the example in two terminals](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#run-the-waiting-worker-yourself). Without GitHub CLI, [finish the first invoice with first-worker 0.42.1 from npm](../examples/first-worker-package/README.md#run-your-first-typescript-job) in a fresh private folder, then [start the waiting worker](../examples/first-worker-package/README.md#start-the-worker-before-the-request).
 
-In those two-terminal examples, one worker takes the oldest job from a private queue on persistent local disk. It stops after one completed job (`--max-jobs 1`) or a minute without work (`--idle-timeout-ms 60000`). Neither limit interrupts a running calculation.
+In those two-terminal examples, one worker takes the oldest job from a private queue on persistent local disk. It stops after one completed job (`--max-jobs 1`) or a minute without work (`--idle-timeout-ms 60000`). Neither limit interrupts a running calculation. The worker can stop just before a request arrives.
+
+If you already sent `wait-1`, skip submission. From the folder containing `invoice-worker/`, run `node invoice-worker/first-job/worker.mjs confirm wait-1 < invoice-worker/sample.json`. [Check the reply](#did-my-request-save) before starting another worker.
 
 ## Try a worker without cloning this repository
 
@@ -198,7 +202,7 @@ The [free hosted sample](hosted-export.md#try-the-export-without-cloning-the-rep
 
 **Lost the reply to a hosted TypeScript run?** [Read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). The demo below creates a different job.
 
-If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#install) v1.4.0 or later installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
+If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#install) v1.4.0 or later installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
 
 ```sh
 gh first-worker demo
@@ -302,10 +306,10 @@ On macOS or Linux, `gh first-worker try` runs the report without creating `first
 
 Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`), v1.6.0 (`d155df1e`) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) (`c5898314`) for the trial. Later releases including v1.12.2 (`b5b98da4`) also support it. For an older release or different source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
 
-For a new install, [review v1.12.2](https://github.com/primitivesystemsdev/gh-first-worker/tree/b5b98da405d1f803f28e2ec41d76a1dad092b2e8) first. GitHub access is required for the download.
+For a new install, [review v1.15.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a) (`4dd877d2`) first. GitHub access is required for the download.
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.12.2
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.15.0
 ```
 
 To check that the export exists without running the file, use `gh first-worker check './src/report.ts#buildReport'`.
@@ -337,7 +341,7 @@ For a serverless host, start from a report saved in `first-job/`. A `try` run le
 If you already checked the export with GitHub CLI, go to [setup](#save-and-finish-one-request). With npm 11, check the TypeScript export before creating a queue with this command.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --check-entry './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --check-entry './src/report.ts#buildReport'
 ```
 
 Expect `Static ESM link passed` and the source digest. The check uses Node's experimental VM modules. It never runs the file, opens SQLite or uploads the source.
@@ -354,7 +358,7 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-Check `gh extension list`. These setup commands work with gh-first-worker v1.2.0 through v1.12.2. For another installed version, leave it in place and use the npm steps below. If the extension is missing, [review and install v1.12.2](#try-your-function-before-setup). Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
+Check `gh extension list`. For a new worker, [review and install v1.15.0](#try-your-function-before-setup) if the extension is missing. These commands also work with v1.2.0 through v1.12.2. If you have an older extension, keep it and use npm or pnpm below for the restore check. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#try-a-worker-in-vs-code) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#try-an-invoice-in-two-terminals).
 
 To see whether the calculation stands alone, run the optional check from the app root.
 
@@ -373,7 +377,7 @@ gh first-worker init './src/report.ts#buildReport'
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport'
 ```
 
 **pnpm**
@@ -381,7 +385,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. Check `pwd`. With pnpm 10.34.10 and 11.29.1, `dlx` rejects `--filter`. Running from the workspace root can select an unrelated file with the same name.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport'
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport'
 ```
 
 After setup succeeds, check the entry and export in `first-job/job.json`. Review the code and dependencies. Get permission to run their top-level code in the worker environment. For a worker created before 0.15.0, [check the import manually](../examples/first-job.md#check-the-module-before-saving-a-request).
@@ -500,7 +504,7 @@ Your working directory needs the original worker and `sample.json` with the exac
 gh first-worker --help
 ```
 
-Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.12.2](#try-your-function-before-setup).
+Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.15.0](#try-your-function-before-setup).
 
 Staging runs your worker's `confirm` command. Comparing runs the calculation. Both run locally with your permissions, without a sandbox. No Primitive account or npm download is needed for these two steps. Start in Bash or Zsh.
 
@@ -721,7 +725,7 @@ If `first-job-v2` exists, choose an unused label and change it on every line. St
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport' --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './src/report.ts#buildReport' --name v2
 ```
 
 Review the new entry and dependencies. With permission to run their top-level code, check the new worker.
@@ -888,7 +892,7 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init &&
 cd first-export &&
 pwd -P &&
 node --test worker.test.mjs &&
@@ -925,7 +929,7 @@ Each command runs in a separate process. `work november` runs only that request.
 
 If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).
 
-Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#142bd781a0a63cb0473603da29e69fce3744612c -- primitive-first-worker --init` for the same starter from source.
+Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#da72f365e7be55f7d764feab7013d4a404f91666 -- primitive-first-worker --init` for the same starter from source.
 
 ### Save a CSV from an older starter
 

@@ -47,12 +47,16 @@ test("a stop during a pending pass skips both the wait and the next claim", asyn
   assert.equal(claims, 1);
 });
 
-// Stage the actual installed layout. Only the pool is a stand-in.
+// Stage the actual installed layout. Only the pool is a stand-in unless testing missing exports.
 // SIGKILL is a timeout guard for a stuck test child, never the normal stop.
-function run(t, source, args = []) {
+function run(t, source, args = [], modules = {}) {
   const dir = mkdtempSync(join(tmpdir(), "report worker "));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const name of ["queue.mjs", "report.mts", "input.mjs"]) {
+    if (name in modules) {
+      writeFileSync(join(dir, name), modules[name]);
+      continue;
+    }
     copyFileSync(new URL("../postgres-worker/" + name, import.meta.url), join(dir, name));
   }
   copyFileSync(new URL("service.mjs", import.meta.url), join(dir, "service.mjs"));
@@ -145,9 +149,12 @@ test("a broken pool import exits without exposing configuration", t => {
 });
 
 test("unknown or extra arguments fail before loading the pool", t => {
-  for (const args of [["--private"], ["--closed-month", "--private"], ["--closed-month", "--closed-month"]]) {
+  for (const args of [
+    ["--private"], ["--closed-month", "--private"], ["--closed-month", "--closed-month"],
+    ["--once", "--once"], ["--closed-month", "--once"], ["--once", "--closed-month", "--private"],
+  ]) {
     const result = run(t, 'throw new Error("pool loaded");', args);
-    assert.deepEqual(result, { code: 2, out: "", err: "Usage: node service.mjs [--closed-month]\n" });
+    assert.deepEqual(result, { code: 2, out: "", err: "Usage: node service.mjs [--once] [--closed-month]\n" });
   }
 });
 
@@ -231,4 +238,125 @@ test("--closed-month drops a late page after losing the renewal", posix, t => {
     code: 0, out: "Closed-month report worker polling.\nrenewal lost\nclosed\n",
     err: "Report did not finish. Check its saved status.\n",
   });
+});
+
+const uncertain = "Report worker could not confirm the outcome. Check the saved status before retrying.\n";
+const unfinished = "Report did not finish. Check its saved status.\n";
+const setupError = "Report worker could not start or stop cleanly.\n";
+
+test("--once closes after the first idle claim without waiting or polling", t => {
+  const result = run(t, `
+    import { mock } from "node:test";
+    mock.timers.enable({ apis: ["setTimeout"] });
+    let claims = 0, closes = 0;
+    pool.query = async () => { claims++; return { rows: [] }; };
+    pool.end = async () => { closes++; };
+    process.on("exit", () => {
+      assert.equal(claims, 1);
+      assert.equal(closes, 1);
+    });
+  `, ["--once"]);
+  assert.deepEqual(result, { code: 0, out: '{"status":"idle"}\n', err: "" });
+});
+
+// Exercise both installed queue methods and report builders, including the final fenced write.
+function oneReport(t, finish, { long = false, brokenReport = false } = {}) {
+  return run(t, `
+    const lease = ["private-owner", "private-id", "private-token"];
+    let calls = 0, closes = 0;
+    pool.end = async () => { closes++; };
+    process.on("exit", () => {
+      assert.equal(calls, 4);
+      assert.equal(closes, 1);
+    });
+    pool.query = async (sql, args) => {
+      switch (++calls) {
+        case 1:
+          assert.equal(/AS deadline/.test(sql), ${long});
+          return { rows: [{ owner: lease[0], id: lease[1], claim_token: lease[2], status: "pending",
+            deadline: "2026-12-01T00:30:00.000000Z" }] };
+        case 2:
+          assert.deepEqual(args, lease);
+          return { rows: [{ input: '{"month":"2026-11"}' }] };
+        case 3:
+          assert.deepEqual(args, [lease[0], "2026-11-01", ...(${long} ? [null, 1000] : [])]);
+          if (${brokenReport}) throw new Error("private report");
+          return { rows: [] };
+        case 4:
+          assert.deepEqual(args.slice(0, 3), lease);
+          assert.equal(args[3] === null, ${brokenReport});
+          ${finish}
+        default:
+          throw new Error("unexpected claim");
+      }
+    };
+  `, long ? ["--once", "--closed-month"] : ["--once"]);
+}
+
+test("--once saves a report and prints only its status", t => {
+  const result = oneReport(t, 'return { rows: [{ status: "succeeded" }] };');
+  assert.deepEqual(result, { code: 0, out: '{"status":"succeeded"}\n', err: "" });
+});
+
+test("--once --closed-month waits for an in-flight save after SIGTERM", posix, t => {
+  const result = oneReport(t, `
+    const stopped = once(process, "SIGTERM");
+    const guard = setTimeout(() => process.exit(2), 3000);
+    process.kill(process.pid, "SIGTERM");
+    await stopped;
+    clearTimeout(guard);
+    assert.equal(closes, 0);
+    return { rows: [{ status: "succeeded" }] };
+  `, { long: true });
+  assert.deepEqual(result, { code: 0, out: '{"status":"succeeded"}\n', err: "" });
+});
+
+test("--once reports neither success nor idle after a lost or uncertain write", t => {
+  for (const finish of [
+    "return { rows: [] };",
+    'throw new Error("private write reply");',
+    'return { rows: [{ status: "private-unknown" }] };',
+  ]) {
+    assert.deepEqual(oneReport(t, finish), { code: 1, out: "", err: uncertain });
+  }
+});
+
+test("--once exits unsuccessfully for both retryable and final report errors", t => {
+  for (const status of ["pending", "failed"]) {
+    const result = oneReport(t, `return { rows: [{ status: "${status}" }] };`, { brokenReport: true });
+    assert.deepEqual(result, { code: 1, out: "", err: unfinished });
+  }
+});
+
+test("--once withholds the idle status when cleanup fails", t => {
+  const result = run(t, `
+    pool.query = async () => ({ rows: [] });
+    pool.end = async () => { throw new Error("private shutdown"); };
+  `, ["--once"]);
+  assert.deepEqual(result, { code: 1, out: "", err: setupError });
+});
+
+test("--once refuses missing exports before importing the pool or claiming", t => {
+  for (const modules of [
+    { "report.mts": "export const buildReport = null;" },
+    { "queue.mjs": "export const workOne = null;" },
+  ]) {
+    const result = run(t, 'console.log("pool loaded");', ["--once"], modules);
+    assert.deepEqual(result, { code: 1, out: "", err: setupError });
+  }
+});
+
+test("--once stopped during pool setup closes without claiming or reporting idle", posix, t => {
+  const result = run(t, `
+    pool.query = async () => { console.log("unexpected claim"); return { rows: [] }; };
+    let closes = 0;
+    pool.end = async () => { closes++; };
+    process.on("exit", () => assert.equal(closes, 1));
+    const stopped = once(process, "SIGTERM");
+    const guard = setTimeout(() => process.exit(2), 3000);
+    process.kill(process.pid, "SIGTERM");
+    await stopped;
+    clearTimeout(guard);
+  `, ["--once"]);
+  assert.deepEqual(result, { code: 1, out: "", err: uncertain });
 });

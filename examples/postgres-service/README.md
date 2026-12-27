@@ -9,8 +9,12 @@ For a 15-minute report, try
 [closed-month mode](SERVICE.md#run-a-long-report-on-a-closed-month)
 in a fresh checkout. It needs orders that can no longer change.
 
-Pick the host you already use. Check pricing first. Each option keeps a
-worker running even when the queue is empty.
+For occasional reports, [run a single pass on Azure Container Apps Jobs](azure/README.md).
+Start the job manually or give it a schedule. You can also
+[run one pass locally](SERVICE.md#pick-up-at-most-one-report).
+
+For faster pickup, keep a worker running on the host you already use.
+Check pricing first. These services stay up even when the queue is empty.
 
 - [Fly.io](fly/README.md) runs the worker and web server from one image in separate process groups.
 - [Railway](RAILWAY.md) runs a second service.

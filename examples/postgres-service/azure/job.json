@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "jobName": { "type": "string" },
+    "location": { "type": "string" },
+    "environmentId": { "type": "string" },
+    "identityId": { "type": "string" },
+    "registryServer": {
+      "type": "string",
+      "metadata": { "description": "ACR login hostname without a scheme or path." }
+    },
+    "imageRepository": {
+      "type": "string",
+      "metadata": { "description": "Repository path without the registry, tag or digest." }
+    },
+    "imageSha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "metadata": { "description": "The approved manifest digest in lowercase hex without the sha256 prefix." }
+    },
+    "databaseSecretUrl": {
+      "type": "secureString",
+      "metadata": { "description": "Key Vault HTTPS secret identifier only. Never enter the database connection string." }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/jobs",
+      "apiVersion": "2025-07-01",
+      "name": "[parameters('jobName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": "[createObject(parameters('identityId'), json('{}'))]"
+      },
+      "properties": {
+        "environmentId": "[parameters('environmentId')]",
+        "configuration": {
+          "triggerType": "Manual",
+          "manualTriggerConfig": { "parallelism": 1, "replicaCompletionCount": 1 },
+          "replicaTimeout": 240,
+          "replicaRetryLimit": 0,
+          "identitySettings": [
+            { "identity": "[parameters('identityId')]", "lifecycle": "None" }
+          ],
+          "registries": [
+            { "server": "[parameters('registryServer')]", "identity": "[parameters('identityId')]" }
+          ],
+          "secrets": [
+            {
+              "name": "report-database-url",
+              "identity": "[parameters('identityId')]",
+              "keyVaultUrl": "[parameters('databaseSecretUrl')]"
+            }
+          ]
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "report-worker",
+              "image": "[format('{0}/{1}@sha256:{2}', parameters('registryServer'), parameters('imageRepository'), parameters('imageSha256'))]",
+              "command": ["node"],
+              "args": ["postgres-worker/server/service.mjs", "--once"],
+              "env": [
+                { "name": "REPORT_DATABASE_URL", "secretRef": "report-database-url" }
+              ],
+              "resources": { "cpu": "[json('0.25')]", "memory": "0.5Gi" }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

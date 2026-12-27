@@ -1,4 +1,4 @@
-"""Run one synthetic first-worker request, then stage its TypeScript comparison."""
+"""Stage a synthetic FastAPI receipt for TypeScript replay, or run a new demo."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "python/first_worker"))
 
-from app_jobs.jobs import Jobs, encode  # noqa: E402
+from app_jobs.jobs import REVISION, Jobs, encode  # noqa: E402
 
 OWNER = 7
 KEY = "equal-invoices"
@@ -73,14 +73,45 @@ def work(parent, stage):
     receipt = check(jobs)
     if receipt["state"] != "succeeded" or encode(receipt["result"]).encode() != ANSWER:
         raise SystemExit("The saved result is missing or changed. Nothing was staged.")
-    write_stage(stage)
+    write_stage(stage, SAMPLE)
     return receipt
 
 
-def write_stage(stage):
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate receipt field.")
+    return fields
+
+
+def march(stage):
+    """The template receipt omits the input. Only stage this known synthetic batch."""
+    if not stage.is_absolute() or os.path.lexists(stage):
+        raise SystemExit("Choose a new absolute stage path in a private directory.")
+    require_private(stage.parent, stat.S_ISDIR)
+    sample = encode({"invoices": [50, 75], "payment": 125}).encode()
+    expected = {"id": "march", "state": "succeeded", "revision": REVISION,
+                "inputSha256": digest(sample), "result": RESULT}
+    if sys.stdin.isatty():
+        raise SystemExit("Redirect the saved JSON receipt from a private file.")
+    raw = sys.stdin.buffer.read(4097)
+    try:
+        if len(raw) > 4096:
+            raise ValueError
+        receipt = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+        if encode(receipt) != encode(expected):
+            raise ValueError
+    except (ValueError, RecursionError):
+        raise SystemExit("Expected the completed 125-cent March receipt. "
+                         "Check the original account, queue, input and revision.") from None
+    write_stage(stage, sample)
+    return receipt
+
+
+def write_stage(stage, sample):
     stage.mkdir(mode=0o700)
     (stage / "jobs").mkdir()
-    proof = {"name": "payment-match", "inputSha256": digest(SAMPLE),
+    proof = {"name": "payment-match", "inputSha256": digest(sample),
              "resultSha256": digest(ANSWER)}
     for name, field in [
         ("calculation.ts", "sourceSha256"),
@@ -91,7 +122,7 @@ def write_stage(stage):
         (stage / "jobs" / name).write_bytes(code)
         proof[field] = digest(code)
     (stage / "package.json").write_text('{"private":true,"type":"module"}\n')
-    (stage / "input.json").write_bytes(SAMPLE)
+    (stage / "input.json").write_bytes(sample)
     (stage / "result.json").write_bytes(ANSWER)
     # Replay needs this file, so a partial stage cannot pass.
     (stage / "comparison.json").write_text(json.dumps(proof) + "\n")
@@ -105,9 +136,16 @@ def main():
         step.add_argument("parent", type=Path)
         if name == "work":
             step.add_argument("stage", type=Path)
+    step = steps.add_parser("march", help="Read the completed template receipt from stdin.")
+    step.add_argument("stage", type=Path)
     args = parser.parse_args()
     try:
-        receipt = save(args.parent) if args.step == "save" else work(args.parent, args.stage)
+        if args.step == "march":
+            receipt = march(args.stage)
+        elif args.step == "save":
+            receipt = save(args.parent)
+        else:
+            receipt = work(args.parent, args.stage)
     except (OSError, sqlite3.Error, ValueError, RuntimeError) as exc:
         raise SystemExit(f"Stopped at {args.step}. {exc}") from None
     print(encode(receipt))

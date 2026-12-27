@@ -12,9 +12,9 @@ SCRIPT = Path(__file__).resolve().with_name("compare.py")
 SOURCES = SCRIPT.parents[1] / "django-match/jobs"
 
 
-def run(*args):
+def run(*args, body=""):
     return subprocess.run([sys.executable, "-ISB", SCRIPT, *args],
-                          capture_output=True, text=True, timeout=30)
+                          input=body, capture_output=True, text=True, timeout=30)
 
 
 class CompareTest(unittest.TestCase):
@@ -59,6 +59,40 @@ class CompareTest(unittest.TestCase):
                 if name.startswith("jobs/"):
                     self.assertEqual(data, (SOURCES / Path(name).name).read_bytes())
             self.assertEqual(proof, {})
+
+    def test_march_stages_only_the_completed_template_receipt(self):
+        sample = b'{"invoices":[50,75],"payment":125}'
+        model = SCRIPT.parents[2] / "python/first_worker/app_jobs/calculation.py"
+        receipt = {"id": "march", "state": "succeeded", "result": {"minimumInvoices": 2},
+                   "revision": sha256(model.read_bytes()).hexdigest(),
+                   "inputSha256": sha256(sample).hexdigest()}
+        body = json.dumps(receipt)
+        stage = self.parent / "stage"
+        # The other demo also answers 2 but for a different payment.
+        other = b'{"invoices":[6000,2500,9000,6000,3500],"payment":12000}'
+        for invalid in [
+            body.replace(receipt["inputSha256"], sha256(other).hexdigest()),
+            body.replace(receipt["revision"], "old"), body.replace("march", "other"),
+            body.replace("succeeded", "pending"), body.replace(": 2", ": 2.0"),
+            body.replace(": 2", ": 3"), '{"id":"other",' + body[1:],
+            json.dumps(receipt | {"extra": "private"}), "{", "{}", " " * 4097 + body,
+        ]:
+            with self.subTest(receipt=invalid[:100]):
+                result = run("march", stage, body=invalid)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("private", result.stderr)
+                self.assertEqual(list(self.parent.iterdir()), [])
+        result = run("march", stage, body=body)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), receipt)
+        self.assertEqual(list(self.parent.iterdir()), [stage])
+        self.assertEqual((stage / "input.json").read_bytes(), sample)
+        self.assertEqual((stage / "result.json").read_bytes(), b'{"minimumInvoices":2}')
+        proof = json.loads((stage / "comparison.json").read_bytes())
+        self.assertEqual(proof["inputSha256"], receipt["inputSha256"])
+        self.assertNotEqual(run("march", stage, body=body).returncode, 0)
+        self.parent.chmod(0o755)
+        self.assertNotEqual(run("march", self.parent / "other", body=body).returncode, 0)
 
     def test_unexpected_records_stop_before_work(self):
         for number, change in enumerate([

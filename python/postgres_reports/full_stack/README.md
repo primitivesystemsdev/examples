@@ -243,3 +243,11 @@ Revoking a grant blocks further POSTs. Accepted work can still finish and
 an active owner can still read it. Never reuse user UUIDs. Retire stored
 reports under your app’s retention policy. This example has no scheduler
 or automatic cleanup. Keep the calculation [short and repeatable](../README.md#when-to-use-this-lock).
+
+## Compare the completed March example with TypeScript
+
+The 125-cent payment above needs two invoices. A different payment can
+give the same answer. [Replay this exact receipt in TypeScript](../../../examples/fastapi-match/README.md#already-have-the-125-cent-march-receipt)
+to check both the input and the result. Use the completed synthetic
+response from step 4. The replay runs locally without submitting another
+report or uploading data.

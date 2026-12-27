@@ -1,8 +1,9 @@
 """Build the static skills catalog beside the install page, without running a CLI.
 
-From the reviewed release checkout, run
-    python3 worker-pilot/skills/discovery.py path/to/site/skills
-Publish the resulting .well-known directory along with the page.
+For the project and picker URLs, run
+    python3 -ISB worker-pilot/skills/discovery.py --site site
+For just the picker, run
+    python3 -ISB worker-pilot/skills/discovery.py site/skills
 """
 from hashlib import sha256
 from io import BytesIO
@@ -18,7 +19,18 @@ GUIDES = ("first-node-csv-worker", "first-fastapi-worker", "first-django-worker"
 SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
 
 
-def build(page):
+def build(destination, *, site=False):
+    page = destination / "skills" if site else destination
+    catalog_dir = Path(".well-known/agent-skills")
+    destinations = [page / catalog_dir]
+    if site:
+        destinations.append(destination / catalog_dir)
+    for directory in destinations:
+        if any(p.is_symlink() for p in (destination, page, directory.parent, directory)):
+            raise ValueError("Use a fresh local staging directory")
+        if directory.exists():
+            raise FileExistsError(directory)
+
     source = ROOT / "skills"
     catalog = json.loads((source / "index.json").read_bytes())["skills"]
     license_text = (source / "LICENSE").read_bytes()
@@ -53,15 +65,30 @@ def build(page):
         entries.append(dict(name=name, description=header[2], type="archive",
                             url="./" + filename, digest="sha256:" + digest))
 
-    output = page / ".well-known" / "agent-skills"
+    output = page / catalog_dir
     output.mkdir(parents=True, exist_ok=False)
     for filename, data in archives.items():
         (output / filename).write_bytes(data)
+    write_index(output, entries)
+
+    if site:
+        # Resolve from the project index to the same six immutable archives.
+        root = destination / catalog_dir
+        root.mkdir(parents=True, exist_ok=False)
+        prefix = "../../skills/.well-known/agent-skills/"
+        write_index(root, [dict(entry, url=prefix + entry["url"].removeprefix("./"))
+                           for entry in entries])
+
+
+def write_index(directory, entries):
     index = {"$schema": SCHEMA, "skills": entries}
-    (output / "index.json").write_bytes((json.dumps(index, indent=2) + "\n").encode())
+    (directory / "index.json").write_bytes((json.dumps(index, indent=2) + "\n").encode())
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) == 3 and sys.argv[1] == "--site":
+        build(Path(sys.argv[2]), site=True)
+    elif len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
+        build(Path(sys.argv[1]))
+    else:
         sys.exit(__doc__)
-    build(Path(sys.argv[1]))

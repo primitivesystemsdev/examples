@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "3e464c449a0947c33d06506607312a859641e1cd",
-  tag: "skills-v1.38.0",
-  version: "1.38.0",
+  commit: "a5c707171dc189ed91200d9091129af3f9a1a26d",
+  tag: "skills-v1.39.0",
+  version: "1.39.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,17 +16,17 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f5f4f475096a377923b15266824b8cebd8f80682885f8f2e561ade4eea9cb8fb",
-    pinned: "3a25551509e9a6299776722479cde066561d6977efc4340162fcc44f3925efd8" }],
-  ["first-postgres-worker", { ...examplesZip, sha: "7fea21cd7ede081e701fb47b8cfc76e620ff6f6bec7d357798c5ee2efc2577db",
-    pinned: "c4ccf4f506e48e8c7f517c38ec644f0c878899ba94e8587dfe5ce38209223732" }],
+    pinned: "1d36e23495b781bb59ba67784d6d8c9ba7d9056dde954f1977a2b5e60d4781ff" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "39b29182822b564a92d02bdc6e3060a519ee8ae4dac27550b3faf17821329de8",
+    pinned: "15c3d3920e630b774e2c514dee5aa5ce749d3dc5a46891e043afd7f792f5b7af" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "776b2265b3743011721b7cc9ab9618ca47f337462b288390263d50c15f5436ac",
-    pinned: "6cc1a41a2048f223067a709f09702f2bb4c262e2c31d0cdf8ee63bdc055d48b2" }],
+    pinned: "99f129311eaa9aa574cc5f343c3d16b39af02703d2798aea95cc17ea49a77c2e" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    pinned: "db6dc42dc5d47eab3a859e8f0b70f4cd810bf642f082eec9f86b654b8f6d097d" }],
+    pinned: "42977a7ad9b548fbd680ed16dda7165d0ddbdfa84b5b0d9b486fca4666b69a48" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "918fd0dee88393baddbefea5aae039c4a4f63fe01afc24e9cf91952598d233d5" }],
+    pinned: "f825e043e3b477346e6bf14893e6f7d8a5f983279c8b89597504002e56944e89" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "f9812d9f128a3588e0dd9881ed799054a9833c9199557d15cb250f40f550983e",
+    pinned: "45b20c5166e7fe473553af167ce4466130530d37eba9d03330c58e1e398cd26a",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -47,10 +47,19 @@ const examples = {
     },
   },
   "first-postgres-worker": {
-    summary: "Read live orders when the report runs. To preserve the amounts at request time, save a snapshot. Your app and a separate worker share PostgreSQL without sharing a disk. For a 15-minute report, use a separate queue only after the month is frozen.",
+    summary: "Read live orders when the report runs. To preserve the amounts at request time, save a snapshot. Your app and a separate worker share PostgreSQL without sharing a disk. For a 15-minute report, use a separate queue only after the month is frozen. Using TanStack Start? Choose “Check a lost reply” below.",
     question: "Our Next.js report takes 15 minutes. We use PostgreSQL and customers can still get refunds. What needs to change first? How can we save the approval with the job, then check a lost reply without saving twice? Show me the plan before running SQL or changing files.",
     text: "Review the PostgreSQL report guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-postgres-worker/SKILL.md",
+    ask: "Ask about a 15-minute report",
+    topic: "closed month",
+    other: {
+      question: "My TanStack Start app lost the reply after I requested a report. Can you show me how to check the original account, ID and month without saving again? Use the existing app and database. Ask before reading anything. Don’t install files, submit a job or start a worker.",
+      text: "Check a lost reply in the TanStack Start example",
+      link: "https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md#lose-the-reply-on-purpose",
+      ask: "Check a lost reply",
+      topic: "TanStack Start",
+    },
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
@@ -141,7 +150,7 @@ function render(event) {
   byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
-  // Node.js and FastAPI share these controls.
+  // Only show the switch for guides with a second question.
   byId("fastapi-question").hidden = !example.other;
   const approval = guide === "approved-job-receipt";
   byId("approval-files").hidden = !approval;

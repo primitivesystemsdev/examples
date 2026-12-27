@@ -6,6 +6,8 @@ If yes and the report runs well under five minutes, [save the approval and job t
 
 **Lost the approval response?** [Check the original](#check-the-original) in the same project and database.
 
+**Need a fixed snapshot?** [Index an approved book catalog in Typesense](../drizzle-catalog/README.md). The worker can resume after a lost reply without rereading live rows.
+
 **Already using pg-boss?** Keep that queue. [Save the request and send the job in the same transaction](../pg-boss-recovery/drizzle/README.md) with Drizzle and node-postgres.
 
 ## Try it locally

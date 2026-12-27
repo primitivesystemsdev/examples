@@ -282,6 +282,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Let Mastra wait for an approved report | [Choose between the finished report and just its status](examples/mcp-tasks/mastra/README.md) without giving the agent a submit tool. |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
+| Finish a Typesense import after a lost reply | [Resume a frozen book catalog from the last confirmed ID](examples/drizzle-catalog/README.md) with Drizzle and PostgreSQL. |
 | Run a first worker against live PostgreSQL rows | [Reconcile a month of orders](examples/postgres-worker/README.md) · [Return 202 and recover a lost reply](examples/postgres-worker/route.md) |
 | Find a worker with shadcn MCP | [Choose a PostgreSQL worker, a SQLite worker, a standalone calculation or a chat approval panel](docs/shadcn.md#search-github-without-changing-the-project) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |

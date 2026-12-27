@@ -2,6 +2,8 @@
 
 Your React app needs a month-end report that outlives the request. Save the request in PostgreSQL, return 202 and let a separate Node process read the orders. The customer can close the tab. If an existing queue handles this job, keep it.
 
+**Can you read everything up front?** For a calculation on a small, non-sensitive snapshot with no network access, [try a hosted worker from TanStack Start](../tanstack-hosted-report/README.md). The app keeps the receipt. Primitive runs the TypeScript.
+
 **Longer than five minutes?** Use [closed-month mode](../postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) only if you can freeze orders, payments and refunds. Restrict submissions to frozen months. The sample route only checks the month format. Keep a separate database and queue for closed months. Run `node demo.mjs work-closed-month` in place of `node demo.mjs work`. Never mix worker modes on a queue. Each claim has 30 minutes including the final save.
 
 ## Add one server route

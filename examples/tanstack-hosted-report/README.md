@@ -1,0 +1,86 @@
+# Run a 45-second TypeScript report from TanStack Start
+
+**Already clicked approve or unsure?** Open the original report as the same user and [check the saved request](#check-after-a-lost-reply). Skip setup and approval. If you submitted from a terminal, [check those records](../bring-a-job/TERMINAL.md#read-the-original-records) instead.
+
+Your web request times out after ten seconds. Your stock forecast takes 45. If you can send a small snapshot of demand and inventory, Primitive can run the calculation after the request ends. Start keeps the session and stores the receipt in PostgreSQL. You don't need a second process polling your database.
+
+If the calculation needs live orders, API calls or native tools, [run your own worker](../tanstack-postgres/README.md). Keep a queue that already meets your deadline.
+
+## Try the calculation locally
+
+Use a trusted, deterministic TypeScript function with small, non-sensitive JSON. No account or upload needed for this step.
+
+- **No function yet?** [Run the stock forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app). The sample counts 623 stockouts in 10,000 simulated months. It runs quickly.
+- **Have a report?** [Save one local result](../first-worker-package/README.md#run-a-function-from-your-app). For work under 30 seconds, [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). For a [45-second report](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) use the longer example from the start. Keep its 120-second timeout throughout.
+
+Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison. Stop on an error or `hostedTrialIssue`, even on exit 0. This trial accepts a non-null inline answer up to 64 KiB without a file reference. Keep the worker, original input bytes, request ID and comparison.
+
+## Add the Start route
+
+Use a TanStack Start React app with Node 24.24+ on 24.x or 26.15.1+ on 26.x, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. Use your existing server-side `pg` pool on the primary.
+
+Copy the files below into the app. Check for conflicts first. Keep the relative paths, including the shared files under `next-hosted-report`. They don't import Next.js.
+
+| Source | Destination from the app root |
+| --- | --- |
+| [Server route](api.report-trials.ts) | `src/routes/api.report-trials.ts` |
+| [Access adapter](report-trials.server.ts) | `src/lib/report-trials.server.ts` |
+| [Handler](trials.server.mjs), [types](trials.server.d.mts) and [test](trials.server.test.mjs) | `examples/tanstack-hosted-report/` |
+| [Panel](TrialPanel.jsx) and [types](TrialPanel.d.ts) | `examples/tanstack-hosted-report/` |
+| [Receipt operations](../next-hosted-report/report.mjs) and [result view](../next-hosted-report/Trial.jsx) | `examples/next-hosted-report/` |
+| [Hosted comparison](../bring-a-job/hosted.mjs) | `examples/bring-a-job/hosted.mjs` |
+| [Input checker](../check-job-input.mjs) | `examples/check-job-input.mjs` |
+
+[Install and check the app SDK](../next-hosted-report/README.md#check-the-app-sdk-before-signing-up) at `@primitivesystemsdev/sdk@0.2.3`. Check its resolution beside the helper. From the app root, test the route's request checks without keys, a database or a hosted call.
+
+```sh
+node --test examples/tanstack-hosted-report/trials.server.test.mjs
+```
+
+Expect two passing tests. Now adapt the two imports in `src/lib/report-trials.server.ts`.
+
+- `./db.server` exports `pool`. Commit every statement before returning. Never wrap approval in a transaction that could roll back after a paid submission.
+- `./permissions.server` exports `authorizedReportOwner(request)`. Recheck the session, membership and report permission on every call, including repeated calls during one request. Return the same stable, account-and-user-specific owner key used at preparation, or `null`. Never accept it from the browser.
+
+Set `REPORT_ORIGIN` on the server to your exact public origin, for example `https://orders.example`, without a trailing slash. Keep the route same-origin. It accepts a JSON POST of at most 512 bytes. A check sends only `{"action":"check","id":"report-1"}`. The route reads the saved row for that owner and ID. It never takes a job, input or destination from the client.
+
+## Prepare one development comparison
+
+Skip this section if you only want the offline test. The hosted path uploads code and can spend workspace credit. Get separate permission to deploy the code and to run the job. For this trial use a development project, one attempt and a 30–120 second timeout.
+
+1. Follow [Deploy and save the review](../next-hosted-report/README.md#deploy-and-save-the-review) through the CLI 0.2.0 preview and deployment receipt checks. Stop before submitting. Keep the same records and do not also run the job from the terminal.
+2. In a private staging database apply [schema.sql](../next-hosted-report/schema.sql) once, then [approval.sql](approval.sql) once as administrator. Use separate roles. The app needs `SELECT` and `UPDATE (receipt)` only on `report_trials`. Give the preparation role `SELECT` and `INSERT (owner_id, request_id, original, answer, receipt)` only. Reserve changes to `spend_review_sha256` for the administrator.
+3. Use the [operator script](../next-hosted-report/README.md#deploy-and-save-the-review) from that same section with the preparation role. Set `TEST_OWNER_ID` to the test operator's internal owner key. Prepare once using the original ID and input. Keep the review private. If the output was lost **before any approval attempt**, [recover the original review](../next-hosted-report/README.md#recover-a-review-before-approval). Never prepare a second row to recover a reply.
+4. In that development project create a **Read only** key for `REPORT_TRIAL_READ_KEY`. Leave `REPORT_TRIAL_RUN_KEY` unset for checks alone. Only the approving server needs a separate **Read and run** key for it. Keep both in server secrets, out of client bundles and logs.
+
+## Check after a lost reply
+
+On a private, uncached page, restore the original ID from the signed-in user's server record. For example, from a route directly under `src/routes/` render this view.
+
+```tsx
+import TrialPanel from "../../examples/tanstack-hosted-report/TrialPanel.jsx"
+
+export function SavedReport({ id, viewKey }: { id: string, viewKey: string | null }) {
+  return <TrialPanel id={id} viewKey={viewKey} />
+}
+```
+
+Use a non-secret `viewKey` that changes with the signed-in view. Set it to `null` while access is uncertain or the user is signed out. Never pass a session token. Clear any cached view on account changes.
+
+Choose **Check report**. This reads the existing request. Only a verified match shows the saved answer.
+
+| Result | Next step |
+| --- | --- |
+| Pending | Check the same request later. |
+| Claimed without a confirmed receipt | Keep the row. Reconcile in Runs. Never resend. |
+| No claim recorded, unavailable or unverified | Check the original ID, access and records. An approval could still be in flight. |
+| Failed or different | Stop and inspect the original run. |
+
+## Approve once
+
+Only offer this on the first, private operator view, before any attempt. Verify the saved input and answer hashes, project, version, bundle, timeout and credit estimate. At the saved `usage-usd-1` rate, the 120-second job reserves 180 seconds, or USD 0.018. Rates and the active version may change after the checks. Stop if you need a guaranteed ceiling.
+
+1. Have the administrator use the commented grant in [approval.sql](approval.sql) with the exact operator, ID and review digest. Expect one updated row. A grant alone starts nothing.
+2. Pass the matching review returned by `prepareReport` as `<TrialPanel id={id} viewKey={viewKey} review={review} />` on that initial view. Keep the owner key, stored receipt, input and credentials on the server. Gate the view on fresh operator access. Never reconstruct the review from URL parameters.
+3. Review the terms, tick the box and choose **Approve one paid run**. The server checks permission again. PostgreSQL consumes the grant as the request is claimed, before submission. The administrator can withdraw an unused grant. Withdrawal after a committed claim cannot cancel a run.
+4. After any attempt, timeout or refresh, render the [check-only view](#check-after-a-lost-reply). A check also closes approval in the current panel. Never infer permission to retry from the state of a button.

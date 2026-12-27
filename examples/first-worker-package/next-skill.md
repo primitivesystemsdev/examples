@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.48.0'
+  library_version: '0.49.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -27,14 +27,15 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.48.0 installed locally. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.49.0 installed locally. In a workspace, stay in the app directory even if the package is installed at the workspace root. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.48.0 &&
-cli="$(pwd -P)/node_modules/.bin/primitive-first-worker" &&
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
-trial="$(mktemp -d)" &&
+trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
 (cd "$trial" && "$cli" --init --postgres --nextjs) &&
 printf '%s\n' "$trial"
 ```
@@ -53,8 +54,11 @@ Use a Next.js 16 TypeScript app with a root `app/` directory and a Node.js serve
 
 ```sh
 test -d app && test ! -e postgres-worker && test ! -L postgres-worker &&
-test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.48.0 &&
-./node_modules/.bin/primitive-first-worker --init --postgres --nextjs
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+cli="${manifest%/*}/examples/first-worker.mjs" &&
+test -x "$cli" &&
+"$cli" --init --postgres --nextjs
 ```
 
 Copy from `postgres-worker/nextjs/` without overwriting. Quote the route path in a shell.

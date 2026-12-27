@@ -33,6 +33,12 @@ const postgresPackage = {
 const guide = "skills/primitive-local-forecast/SKILL.md";
 const postgresGuide = "skills/primitive-tanstack-postgres/SKILL.md";
 const nextGuide = "skills/primitive-nextjs-postgres/SKILL.md";
+const period = "skills/primitive-period-report";
+const periodFiles = new Map([
+  [`${period}/SKILL.md`, new URL("./period-skill.md", import.meta.url)],
+  [`${period}/orders.mts`, new URL("../bring-a-job/orders.mts", import.meta.url)],
+  [`${period}/november.json`, new URL("../bring-a-job/november.json", import.meta.url)],
+]);
 const tanstackRoute = "examples/tanstack-postgres/reports.$.ts";
 const nextjs = ["route.ts", "client.ts", "NovemberReport.tsx"];
 const nextSource = name => "examples/next-postgres/" + name;
@@ -61,7 +67,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, nextGuide].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, nextGuide, ...periodFiles.keys()].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
@@ -103,6 +109,7 @@ try {
     [guide, new URL("./forecast-skill.md", import.meta.url)],
     [postgresGuide, new URL("./postgres-skill.md", import.meta.url)],
     [nextGuide, new URL("./next-skill.md", import.meta.url)],
+    ...periodFiles,
     ...files.map(name => [name, new URL(name, root)]),
   ]);
   for (const line of entries) {
@@ -266,6 +273,28 @@ try {
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");
   const job = "first-job/worker.mjs";
+  // Exercise the packaged period guide in its own directory, away from the app.
+  {
+    const installed = join(dir, "node_modules", pkg.name, period);
+    const text = readFileSync(join(installed, "SKILL.md"), "utf8");
+    assert.match(text, /^---\nname: primitive-period-report\n/);
+    assert(Buffer.byteLength(text) <= 32768);
+    const cwd = join(dir, "november-orders");
+    mkdirSync(cwd, { mode: 0o700 });
+    for (const file of ["orders.mts", "november.json"]) {
+      writeFileSync(join(cwd, file), readFileSync(join(installed, file)));
+    }
+    const sample = readFileSync(join(cwd, "november.json"), "utf8");
+    execFileSync(bin, ["--init", "--from", "./orders.mts#compareOrders"], { cwd, env, timeout: 10000 });
+    const check = (action, input = sample) => JSON.parse(execFileSync(process.execPath, [job, action, "november"],
+      { cwd, env, input, timeout: 10000 }));
+    assert.equal(check("request").status, "pending");
+    assert.equal(check("confirm", sample.replace("2026-12-01", "2026-12-02")).status, "conflict");
+    assert.equal(check("confirm").status, "pending");
+    assert.equal(check("work-checked").status, "succeeded");
+    assert.equal(check("confirm").status, "succeeded");
+    assert.deepEqual(check("result-checked"), { cents: 1250, previousCents: 1000, changeCents: 250 });
+  }
   assert.deepEqual(JSON.parse(run(process.execPath, job, "check-module")), { status: "loaded" });
   assert(!readdirSync(join(dir, "first-job")).some(name => name.startsWith("requests.sqlite")),
     "Module check created a queue");

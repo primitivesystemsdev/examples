@@ -17,14 +17,19 @@ use the GET below. Never resubmit to check whether a request was saved.
 ## Start once
 
 Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and the same
-project root for every block. Review First Worker and get permission
+project root for every block. In a workspace, stay in the app directory.
+Review First Worker 0.49.0 and get permission
 to write in this private project. Stop on any error. Do not install missing
 tools or replace a worker.
 
 ```sh
 pwd -P &&
 test ! -e forecast-worker && test ! -L forecast-worker &&
-./node_modules/.bin/primitive-first-worker --init --forecast
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+cli="${manifest%/*}/examples/first-worker.mjs" &&
+test -x "$cli" &&
+"$cli" --init --forecast
 ```
 
 Keep that project path. Skip the separate `demo-1` exercise. Review

@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.48.0'
+  library_version: '0.49.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -17,7 +17,7 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.48.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.49.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
@@ -33,12 +33,16 @@ Return a saved result. On pending, check the same request after the retry delay.
 
 ## Verify a new worker offline
 
-Use Bash or Zsh and Node 24.24+ on 24.x at the private npm project root. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
+Use Bash or Zsh and Node 24.24+ on 24.x at the private npm project root. In a workspace, stay in the app directory even if the package is installed at the workspace root. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
 
 ```sh
 pwd -P &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
-./node_modules/.bin/primitive-first-worker --init --postgres --tanstack
+manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
+test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+cli="${manifest%/*}/examples/first-worker.mjs" &&
+test -x "$cli" &&
+"$cli" --init --postgres --tanstack
 ```
 
 Review the generated files, then run both tests. No database, credentials, network or server needed.

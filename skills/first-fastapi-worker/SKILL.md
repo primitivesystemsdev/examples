@@ -44,31 +44,34 @@ After HTTP 202 expect 2 from a normal callback and `null` after a crash. The sav
 
 ### Start an editable app
 
-Review a fresh copy of the [pinned starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f). From its root run
+**Lost March reply?** In the original demo with its absolute `REPORT_DB`, run `uv run --locked --group demo python -B demo.py receipt march` and stop. Never reapprove.
+
+**New app.** Review the [starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/9b284293d4cc07d75f0fc6ef22a2c106a084828e). Test a lost reply from its root.
 
 ```sh
 uv run --locked --group demo python -B test_restart.py
 ```
 
-The app saves a synthetic invoice calculation and exits without reading the response body. Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}` after a separate worker runs. The test removes its temporary queue. Stop here for a trial.
+Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}`. The test removes its queue. Stop here for a trial.
 
-To [keep a queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#keep-your-own-queue), save the absolute `REPORT_DB` path. If you lose the reply for `march`, restore that setting and run `uv run --locked --group demo python -B demo.py receipt march`. After a calculation edit, a pending receipt needs the original worker and the same queue. The demo assumes a fictional owner. Supply real authentication and approval checks to `create_app` in `app.py` before serving users.
+To [keep a demo queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/9b284293d4cc07d75f0fc6ef22a2c106a084828e/README.md#keep-your-own-queue), save the absolute `REPORT_DB`. For `pending`, require separate approval for that owner and report, the original worker and no active worker. `report_jobs work` can take another owner’s job.
 
-**Only one owner approved work?** A one-job limit can still pick another owner’s request. In this starter, [check one report](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report) against the app’s private snapshot. Run the synthetic test in the starter root after reviewing it.
+- New starter demo only (`demo.py --help` lists `finish`). Run `uv run --locked --group demo python -EBS demo.py finish march`. Recheck with `receipt march` above.
+- [Older starter 8f8b6b38 or app handlers](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report). Set `APPROVAL` to the original private approval JSON path. Check with `python3 -EBS finish_report.py "$REPORT_DB" < "$APPROVAL"`. Only for authorized `pending`, add `--work` before `<`. Recheck by GET. Stop if missing or mismatched.
+
+Owner 1 is fictional. Authenticate and verify approvals in `create_app` before real use. Test two owners sharing an ID. Only one finishes.
 
 ```sh
 uv run --locked --group demo python -B test_finish_report.py
 ```
 
-Both owners use the same ID and invoices. The approved report finishes. The other stays pending. To recover a lost reply, read the receipt and stop. Only use `--work` with separate approval for that exact request and no other worker running.
-
-**Want the worker running before the request?** Only in this starter, [set up an empty demo queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#start-the-worker-before-the-request) and stop before approval. With permission to process any one approved job in that queue, start one worker from the project root.
+**Waiting worker.** [Prepare a fresh queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#start-the-worker-before-the-request). With permission for one job from **any owner**, run before approval.
 
 ```sh
 uv run --locked --group demo python -EBS run_worker.py "$REPORT_DB" --max-jobs 1
 ```
 
-It waits indefinitely, then exits after one job. It can take work for any owner. Wait for `Ready for approved jobs.` before sending one approved request from a second terminal. If the operator wants it to keep taking jobs for every owner, use `--until-stopped` in place of `--max-jobs 1`. Press Ctrl+C to stop after the current job. Wait for it to exit before starting another.
+It waits indefinitely. After `Ready for approved jobs.` send one approved request from another terminal. Replace `--max-jobs 1` with `--until-stopped` only with permission for ongoing pickup across owners. Ctrl+C stops after the current job. Wait for exit before restarting.
 
 ### Use the Full Stack FastAPI Template
 

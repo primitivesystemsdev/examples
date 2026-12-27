@@ -39,11 +39,13 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref141 = "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b";
-const guide141 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide141 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.41.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref140 = "4163105b1983a3e8b35299afcff48a388bc57856";
 const guide140 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.40.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide141(name);
 const ref139 = "a5c707171dc189ed91200d9091129af3f9a1a26d";
 const guide139 = name => ["first-node-csv-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.39.0.txt", import.meta.url)
@@ -307,6 +309,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(releasedNode, file);
   assert.notEqual(run().status, 0);
   cpSync(guide140("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide141("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -841,6 +845,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(releasedCalculation, file);
   assert.notEqual(run().status, 0);
   cpSync(guide140("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide141("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1418,6 +1424,20 @@ test("verify the 1.40.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.41.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref141, guide141, guide140, "71a3dd7e5d4046d3b9476f035d97dab590057d251f5dd1e1a3d8c0b518ed10c2");
+});
+
+test("check restored exports and lost March replies before picking up work", () => {
+  const current = name => readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+  const node = current("first-node-csv-worker");
+  const fastapi = current("first-fastapi-worker");
+  for (const guide of [node, fastapi]) assert.ok(Buffer.byteLength(guide) <= 32768);
+  const csv = node.split("### Check the monthly CSV")[1];
+  assert.ok(node.split("**First job?**")[0].includes("#check-the-monthly-csv"));
+  assert.match(csv, /status november[\s\S]*readOnly: true[\s\S]*node worker\.mjs work november/);
+  assert.match(csv, /count\(rows\).*count\(bytes\).*count\(sha256\).*count\(csv\)/);
+  assert.match(csv, /fields: 4.*succeeded[\s\S]*fields: 0.*pending.*idle.*work november/);
+  assert.match(node, /@primitivesystemsdev\/first-worker@0\.51\.0 --init/);
+  assert.match(fastapi, /demo\.py receipt march[\s\S]*separate approval[\s\S]*demo\.py finish march/);
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

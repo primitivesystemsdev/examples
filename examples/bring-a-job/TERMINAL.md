@@ -43,7 +43,7 @@ Set the CLI path, development Settings IDs, an unused upload profile and a new p
 ```sh
 umask 077
 set +x
-unset JOBS_API_KEY job_name job_seconds job_cost
+unset JOBS_API_KEY job_name job_seconds job_cost reviewed_files
 app=$(pwd -P)
 worker="$app/first-job/worker.mjs"
 local_id=report-1
@@ -79,10 +79,11 @@ Keep both hashes. Stay in your app root. With permission, npm 11 can download Fi
 Check the original input, saved answer, stage and both offline previews. The last flag applies only when `trial` names the terminal helper. Stop unless the job, timeout and estimate match your review. This reads local files and grants no approval.
 
 ```sh
-unset job_name job_seconds job_cost
+unset job_name job_seconds job_cost reviewed_files
 matched=$(npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0 --trial-settings \
   "${scratch:?}" "${records:?}" "${input_file:?}" \
   --max-credit-micro-usd "${max_credit:?}" ${trial:+--terminal}) &&
+reviewed_files=$(shasum -a 256 "${input_file:?}" "${stage:?}/comparison.json" "${records:?}/result.json") &&
 IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
 printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
 ```
@@ -91,7 +92,7 @@ printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$j
 
 First [save and check the answer](#save-the-answer). Keep the original `$scratch/preview.json`. It can pass the local checks even if it has no destination.
 
-The next two blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same profile, session and stage through activation.
+The next two blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same shell, profile, session and stage through activation.
 
 ```sh
 test -n "${job_name:?}" && test -n "${job_seconds:?}" &&
@@ -133,22 +134,33 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.
 
-Open `$records/preview.json`. Confirm the project, bundle digest, job name, timeout, one attempt and the exact estimate. Inspect all three source files for secrets. At `usage-usd-1`, the 120-second example reserves 180 seconds and 18,000 micro-USD (1.8 US cents). The check sets no spending cap.
+Open `$records/preview.json`. Check that `expiresAt` is still in the future. Confirm the project, bundle digest, job name, timeout, one attempt and the exact estimate. Inspect all three source files for secrets. At `usage-usd-1`, the 120-second example reserves 180 seconds and 18,000 micro-USD (1.8 US cents). The check sets no spending cap.
 
-**Get approval to upload this bundle and make it active.** Activation changes the default version for new requests. Replace `PLAN_ID` with the approved `planId` from `$records/preview.json`. Use it once from this stage before `expiresAt` (15 minutes). If it expires before you attempt an upload, keep these files and start at [Save the answer](#save-the-answer) with a fresh records path. Ignore the validation plan and any earlier preview.
+**Get approval to upload this bundle and make it active.** Activation changes the default version for new requests. Replace `PLAN_ID` with the approved `planId` from `$records/preview.json`. Use it once from this stage before `expiresAt` (15 minutes). The block rechecks your input, answer, destination, plan ID and expiry before opening a deployment receipt. The CLI checks its private plan again.
+
+If the plan expires **before any upload attempt**, leave its records intact. In the same shell change only `records` to an unused path, for example `records="$HOME/measure-trial-2"`. Repeat [Save the answer](#save-the-answer) from “Read the saved answer” through the estimate. With the same verified session and stage, repeat the development dry run and destination check. Get approval for the new plan ID.
 
 ```sh
 (
   set -eC
   approved_plan='PLAN_ID'
-  test "$approved_plan" = "$(node -p 'require(process.argv[1]).planId' "${records:?}/preview.json")" ||
-    { echo 'Stop and check the approved deployment plan.' >&2; exit 1; }
+  cmp "${stage:?}/comparison.json" "${records:?}/comparison.json" || exit 1
+  test "${reviewed_files:?}" = "$(shasum -a 256 "${input_file:?}" "$stage/comparison.json" "$records/result.json")" ||
+    { echo 'Stop. The reviewed files changed.' >&2; exit 1; }
+  node -e '
+    const { planId, expiresAt, target } = require(process.argv[1])
+    const expiry = Date.parse(expiresAt)
+    if (planId !== process.argv[2] || !(expiry > Date.now()) || new Date(expiry).toISOString() !== expiresAt ||
+        target?.projectId !== process.argv[3] || target.environment !== "development" ||
+        target.baseUrl !== "https://primitivesystems.dev") process.exit(1)
+  ' "$records/preview.json" "$approved_plan" "${JOBS_PROJECT_ID:?}" ||
+    { echo 'Stop before upload. Check the approved plan ID, destination and expiry.' >&2; exit 1; }
   cd "${stage:?}"
   "$cli" deploy --apply "$approved_plan" --profile "${upload_profile:?}" --json > "$records/deployed.json"
 )
 ```
 
-If the command fails or you lose the reply, stop and check deployment history and the active version. Don't repeat the upload to recreate a file.
+If the upload fails or you’re unsure whether it went through, stop and check deployment history and the active version. Don't repeat the upload to recreate a file.
 
 ## Review one run
 

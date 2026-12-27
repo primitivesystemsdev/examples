@@ -12,6 +12,12 @@ Change one answer at a time.
 
 The page uses the same [decision function](../../examples/worker-planner/placement.mjs) as the [Worker Planner MCP server](../../examples/worker-planner/README.md#choose-where-a-job-runs). It starts no jobs and sends no answers. Only the named examples have links. If you copy the seven answers to a coding agent, review them first. The [OpenCode plugin](../../docs/check-job-input.md#choose-a-worker-in-opencode) takes the same answers.
 
+## Get a plan for the code you already have
+
+[Choose a job](https://primitivesystemsdev.github.io/examples/where/#report), check the seven answers and open **Take these answers to a coding agent**. Review the prompt. **Copy prompt** puts it on the clipboard. If the button is unavailable, select the text. Only the preset name goes in the URL. Your coding agent may share pasted text with its model provider.
+
+For a first worker on one machine, look for a save route, private queue directory and a way to read the same result after a restart. [Already have a queue that works?](https://primitivesystemsdev.github.io/examples/where/#queue) The plan should use it. A possible save needs a read-only check in the original project before you try anything new.
+
 ## Check the answer in a terminal
 
 Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.

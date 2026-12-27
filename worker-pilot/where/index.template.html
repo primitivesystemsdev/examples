@@ -150,8 +150,12 @@
 
         <details>
           <summary>Take these answers to a coding agent</summary>
-          <p>Check the seven answers before you copy them. Your coding agent may share the text with a model provider.</p>
-          <pre id="prompt"></pre>
+          <p>Ask for a plan and one local check. Review your seven answers first. Your coding agent may share them with a model provider.</p>
+          <div class="copy-row">
+            <button id="copy-prompt" type="button">Copy prompt</button>
+            <span id="copy-status" role="status"></span>
+          </div>
+          <pre id="prompt" tabindex="0"></pre>
           <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">Review Worker Planner</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/check-job-input.md#choose-a-worker-in-opencode">try the OpenCode plugin</a>.</p>
         </details>
 

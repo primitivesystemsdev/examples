@@ -30,6 +30,51 @@ const choices = {
   compare_hosted: ["Compare two worker options", "Check the hosted limits"],
 };
 
+// Paths that save a request show this before the first check.
+const lostReply = "If a save may have happened, stop before setup or pickup. Check the original ID and input read-only. Never submit it again to find out.";
+const plans = {
+  existing_queue: {
+    steps: "Use the queue as it runs today. Identify the producer and handler for a similar job.",
+    recovery: lostReply,
+    proof: "Give a read-only query to check the job finished after the worker restarted. Include the expected result.",
+  },
+  inline: {
+    steps: "Show how to keep this work in the request. Check its deadline and cancellation behavior. Add no queue or worker.",
+    proof: "Show how to time both requests and compare each one with the limit. Both must return the expected answer on time.",
+  },
+  browser: {
+    steps: "Plan one Web Worker. Identify its module and messages, what the user can see and what closing the tab interrupts.",
+    proof: "Show how to compare the result after reopening the page with a known answer for the same synthetic input. The page must respond to clicks while the worker runs.",
+  },
+  local_worker: {
+    steps: "Use a separate worker process on the same host. Name the save route, private queue directory, start command and effects a crash could repeat.",
+    recovery: lostReply,
+    proof: "Show how to read this one request by its original ID and owner after the app restarts. The result must match a known answer for the synthetic input.",
+  },
+  database_queue: {
+    steps: "Plan a worker that claims jobs from the project’s database. Name the save route, owner field, claim query and effects a crash could repeat. Stop if there is no durable database.",
+    recovery: lostReply,
+    proof: "Show how to read this one request by its original ID after the app restarts. Its owner must see the expected result. A second test account must be refused.",
+  },
+  compare_hosted: {
+    steps: "Plan a comparison that stays on this machine. Name the function, JSON input and standalone script. Explain how each option keeps the owner and request ID after restart.",
+    recovery: lostReply,
+    proof: "Show how to time both versions. Their outputs must match the same known answer.",
+  },
+};
+
+const manualCopy = "Select the prompt below and copy it.";
+function supportsCopy() {
+  try {
+    return typeof globalThis.navigator?.clipboard?.writeText === "function";
+  } catch {
+    // A browser can also restrict access to the clipboard object itself.
+    return false;
+  }
+}
+const canCopy = supportsCopy();
+let copying = false;
+
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 
 function showComparison() {
@@ -44,12 +89,56 @@ function showComparison() {
   element("compare").textContent = `${cli} --compare-job "\${stage:?}" ${input}`;
 }
 
+function promptFor(facts, { path, reason, nextCheck, guide }) {
+  const { steps, recovery, proof } = plans[path];
+  return [
+    "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
+    JSON.stringify(facts, null, 2),
+    `The first-worker chooser suggests ${path}. ${reason}`,
+    "If available, cross-check with either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Flag any disagreement before proceeding.",
+    steps,
+    recovery,
+    `Propose this local check without running it.\n${nextCheck}`,
+    proof,
+    `Guide\n${guide}`,
+    "Use synthetic input only. Leave credentials, real records, hosting and deployment alone. Keep the check free. Ask before making changes, installing anything or sending data elsewhere.",
+  ].filter(Boolean).join("\n\n");
+}
+
+function resetCopy() {
+  element("copy-prompt").disabled = !canCopy;
+  element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
+}
+
+async function copyPrompt() {
+  const status = element("copy-status");
+  // Allow one write at a time so an older one can't replace a newer one.
+  if (copying) {
+    status.textContent = "Still copying. Wait for this copy to finish.";
+    return;
+  }
+  const text = element("prompt").textContent;
+  copying = true;
+  status.textContent = "Copying the prompt.";
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = element("prompt").textContent === text
+      ? "Prompt copied. Paste it into your coding agent."
+      : "Your answers changed during the copy. Copy the prompt again.";
+  } catch {
+    status.textContent = `Couldn’t copy the prompt. ${manualCopy}`;
+  } finally {
+    copying = false;
+  }
+}
+
 function refresh() {
   const facts = Object.fromEntries(fields.map(key => {
     const value = element(key).value;
     return [key, value === "true" ? true : value === "false" ? false : value];
   }));
-  const { path, reason, nextCheck, guide } = choose(facts);
+  const choice = choose(facts);
+  const { path, reason, nextCheck, guide } = choice;
   const [title, label] = choices[path];
   element("verdict").textContent = title;
   element("reason").textContent = reason;
@@ -68,11 +157,8 @@ function refresh() {
   element("drizzle-worker").hidden = path !== "database_queue";
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
   element("summary").textContent = title;
-  element("prompt").textContent = [
-    "Where could this job run? Use just one tool if available, either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Otherwise reason from these facts.",
-    JSON.stringify(facts, null, 2),
-    "Explain the tradeoffs and suggest one local check using synthetic data. Ask before making changes, installing anything or sending data elsewhere.",
-  ].join("\n\n");
+  element("prompt").textContent = promptFor(facts, choice);
+  resetCopy();
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
     `printf '%s\\n' '${JSON.stringify(facts)}' | ${cli} --where`;
@@ -97,6 +183,7 @@ function linkPreset(key) {
   }
 }
 
+element("copy-prompt").addEventListener("click", copyPrompt);
 element("report-limit").addEventListener("change", showComparison);
 showComparison();
 example.addEventListener("change", () => {

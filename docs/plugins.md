@@ -1066,9 +1066,16 @@ If the check fails, inspect `/skills info first-node-csv-worker` in Copilot
 and review any duplicate, disabled or changed copy before proceeding.
 The CLI listing cannot confirm what an existing session has loaded.
 
-In a fresh session, try `/first-node-csv-worker` and ask to test the
-[0.21.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
-lost HTTP reply. Ask to see the commands before any downloads or file creation.
+Start a fresh session at the project root. For a new trial, use the
+[example version in the verified guide](../skills/first-node-csv-worker/SKILL.md#start-with-an-editable-typescript-example).
+
+```text
+/first-node-csv-worker How do I try the invoice route in an empty folder and test a lost HTTP reply without starting a server? Show me the commands before downloads, file changes or runs.
+```
+
+After approval and setup, [the two route tests](first-worker.md#recover-a-lost-http-reply)
+use a temporary queue. If you might have saved a real invoice, check the original
+request first. These tests cannot confirm a save in your app.
 
 ## Use a worker in Kiro CLI
 

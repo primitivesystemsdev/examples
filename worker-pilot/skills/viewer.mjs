@@ -32,10 +32,10 @@ const zips = new Map([
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. For a restored CSV, check the saved fields before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
-    question: "I closed VS Code after saving an invoice. How can I check the job and get the result without submitting it again?",
+    summary: "Try one invoice in VS Code. If you may have saved it already, reopen the original folder and confirm the request before doing anything else. For a restored CSV, check the saved fields before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
+    question: "How can I try my first invoice worker in a new VS Code folder? I want to save once, close the editor and get the total after reopening. Show me the steps before changing files or running commands.",
     text: "Try an invoice in VS Code",
-    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/editor/README.md#use-github-cli",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code",
     ask: "Ask about a VS Code invoice",
     topic: "VS Code",
     other: {
@@ -126,7 +126,10 @@ let shownGuide;
 let askOther = false;
 function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
-  byId("prompt").textContent = "“" + question + "”";
+  // A Copilot slash command must also work when the user copies it by hand.
+  byId("prompt").textContent = agent.value === "github-copilot"
+    ? "/" + shownGuide + " " + question
+    : "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
   byId("other-question").textContent = (askOther ? example.ask : example.other?.ask) ?? "";
@@ -226,7 +229,8 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const request = resetCopy();
     try {
       // Leave the display quotes out of the copied question.
-      await navigator.clipboard.writeText(isQuestion ? code.textContent.slice(1, -1) : code.textContent);
+      const value = code.textContent;
+      await navigator.clipboard.writeText(isQuestion && value.startsWith("“") ? value.slice(1, -1) : value);
       if (request !== lastCopy) return;
       button.textContent = "Copied";
       byId("status").textContent = "Copied the " + label + ".";

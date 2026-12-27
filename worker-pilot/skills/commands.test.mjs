@@ -296,6 +296,31 @@ test("keeps the FastAPI question controls hidden and named in the markup", () =>
   assert.equal(section.match(/<button/g).length, 2);
 });
 
+test("Copilot can invoke the selected skill directly, including after a question or client switch", async () => {
+  const copied = [];
+  const { get, pickGuide, pickClient, copyButton } = openPage("#first-node-csv-worker/github-copilot", {
+    writeText: value => copied.push(value),
+  });
+  for (const [guide] of guideRows) {
+    pickGuide(guide);
+    const prefix = "/" + guide + " ";
+    assert(get("prompt").textContent.startsWith(prefix));
+    if (get("fastapi-question").hidden) continue;
+    for (let i = 0; i < 2; i++) {
+      const command = get("prompt").textContent;
+      assert(command.startsWith(prefix));
+      await copyButton("prompt").onclick();
+      assert.equal(copied.at(-1), command);
+      pickClient("cursor");
+      await copyButton("prompt").onclick();
+      assert.equal(copied.at(-1), command.slice(prefix.length));
+      pickClient("github-copilot");
+      assert.equal(get("prompt").textContent, command);
+      get("other-question").onclick();
+    }
+  }
+});
+
 test("switches FastAPI questions, keeps the choice across agents and resets after another stack", () => {
   const opened = openPage("#first-fastapi-worker/codex");
   const { get, pickClient, pickGuide, pickLink } = opened;
@@ -351,10 +376,11 @@ test("offers a serverless question on the Node.js guide without changing its set
   const setup = () => ["name", "summary", "preview", "install", "list", "file", "zip-sha"].map(id => get(id).textContent);
   const invoice = read();
   const before = setup();
-  assert.match(invoice[0], /closed VS Code after saving an invoice/);
+  assert.match(invoice[0], /first invoice worker.*new VS Code folder.*save once.*after reopening/);
+  assert.match(get("summary").textContent, /saved it already.*original folder.*confirm/);
   assert.equal(invoice[2], "Ask about a serverless app");
   assert(get("summary").textContent.includes(`“${invoice[2]}”`));
-  assert.equal(invoice[3], `https://github.com/${examplesRepo}/blob/${pin}/examples/own-function/editor/README.md#use-github-cli`);
+  assert.equal(invoice[3], `https://github.com/${examplesRepo}/blob/${pin}/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code`);
 
   get("other-question").onclick();
   const serverless = read();

@@ -4,7 +4,8 @@ A store wants to estimate how often 300 units will last the month. A POST
 starts the forecast and the customer can leave the page. What should
 the page show if the worker accepts the request but the reply never arrives?
 
-This demo simulates the service. To read orders from your own database,
+A local Node worker calculates the forecast. The service runs on loopback
+and simulates a lost reply. To read orders from your own database,
 [run a PostgreSQL worker behind a TanStack Start route](../examples/tanstack-postgres/README.md).
 
 ## Try it locally
@@ -25,8 +26,8 @@ Open the printed loopback URL. No account, API key or hosted run is involved.
 2. Reload the page. It still offers **Recover this request**. Reloading only
    reads the saved state. A separate browser session starts with no snapshot.
 3. Select **Recover this request**. The same key and input recover the original
-   receipt. Select **Check status** if needed. Four seconds after the initial
-   acceptance the fixture returns 49,415 stockouts in 100,000 months.
+   receipt. If it’s still running, select **Check status** after four seconds.
+   Expect 49,415 stockouts in 100,000 months.
 
 ## Follow the request
 
@@ -38,9 +39,11 @@ Open the printed loopback URL. No account, API key or hosted run is involved.
   the result only reads that run.
 - The [loopback service](src/simulator.server.ts) exercises the real
   `@primitivesystemsdev/sdk` HTTP client with automatic retries disabled. It
-  serves a fixed result matching the [inventory job](../jobs/inventory.ts).
-  The delay simulates work. To run the calculation, follow the
-  [inventory instructions](../docs/inventory.md).
+  starts [one worker thread](forecast-worker.mjs) when it accepts the first
+  request. Recovery returns the same receipt without starting another thread.
+  The service holds the result for four seconds so you can see it running.
+  See the [inventory job](../jobs/inventory.ts) and
+  [inventory instructions](../docs/inventory.md) for the same calculation.
 - [The test](check.mjs) drives the compiled server functions with two cookie
   jars, inspects SDK requests and checks server-rendered HTML and browser
   assets. Its RPC serialization and asset names depend on the locked versions.

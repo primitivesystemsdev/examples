@@ -98,10 +98,20 @@ assert.equal(requests.length, 0)
 await a.call('openSession')
 await b.call('openSession')
 assert.deepEqual(await a.call('readForecast', 'GET'), { state: 'ready' })
+
+// Start the calculation on acceptance, even before the user recovers the receipt.
+let started = 0
+const answers = []
+const collect = (worker) => {
+  started++
+  worker.once('message', (result) => answers.push(result))
+}
+process.on('worker', collect)
 await a.call('submitForecast')
 assert.deepEqual(await a.call('readForecast', 'GET'), { state: 'uncertain' })
 assert.match(await a.page(), /Recover this request/)
 assert.equal(requests.length, 1)
+assert.equal(started, 1)
 await a.call('submitForecast')
 assert.equal(requests.length, 2)
 assert.deepEqual(requests[0], requests[1])
@@ -126,6 +136,11 @@ assert.deepEqual(await a.call('readForecast', 'GET'), {
 assert.match(await a.page(), /ran out of stock in 49,415 of 100,000 simulated months/)
 assert.match(await b.page(), /Start forecast/)
 assert.ok(requests.slice(2).every((r) => r.path === '/v1/runs/' + id))
+process.off('worker', collect)
+assert.equal(started, 1)
+assert.deepEqual(answers, [
+  { trials: 100000, stockouts: 49415, totalShortfall: 1319085 },
+])
 console.log(
-  'PASS browser bundle, session isolation, same-key recovery, reload, 49,415 stockouts',
+  'PASS browser bundle, session isolation, same-key recovery, one worker, 49,415 stockouts',
 )

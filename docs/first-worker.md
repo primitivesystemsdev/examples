@@ -458,6 +458,23 @@ Without that file, workers from 0.20.0 onward can still read a completed request
 
 This preserves line endings and refuses to overwrite `report.csv`. Use the file only after exit 0. Keep it out of Git. Review untrusted values as text before opening a spreadsheet. On error, [check the original request](#did-my-request-save) before doing anything else.
 
+##### Optional file for the 0.3.0 Agent Skill Exchange exercise
+
+Already finished the synthetic slow-requests exercise? In the original `csv-replay` folder on Node 24, this reads `report-1` and saves a new `slow.csv` only if every character matches the known answer. Skip setup and submission.
+
+```sh
+node --input-type=module -e '
+  import { execFileSync } from "node:child_process";
+  import { writeFileSync } from "node:fs";
+  const raw = execFileSync(process.execPath, ["first-job/worker.mjs", "result", "report-1"]);
+  const csv = JSON.parse(raw.toString("utf8"));
+  if (csv !== "request,ms\n2,225\n4,335\n") throw Error("Unexpected sample result");
+  writeFileSync("slow.csv", csv, { flag: "wx", mode: 0o600 });
+'
+```
+
+The receipt counts 28 bytes of JSON. The file has 23 bytes, including the final newline. Use it only after exit 0. This checks the sample output alone. Version 0.3.0 cannot confirm the original input, so stop here for any other request.
+
 ### Return 202 from a Node route
 
 On one machine with persistent disk, import `createJobHandler` from `./first-job/route.mjs`. A worker generated with 0.22.0 or later includes the [handler and types](../examples/first-job.md#let-a-web-request-start-work). If that file is missing, keep the old worker and queue. Try the [forecast walkthrough](../examples/first-worker-package/README.md#return-202-for-your-own-function) in a new folder.
@@ -756,7 +773,7 @@ Updating the CLI leaves existing workers unchanged. Finish their requests with t
 | 0.20.0 | `work-checked report-1 < sample.json` | Yes | No | `result-checked report-1 < sample.json` |
 | 0.17.0–0.19.x | `work-next --id report-1 --timeout-ms 1200000` | No, ID only | Yes | `result report-1` |
 | 0.11.0–0.16.x | `work-next --id report-1` | No, ID only | No | `result report-1` |
-| Before 0.11.0 | Stop. There is no `confirm`. Follow the worker's own guide. | | | |
+| Before 0.11.0 | Stop. There is no `confirm`. Follow the worker's own guide. For the completed [0.3.0 Exchange sample](#optional-file-for-the-030-agent-skill-exchange-exercise), you can save the CSV. | | | |
 
 Put `node first-job/worker.mjs` before each command. On 0.20.0, `work-checked` rejects `--timeout-ms` without running the job. If you require both an input check at pickup and a time limit, stop here. An ID-only pickup cannot enforce both.
 

@@ -2,6 +2,8 @@
 
 **Already sent a report?** Use the same account, ID and month. For the November demo, choose **Check report** with the box unchecked or call `await orderReport("next-november", "2026-11").confirm()` with the [existing client](client.ts). Skip setup and keep the original database.
 
+**Starting fresh?** Preview with the [verified offline ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef), no account needed. Extract it outside your app. To connect an existing app, [add one route](#add-one-app-router-route).
+
 A month-end report takes 90 seconds. Save the request in PostgreSQL, return 202 and let a separate worker read the orders. The app and worker need the same database primary. They can run on different machines without a shared disk.
 
 For a longer calculation over fixed rows, start with [the 15-minute report](#run-a-15-minute-report-from-nextjs) before setting up the queue.
@@ -10,8 +12,23 @@ For a longer calculation over fixed rows, start with [the 15-minute report](#run
 
 Use an existing Next.js 16 TypeScript app with a root `app/` directory and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Stop if a page or route already owns that URL.
 
-1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using [npm](../first-worker-package/README.md#start-a-postgresql-worker), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
-2. Copy [route.ts](route.ts) to `app/reports/[[...path]]/route.ts`. Keep the original request intact. The handler checks the bytes for size, duplicate keys and the requested month.
+1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using one of [npm](../first-worker-package/README.md#add-a-background-worker-to-nextjs), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
+
+   For npm, run this once at the existing app root. Stop if `postgres-worker/` already exists.
+
+   ```sh
+   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.41.0 --init --postgres --nextjs
+   ```
+
+   It creates only `postgres-worker/`. Its three templates stay inactive until you copy them to the app paths in the steps below. Stop if a destination already exists.
+
+   | Inactive file in `postgres-worker/nextjs/` | Connected app path |
+   | --- | --- |
+   | `route.ts.template` | `app/reports/[[...path]]/route.ts` |
+   | `client.ts.template` | `lib/order-report.ts` |
+   | `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
+
+2. Copy the npm template or, for shadcn or the ZIP, [route.ts](route.ts) to `app/reports/[[...path]]/route.ts`. Keep the original request intact. The handler checks the bytes for size, duplicate keys and the requested month.
 3. Connect your existing database and [authorization checks](https://nextjs.org/docs/app/guides/authentication#route-handlers) in `lib/report-access.ts`. Adapt the two module names to your app.
 
 ```ts
@@ -29,15 +46,17 @@ Check existing Proxy or middleware rules for all three paths. Preserve the URL a
 
 ## Lose the reply on purpose
 
-Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server`. Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
+Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server` through `demo-orders.sql` only. It loads ten synthetic orders, five for `demo-alice` in November. **Stop after loading the orders.** Skip the standalone `submit`, `confirm` and `status` commands. They use the ID `november`. If you submit both, the worker can finish `november` while the app still shows `next-november` as pending. Save and check in the app.
 
-Copy [client.ts](client.ts) to `lib/order-report.ts`. Copy [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. It opens on **Check report**. Only the fresh demo below offers a new save.
+Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
+
+For npm, use the two remaining templates from the table above. Otherwise copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
 
 Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside `/reports`. Get `viewKey` from your app’s live access state. Use a non-secret string that changes with the session, account or membership. Pass `null` while checking access, on sign-out or when permission is lost. The key only resets the UI. The route authorizes every request.
 
 1. **Save once.** On an empty demo queue, render `<NovemberReport viewKey={viewKey} demoStartFor="demo-alice-view" />` on a test page. Replace the literal with the test user’s exact view key. Never bind `demoStartFor` to the current viewer. Tick the box and click **Start report**. Wait for **Check report** to become available again. The panel hides a successful reply to `POST /reports`. If you see a rejection, stop. Either action closes the offer.
 2. **Recover.** Leave the page. Return as the same user to the ordinary panel without `demoStartFor`. Click **Check report**. If you reload the test page, leave the box unchecked. Each check posts the original ID and month to `/reports/requests/confirm` and only reads. Expect **Pending** (HTTP 202, `Location: /reports/next-november`). Another allowed month gives `conflict`.
-3. With only this job waiting, run `node demo.mjs work` once in the database setup directory. Wait at least the `Retry-After` interval (two seconds here) before checking again. Expect **5 checked, 2 to review**.
+3. With only this job waiting, run `node demo.mjs work` once in `postgres-worker/server/`. Wait at least the `Retry-After` interval (two seconds here) before checking again. Expect **5 checked, 2 to review**.
 
 In your app, keep the approved ID and month on the server **before sending**. Restore them for the authorized account and offer only **Check report** on return. Never start work in a render or effect. A second `saveOnce()` on the same handle rejects. A new handle has no memory of earlier clicks.
 

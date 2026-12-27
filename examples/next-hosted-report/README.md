@@ -6,6 +6,8 @@ Your report takes 45 seconds. The action waits for a receipt and returns while t
 
 This is one **paid development comparison** of a deterministic TypeScript function against its saved local answer. Use a small synthetic snapshot with no network, secrets or database access inside the job. If it needs live rows, try the [PostgreSQL worker](../next-postgres/README.md).
 
+Have a local match for your own calculation? [Keep that stage](#prepare-your-report-once).
+
 ## Rehearse a lost reply
 
 From a clean examples checkout with Node 24.24+ on 24.x, first review the [test](report.test.mjs). The default test needs no database. Start with `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.3, run
@@ -15,7 +17,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node --test examples/next-hosted-report/report.test.mjs
 ```
 
-The test runs a real [latency report](../own-function/src/report.ts), stages it and compares the answer locally. It uses SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
+The four tests run a real [latency report](../own-function/src/report.ts), stage it and compare the answer locally. They use SQLite for the receipt, fake sessions and an in-process HTTP stub for the SDK. Two approvals send one submission. Ignore the action reply and a new instance can still read the result. No Next.js server, account or hosted run is involved.
 
 ### Optional PostgreSQL rehearsal
 
@@ -32,13 +34,13 @@ Try two approvals at the same time using PostgreSQL 17 on your development machi
 )
 ```
 
-Expect four passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect five passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
 **Already tried to submit anywhere?** Check that original request. Each new preparation gets a new key and could cost you twice.
 
-1. [Run your function locally](../first-worker-package/README.md#run-a-function-from-your-app) with `sample.json` and ID `report-1`. [Stage and compare](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) as `measure` with 120 seconds and one attempt. Require a match. Use non-null inline JSON up to 64 KiB, without an artifact reference.
+1. If you have a local match, keep the original worker, request ID, input bytes, staged job name and timeout. Use one attempt, a timeout of 30 to 120 seconds and non-null inline JSON up to 64 KiB without an artifact reference. Starting fresh? [Run your function locally](../first-worker-package/README.md#run-a-function-from-your-app), then [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Require `matchesSavedResult: true` before continuing.
 2. Copy [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and [check-job-input.mjs](../check-job-input.mjs) into your app with the same `examples/` paths. Copy only the files, without `node_modules`.
 
 ### Check the app SDK before signing up
@@ -67,7 +69,13 @@ From the app root, check that the helper can read a run snapshot. This stays off
 
 New to Primitive? [Sign up](https://primitivesystems.dev/signup), verify your email and [create a project](https://primitivesystems.dev/docs). Choose **development**. Check workspace credit and code deployment access before uploading.
 
-Follow the [development walkthrough](../bring-a-job/TERMINAL.md#start-with-the-local-match) through saving the answer, checking the exact project and, **only with upload and activation approval**, deploying. Stop before “Review one run”. Keep the original shell, files and deployment receipt. Never run the terminal submission alongside this app.
+Use the same values throughout the CLI 0.2.0 walkthrough and the preparation command below.
+
+- Replace `report-1` and `sample.json` with the original ID and input path. Keep the exact bytes, even for a list. The helper wraps it for submission.
+- Use the staged entry. For example, replace `jobs/measure.ts` with `jobs/stock-order.ts` for a job named `stock-order`.
+- Check the original timeout and your credit limit. For the 30-second default, omit `--timeout-seconds` and use `--max-credit-micro-usd 9000` only if that estimate is acceptable.
+
+If you still need validation and the offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell, validation, preview and stage. Follow the [development walkthrough](../bring-a-job/TERMINAL.md#get-the-terminal-helper) through saving the answer, checking the exact project and, **only with upload and activation approval**, deploying. Stop before “Review one run”. Keep the deployment receipt. Never run the terminal submission alongside this app.
 
 Apply [schema.sql](schema.sql) once in a private staging database. Use your existing `pg` pool on the primary. Give both roles SELECT on `report_trials`, the operator INSERT and the app UPDATE on the `receipt` column only. Commit each statement before returning. Never wrap an action in a transaction.
 
@@ -97,7 +105,7 @@ try {
 node prepare.mjs "${records:?}" "${app:?}/sample.json" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
-Keep the review private. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. At the saved rate the maximum credit estimate is 18,000 micro-USD (1.8 US cents). The active version and price can change after checks. Stop if you need a hard guarantee.
+Keep the review private. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
 
 ## Wire the two actions
 
@@ -129,7 +137,7 @@ Show the reviewed terms to the operator. Only on an explicit **spend credit** cl
 
 If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with 0.2.3, then call only `check(id)` with the original ID.
 
-Never delete a claim to retry. This example tests one known input. It doesn’t establish that other inputs will finish within two minutes.
+Never delete a claim to retry. This example tests one known input. It doesn’t establish that other inputs will finish within the reviewed timeout.
 
 ### Check after a lost approval reply
 

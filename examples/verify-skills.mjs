@@ -1954,6 +1954,7 @@ const sharedFixtures = new Map([
 ]);
 const synced = mode === "--synced-worker";
 const copilot = mode === "--copilot-worker";
+const openclaw = mode === "--openclaw-worker";
 const rawWorker = mode === "--worker-source";
 const rawForecast = mode === "--fastapi-source";
 const rawDjango = mode === "--django-source";
@@ -1971,7 +1972,10 @@ if (github) {
   clients.set("windsurf", ".windsurf");
   for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli"]) clients.set(client, ".agents");
 }
-if (synced || copilot) {
+if (openclaw) {
+  assert(offline && args.length === 1, "From the local agent workspace, use --offline --openclaw-worker");
+  await checkOpenClawWorker(githubCopies.get(implementation + "@" + guides142));
+} else if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
   const selector = implementation + "@" + ref;
@@ -2031,7 +2035,7 @@ for (const [name, raw, sourceHash] of [
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || rawSource || (github && selection !== name)) continue;
+  if (synced || copilot || openclaw || rawSource || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
@@ -2193,21 +2197,50 @@ async function checkSyncedWorker(pin) {
   console.log("Verified the synced worker guide at", file);
 }
 
-// Check the copy Copilot lists. A GitHub CLI install in .agents can be shadowed by .github.
-async function checkCopilotWorker(pin, tagged) {
-  const usage = "Pipe copilot skill list --json into this check from the project root";
+async function readSkillReport(label, usage) {
   assert(!process.stdin.isTTY, usage);
   let text = "";
   for await (const chunk of process.stdin.setEncoding("utf8")) {
     text += chunk;
-    assert(text.length <= 2_000_000, "Copilot skill list exceeds the input limit");
+    assert(text.length <= 2_000_000, label + " exceeds the input limit");
   }
-  let rows;
   try {
-    rows = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     assert.fail(usage); // Keep other skill names and local paths out of diagnostics.
   }
+}
+
+// "skills list" omits filePath. "skills info" reports which copy won,
+// including a workspace skills/ entry that outranks .agents/skills/.
+async function checkOpenClawWorker(pin) {
+  const row = await readSkillReport("OpenClaw", "Pipe openclaw skills info first-node-csv-worker --json into this check");
+  assert(row?.name === implementation && !row.error, "OpenClaw did not report first-node-csv-worker");
+  assert(row.eligible === true && row.disabled === false && row.blockedByAllowlist === false &&
+    row.blockedByAgentFilter === false && row.modelVisible === true,
+    "OpenClaw does not confirm this guide is visible to the selected agent. Run openclaw skills check for that agent.");
+  const folder = row.source === "openclaw-workspace" ? "." :
+    row.source === "agents-skills-project" ? ".agents" : undefined;
+  assert(folder, "OpenClaw must report a local workspace or project skill");
+  // Compare absolute paths but only open fixed paths beneath the current workspace.
+  const dir = resolve(folder, "skills", implementation);
+  assert(row.baseDir === dir && row.filePath === join(dir, "SKILL.md"),
+    "Check the selected agent, workspace root and local Gateway. OpenClaw reports another location.");
+  const { file } = await skillFile(".", folder, implementation, "OpenClaw", true);
+  assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
+  const bytes = await readFile(file);
+  assert(hash("sha256", bytes) === pin.source,
+    "OpenClaw reports a different worker guide in " + folder + "/skills. Review it before using it.");
+  const description = bytes.toString("utf8").match(/^description: (.+)$/m)?.[1];
+  assert(description && row.description === description && !row.missingFiles,
+    "Check the guide and refresh the OpenClaw skill inventory before continuing.");
+  console.log("OpenClaw reports the verified guide as visible at", file);
+}
+
+// Check the copy Copilot lists. A GitHub CLI install in .agents can be shadowed by .github.
+async function checkCopilotWorker(pin, tagged) {
+  const usage = "Pipe copilot skill list --json into this check from the project root";
+  const rows = await readSkillReport("Copilot skill list", usage);
   assert(Array.isArray(rows), usage);
   const matches = rows.filter(row => row?.name === implementation);
   assert.equal(matches.length, 1, "Expected exactly one first-node-csv-worker in Copilot's list");

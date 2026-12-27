@@ -468,6 +468,57 @@ test("check the declared source, sync lock and actual worker copy independently"
   assert.doesNotMatch(invalid.stderr, /not-public/);
 });
 
+// Reduced OpenClaw v2026.12.21 "skills info --json" reports. No Gateway or account.
+test("OpenClaw checks the model-visible worker, including a higher-priority workspace copy", t => {
+  const { project } = check(t);
+  const name = "first-node-csv-worker";
+  const shared = join(project, ".agents", "skills", name);
+  const file = join(shared, "SKILL.md");
+  cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
+  const info = {
+    name, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1],
+    source: "agents-skills-project", baseDir: shared, filePath: file,
+    eligible: true, disabled: false, blockedByAllowlist: false, blockedByAgentFilter: false, modelVisible: true,
+  };
+  const inspect = (row, ...args) => spawnSync(process.execPath, [verify, "--offline", "--openclaw-worker", ...args], {
+    cwd: project, encoding: "utf8", input: typeof row === "string" ? row : JSON.stringify(row),
+  });
+  const ok = inspect(info);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /\.agents[/\\]skills/);
+  assert.notEqual(inspect(info, "other").status, 0);
+  const online = spawnSync(process.execPath, [verify, "--openclaw-worker"], {
+    cwd: project, encoding: "utf8", input: JSON.stringify(info),
+  });
+  assert.match(online.stderr, /use --offline --openclaw-worker/);
+  for (const row of [
+    "unrelated: malformed JSON", { skills: [info] }, { ...info, name: "unrelated" },
+    { ...info, eligible: false }, { ...info, modelVisible: false }, { ...info, modelVisible: undefined },
+    { ...info, blockedByAgentFilter: true }, { ...info, disabled: true }, { ...info, blockedByAllowlist: true },
+    { ...info, source: "agents-skills-personal" }, { ...info, description: "unrelated" },
+    { ...info, baseDir: "/unrelated" }, { ...info, filePath: "/unrelated/SKILL.md" },
+    { ...info, missingFiles: { count: 1 } },
+  ]) {
+    const result = inspect(row);
+    assert.notEqual(result.status, 0);
+    assert.doesNotMatch(result.stderr + result.stdout, /unrelated/);
+  }
+
+  // The ZIP still matches. The agent reports a different file at the workspace root.
+  const baseDir = join(project, "skills", name);
+  const filePath = join(baseDir, "SKILL.md");
+  const native = { ...info, source: "openclaw-workspace", baseDir, filePath };
+  cpSync(guide141(name), filePath);
+  assert.match(inspect(native).stderr, /different worker guide/);
+  cpSync(guide142(name), filePath);
+  assert.equal(inspect(native).status, 0);
+  rmSync(filePath);
+  symlinkSync(file, filePath);
+  assert.match(inspect(native).stderr, /one regular/);
+  writeFileSync(join(shared, "LICENSE"), "changed");
+  assert.match(inspect(info).stderr, /license differs/);
+});
+
 function copilotList(project, input, ...args) {
   return spawnSync(process.execPath, [verify, "--offline", "--copilot-worker", ...args], {
     cwd: project, encoding: "utf8", input: typeof input === "string" ? input : JSON.stringify(input),

@@ -1,10 +1,13 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-**Already sent a request?** Don’t resubmit. [Reopen the November export](#reopen-the-november-export), [confirm your function or invoice](docs/first-worker.md#did-my-request-save) or [confirm the PostgreSQL request](docs/nextjs.md) with the same account, ID and month. For hosted jobs, [check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records). For the workspace forecast, [send only a GET](examples/workspace-forecast/README.md#read-the-original-request) from the original `apps/web`.
-
 A CSV export takes 90 seconds. Your endpoint times out after 10. [How does the customer get the file after closing the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
 
 Save the request and its owner before returning HTTP 202. A worker builds the file. Check ownership again before showing the status or download.
+
+> [!IMPORTANT]
+> **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
+
+**Need your first worker?** [Start with the November CSV](#close-the-terminal-before-your-csv-is-ready). Save a request, close the terminal and finish the export from a new one.
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
@@ -14,12 +17,15 @@ node examples/check.mjs
 
 Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The CSV hash is the same in both cases. The worker uses the export ID as a unique key in SQLite. The demo removes its temporary databases.
 
-- **Read live orders.** Run your own PostgreSQL worker with [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md).
-- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from [TanStack Start](examples/tanstack-hosted-report/README.md), a [Next.js Server Action](examples/next-hosted-report/README.md) or the [terminal](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals.
+## Already sent a request?
 
-**Try a lost reply offline.** Download the [TanStack Start forecast](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508) or [both Next.js examples](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Open `START.md` with Node 24.24+ on 24.x available. Both ZIPs include the SDK. No install, key or credit needed.
+Keep the original ID, input and queue. If you signed in, use the same account.
 
-[Compare the two Next.js examples](docs/nextjs.md#choose-where-to-start) or [pick a different first example](#pick-a-different-first-example).
+- [Reopen the November export](#reopen-the-november-export) and check the month.
+- [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
+- [Confirm the PostgreSQL request](docs/nextjs.md)
+- [Check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records)
+- For a workspace forecast, [send only a GET](examples/workspace-forecast/README.md#read-the-original-request) from the original `apps/web`
 
 ## Close the terminal before your CSV is ready
 
@@ -27,8 +33,10 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
+Already have a `first-export/`? Skip setup and [reopen it](#reopen-the-november-export).
+
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
@@ -51,13 +59,15 @@ Even if you missed the reply, open a new terminal in the original `first-export/
 node worker.mjs status november
 ```
 
-Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If the status is `succeeded`, go straight to the download. Run this only for `pending` with no active worker.
+Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If you see `The saved export is incomplete`, keep the original files. Don’t run `work` or resubmit.
+
+If the status is `succeeded`, go straight to the download. Run this only for `pending` with no active worker.
 
 ```sh
 node worker.mjs work november
 ```
 
-Lost the reply? Check status again. Once the status is `succeeded`, the CSV is in SQLite. Save it as a file and read the first two lines.
+Lost the reply? Check status again. After `succeeded`, save the CSV from SQLite and read the first two lines.
 
 ```sh
 node save-csv.mjs november 2026-11 november.csv &&
@@ -75,6 +85,13 @@ node save-csv.mjs --check november 2026-11 november.csv
 A `verified` receipt means every byte matches. The check leaves the file and queue alone. If the file differs, leave it in place and save to an unused name. [Using an older starter?](docs/first-worker.md#save-a-csv-from-an-older-starter)
 
 [See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
+
+- **Read live orders.** Run your own PostgreSQL worker with [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md).
+- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from [TanStack Start](examples/tanstack-hosted-report/README.md), a [Next.js Server Action](examples/next-hosted-report/README.md) or the [terminal](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals.
+
+**Try a lost reply offline.** Download the [TanStack Start forecast](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508) or [both Next.js examples](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Open `START.md` with Node 24.24+ on 24.x available. Both ZIPs include the SDK. No install, key or credit needed.
+
+[Compare the two Next.js examples](docs/nextjs.md#choose-where-to-start) or [pick a different first example](#pick-a-different-first-example).
 
 **Just exploring?** [`--where --demo`](examples/first-worker-package/README.md#where-should-a-90-second-report-run) suggests `local_worker` for a sample report. [`--json`](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) simulates a crash and retry. Reusing the ID saves one record. Changing it saves two. Neither demo keeps a queue.
 

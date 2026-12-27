@@ -16,11 +16,31 @@ In a workspace, the app root is the package containing Next.js, such as `apps/we
 
 **Using `src/app/`?** Keep `postgres-worker/` at the app root. Put every `app/` and `lib/` file below under `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root. Next.js would use it instead of your existing pages.
 
-**Already have a reports page?** For a new worker, use the npm command below and [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
+**Already have a reports page?** For a new route, [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.
+
+**Already ran `--init --postgres` without `--nextjs`?** Keep that worker. If your app still has the matching First Worker package installed, skip both setup commands below. In Bash or Zsh at the app root, check the local files and find the three Next.js templates. This reads the files without changing them or connecting to a database.
+
+```sh
+(
+  set -e
+  route="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/examples/next-postgres/route.ts")')"
+  examples="${route%/next-postgres/route.ts}"
+  cmp postgres-worker/check-job-input.mjs "$examples/check-job-input.mjs"
+  for file in route.mjs route.d.mts queue.mjs input.mjs report.mts schema.sql; do
+    cmp "postgres-worker/server/$file" "$examples/postgres-worker/$file"
+  done
+  for file in route.ts client.ts NovemberReport.tsx; do
+    test -f "$examples/next-postgres/$file"
+  done
+  printf '%s\n' "$examples/next-postgres"
+)
+```
+
+Stop on any error or mismatch. From the printed folder, use `route.ts`, `client.ts` and `NovemberReport.tsx` in place of the three `.template` files in step 1. Review them before copying. Make any path edits in your copies. Leave `node_modules` and the worker untouched.
 
 1. Put the [PostgreSQL worker](../postgres-worker/README.md) at the app root using one of [npm](../first-worker-package/README.md#add-a-background-worker-to-nextjs), [shadcn](../../docs/shadcn.md#add-a-postgresql-worker) or the [verified ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). Keep `check-job-input.mjs` one level above `server/route.mjs`. The app needs `pg` at runtime and `@types/pg` for development (tested with 8.23.1 for both).
 
-   For npm, pick one setup. Stop if `postgres-worker/` already exists. If your app already declares First Worker 0.49.0, resolve the installed CLI from there, even when npm placed it at the workspace root. Stop on a missing package or version mismatch.
+   For a fresh npm setup, pick one command. Stop if `postgres-worker/` already exists. If your app already declares First Worker 0.49.0, resolve the installed CLI from there, even when npm placed it at the workspace root. Stop on a missing package or version mismatch.
 
    ```sh
    test -f package.json && test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -81,6 +101,8 @@ Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside `/reports
 1. **Save once.** On an empty demo queue, render `<NovemberReport viewKey={viewKey} demoStartFor="demo-alice-view" />` on a test page. Replace the literal with the test user’s exact view key. Never bind `demoStartFor` to the current viewer. Tick the box and click **Start report**. Wait for **Check report** to become available again. The panel hides a successful reply to `POST /reports`. If you see a rejection, stop. Either action closes the offer.
 2. **Recover.** Leave the page. Return as the same user to the ordinary panel without `demoStartFor`. Click **Check report**. If you reload the test page, leave the box unchecked. Each check posts the original ID and month to `/reports/requests/confirm` and only reads. Expect **Pending** (HTTP 202, `Location: /reports/next-november`). Another allowed month gives `conflict`.
 3. With only this job waiting, run `node demo.mjs work` once in `postgres-worker/server/`. Wait at least the `Retry-After` interval (two seconds here) before checking again. Expect **5 checked, 2 to review**.
+
+On a shared queue, another account can have the same report ID. A worker can finish that report while yours is still pending. Confirm yours from the original account.
 
 In your app, keep the approved ID and month on the server **before sending**. Restore them for the authorized account and offer only **Check report** on return. Never start work in a render or effect. A second `saveOnce()` on the same handle rejects. A new handle has no memory of earlier clicks.
 

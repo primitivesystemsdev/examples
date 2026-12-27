@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.17");
+assert.equal(firstCfg.version, "1.0.18");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -164,10 +164,10 @@ assert.match(pgRecovery, /ownerKey.+omit `demoStartFor`/);
 assert.match(pgRecovery, /Check report.+next-november.+Check.+november.+viewKey/);
 assert.match(pgRecovery, /Never resubmit or switch paths/);
 assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
-assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
+assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.51.0";
+const npmPin = "first-worker@0.52.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -184,6 +184,7 @@ for (const step of [
   "`lib/report-access.ts`", "`route.ts.template` to `app/reports/[[...path]]/route.ts`",
   "`client.ts.template` to `lib/order-report.ts`", "`NovemberReport.tsx.template` to `app/NovemberReport.tsx`",
   "`app/api/reports/[[...path]]/route.ts`", "`src/routes/api.reports.$.ts`",
+  "postgres-worker/server/SERVICE.md", "`pool.mjs`", "`node postgres-worker/server/service.mjs --once`",
   "postgres-worker/server/route.md", "`reportPath`", "`handleReportRequest`",
   "`authorizedReportOwner`", "`reportOrigin`", "`pool`",
 ]) assert.ok(setup.includes(step), step);

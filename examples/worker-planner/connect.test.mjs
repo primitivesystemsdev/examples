@@ -16,7 +16,7 @@ const files = ["server.mjs", "comparison.html"];
 const windows = process.platform === "win32";
 const node = realpathSync.native(process.execPath);
 
-const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode [directory]\n";
+const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
 const badFiles = "connect: Both files must match release 1.2.0 and be regular files with no links.\n";
 
@@ -66,6 +66,16 @@ test("prints only the requested configuration", t => {
   assert.deepEqual(JSON.parse(accepted(["copilot", dir])), {
     mcpServers: { worker_planner: { type: "stdio", command: node, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } },
   });
+  assert.deepEqual(JSON.parse(accepted(["mcporter", dir])), {
+    imports: [],
+    mcpServers: {
+      worker_planner: {
+        command: [node, server],
+        lifecycle: "ephemeral",
+        allowedTools: ["compare_worker_counts", "choose_worker_placement"],
+      },
+    },
+  });
   assert.deepEqual(JSON.parse(accepted(["opencode", dir])), {
     mcp: { servers: { worker_planner: { type: "local", command: [node, server], codemode: false } } },
   });
@@ -109,6 +119,8 @@ test("refuses control characters and editor variables in paths", t => {
     symlinkSync(dir, link, "junction");
     refused(["copilot", dir], badPath);
     refused(["copilot", link], badPath);
+    refused(["mcporter", dir], badPath);
+    refused(["mcporter", link], badPath);
   }
 });
 
@@ -155,6 +167,7 @@ for (const [name, change] of Object.entries(changes)) {
       refused(["codex", dir], badFiles);
       refused(["zed", dir], badFiles);
       refused(["opencode", dir], badFiles);
+      refused(["mcporter", dir], badFiles);
     }
   });
 }

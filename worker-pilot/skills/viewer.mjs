@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b",
-  tag: "skills-v1.41.0",
-  version: "1.41.0",
+  commit: "6c74ec3aa776451068edd6de74c29592666f22a5",
+  tag: "skills-v1.42.0",
+  version: "1.42.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,24 +15,24 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "18fbc8218f1d65aff13c04971b9de8a2e74e6be675ed5a91d714d4097b4d3a06",
-    pinned: "09609a8acd90de7f592ccebba6d4541e5503e1b978e97588bb95d77d958864e5" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "8081f2d4b972531b135105ab3091a6c915f810d03855b1516dab7bf0b9c53b68",
+    pinned: "6f3508bb4c5a38ab59d7680f7d12e3082fe41a94a8f062f65b1e396c1fa9d5c1" }],
   ["first-postgres-worker", { ...examplesZip, sha: "bff108c14b748a1a60c495d1e87a930b10495cbe404b7420cb13925f5be915ae",
-    pinned: "ad25770465caee1fc9791d2ef5e2d52dc2fbab5f5be8a0f99563c605ac342405" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "b866199e738f11328644ea938afcd78ec216907c48665c8ab0c5518bb08a6a68",
-    pinned: "069d7067bcad2d3d3923fab06b25c435bf76824055afc77f3cb059c67c9a4adc" }],
+    pinned: "529a152a20e5042761a1ac3306ede60ba13cdfbbab278ea47dec59ad6df5dde9" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "8b1d6afe0b9a7be76fc8cf7310578fe5c6cd62caeba5aa03884fc4a283c2e58e",
+    pinned: "e5b0d6eec3a0b202bd1f8efc7606e9b30a2cef6e55de42aea3bc91887787fd13" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    pinned: "79d6f63b97bdab222c60c4f45b688d8785bc876c559727481d0104fc572b8910" }],
+    pinned: "26b743f579b8ef0f11eed94976ea528eb2bc66c03c2130d559945d843224abca" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "06cc9a570122d805f7c523ebcf804f3059fdef8db10773c35eb4005c301f2091" }],
+    pinned: "102f7572a3bb2f18e5734ddccf54af9b668d7c90f47df04d47229d1df0eea5f8" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "65749e7208acc0a44d2f8ecd261c22c07e3e0eefbb137d2329524444fedf54af",
+    pinned: "5961a0abc1ea3633dc1faa64416a58936e80ee1f75c008780115c271349fd8d4",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. You can also start with a TypeScript function from your app. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
+    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. For a restored CSV, check the saved fields before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
     question: "I closed VS Code after saving an invoice. How can I check the job and get the result without submitting it again?",
     text: "Try an invoice in VS Code",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/editor/README.md#use-github-cli",

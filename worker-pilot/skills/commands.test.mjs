@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b";
+const pin = "6c74ec3aa776451068edd6de74c29592666f22a5";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -205,9 +205,11 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   const [, summary] = page.match(/<section class="summary"[^>]*>([\s\S]*?)<\/section>/);
   const [, passage] = summary.match(/<div id="fastapi-demo" class="path" hidden>([\s\S]*?)<\/div>/);
   const paragraphs = [...passage.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(match => match[1]);
-  assert.equal(paragraphs.length, 7);
-  const [existing, template, postgres, callback, saved, demo, compare] = paragraphs;
+  assert.equal(paragraphs.length, 8);
+  const [existing, sqlite, template, postgres, callback, saved, demo, compare] = paragraphs;
   assert.match(existing, /Already sent.*Check the original report.*owner/);
+  assert.match(sqlite, /SQLite starter.*Check the March receipt.*original queue.*another report/);
+  assert.ok(passage.indexOf("Check the March receipt") < passage.indexOf("init-postgres"));
   assert.match(template, /Full Stack FastAPI Template.*dashboard.*same account and database.*compare Python and TypeScript offline/);
   assert.ok(passage.indexOf("Read March") < passage.indexOf("init-postgres"));
   assert.match(postgres, /PostgreSQL starter ZIP.*v1[.]7[.]0.*gh fastapi-worker init-postgres.*without opening a database/);
@@ -218,6 +220,7 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   const links = text => [...text.matchAll(/href="([^"]*)"/g)].map(match => match[1]);
   assert.deepEqual(paragraphs.map(links), [
     [`${extensionReadme}#recover-the-postgresql-report`],
+    ["https://github.com/primitivesystemsdev/fastapi-background-worker/blob/9b284293d4cc07d75f0fc6ef22a2c106a084828e/README.md#check-the-original-receipt"],
     [`https://github.com/${examplesRepo}/blob/${pin}/python/postgres_reports/full_stack/README.md#check-a-saved-report-from-the-dashboard`,
       `https://github.com/${examplesRepo}/blob/${pin}/examples/fastapi-match/README.md#download-the-march-example`],
     [`${extensionReadme}#use-postgresql-without-a-shared-disk`],
@@ -555,12 +558,12 @@ test("keeps the acceptance checks with the approved job through editor and guide
 test("checks only the pinned GitHub CLI files for the selected guide and agent", async () => {
   assert.ok(page.includes('<details id="check-pin" class="path" hidden>'));
   const hashes = {
-    "first-node-csv-worker": "09609a8acd90de7f592ccebba6d4541e5503e1b978e97588bb95d77d958864e5",
-    "first-fastapi-worker": "069d7067bcad2d3d3923fab06b25c435bf76824055afc77f3cb059c67c9a4adc",
-    "first-django-worker": "79d6f63b97bdab222c60c4f45b688d8785bc876c559727481d0104fc572b8910",
-    "approved-job-receipt": "65749e7208acc0a44d2f8ecd261c22c07e3e0eefbb137d2329524444fedf54af",
-    "first-pydantic-ai-worker": "06cc9a570122d805f7c523ebcf804f3059fdef8db10773c35eb4005c301f2091",
-    "first-postgres-worker": "ad25770465caee1fc9791d2ef5e2d52dc2fbab5f5be8a0f99563c605ac342405",
+    "first-node-csv-worker": "6f3508bb4c5a38ab59d7680f7d12e3082fe41a94a8f062f65b1e396c1fa9d5c1",
+    "first-fastapi-worker": "e5b0d6eec3a0b202bd1f8efc7606e9b30a2cef6e55de42aea3bc91887787fd13",
+    "first-django-worker": "26b743f579b8ef0f11eed94976ea528eb2bc66c03c2130d559945d843224abca",
+    "approved-job-receipt": "5961a0abc1ea3633dc1faa64416a58936e80ee1f75c008780115c271349fd8d4",
+    "first-pydantic-ai-worker": "102f7572a3bb2f18e5734ddccf54af9b668d7c90f47df04d47229d1df0eea5f8",
+    "first-postgres-worker": "529a152a20e5042761a1ac3306ede60ba13cdfbbab278ea47dec59ad6df5dde9",
   };
   const reference = readFileSync(new URL("../../skills/approved-job-receipt/references/acceptance.md", import.meta.url));
   const acceptance = createHash("sha256").update(reference).digest("hex");
@@ -585,13 +588,13 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.41.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.42.0/";
   const digests = {
     [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
-    "first-node-csv-worker": "18fbc8218f1d65aff13c04971b9de8a2e74e6be675ed5a91d714d4097b4d3a06",
+    "first-node-csv-worker": "8081f2d4b972531b135105ab3091a6c915f810d03855b1516dab7bf0b9c53b68",
     "first-postgres-worker": "bff108c14b748a1a60c495d1e87a930b10495cbe404b7420cb13925f5be915ae",
-    "first-fastapi-worker": "b866199e738f11328644ea938afcd78ec216907c48665c8ab0c5518bb08a6a68",
+    "first-fastapi-worker": "8b1d6afe0b9a7be76fc8cf7310578fe5c6cd62caeba5aa03884fc4a283c2e58e",
     "first-django-worker": "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
   };
@@ -599,7 +602,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.41.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.42.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -642,7 +645,7 @@ test("hides mismatched releases independently when a source changes", () => {
 // Swap the Node.js digest for a small fixture's so matches use real SHA-256.
 const zipBytes = new TextEncoder().encode("guide zip");
 const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
-const source = script.replace("18fbc8218f1d65aff13c04971b9de8a2e74e6be675ed5a91d714d4097b4d3a06", createHash("sha256").update(zipBytes).digest("hex"));
+const source = script.replace("8081f2d4b972531b135105ab3091a6c915f810d03855b1516dab7bf0b9c53b68", createHash("sha256").update(zipBytes).digest("hex"));
 const zipHash = "#first-node-csv-worker/codex";
 const matched = /^The SHA-256 matches\./;
 const mismatched = /^The SHA-256 doesn’t match\./;
@@ -660,7 +663,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.41.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.42.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

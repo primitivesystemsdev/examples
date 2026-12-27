@@ -18,7 +18,7 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may dow
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
@@ -36,7 +36,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 - **Existing Nuxt 4 app.** [Add the local module](../examples/first-worker-package/nuxt/README.md) to save a CSV request from a Nitro route. Nuxt and the worker need the same persistent disk.
 - **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
 
-[Find the setup guide for your coding agent](plugins.md).
+[Look up the worker in VS Code or Cursor](mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) or [choose a guide for another coding agent](plugins.md).
 
 [Start a worker before the request](#start-a-worker-before-the-first-request) · [Try a forecast](worker-after-restart.md)
 

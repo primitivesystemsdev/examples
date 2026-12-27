@@ -6,7 +6,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 | You used | Check the original |
 | --- | --- |
-| PostgreSQL route | As the same user, send its ID and month to [`POST /reports/requests/confirm`](../examples/next-postgres/README.md#lose-the-reply-on-purpose). |
+| PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
 | Local `first-job/` worker | [Run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with its ID and exact input file. |
@@ -46,7 +46,7 @@ Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x in an empty folder outsid
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.41.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where
 ```
 
 Expect `"path":"compare_hosted"`. [Change any answer](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) that doesn't fit.

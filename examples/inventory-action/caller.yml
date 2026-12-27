@@ -9,6 +9,10 @@ on:
         required: true
         default: preview
         options: [preview, submit, read]
+      show-receipt:
+        description: Include the synthetic run ID in the submit summary for repository readers
+        type: boolean
+        default: false
 permissions: {}
 jobs:
   preview:
@@ -43,6 +47,27 @@ jobs:
           version: ${{ vars.INVENTORY_VERSION }}
           api-key: ${{ secrets.INVENTORY_SUBMIT_KEY }}
 
+      - name: Keep the original receipt
+        if: always()
+        shell: bash
+        env:
+          ACCEPTED: ${{ steps.start.outcome }}
+          SHOW_ID: ${{ inputs.show-receipt }}
+          RUN_ID: ${{ steps.start.outputs.run-id }}
+        run: |
+          {
+            if [[ "$ACCEPTED" == success ]]; then
+              echo '## Inventory request accepted'
+              echo 'Check the read job to see whether the CSV is ready.'
+            else
+              echo '## Submission unclear'
+              echo 'Check the original workflow and Primitive before trying again. A new dispatch could start another billable job.'
+            fi
+            if [[ "$SHOW_ID" == true && "$RUN_ID" =~ ^run_[0-9a-f]{32}$ ]]; then
+              printf '\nRun ID `%s`\n' "$RUN_ID"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   read:
     needs: submit
     if: >-
@@ -64,5 +89,27 @@ jobs:
           version: ${{ vars.INVENTORY_VERSION }}
           api-key: ${{ secrets.INVENTORY_READ_KEY }}
           run-id: ${{ inputs.mode == 'read' && vars.SAVED_INVENTORY_RUN || needs.submit.outputs.run-id }}
-      - if: steps.check.outputs.verified == 'true'
-        run: echo "Verified the completed inventory report."
+      - name: Check the saved CSV
+        if: always()
+        shell: bash
+        env:
+          CHECK: ${{ steps.check.outcome }}
+          STATUS: ${{ steps.check.outputs.status }}
+          VERIFIED: ${{ steps.check.outputs.verified }}
+        run: |
+          {
+            case "$CHECK:$STATUS:$VERIFIED" in
+              success:succeeded:true)
+                echo '## Inventory report verified'
+                echo 'The saved CSV matches the expected bytes.'
+                ;;
+              success:queued:false|success:starting:false|success:running:false|success:retry_wait:false|success:cancel_requested:false)
+                printf '## Inventory report pending\n\nCurrent state `%s`. This check has finished.\n' "$STATUS"
+                echo 'Save the original run ID as the `SAVED_INVENTORY_RUN` variable in the `inventory-read` environment. Dispatch **read** on main with the original target, version and stock.'
+                ;;
+              *)
+                echo '## Inventory report unverified'
+                echo 'Check the original receipt and the read step before continuing.'
+                ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"

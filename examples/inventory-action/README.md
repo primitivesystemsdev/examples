@@ -32,9 +32,11 @@ Hosted submission can spend Primitive credit. Review your project budget, the [l
 3. Select **submit** on main only when a launch is approved. The action checks the target, key scopes and active version before one POST. Activation can change between checking and submitting. On an unexpected receipt, reconcile the accepted run in Primitive before doing anything else.
 4. The caller passes `needs.submit.outputs.run-id` to the read job. A read checks the target and one run. On success it selects the returned artifact ID, checks its name, type, expiry, size and digest, then compares the downloaded bytes to the expected CSV. It never uploads the CSV to GitHub.
 
-A pending read returns the current `status` with `verified=false` and stops. **Gate dependent work on `verified == 'true'`.** Each HTTP request has a 10-second deadline. To check again later, save the trusted ID in `SAVED_INVENTORY_RUN` in the read environment and dispatch **read**. Preserve the original target, version and stock. The optional `stock` input accepts integers from 0 through 10000. Use the same value in all steps.
+A green workflow can mean the report is still pending. Open the run summary. **Inventory request accepted** means the submission returned a receipt. Only **Inventory report verified** means the downloaded CSV matched. **Inventory report pending** means the check finished before the calculation. It will not poll again.
 
-The action exposes `run-id`, `status`, `verified` and the expected `sha256`. Job outputs carry the ID within one workflow. For later runs, keep the receipt with your release record. Use only IDs suitable for your repository's readers. Never expose private customer data or use a run ID as authorization.
+A pending read returns the current `status` with `verified=false` and stops. **Gate dependent work on `verified == 'true'`.** Each HTTP request has a 10-second deadline. To check again later, save the trusted ID as the `SAVED_INVENTORY_RUN` variable in the `inventory-read` environment and dispatch **read**. Preserve the original target, version and stock. The optional `stock` input accepts integers from 0 through 10000. Use the same value in all steps.
+
+The action exposes `run-id`, `status`, `verified` and the expected `sha256`. Job outputs carry the ID within one workflow. For later runs, keep the receipt with your release record. Only use synthetic run IDs suitable for everyone who can see the workflow. The ID can appear in the read job log. Turning on **show-receipt** also prints it in the submit summary so you can copy it later. Leaving it off keeps it out of the summary. The read job runs either way after a successful submit. Never expose private customer data or use a run ID as authorization.
 
 ## If the response is lost
 

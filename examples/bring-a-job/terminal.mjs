@@ -1,5 +1,6 @@
 // One trusted operator on a private persistent disk. Never expose as a route.
 import { ok } from "node:assert/strict";
+import { hash } from "node:crypto";
 import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -77,16 +78,21 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
   }
   ok(action === "read" && arg === undefined);
   const accepted = row.status === "accepted";
-  // Recover a saved run ID offline after losing terminal output. Only a
-  // verified SDK read can confirm the result.
+  const isRun = value => typeof value === "string" && /^run_[a-f0-9]{32}$/.test(value);
+  if (accepted) {
+    // A keyless read skips trial.check. Never print an ID detached from its review.
+    const digest = value => hash("sha256", JSON.stringify(value));
+    ok(isRun(row.runId) && typeof row.createdAt === "string" && Number.isFinite(Date.parse(row.createdAt)) &&
+      row.reviewSha256 === digest(row.plan) &&
+      row.binding === digest([row.reviewSha256, row.runId, row.createdAt]));
+  }
   const result = accepted && !key?.trim() ? { status: "unverified" } :
     await trial.check(key, accepted ? read("result") : undefined);
   if (result.status === "prepared") {
     if (inputEnvelope) result.inputEnvelope = inputEnvelope;
     return { ...result, id, ...scope, inputSha256, resultSha256, reviewSha256: row.reviewSha256 };
   }
-  const isRun = value => typeof value === "string" && /^run_[a-f0-9]{32}$/.test(value);
-  if (accepted && isRun(row.runId)) result.runId = row.runId;
+  if (accepted) result.runId = row.runId;
   if (result.status === "unknown" && isRun(row.reconcileId)) result.reconcileId = row.reconcileId;
   return result;
 }

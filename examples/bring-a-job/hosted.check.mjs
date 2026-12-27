@@ -483,5 +483,20 @@ for (const lost of [false, true]) {
     assert.deepEqual(await read(), lost ? { status: "unknown" } : { status: "matched", runId: id });
     assert.ok(lost ? !calls.length : calls.every(c => c.startsWith("GET ")));
     assert.equal(posts.length, 1);
+
+    if (!lost) {
+      // A partial restore must not yield a run ID, even on the offline path.
+      calls.length = 0;
+      const db = new DatabaseSync(join(dir, "trial.sqlite"));
+      try {
+        const row = JSON.parse(db.prepare("SELECT body FROM trial").get().body);
+        for (const partial of [{ ...row, binding: undefined }, { ...row, plan: { ...row.plan, id: "sample-2" } }]) {
+          db.prepare("UPDATE trial SET body=?").run(JSON.stringify(partial));
+          await assert.rejects(runTrial(["read", dir], env));
+          await assert.rejects(read());
+        }
+      } finally { db.close(); }
+      assert.deepEqual(calls, []);
+    }
   });
 }

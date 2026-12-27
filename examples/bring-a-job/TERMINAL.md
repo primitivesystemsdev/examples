@@ -20,7 +20,7 @@ Run one block at a time in a private terminal with tracing off. Stop on unexpect
 
 **Using the [Next.js actions](../next-hosted-report/README.md#prepare-your-report-once)?** For a matched stage of 30 to 120 seconds, skip this download. [Save the answer](#save-the-answer) with `trial=''`. After an approved deployment, return to the app guide. Never submit from both places.
 
-With permission, download the [eight-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36). It includes SDK 0.2.3. Expect `OK` before extraction. Keep the folder intact. Stop on any error.
+With permission, download the [eight-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-014617d1). It includes SDK 0.2.3. Expect `OK` before extraction. Keep the folder intact. Stop on any error.
 
 ```sh
 (
@@ -28,8 +28,8 @@ With permission, download the [eight-file archive](https://github.com/primitives
   tools="$HOME/hosted-trial-tools"
   zip="$tools/hosted-trial-runtime.zip"
   mkdir -m 700 "$tools" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-7958fa36/hosted-trial-runtime.zip' &&
-  printf '%s  %s\n' 66fdd7c4527ea6f04cd1da170051e56d488c6d055f2cc7cf69f98f49f8449fda "$zip" | shasum -a 256 -c - &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-014617d1/hosted-trial-runtime.zip' &&
+  printf '%s  %s\n' d10440209ddea061fb642fb9fa7a37d3b13b14f79132f7dcf3710c66417f3216 "$zip" | shasum -a 256 -c - &&
   unzip -q "$zip" -d "$tools"
 )
 ```
@@ -210,7 +210,7 @@ records="$HOME/measure-trial"
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"
 ```
 
-**With GitHub CLI**, use gh-first-worker v1.12.2 for a new installation. Existing v1.12.0 and v1.12.1 installations also support this check.
+**With GitHub CLI**, use [gh-first-worker v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.16.0) for a new installation. Existing v1.12.0 through v1.12.2 installations also support this check.
 
 ```sh
 gh first-worker inspect-trial "$records"

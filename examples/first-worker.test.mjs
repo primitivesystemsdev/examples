@@ -923,12 +923,14 @@ test("--init --postgres copies a standalone report with a route test that needs 
     engines: { node: ">=24.24.0 <25 || >=26.15.1 <27" }, dependencies: { pg: "8.23.1" },
   });
   const server = readdirSync(join(root, "server")).sort();
+  const service = ["SERVICE.md", "service.mjs"];
   assert.deepEqual(server, [
     "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
-    "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
-  ]);
+    "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql", ...service,
+  ].sort());
   for (const name of server) {
-    assert.deepEqual(readFileSync(join(root, "server", name)), readFileSync(new URL("./postgres-worker/" + name, import.meta.url)));
+    const source = service.includes(name) ? "./postgres-service/" : "./postgres-worker/";
+    assert.deepEqual(readFileSync(join(root, "server", name)), readFileSync(new URL(source + name, import.meta.url)));
   }
   const check = invoke("--test", "postgres-worker/server/route.test.mjs");
   assert.equal(check.status, 0, check.stderr + check.stdout);
@@ -978,7 +980,7 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
   assert.equal(base.status, 0, base.stderr);
   assert.doesNotMatch(base.stdout, /tanstack|next\.js|\/api\/reports/i);
   const expected = contents(join(plain, "postgres-worker"));
-  assert.equal(expected.size, 16);
+  assert.equal(expected.size, 18);
 
   // Reuse the plain setup above as the baseline.
   await t.test("--nextjs adds three inactive templates to the same base", () => {
@@ -1075,12 +1077,14 @@ test("--tanstack and --nextjs each need exactly --init --postgres and one framew
 test("--init --postgres --tanstack and --nextjs need all their templates before writing", (t) => {
   const { script, marker } = withStandIn(t);
   const dir = dirname(script);
-  for (const name of ["postgres-worker", "tanstack-postgres", "next-postgres"]) mkdirSync(join(dir, name));
+  for (const name of ["postgres-worker", "postgres-service", "tanstack-postgres", "next-postgres"]) mkdirSync(join(dir, name));
   // Setup only copies these files, so placeholders are enough.
   for (const name of ["README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
     "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql", "../../LICENSE"]) {
     writeFileSync(join(dir, "postgres-worker", name), "placeholder");
   }
+  const service = ["service.mjs", "SERVICE.md"].map(name => join(dir, "postgres-service", name));
+  for (const file of service) writeFileSync(file, "placeholder");
   const assets = ["tanstack-postgres/reports.$.ts", "next-postgres/client.ts"];
   const restore = () => assets.forEach(asset => writeFileSync(join(dir, asset), "placeholder"));
   for (const missing of assets) {
@@ -1112,6 +1116,17 @@ test("--init --postgres --tanstack and --nextjs need all their templates before 
   restoreNext();
   const next = initIn(tempDir(t), nextjsInit, script);
   assert.equal(next.status, 0, next.stderr);
+
+  // Each variant needs both service files before it can create a directory.
+  for (const file of service) {
+    rmSync(file);
+    for (const args of [["--init", "--postgres"], tanstackInit, nextjsInit]) {
+      const result = run(t, args, script);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+    }
+    writeFileSync(file, "placeholder");
+  }
   assert.equal(existsSync(marker), false);
 });
 

@@ -7,17 +7,18 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.51.0'
+  library_version: '0.52.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
   - primitivesystemsdev/examples:examples/postgres-worker/route.mjs
+  - primitivesystemsdev/examples:examples/postgres-service/SERVICE.md
   - primitivesystemsdev/examples:examples/tanstack-postgres/reports.$.ts
 ---
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.51.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.52.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
@@ -48,7 +49,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.51.0)" &&
+' 0.52.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --tanstack
@@ -83,5 +84,7 @@ Only on `pending`, with permission and no other jobs or workers, pick up the old
 ```sh
 (cd postgres-worker/server && node demo.mjs work)
 ```
+
+For scheduled pickup, review `postgres-worker/server/SERVICE.md` and configure a dedicated worker pool on the same primary. With the same approval and queue checks, use `node postgres-worker/server/service.mjs --once` from the app root instead of the demo worker. It can claim any eligible report. Confirm the original request even after exit 0 or an error.
 
 Keep live reports read-only and well under five minutes. For longer jobs, freeze orders, payments and refunds. Enforce frozen months at submission and use a separate database and queue. Substitute `node demo.mjs work-closed-month` for `node demo.mjs work`. Never mix modes. Each long claim has 30 minutes including the final save.

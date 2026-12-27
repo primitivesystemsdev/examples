@@ -1,0 +1,29 @@
+# Copy to the Node app root. Choose an unused name and the database region.
+# Applying this Blueprint creates one paid worker and starts polling.
+# See RENDER.md first. The worker requires service.mjs and pool.mjs.
+# Use an approved, verifiable TLS endpoint without URL options.
+# Render Postgres internal URLs do not work with this pool.
+services:
+  - type: worker
+    name: report-worker
+    runtime: node
+    region: oregon
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: "off"
+    maxShutdownDelaySeconds: 300
+    buildCommand: >-
+      node --version &&
+      npm ci --omit=dev --ignore-scripts --no-audit --no-fund &&
+      node --check postgres-worker/server/pool.mjs &&
+      node --check postgres-worker/server/service.mjs &&
+      node --check postgres-worker/server/report.mts &&
+      node --test postgres-worker/server/route.test.mjs
+    startCommand: node postgres-worker/server/service.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: REPORT_DATABASE_URL
+        sync: false

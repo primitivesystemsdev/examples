@@ -20,6 +20,17 @@ function fresh(t) {
   return dir;
 }
 
+test("an unsupported Node version leaves the project directory available", (t) => {
+  const dir = fresh(t);
+  const start = `
+    import { pathToFileURL } from "node:url";
+    Object.defineProperty(process.versions, "node", { value: "24.20.0" });
+    await import(pathToFileURL(process.argv[1]));
+  `;
+  assert.throws(() => run(dir, "--input-type=module", "-e", start, create, "--template"), /Use Node/);
+  assert.deepEqual(readdirSync(dir), []);
+});
+
 test("a new process finds the request and the generator cannot replace it", (t) => {
   const dir = fresh(t);
   run(dir, create);
@@ -34,7 +45,14 @@ test("a new process finds the request and the generator cannot replace it", (t) 
   assert.equal(result.rows, 100_000);
   assert.equal(result.bytes, 2_377_880);
   assert.deepEqual(worker("work-next"), { status: "idle" });
+  assert.equal(worker("request", "december", "2026-12").status, "pending");
   assert.deepEqual(worker("status", "november"), result);
+  assert.deepEqual(worker("work", "november"), result);
+  const save = (...args) => JSON.parse(run(join(root, "first-export"), "save-csv.mjs", ...args));
+  const file = ["november", "2026-11", "november.csv"];
+  assert.equal(save(...file).status, "saved");
+  assert.equal(save("--check", ...file).status, "verified");
+  assert.equal(worker("status", "december").status, "pending");
 });
 
 test("packaging adds only template metadata and no startup commands", (t) => {

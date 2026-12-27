@@ -2,12 +2,20 @@
 import { execFileSync } from "node:child_process";
 import { constants, copyFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { workerRuntimeError } from "../check-job-input.mjs";
 
 const args = process.argv.slice(2);
 const template = args.length === 1 && args[0] === "--template";
 if (args.length && !template) {
   console.error("Usage: node create.mjs [--template]");
   process.exit(2);
+}
+
+// Refuse an unsupported host before reserving a directory that --init cannot fill.
+const runtimeError = workerRuntimeError();
+if (runtimeError) {
+  console.error(runtimeError);
+  process.exit(1);
 }
 
 const dir = "first-worker";

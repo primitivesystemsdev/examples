@@ -1,8 +1,7 @@
 import { hash } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
-import { readJobStatus, requestJob } from '../../first-job/client.mjs'
+import { readJobResult, readJobStatus, requestJob } from '../../first-job/client.mjs'
 import { parseJobInput } from '../../first-job/check-job-input.mjs'
-import { readResult } from '../../result.mts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -72,12 +71,12 @@ const bundles: FastifyPluginAsync = async (app) => {
     if (!saved.ok) return reply.code(503).send({ error: 'status_unavailable' })
     if (saved.receipt.status === 'pending') return reply.code(202).send({ status: 'pending' })
 
-    const result = await readResult(saved.receipt)
+    const result = await readJobResult(saved.receipt)
     if (!result.ok) return reply.code(503).send({ error: 'result_unavailable' })
     return reply.type('application/json')
       .header('Content-Disposition', 'attachment; filename="bundle-report.json"')
       .header('X-Content-Type-Options', 'nosniff')
-      .send(Buffer.from(result.bytes))
+      .send(Buffer.from(JSON.stringify(result.value)))
   })
 }
 

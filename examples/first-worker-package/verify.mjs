@@ -31,6 +31,8 @@ const postgresPackage = {
   dependencies: { pg: "8.23.1" },
 };
 const guide = "skills/primitive-local-forecast/SKILL.md";
+const postgresGuide = "skills/primitive-tanstack-postgres/SKILL.md";
+const tanstack = ["examples/tanstack-postgres/reports.$.ts", "examples/next-postgres/client.ts"];
 const plugin = "opencode/job-input/index.js";
 const files = [
   plugin,
@@ -47,6 +49,7 @@ const files = [
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
   ...postgres.map(name => "examples/postgres-worker/" + name),
+  ...tanstack,
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -55,7 +58,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide].toSorted());
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
@@ -94,6 +97,7 @@ try {
     ["README.md", new URL("./README.md", import.meta.url)],
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
+    [postgresGuide, new URL("./postgres-skill.md", import.meta.url)],
     ...files.map(name => [name, new URL(name, root)]),
   ]);
   for (const line of entries) {
@@ -629,6 +633,20 @@ try {
   initPostgres();
   assert.deepEqual(JSON.parse(readFileSync(postgresPath("package.json"))), postgresPackage);
   checkPostgres();
+  const tanstackProject = join(dir, "tanstack-start");
+  mkdirSync(tanstackProject, { mode: 0o700 });
+  runIn(tanstackProject, bin, "--init", "--postgres", "--tanstack");
+  const tanstackFiles = new Map(postgresFiles);
+  tanstackFiles.set("tanstack/route.ts.template", readFileSync(new URL(tanstack[0], root)));
+  tanstackFiles.set("tanstack/client.ts.template", readFileSync(new URL(tanstack[1], root)));
+  assert.deepEqual(readdirSync(tanstackProject, { recursive: true }).sort(), [
+    "postgres-worker", "postgres-worker/server", "postgres-worker/tanstack",
+    ...[...tanstackFiles.keys()].map(name => "postgres-worker/" + name),
+  ].sort());
+  for (const [name, data] of tanstackFiles) {
+    assert(readFileSync(join(tanstackProject, "postgres-worker", name)).equals(data), name);
+  }
+
   // A second run must refuse and keep a local edit.
   const edited = "server/report.mts";
   postgresFiles.set(edited, Buffer.from("// Local edit\n"));

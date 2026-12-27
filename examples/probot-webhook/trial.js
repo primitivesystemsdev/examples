@@ -12,6 +12,11 @@ const created_at = '2026-01-01T00:00:00Z';
 const first = { id: 101, created_at, closed_at: '2026-01-01T01:00:00Z' };
 const second = { id: 101, created_at, closed_at: '2026-01-01T02:00:00Z' };
 
+const reports = [
+  [FIRST, first, 3600],
+  [SECOND, second, 7200],
+];
+
 let closed;
 registerApp({
   on(event, handler) {
@@ -23,21 +28,24 @@ const deliver = (id, issue) =>
   closed({ id, payload: { issue: { ...issue, title: 'Synthetic title' } } });
 const bytes = (issue) => Buffer.from(JSON.stringify(issue));
 
-// Counts jobs only. It does not run the worker.
-const summary = () =>
+const worker = (command) =>
   JSON.parse(
-    execFileSync(process.execPath, ['first-job/worker.mjs', 'summary'], {
+    execFileSync(process.execPath, ['first-job/worker.mjs', command], {
       cwd: import.meta.dirname,
       timeout: 10000,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     }),
   );
+const summary = () => worker('summary');
 
 async function save() {
   // This phase is for an unused trial directory. Never seed an existing queue.
   const file = new URL('./first-job/requests.sqlite', import.meta.url);
   assert.equal(lstatSync(file, { throwIfNoEntry: false }), undefined, 'Use a fresh directory for the trial.');
+
+  // A misspelled export can otherwise be queued successfully.
+  assert.deepEqual(worker('check-module'), { status: 'loaded' });
 
   // Two identical deliveries make one job. The saved bytes leave out the title.
   await deliver(FIRST, first);
@@ -78,17 +86,35 @@ async function save() {
   assert.equal(requests, 3); // One request per call.
   assert.deepEqual(summary(), { pending: 2, completed: 0 });
 
-  console.log('Saved 2 jobs. Run both work-next commands, then node trial.js check.');
+  console.log('Saved 2 jobs. Run node trial.js inspect to see their status.');
+}
+
+// Check both IDs and their original bytes before either event can be redelivered.
+async function inspect({ requireFinished = false } = {}) {
+  let confirmed = true;
+  for (const [id, issue] of reports) {
+    const reply = await readJobStatusChecked(id, bytes(issue));
+    const status = reply.ok ? reply.receipt.status : reply.outcome;
+    console.log(`${id}: ${status}`);
+    if (!reply.ok || (requireFinished && status !== 'succeeded')) confirmed = false;
+  }
+  if (!confirmed) {
+    console.error(
+      requireFinished
+        ? 'Confirm both jobs succeeded before redelivery. No events sent.'
+        : 'Could not confirm both jobs. This command submitted nothing.',
+    );
+    process.exitCode = 1;
+  }
+  return confirmed;
 }
 
 async function check() {
+  if (!(await inspect({ requireFinished: true }))) return;
   const done = { pending: 0, completed: 2 };
-  assert.deepEqual(summary(), done, 'Run both work-next commands first.');
+  assert.deepEqual(summary(), done, 'Use the original trial directory.');
 
-  for (const [id, issue, age_seconds] of [
-    [FIRST, first, 3600],
-    [SECOND, second, 7200],
-  ]) {
+  for (const [id, issue, age_seconds] of reports) {
     await deliver(id, issue); // Redelivery after a restart.
     const status = await readJobStatusChecked(id, bytes(issue));
     assert.equal(status.ok && status.receipt.status, 'succeeded');
@@ -103,11 +129,11 @@ async function check() {
   console.log('Results are 3600 and 7200 seconds. Completed count is still 2.');
 }
 
+const phases = { save, inspect, check };
 const [phase] = process.argv.slice(2);
-if (process.argv.length === 3 && (phase === 'save' || phase === 'check')) {
-  if (phase === 'save') await save();
-  else await check();
+if (process.argv.length === 3 && Object.hasOwn(phases, phase)) {
+  await phases[phase]();
 } else {
-  console.error('Usage: node trial.js save|check');
+  console.error('Usage: node trial.js save|inspect|check');
   process.exitCode = 1;
 }

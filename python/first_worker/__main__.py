@@ -92,10 +92,25 @@ def _wait_for_approval(db, revision, deadline):
     raise SystemExit(3)
 
 
-def local_receipt(recover=None):
+def _shop_receipt_files():
+    """The standalone shop owns exactly these files, not the server's queue."""
+    shop = Path("shop")
+    database, marker = shop / "stock.sqlite", shop / "revision"
+    require(shop.is_dir() and not shop.is_symlink())
+    for file in (database, marker):
+        require(file.is_file() and not file.is_symlink() and file.stat().st_nlink == 1)
+    require(marker.stat().st_size == 32)
+    return database, marker.read_text(encoding="ascii")
+
+
+def local_receipt(recover=None, *, shop_units=None):
     """Read the local revision. Link an existing acceptance only on explicit request."""
     mode = "ro" if recover is None else "rw"
-    uri = f"{DATABASE.resolve().as_uri()}?mode={mode}"
+    database = DATABASE
+    if shop_units is not None:
+        require(CALCULATION is None and 0 <= shop_units <= 10000)
+        database, saved_revision = _shop_receipt_files()
+    uri = f"{database.resolve().as_uri()}?mode={mode}"
     with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN" if recover is None else "BEGIN IMMEDIATE")
@@ -104,11 +119,14 @@ def local_receipt(recover=None):
         ).fetchone()
         require(stock is not None)
         revision = stock["revision"]
-        row = _bound(db, local.LocalJob(DATABASE), 1, revision)
+        row = _bound(db, local.LocalJob(database), 1, revision)
+        if shop_units is not None:
+            require(revision == saved_revision and row["units"] == shop_units)
         # When a server was started, it pinned one revision for this shop.
         if db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='demo_session'"
         ).fetchone():
+            require(shop_units is None)
             pinned = db.execute("SELECT revision FROM demo_session")
             require([r[0] for r in pinned] == [revision])
 
@@ -270,6 +288,13 @@ def main():
         "action", choices=("serve", "approve-local", "work", "status", "receipt")
     )
     parser.add_argument(
+        "--shop-units",
+        type=int,
+        action="append",
+        metavar="COUNT",
+        help="With receipt, check the Nushell shop in shop/ against the approved count.",
+    )
+    parser.add_argument(
         "--recover",
         action="append",
         metavar="REVISION",
@@ -298,6 +323,8 @@ def main():
     )
     args = parser.parse_args()
     action = args.action
+    if args.shop_units and (action != "receipt" or len(args.shop_units) != 1):
+        parser.error("use receipt --shop-units with one approved count")
     if args.recover and (action != "receipt" or len(args.recover) != 1):
         parser.error("use receipt --recover with one revision")
     if args.background_tasks and CALCULATION:
@@ -317,7 +344,11 @@ def main():
             raise SystemExit(str(error)) from None
     elif action == "receipt":
         try:
-            print(json.dumps(local_receipt(args.recover[0] if args.recover else None)))
+            receipt = local_receipt(
+                args.recover[0] if args.recover else None,
+                shop_units=args.shop_units[0] if args.shop_units else None,
+            )
+            print(json.dumps(receipt))
         except local.CalculationChanged as error:
             raise SystemExit(str(error)) from None
         except (OSError, sqlite3.Error, Stopped, ValueError):

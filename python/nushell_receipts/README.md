@@ -55,7 +55,7 @@ The [hosted Python client](../inventory_api.py) prefixes its keys with `inventor
 
 ## Keep a forecast for your stock count
 
-The two-export demo deletes its database on exit. For a lasting result, use the verified ZIP folder above. Run `pwd` and save the path.
+The two-export demo deletes its database on exit. For a lasting result, use the verified ZIP folder above. Run `pwd` and save the path. Before going offline, bring the [optional receipt command](#the-shop-says-unconfirmed) in case Python stops during approval.
 
 Set `units` to a whole number from 0 to 10,000. The sample still simulates 30 days of sales per month, 0 to 20 units a day. This command queues one local forecast and refuses to reuse an existing `shop` directory.
 
@@ -81,7 +81,9 @@ print(local.approve(db, revision)["state"])
 ' $units
 ```
 
-If that printed `pending`, run the worker once. If you lost the reply, go straight to the check below.
+### Run the worker
+
+If approval printed `pending`, run the worker once. If you lost the reply, go straight to the check below.
 
 ```nu
 ^python3 -EBS -c '
@@ -108,9 +110,33 @@ receipts, runs = snapshot(db)
 print(json.dumps(dict(stock=state["stock"], state=state["state"], receipts=receipts, runs=runs)))
 ' | from json --strict
 $shop | select stock state | print
-$shop.receipts | primitive reconcile $shop.runs --include-output | select id next output | to json
+if ($shop.receipts | length) > 0 {
+    $shop.receipts | primitive reconcile $shop.runs --include-output | select id next output | to json
+}
 ```
 
 With 335 units, expect `succeeded` and `ready`. Demand exceeded stock in 14,135 of 100,000 simulated months, with a total shortfall of 246,766 units. Checking again should return the same ID and answer.
 
-For `pending`, the export can still show `missing`. If the count is right and no worker is running, use only the worker command above and check again. For another state, a different count or ID, or missing files, stop and check the original folder. Keep these synthetic receipts local.
+For `pending`, the export can still show `missing`. If the count is right and no worker is running, use only the [worker command](#run-the-worker) above and check again. For `unconfirmed`, [check for a saved acceptance](#the-shop-says-unconfirmed) below. For another state, a different count or ID, or missing files, stop and check the original folder. Keep these synthetic receipts local.
+
+### The shop says unconfirmed
+
+Stop the caller and worker first. If Python exited after the shop saved your request but before it copied the run ID back, the export has no receipt for Nushell to reconcile. The same state can also mean the shop never accepted the request. Don't run setup or approve it again.
+
+Use this only for the local Python shop above, with the original folder, revision file and stock count. If you used the ZIP, it lacks the receipt command. Review [the Python command](../first_worker/__main__.py) and save its raw file as `first_worker/__main__.py` inside the extracted folder before disconnecting. Skip this step in a current checkout. Never replace an existing file.
+
+From the saved folder, replace `335` with the count you originally approved. The command checks `shop/revision` against `shop/stock.sqlite` and your count. It opens the existing database read-only.
+
+```nu
+let approved_units = 335
+let revision = (open --raw shop/revision)
+^python3 -EBS -m first_worker receipt --shop-units $approved_units
+```
+
+Continue only if you approved this exact stock count, the printed revision equals `$revision` and the state is still `unconfirmed`. The command below links an existing run ID to that revision if the request key, stock count and calculation match. It cannot create or run a job.
+
+```nu
+^python3 -EBS -m first_worker receipt --shop-units $approved_units --recover $revision
+```
+
+If the reply goes missing again, repeat the read-only check. For `pending`, run only the [worker command](#run-the-worker) once. Then [check the saved forecast](#check-the-saved-forecast) again. On any error, stop and inspect the original files. Never resubmit to check a save.

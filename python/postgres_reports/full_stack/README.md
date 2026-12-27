@@ -10,6 +10,9 @@ disk, see the [SQLite version](../../first_worker/full-stack-fastapi.md).
 Choose one router. Both use `/reports/{key}`, but this one takes its
 inputs exclusively from a server-side approval. The POST has no body.
 
+Already sent the March request? [Check it in the template](#check-a-saved-report-from-the-dashboard)
+before running any setup or approval commands.
+
 **Tried SQLite already?** [Check existing receipts](#before-switching-from-sqlite)
 before using the sample approval below.
 
@@ -105,6 +108,55 @@ supplies `/api/v1` once and mounts the API before the frontend. From
 ```sh
 PYTHONPATH="$examples/python" uv run --offline --no-sync fastapi dev app/main.py
 ```
+
+## Check a saved report from the dashboard
+
+Use this for the GETs in [the payment example](#approve-a-payment-and-check-the-result).
+Check the original account and database first. The SQLite demo uses the
+same URL and can return an identical receipt.
+
+After mounting the adapter, start at the template root with both sets
+of dependencies installed. Set `examples` to the absolute path of this
+examples checkout. The [generator](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/scripts/generate-client.sh)
+imports the app in a new process and runs the frontend linter with
+automatic fixes. Review the diff.
+
+```sh
+PYTHONPATH="${examples:?Set examples first}/python" bash ./scripts/generate-client.sh &&
+  grep -F 'class ReportsService' frontend/src/client/sdk.gen.ts &&
+  grep -A1 'type reportsSubmitData =' frontend/src/client/types.gen.ts | grep -F 'body?: never'
+```
+
+Stop on any error. The panel checks the generated submission type at
+compile time, without making a POST. The SQLite client requires a `Batch`
+body and the PostgreSQL client accepts no body. The type alone cannot
+tell you which database the live API is using.
+
+Copy [SavedMarchReport.tsx](SavedMarchReport.tsx) to
+`frontend/src/SavedMarchReport.tsx`. In the [dashboard](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/frontend/src/routes/_layout/index.tsx),
+add this import.
+
+```tsx
+import SavedMarchReport from "@/SavedMarchReport"
+```
+
+Add this just below the welcome paragraph inside `Dashboard`.
+
+```tsx
+<SavedMarchReport viewKey={currentUser?.is_active ? currentUser.id : null} />
+```
+
+With the development API running on port 8000, run
+`VITE_API_URL=http://localhost:8000 bun run dev` from the template root.
+For this single-user trial, sign in and reload the dashboard. Choose
+**Check saved report** to call `ReportsService.read`. Expect pending or
+two invoices for the approved 125 cents. A check stops waiting after 30
+seconds. You can use the same button again. It never submits a job. If the receipt is missing,
+check the original account and database before doing anything else.
+
+The template caches the user. If your app switches sessions in place,
+pass `null` while access is uncertain and a new non-secret view key after
+each login, owner or access change, even for the same UUID.
 
 ## Approve a payment and check the result
 

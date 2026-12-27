@@ -77,15 +77,19 @@ For an app, [accept a new request](INSTALL.md#connect-your-app) or [use input al
 
 **Does your web host discard local files?** Skip the preset below. [Run the sample](#choose-your-function) on a development machine with a persistent disk and Node 24.24+ on 24.x. Keep the queue there, then [compare the same report](#compare-the-saved-report-before-deploying) before choosing a host.
 
+**Does your function take about 90 seconds?** [Choose your function](#choose-your-function) and run one synthetic request before adding a route. On macOS or Linux, the command below gives it two minutes. Use a calculation you can repeat with the same result. Keep payments, emails and other side effects out of it. A crash can repeat the calculation.
+
+The optional preset below helps you decide where to run it. It doesn't run your function.
+
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --where --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --where --demo
 ```
 
 Expect `"path":"local_worker"` for the sample 90-second report. The report must finish after the tab closes. The app has no queue yet and can share its machine's private, persistent disk with a worker. The demo uses [preset answers](../first-worker-package/README.md#where-should-a-90-second-report-run). It can't check your disk.
 
 ### Choose your function
 
-**Have a report already?** Skip the next block. Work in its package with a small synthetic `sample.json` it accepts. Replace `./report.mts#buildReport` at setup with your file and named export, such as `./src/latency.mjs#summarize`. Node must load the module directly. Export a function that takes one JSON value and returns a JSON value or a promise for one. Keep each under 256 KiB.
+**Have a report already?** Skip the next block. Work in its package with a small synthetic `sample.json` it accepts. Replace `./report.mts#buildReport` at setup with your file and named export, such as `./src/latency.mjs#summarize`. Node must load the module directly. Export a function that takes one JSON value and returns a JSON value or a promise for one. Keep each under 256 KiB. The timed worker below passes no environment variables and treats extra stdout as a failure, so remove `console.log` calls and don't start other processes.
 
 **Starting from scratch?** Try this in a private directory. A count this small can stay inline in a real app. To try your own calculation, replace the function and sample before setup.
 
@@ -103,11 +107,11 @@ TS
 Start in the folder containing `sample.json` with no `first-job/` directory. Save the path printed at the end.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from './report.mts#buildReport' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --init --from './report.mts#buildReport' &&
 pwd -P
 ```
 
-Follow these steps once. Setup also prints them. Review `first-job/job.json`, your code and its imports. The check runs top-level code with your permissions. Keep emails, payments and other side effects out of the calculation. A crash can repeat work.
+Follow these steps once, in place of any that setup prints. Review `first-job/job.json`, your code and its imports. The check runs top-level code with your permissions. It doesn't call your function. For a slow report, skip `preview`, which runs the whole calculation without saving the answer.
 
 ```sh
 node first-job/worker.mjs check-module
@@ -123,27 +127,33 @@ Expect `pending` for `demo-1`. Close the terminal. If the reply goes missing, ch
 
 ### Check your report
 
-Reopen the printed folder with the same queue, code and input bytes, including line endings. Check the saved ID without running the calculation.
+**Using an older queue?** Keep the original worker. Installing a new CLI leaves existing files unchanged. [Check which commands your worker supports](../../docs/first-worker.md#did-my-request-save) before continuing.
+
+Reopen the printed folder with the same queue, code and input bytes, including line endings. This read-only check compares `demo-1` with its saved input and job definition. It doesn't run the calculation or detect edits to imported files.
 
 ```sh
 node first-job/worker.mjs confirm demo-1 < sample.json
 ```
 
-- For `demo-1` with `pending`, run the next command only if no worker is processing it.
+- For `demo-1` with `pending`, make sure no earlier run is still active, even if its terminal closed. `pending` can't tell you. If one was active, wait for it to exit and confirm again. If still pending, run the next command once. On systems other than macOS and Linux, omit `--timeout-ms 120000`. This runs without a time limit.
 - For `demo-1` with `succeeded`, skip to `result-checked`.
 - [Stop on a mismatch or error](../../docs/first-worker.md#did-my-request-save), including `conflict` with exit code 0.
 
 ```sh
-node first-job/worker.mjs work-checked demo-1 < sample.json
+node first-job/worker.mjs work-checked demo-1 --timeout-ms 120000 < sample.json
 ```
 
-After an interruption, go back to `confirm`. Once `demo-1` has succeeded, read the saved answer as often as needed.
+The 120-second limit includes startup. For a longer job, set it above your slowest run, up to `3600000` (one hour). Don't switch to `serve` with its default settings. It stops each job after 30 seconds.
+
+After a timeout, error or lost reply, go back to `confirm`. The answer may already be saved. If it's still pending, another run starts the calculation over, so fix the cause or raise the limit first.
+
+Once `demo-1` has succeeded, read the saved answer as often as needed. This never runs the function.
 
 ```sh
 node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
 
-Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. Use a new ID for new input and [a new worker for edited code](../../docs/first-worker.md#run-an-edited-or-second-function).
+Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. For your own function, compare with a known answer. Use a new ID for new input and [a new worker for edited code](../../docs/first-worker.md#run-an-edited-or-second-function).
 
 ## Compare the saved report before deploying
 
@@ -155,14 +165,14 @@ After `result-checked` succeeds, stay in the same folder. With Node 24.24+ on 24
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --stage-job demo-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --stage-job demo-1 measure "$stage" --timeout-seconds 120 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Stop on errors. Review all three files. The next command runs the calculation again locally with your permissions.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --compare-job "$stage" --timeout-seconds 120 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Nothing has been uploaded.

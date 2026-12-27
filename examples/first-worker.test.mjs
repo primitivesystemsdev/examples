@@ -830,7 +830,7 @@ test("--init --forecast never runs code during setup and needs all three assets 
   mkdirSync(join(dir, "own-function"));
   mkdirSync(join(dir, "bring-a-job"));
   // Setup only copies these files, so placeholders are enough.
-  for (const file of ["own-function/serve.mjs", "function-client.mjs", "function-client.d.mts",
+  for (const file of ["own-function/serve.mjs", "function-client.mjs", "function-client.d.mts", "function-save-text.mjs",
     "function-route.mjs.template", "function-route.d.mts", "../LICENSE"]) {
     writeFileSync(join(dir, file), "placeholder");
   }

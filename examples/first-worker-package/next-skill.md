@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.45.0'
+  library_version: '0.46.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -27,11 +27,11 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.45.0 installed locally. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.46.0 installed locally. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.45.0 &&
+test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.46.0 &&
 cli="$(pwd -P)/node_modules/.bin/primitive-first-worker" &&
 test -x "$cli" &&
 trial="$(mktemp -d)" &&
@@ -53,7 +53,7 @@ Use a Next.js 16 TypeScript app with a root `app/` directory and a Node.js serve
 
 ```sh
 test -d app && test ! -e postgres-worker && test ! -L postgres-worker &&
-test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.45.0 &&
+test "$(node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version')" = 0.46.0 &&
 ./node_modules/.bin/primitive-first-worker --init --postgres --nextjs
 ```
 

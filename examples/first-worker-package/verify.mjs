@@ -41,7 +41,7 @@ const files = [
   plugin,
   ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
-  "examples/function-client.mjs", "examples/function-client.d.mts",
+  "examples/function-client.mjs", "examples/function-client.d.mts", "examples/function-save-text.mjs",
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
@@ -282,6 +282,9 @@ try {
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next", "--id", "sum-1")), done);
   assert.deepEqual(JSON.parse(run(process.execPath, job, "pending")), { ids: [], more: false });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { status: "idle" });
+  assert(readFileSync(join(dir, "first-job/save-text.mjs")).equals(
+    readFileSync(new URL("examples/function-save-text.mjs", root))
+  ));
   for (const ext of ["mjs", "d.mts"]) {
     assert(readFileSync(join(dir, "first-job/client." + ext)).equals(
       readFileSync(new URL("examples/function-client." + ext, root))

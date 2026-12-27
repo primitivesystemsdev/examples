@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.52.0",
+  "version": "0.53.0",
   "description": "Node.js background workers for SQLite or PostgreSQL. Try a SvelteKit worker in dev. For CSV export as a background job, run npx --offline @primitivesystemsdev/first-worker --init after local install. Next.js, TanStack Start, Nuxt, Fetch and OpenCode.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "sveltekit", "nuxt"],

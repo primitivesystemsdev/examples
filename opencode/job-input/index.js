@@ -85,6 +85,21 @@ function forecastExample(path) {
   return example;
 }
 
+// Fixed instructions only. The route test needs no database, service or pg package.
+const postgresExample = {
+  before: "Try this before choosing a database. You do not need PostgreSQL yet. Ask before creating a folder, downloading or running a command. Run both commands from the same new, empty, private folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.",
+  recovery: "Already tried saving a job? Skip setup. Confirm the original ID and input in the original database under the original owner.",
+  setup: "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres",
+  review: "Read the generated files in postgres-worker/ before running the test. It uses synthetic requests and needs no database, service or pg package.",
+  test: "node --test postgres-worker/server/route.test.mjs",
+  checks: [
+    "A request without an owner is rejected before its body is read. Wrong methods and unknown paths are rejected too.",
+    "The save and confirm routes reject non-JSON requests, invalid or ambiguous input and oversized bodies.",
+  ],
+  limits: "A pass covers only these request checks. It does not save a job, run a worker or test a database, your sign-in, access to saved results or crash recovery.",
+  next: "To save a test job, get separate approval for a disposable local database. Then follow the generated README.md and SERVICE.md.",
+};
+
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
   try {
@@ -109,7 +124,7 @@ const chooseWorker = {
     type: "object",
     properties: {
       ...facts,
-      includeExample: flag("Return synthetic forecast commands for local_worker or compare_hosted. Omit for a decision alone."),
+      includeExample: flag("Return synthetic forecast commands for local_worker or compare_hosted, or a PostgreSQL starter preview for database_queue that needs no database. Omit for a decision alone."),
     },
     required: Object.keys(facts),
     additionalProperties: false,
@@ -122,6 +137,8 @@ const chooseWorker = {
       const result = choose(options.input);
       if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
         result.example = forecastExample(result.path);
+      if (options.includeExample && result.path === "database_queue")
+        result.example = postgresExample;
       return { content: JSON.stringify(result) };
     } catch (error) {
       // choose throws one fixed message that never includes the input.

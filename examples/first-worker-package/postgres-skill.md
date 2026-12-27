@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.52.0'
+  library_version: '0.53.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -18,7 +18,7 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.52.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.53.0 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 
@@ -49,7 +49,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.52.0)" &&
+' 0.53.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --tanstack

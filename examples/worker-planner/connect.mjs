@@ -22,6 +22,17 @@ const formats = {
     json({ mcpServers: { worker_planner: { command, args: [server] } } }),
   copilot: (command, server) =>
     json({ mcpServers: { worker_planner: { type: "stdio", command, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } } }),
+  // With --config, skip editor imports and connect only for this invocation.
+  mcporter: (command, server) => json({
+    imports: [],
+    mcpServers: {
+      worker_planner: {
+        command: [command, server],
+        lifecycle: "ephemeral",
+        allowedTools: ["compare_worker_counts", "choose_worker_placement"],
+      },
+    },
+  }),
   // OpenCode V2. Keep both tools individually discoverable outside Code Mode.
   opencode: (command, server) => json({
     mcp: { servers: { worker_planner: { type: "local", command: [command, server], codemode: false } } },
@@ -59,7 +70,7 @@ function canonical(path) {
 }
 
 const [client, directory, ...extra] = process.argv.slice(2);
-let problem = "Usage: node connect.mjs codex|claude|copilot|zed|opencode [directory]";
+let problem = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter [directory]";
 try {
   check(Object.hasOwn(formats, client) && extra.length === 0);
 

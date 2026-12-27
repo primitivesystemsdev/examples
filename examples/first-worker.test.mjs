@@ -960,11 +960,23 @@ function contents(dir) {
     .map(name => [name, readFileSync(join(dir, name))]));
 }
 
+function checkAppGuide(output, section, alternate) {
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples/";
+  assert.deepEqual(output.match(/^https:\/\/\S+/gm), [guide + section]);
+  for (const step of [
+    "node --test postgres-worker/server/route.test.mjs",
+    "/api/reports", alternate, '"Keep an existing reports page" in postgres-worker/server/route.md',
+    "reportPath", "handleReportRequest", "demo-orders.sql", "Submit only from the app.",
+    "original ID and month", "leave the box unchecked",
+  ]) assert.ok(output.includes(step), step);
+  assert.doesNotMatch(output, /work-closed-month|demo\.mjs submit|^\s*(?:cp|mv|install|cat|npm|npx)\s/m);
+}
+
 test("--init --postgres keeps app files intact when adding inactive TanStack or Next.js templates", async (t) => {
   const plain = tempDir(t);
   const base = initIn(plain, ["--init", "--postgres"]);
   assert.equal(base.status, 0, base.stderr);
-  assert.doesNotMatch(base.stdout, /tanstack/i);
+  assert.doesNotMatch(base.stdout, /tanstack|next\.js|\/api\/reports/i);
   const expected = contents(join(plain, "postgres-worker"));
   assert.equal(expected.size, 16);
 
@@ -983,6 +995,7 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
 
+    checkAppGuide(result.stdout, "next-postgres/README.md#add-one-app-router-route", "app/api/reports/[[...path]]/route.ts");
     const root = join(cwd, "postgres-worker");
     const files = new Map(expected);
     for (const name of ["route.ts", "client.ts", "NovemberReport.tsx"]) {
@@ -1028,13 +1041,10 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
     for (const name of expected.keys()) assert.equal(statSync(join(root, name)).mode & 0o777, 0o600);
   }
 
-  assert.ok(result.stdout.startsWith(base.stdout));
-  const added = result.stdout.slice(base.stdout.length);
-  assert.match(added, /conflicts[\s\S]*src\/routes\/reports\.\$\.ts\n.*tanstack\/route\.ts\.template/);
-  assert.match(added, /src\/lib\/order-report\.ts\n.*tanstack\/client\.ts\.template/);
-  assert.match(added, /src\/lib\/report-access\.server\.ts\n.*server-only[\s\S]*authorizedReportOwner[\s\S]*reportOrigin[\s\S]*pool/);
-  assert.match(added, /^https:\/\/github\.com\/primitivesystemsdev\/examples\/\S*\/tanstack-postgres\/README\.md$/m);
-  assert.doesNotMatch(added, /^\s*(?:cp|mv|install|cat|npm|npx)\s/m);
+  checkAppGuide(result.stdout, "tanstack-postgres/README.md#add-one-server-route", "src/routes/api.reports.$.ts");
+  assert.match(result.stdout, /conflicts[\s\S]*src\/routes\/reports\.\$\.ts.*\n.*tanstack\/route\.ts\.template/);
+  assert.match(result.stdout, /src\/lib\/order-report\.ts\n.*tanstack\/client\.ts\.template/);
+  assert.match(result.stdout, /src\/lib\/report-access\.server\.ts\n.*server-only[\s\S]*authorizedReportOwner[\s\S]*reportOrigin[\s\S]*pool/);
 
   rmSync(root, { recursive: true });
   assert.deepEqual(contents(cwd), app);

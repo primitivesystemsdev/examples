@@ -137,6 +137,28 @@ test("reject unsupported input and a calculation that depends on its location", 
   moved.replay(false);
 });
 
+test("distinguish an exact local match from an answer unusable in a hosted trial", t => {
+  for (const [value, issue, reason] of [
+    [null, "null-result", /answer is null/],
+    [{ artifactId: "private-label" }, "artifact-reference", /top-level artifactId/],
+  ]) {
+    const f = fixture(t, { code: "export function buildReport() { return " + JSON.stringify(value) + "; }" });
+    f.finish();
+    f.make();
+    const child = spawnSync(process.execPath, [join(here, "../first-worker.mjs"), "--compare-job", f.stage], {
+      cwd: f.cwd, env: {}, input: sample, encoding: "utf8", timeout: 15000,
+    });
+    assert.equal(child.status, 0, child.stderr);
+    assert.deepEqual(JSON.parse(child.stdout), {
+      mode: "local", matchesSavedResult: true, job: "measure", hostedTrialIssue: issue,
+    });
+    assert.match(child.stderr, /Stop before building or uploading/);
+    assert.match(child.stderr, reason);
+    assert.match(child.stderr, /--name with an unused label/);
+    assert.doesNotMatch(child.stderr, /private-label/);
+  }
+});
+
 test("stage a list of parcels and validate every record on replay", async t => {
   const box = { label: "café", grams: 350, fragile: false };
   const input = JSON.stringify({ parcels: [box, { fragile: true, grams: 205, label: "📦".repeat(50) }] });

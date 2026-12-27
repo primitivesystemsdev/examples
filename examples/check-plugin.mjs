@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.16");
+assert.equal(firstCfg.version, "1.0.17");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -167,7 +167,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.48.0";
+const npmPin = "first-worker@0.51.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -231,7 +231,9 @@ assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
 assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
 assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
 const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
-assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.19.0"));
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.22.0"));
+assert.ok(skillGuide.includes("gh first-worker try './src/report.mts#buildReport' --input-file sample.json"));
+assert.ok(skillGuide.includes("The saved export is incomplete"));
 assert.ok(editor.includes("gh first-worker invoice --vscode"));
 for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
   assert.ok(editor.includes("primitive-" + task));

@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.13");
+assert.equal(firstCfg.version, "1.0.14");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -161,19 +161,34 @@ assert.ok(pgRecovery.includes("node demo.mjs confirm"));
 assert.ok(pgRecovery.includes("POST /reports/requests/confirm"));
 assert.ok(pgRecovery.includes("orderReport(id, month).confirm()"));
 assert.match(pgRecovery, /ownerKey.+omit `demoStartFor`/);
-assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/reports`|node demo\.mjs (?:save|submit|work)\b/);
-const tanstack = pgInstructions.split("### TanStack Start\n")[1].split("### Standalone PostgreSQL trial")[0];
-assert.deepEqual([...tanstack.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
-  "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres --tanstack",
+assert.match(pgRecovery, /Check report.+next-november.+Check.+november.+viewKey/);
+assert.match(pgRecovery, /Never resubmit or switch paths/);
+assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
+assert.doesNotMatch(pgRecovery, /--init|npx |saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
+const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
+assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
+const npmPin = "first-worker@0.44.0";
+const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
+const pgCommand = npmWorker + " --init --postgres";
+const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
+assert.deepEqual(installers.map(m => [m[1], m[2]]), [
+  ["[Next.js 16 App Router]", pgCommand + " --nextjs"],
+  ["[TanStack Start]", pgCommand + " --tanstack"],
+  ["Standalone", pgCommand],
 ]);
+assert.deepEqual([...pgInstructions.matchAll(/`((?:npx |gh first-worker postgres)[^`]*)`/g)].map(m => m[1]),
+  ["gh first-worker postgres", ...installers.map(m => m[2])]);
 for (const step of [
   "node --test postgres-worker/server/route.test.mjs", "src/lib/report-access.server.ts",
   "`route.ts.template` to `src/routes/reports.$.ts`", "`client.ts.template` to `src/lib/order-report.ts`",
-]) assert.ok(tanstack.includes(step), step);
-assert.doesNotMatch(tanstack, /saveOnce|POST \/reports|node demo\.mjs/);
-assert.ok(pgInstructions.includes("gh first-worker postgres"));
-assert.match(pgInstructions, /first-worker@0\.40\.0 --init --postgres\n`{3}/);
-assert.ok(pgInstructions.includes("node --test postgres-worker/server/route.test.mjs"));
+  "`lib/report-access.ts`", "`route.ts.template` to `app/reports/[[...path]]/route.ts`",
+  "`client.ts.template` to `lib/order-report.ts`", "`NovemberReport.tsx.template` to `app/NovemberReport.tsx`",
+  "`app/api/reports/[[...path]]/route.ts`", "`src/routes/api.reports.$.ts`",
+  "postgres-worker/server/route.md", "`reportPath`", "`handleReportRequest`",
+  "`authorizedReportOwner`", "`reportOrigin`", "`pool`",
+]) assert.ok(setup.includes(step), step);
+assert.doesNotMatch(pgInstructions, /`{3}sh|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b/);
+assert.doesNotMatch(setup, /POST \/(?:api\/)?reports|node demo\.mjs/);
 const fastapi = skillGuide.split("## FastAPI or Django")[1];
 assert.ok(fastapi.includes("GET /api/reports/march"));
 assert.doesNotMatch(fastapi, /POST \/reports\/requests\/confirm/);
@@ -221,7 +236,7 @@ assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)]
 assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
-assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.40.0"]);
+assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], [npmPin]);
 const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
 for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
   const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
@@ -243,7 +258,7 @@ const recovery = skillGuide.split("## Recover a terminal trial\n")[1].split("\n#
 assert.deepEqual([...recovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]), [
   "set +x\nunset JOBS_API_KEY",
   'gh first-worker inspect-trial "$records"',
-  'npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --inspect-trial "$records"',
+  npmWorker + ' --inspect-trial "$records"',
 ]);
 assert.ok(recovery.includes('node "$trial" read "$records"'));
 assert.doesNotMatch(recovery, /--init|--run-free-sample|node "\$trial" (?:submit|prepare)|Read and run/);

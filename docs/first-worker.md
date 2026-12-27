@@ -16,7 +16,7 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may dow
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --where
 ```
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
@@ -334,7 +334,7 @@ For a serverless host, start from a report saved in `first-job/`. A `try` run le
 If you already checked the export with GitHub CLI, go to [setup](#save-and-finish-one-request). With npm 11, check the TypeScript export before creating a queue with this command.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --check-entry './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --check-entry './src/report.ts#buildReport'
 ```
 
 Expect `Static ESM link passed` and the source digest. The check uses Node's experimental VM modules. It never runs the file, opens SQLite or uploads the source.
@@ -370,7 +370,7 @@ gh first-worker init './src/report.ts#buildReport'
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport'
 ```
 
 **pnpm**
@@ -378,7 +378,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. Check `pwd`. With pnpm 10.34.10 and 11.29.1, `dlx` rejects `--filter`. Running from the workspace root can select an unrelated file with the same name.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.38.0 --init --from './src/report.ts#buildReport'
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport'
 ```
 
 After setup succeeds, check the entry and export in `first-job/job.json`. Review the code and dependencies. Get permission to run their top-level code in the worker environment. For a worker created before 0.15.0, [check the import manually](../examples/first-job.md#check-the-module-before-saving-a-request).
@@ -455,7 +455,7 @@ If your host discards files between requests, keep the SQLite queue on your deve
 - `--timeout-seconds` sets the staged job’s limit. Above 30, use the same value to stage, compare and check the preview. Changing a staged file invalidates the comparison.
 - `--max-credit-micro-usd` checks the estimate for one run. The longer preview requires it. This local check can’t set an account spending limit.
 
-No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
+No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
 
 **Finished the invoice example?** From the folder that contains `invoice-worker/`, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the original `sample.json`. If the comparison runs in a fresh shell, return to `invoice-worker/` and restore `scratch` and `stage` first. After a match, you can [check the cost](#check-the-cost-before-uploading-a-job) in the same shell.
 
@@ -473,14 +473,14 @@ Already have gh-first-worker v1.6.0 or later? [Use its stage and compare command
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
@@ -533,7 +533,7 @@ npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=opti
 Stop on any error. Keep the stage and the two JSON files together and private. To check the reservation for one run, choose a limit in microdollars. This example sets it to one US cent.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
 With gh-first-worker v1.6.0 or later, you can replace that npm command with this one after validation and the dry run succeed. It makes the same checks offline without running the report.
@@ -548,9 +548,9 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 ### Decide whether to move this calculation
 
-After a 120-second match, [compare one development run with your saved answer](../examples/bring-a-job/TERMINAL.md) without cloning the repository. The first offline preview can pass with no destination. Before uploading, [check the fresh development preview](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with npm first-worker 0.38.0 or gh-first-worker v1.12.2. Pass `--development-project` last, after the credit limit.
+After a 120-second match, [compare one development run with your saved answer](../examples/bring-a-job/TERMINAL.md) without cloning the repository. The first offline preview can pass with no destination. Before uploading, [check the fresh development preview](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with npm first-worker 0.39.0 or gh-first-worker v1.12.2. Pass `--development-project` last, after the credit limit.
 
-**Already tried to submit?** [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. With the writer stopped and `records` set to the original private directory, run `gh first-worker inspect-trial "$records"` (v1.12.0 through v1.12.2) or `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"`. npm may download the package. Both commands read the local files without a login or key. Exit 0 means the local ledger holds an accepted receipt. Keep the ID private. To verify the answer, look for `matched` from the terminal helper.
+**Already tried to submit?** [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. With the writer stopped and `records` set to the original private directory, run `gh first-worker inspect-trial "$records"` (v1.12.0 through v1.12.2) or `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --inspect-trial "$records"`. npm may download the package. Both commands read the local files without a login or key. Exit 0 means the local ledger holds an accepted receipt. Keep the ID private. To verify the answer, look for `matched` from the terminal helper.
 
 A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
 
@@ -718,7 +718,7 @@ If `first-job-v2` exists, choose an unused label and change it on every line. St
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --from './src/report.ts#buildReport' --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init --from './src/report.ts#buildReport' --name v2
 ```
 
 Review the new entry and dependencies. With permission to run their top-level code, check the new worker.
@@ -753,14 +753,14 @@ Use the label from setup. **Without `--name v2`, staging reads `first-job/`**, w
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Look for `from first-job-v2/` in the first line of output. Stop on any error or another directory name. **Read all three files.** Check that `jobs/calculation.ts` in the new folder matches the function you meant to use. Staging copies the code without running the calculation. The next command runs it with your permissions. Continue in the same terminal only if you trust it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. `--compare-job` rejects `--name`. It checks the result digest that staging saved from `first-job-v2/`, so it can't switch queues.
@@ -885,7 +885,7 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.27.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --init &&
 cd first-export &&
 pwd -P &&
 node --test worker.test.mjs &&
@@ -900,17 +900,29 @@ node worker.mjs status november &&
 node save-csv.mjs november 2026-11 november.csv
 ```
 
-Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. If `november.csv` already exists, the command leaves it alone. Choose a fresh name.
+Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. The save command never replaces an existing file.
+
+If the terminal closed before you saw that reply, open a new one in the same directory. Run `node worker.mjs status november` and check the ID and month again. Stop if the ID or month differs. If it says `pending` and no worker is running, `node worker.mjs work november` finishes only that request. Once it says `succeeded`, [compare the file with the saved report](../examples/first-export/README.md#did-the-file-save).
+
+```sh
+node save-csv.mjs --check november 2026-11 november.csv
+```
+
+Expect `"status":"verified"` with the same row and byte counts. Every byte matches the report saved for that ID and month, though this can't tell you who created the file. The check only reads and never runs a job.
+
+- **Missing file.** Run `node save-csv.mjs november 2026-11 november.csv` to save it.
+- **Mismatched file.** Leave it alone and save under an unused name such as `november-2.csv`.
+- **Any other error.** Stop and check the directory, ID and month. Keep the original database and don't submit the request again.
 
 The `--workspaces=false` flag keeps npm in the directory you chose. If your app uses npm or pnpm workspaces, choose a destination outside their package patterns. A matching `first-export/package.json` can make the starter a workspace member on the next install. Run the Node commands directly to leave the parent lockfile alone.
 
 Plain `--init` creates a new `first-export` directory with the worker, CSV saver, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
 
-Each command runs in a separate process. `work november` runs only that request. Repeating it returns the same saved export. `node worker.mjs work-next` [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app, so it may pick up a different one. With nothing pending, it reports `idle`. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+Each command runs in a separate process. `work november` runs only that request. Repeating it returns the same saved export. `node worker.mjs work-next` [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app, so it may pick up a different one. Don't use it to recover a lost reply. With nothing pending, it reports `idle`. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
 If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).
 
-Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#ac934b0f76a28ca259d6515a854e907b6d9fcb95 -- primitive-first-worker --init` for the same starter from source.
+Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#142bd781a0a63cb0473603da29e69fce3744612c -- primitive-first-worker --init` for the same starter from source.
 
 ### Save a CSV from an older starter
 
@@ -926,22 +938,34 @@ Use your original ID and month throughout. For this example, check for `november
 
 - **Succeeded.** The report is ready to save.
 - **Pending.** If you want to finish it and no worker is running, run `node worker.mjs work november`. Check the status again.
-- **Error or a different month.** Stop and check the directory and original request.
+- **Error or a different month.** Stop and check the directory and original request. Don't submit a new one, even if the worker suggests it.
 
-Review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/ac934b0f76a28ca259d6515a854e907b6d9fcb95/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
+Avoid `work-next` here because it can start a different pending export.
+
+Review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
 
 ```sh
 SAVE_CSV="$HOME/Downloads/save-csv.mjs"
 shasum -a 256 "$SAVE_CSV"
 ```
 
-Continue only if the SHA-256 is `f19d7228887bc7f0c3e4beb95cd882861f73a5bd1f3577ca461049618421f249`. From the same directory as the database, choose a new filename.
+Continue only if the SHA-256 is `260d48395c54dad18bdb9af0a5cb3aaa03ecf5861a7fcfdabea6cd1bee27128c`. Stay in the directory with the original database. If `november.csv` might already be there, check it first.
+
+```sh
+node "$SAVE_CSV" --check november 2026-11 november.csv
+```
+
+Expect `"status":"verified"` if every byte matches the saved report. You can use that file. The check only reads and never runs a job.
+
+If the file is missing, save it. Stop on a database or receipt error.
 
 ```sh
 node "$SAVE_CSV" november 2026-11 november.csv
 ```
 
-Expect `"status":"saved"`. The command checks the saved month, file size and SHA-256 before writing. If an earlier redirect left an empty `november.csv`, choose a fresh name such as `november-2.csv`. If you lose the reply, look for the file before trying again.
+Expect `"status":"saved"`. The command checks the saved month, file size and SHA-256 before writing. If the existing file doesn't match, or an earlier redirect left it empty, leave it alone and save under an unused name such as `november-2.csv`.
+
+If you lose the reply, return to this directory, set `SAVE_CSV` again in the new terminal and run `--check` with the same ID, month and filename.
 
 ## Would a worker thread be enough?
 

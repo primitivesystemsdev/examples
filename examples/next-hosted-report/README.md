@@ -44,24 +44,40 @@ Expect seven passing tests. Both approvals reach the claim together. A separate 
 
 **Already tried to submit anywhere?** Check that original request. Each new preparation gets a new key and could cost you twice.
 
-1. If you have a local match, keep the original worker, request ID, input bytes, staged job name and timeout. Use one attempt, a timeout of 30 to 120 seconds and non-null inline JSON up to 64 KiB without an artifact reference. Starting fresh? [Run your function locally](../first-worker-package/README.md#run-a-function-from-your-app), then [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Require `matchesSavedResult: true` before continuing.
-2. Copy [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and [check-job-input.mjs](../check-job-input.mjs) into your app with the same `examples/` paths. Copy only the files, without `node_modules`.
+1. If you have a local match, keep the original worker, request ID, input bytes, staged job name and timeout. Use one attempt, a timeout of 30 to 120 seconds and non-null inline JSON up to 64 KiB without an artifact reference. Starting fresh? [Run your function locally](../first-worker-package/README.md#run-a-function-from-your-app). For a 45-second report, use the [longer staging example](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) and keep its 120-second timeout throughout. For work under 30 seconds, [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Require `matchesSavedResult: true`. Stop if the comparison also returns `hostedTrialIssue`.
+2. Copy [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and [check-job-input.mjs](../check-job-input.mjs) into your app with the same `examples/` paths. Check for existing files first. Copy the three files by name. Leave the rehearsal’s `node_modules` behind.
 
 ### Check the app SDK before signing up
 
-Your app needs **`@primitivesystemsdev/sdk@0.2.3`** in production. The rehearsal installs its own copy. The signed CLI release includes a different package, `@primitivesystems/sdk`. The npm SDK 0.2.0 lacks `runs.snapshot`, which the helper needs to verify the result. If you need to install 0.2.3, run this from the app root with permission.
+Run your app on Node 24.24+ on 24.x or 26.15.1+ on 26.x. A new app needs **`@primitivesystemsdev/sdk@0.2.4`** in production. With `engine-strict` enabled, npm rejects SDK 0.2.3 on Node 26.
+
+Already working on Node 24 with 0.2.3? Keep it and skip the install.
+
+The examples checkout, its rehearsal and the deployment CLI are separate from your app. They still need Node 24.24+ on 24.x. The rehearsal installs its own SDK 0.2.3. The signed CLI release includes a different package, `@primitivesystems/sdk`.
+
+For a new app, run this from the app root with permission.
 
 ```sh
-npm install --ignore-scripts --save-prod --save-exact @primitivesystemsdev/sdk@0.2.3
+npm install --ignore-scripts --save-prod --save-exact @primitivesystemsdev/sdk@0.2.4
 ```
 
-From the app root, check that the helper can read a run snapshot. This stays offline and needs no key. Stop unless you see `Ready to check receipts`. A nested install can override the app dependency.
+From the app root, using the app's Node version, check which SDK the helper loads and that it can read a run snapshot. The npm SDK 0.2.0 lacks `runs.snapshot`, which the helper needs to verify the result. This stays offline and needs no key. Stop unless you see `Ready to check receipts`.
 
 ```sh
 (
   cd examples/bring-a-job &&
   node --input-type=module -e '
-    import { Jobs } from "@primitivesystemsdev/sdk";
+    import { readFileSync } from "node:fs";
+    const entry = import.meta.resolve("@primitivesystemsdev/sdk");
+    const { name, version } = JSON.parse(readFileSync(new URL("package.json", entry), "utf8"));
+    const [major, minor, patch] = process.versions.node.split(".").map(Number);
+    const newAppNode = (major === 24 && minor >= 24) ||
+      (major === 26 && (minor > 15 || (minor === 15 && patch >= 1)));
+    const supported = newAppNode && (version === "0.2.4" || (version === "0.2.3" && major === 24));
+    if (name !== "@primitivesystemsdev/sdk" || !supported) {
+      throw Error("Unsupported SDK " + version + " on Node " + process.versions.node + " at " + entry);
+    }
+    const { Jobs } = await import(entry);
     const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev" });
     if (typeof jobs.runs.snapshot !== "function") throw Error("Check the app SDK version");
     console.log("Ready to check receipts");
@@ -69,11 +85,13 @@ From the app root, check that the helper can read a run snapshot. This stays off
 )
 ```
 
+If the check fails, look for a nested install beside the helper. It can override the app dependency. If you copied the rehearsal’s `node_modules` by mistake, move that copy outside the app and repeat the check.
+
 ### Deploy and save the review
 
 New to Primitive? [Sign up](https://primitivesystems.dev/signup), verify your email and [create a project](https://primitivesystems.dev/docs). Choose **development**. Check workspace credit and code deployment access before uploading.
 
-If you still need a CLI 0.2.0 validation and offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell and stage.
+If you still need a CLI 0.2.0 validation and offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell and stage. Switch that shell to Node 24.24+ on 24.x for the CLI, even if your app uses Node 26.
 
 [Save the local answer](../bring-a-job/TERMINAL.md#save-the-answer) with `trial=''`, your original `local_id`, `input_file` and your credit limit. Keep the exact input bytes, even for a list. Check the job, timeout, estimate and destination. Deploy **only with upload and activation approval**. Follow [Review one run](../bring-a-job/TERMINAL.md#review-one-run) through the receipt and hash checks, then return here. Never submit from the terminal alongside this app.
 
@@ -151,7 +169,7 @@ Show the reviewed terms to the operator. Only on an explicit **spend credit** cl
 - `unknown` means the app claimed the request but lacks a confirmed receipt. Keep the row, reconcile in Runs and never resend or infer a match from timing.
 - `missing`, `prepared` or `unverified` means check access and the original records. Read again if appropriate. Stop on `failed` or `different`.
 
-If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with 0.2.3, then call only `check(id)` with the original ID.
+If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with a version that passes, then call only `check(id)` with the original ID.
 
 Never delete a claim to retry. This example tests one known input. It doesn’t establish that other inputs will finish within the reviewed timeout.
 

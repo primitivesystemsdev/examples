@@ -40,9 +40,11 @@ The exercise uses temporary SQLite, a simulated session and simulated service re
 
 ## Add the Start route
 
-Use a TanStack Start React app with **Node 24.24+ on 24.x**, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. SDK 0.2.3 specifies Node 24.x even if you ran the local calculation on Node 26. Use your existing server-side `pg` pool on the primary.
+Use a TanStack Start React app with **Node 24.24+ on 24.x or 26.15.1+ on 26.x**, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. Use your existing server-side `pg` pool on the primary.
 
-Copy the files below into the app. Check for conflicts first. Keep the relative paths, including the shared files under `next-hosted-report`. They don't import Next.js.
+A new app needs SDK 0.2.4. An app already working on Node 24 with 0.2.3 can keep it. The examples checkout, its rehearsal and the deployment CLI are separate. They still need Node 24.24+ on 24.x, even if your app uses Node 26.
+
+Copy only the files below into the app, by name. Leave every `node_modules` folder behind, since a copied rehearsal SDK can override the app's. Check for conflicts first. Keep the relative paths, including the shared files under `next-hosted-report`. They don't import Next.js.
 
 | Source | Destination from the app root |
 | --- | --- |
@@ -54,7 +56,7 @@ Copy the files below into the app. Check for conflicts first. Keep the relative 
 | [Hosted comparison](../bring-a-job/hosted.mjs) | `examples/bring-a-job/hosted.mjs` |
 | [Input checker](../check-job-input.mjs) | `examples/check-job-input.mjs` |
 
-[Install and check the app SDK](../next-hosted-report/README.md#check-the-app-sdk-before-signing-up) at `@primitivesystemsdev/sdk@0.2.3`. Check its resolution beside the helper. From the app root, test the route's request checks without keys, a database or a hosted call.
+[Install and check the app SDK](../next-hosted-report/README.md#check-the-app-sdk-before-signing-up) at `@primitivesystemsdev/sdk@0.2.4`. If you're keeping 0.2.3 on Node 24, run only the check. It shows whether the helper loads a supported SDK. From the app root, test the route's request checks without keys, a database or a hosted call.
 
 ```sh
 node --test examples/tanstack-hosted-report/trials.server.test.mjs
@@ -71,7 +73,7 @@ Set `REPORT_ORIGIN` on the server to your exact public origin, for example `http
 
 Skip this section if you only want the offline test. The hosted path uploads code and can spend workspace credit. Get separate permission to deploy the code and to run the job. For this trial use a development project, one attempt and a 30–120 second timeout.
 
-1. Follow [Deploy and save the review](../next-hosted-report/README.md#deploy-and-save-the-review) through the CLI 0.2.0 preview and deployment receipt checks. Stop before submitting. Keep the same records and do not also run the job from the terminal.
+1. Follow [Deploy and save the review](../next-hosted-report/README.md#deploy-and-save-the-review) through the CLI 0.2.0 preview and deployment receipt checks. Use Node 24.24+ on 24.x for the CLI. Stop before submitting. Keep the same records and do not also run the job from the terminal.
 2. In a private staging database apply [schema.sql](../next-hosted-report/schema.sql) once, then [approval.sql](approval.sql) once as administrator. Use separate roles. The app needs `SELECT` and `UPDATE (receipt)` only on `report_trials`. Give the preparation role `SELECT` and `INSERT (owner_id, request_id, original, answer, receipt)` only. Reserve changes to `spend_review_sha256` for the administrator.
 3. Use the [operator script](../next-hosted-report/README.md#deploy-and-save-the-review) from that same section with the preparation role. Set `TEST_OWNER_ID` to the test operator's internal owner key. Prepare once using the original ID and input. Keep the review private. If the output was lost **before any approval attempt**, [recover the original review](../next-hosted-report/README.md#recover-a-review-before-approval). Never prepare a second row to recover a reply.
 4. In that development project create a **Read only** key for `REPORT_TRIAL_READ_KEY`. Leave `REPORT_TRIAL_RUN_KEY` unset for checks alone. Only the approving server needs a separate **Read and run** key for it. Keep both in server secrets, out of client bundles and logs.

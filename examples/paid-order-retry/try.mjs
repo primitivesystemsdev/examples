@@ -21,9 +21,13 @@ function run(file, args, input) {
 const step = name => run('try.mjs', [name]);
 
 if (extra.length) throw Error('Expected one step');
-const queue = new URL('./first-job/requests.sqlite', import.meta.url);
-if ((action === undefined || action === 'drop') && lstatSync(queue, { throwIfNoEntry: false })) {
-  console.error('Queue exists. Use node try.mjs check or start in a fresh directory.');
+function queueExists() {
+  return ['', '-journal', '-wal', '-shm'].some(suffix =>
+    lstatSync(new URL('./first-job/requests.sqlite' + suffix, import.meta.url), { throwIfNoEntry: false }));
+}
+
+if ((action === undefined || action === 'drop') && queueExists()) {
+  console.error('Queue exists or has leftover SQLite files. Keep them together. Check the original queue before retrying.');
   process.exitCode = 1;
 } else if (action === 'check' || action === 'finish') {
   if (action === 'finish') run(worker, ['work-checked', id], paidInput(original));

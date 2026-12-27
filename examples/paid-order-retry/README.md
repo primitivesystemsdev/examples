@@ -3,7 +3,8 @@
 Your webhook receiver saves a job and exits before the sender sees its
 status. The sender retries. This exercise uses a real local SQLite queue and
 synthetic deliveries. A quick check for mixed payment methods stands in
-for a slower report. No payment, account or HTTP server is involved.
+for a slower report. The default exercise runs without a server. To see
+the connection break, [try it over HTTP](#try-it-over-http).
 
 ## Try it
 
@@ -33,8 +34,28 @@ delivery gets 202. Changing the cash amount by one cent gets 409, even
 though the report would still say mixed. After the report finishes,
 the same retries get 202 and 409 again. Only one job completes.
 
+## Try it over HTTP
+
+For a fresh run only, use the setup above and replace the final `node try.mjs`
+with `node http.mjs`. If you’re copying the files by hand, include
+[http.mjs](http.mjs) alongside the other three. Use a private machine.
+The demo listens briefly on 127.0.0.1. It accepts two fixed synthetic
+bodies and skips authentication. Keep it off a public network.
+
+The first receiver saves the request, drops the connection and exits.
+A new process receives the same delivery while the worker is still stopped.
+The retry gets a 202 with an empty body. A one-cent change gets a 409.
+The script runs the original job and retries both deliveries after completion.
+Expect this summary.
+
+```json
+{"lostReply":true,"retry":202,"changedBody":409,"completed":1,"report":{"orderId":"o17","tenders":["CARD","CASH"],"mixed":true}}
+```
+
 ## Recover after a restart
 
+Use this for either exercise. If you restored only SQLite journal or WAL files
+without their database, stop and find a consistent backup first.
 In the same directory run `node try.mjs check`. This only reads. Expect
 `{"status":"succeeded","report":{"orderId":"o17","tenders":["CARD","CASH"],"mixed":true}}`.
 

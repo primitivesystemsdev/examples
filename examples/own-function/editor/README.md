@@ -1,12 +1,15 @@
 # Run one saved job from your editor
 
+**Already have a worker?** [Add a separate report](#add-a-report-alongside-an-invoice)
+using GitHub CLI. The original five tasks always use `first-job/`.
+
 Use the same [five tasks](file-tasks.json) in VS Code or Neovim with
 [Overseer](https://github.com/stevearc/overseer.nvim). The tasks run only
 when selected. You can close the editor after saving a request, reopen it
 and finish that ID without taking an older job.
 
 Use macOS or Linux with Node 24.24+ on 24.x or 26.15.1+
-on 26.x. The tasks start `node` directly without a shell, so it must be on
+on 26.x. The worker tasks start `node` directly without a shell, so it must be on
 the `PATH` your editor uses. The tasks need `--input-file` support from
 first-worker 0.26.0 or later. Work in a trusted, private folder with synthetic data.
 Stop any automatic worker for this demo queue and reserve the ID `editor-demo`.
@@ -25,22 +28,25 @@ It needs `sh`. Finish those requests using the worker's own
 `first-job/README.md`, then try this version in a fresh folder. Installing
 the CLI leaves old workers unchanged.
 
-Choose one setup below. Use [GitHub CLI](#use-github-cli) for a fresh invoice
-with the tasks included. Use [npm 11](#choose-a-function) to start from your
-own function or add the tasks yourself.
+Choose one setup. Use [GitHub CLI](#use-github-cli) for an invoice or a
+separate report, or [npm 11](#choose-a-function) for a new default worker.
 
 ## Use GitHub CLI
 
-Check `gh extension list`. If the extension is missing, [review v1.15.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a)
-and run the install command once. Skip it if you have v1.15.0 (`4dd877d2`).
-You can still use the tasks with v1.2.0 through [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d).
+Check `gh extension list`. If the extension is missing, [review v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/5701a76f890b3eee8258caf7f1d187d234d20de0)
+and run the install command once. Skip it if already installed.
+For the invoice alone, you can still use [v1.15.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a)
+or v1.2.0 through [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d).
 [Check older commit IDs](../../../docs/first-worker.md#try-your-function-before-setup).
 To keep an older extension and get the restore check for a new worker,
-[use npm](#choose-a-function). Start in a fresh private directory.
+[use npm](#choose-a-function).
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.15.0
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.16.0
 ```
+
+For a fresh invoice, run this in an empty private directory. For your own
+function, [skip to the report tasks](#add-a-report-alongside-an-invoice).
 
 ```sh
 gh first-worker invoice --vscode
@@ -50,6 +56,38 @@ Stop on any error. Open the new `invoice-worker` folder itself. Your parent
 folder's editor settings stay unchanged. [Review and run the tasks](#run-one-invoice)
 for `editor-demo`. Skip the npm steps below. The plain `invoice` walkthrough
 uses a different ID.
+
+### Add a report alongside an invoice
+
+Already tried `primitive-report-save`? Reopen the original folder and run
+`primitive-report-confirm` first. Skip setup and save.
+
+For a new report, open your app folder in VS Code. You need `gh` on the
+editor's `PATH`, extension v1.16.0 or later and an unused `first-job-report/`
+path. Check that `gh first-worker --help` shows `--name` for `init`.
+
+1. Use your own pure function or save [the latency report](../src/report.ts)
+   as `src/report.ts` and [its input](../sample.json) as `report-input.json`.
+   Leave existing files alone, including `sample.json`.
+2. Review [report-tasks.json](report-tasks.json). For your own function, change
+   `./src/report.ts#buildReport` in the setup task and supply its input in
+   `report-input.json`. Save the task file as `.vscode/tasks.json`. If that
+   file exists, merge only the six entries into its `tasks` array after
+   checking for duplicate labels.
+3. In **Tasks: Run Task**, choose `primitive-report-setup` once. It creates
+   `first-job-report/`. Stop on error. Review its `job.json` and your code.
+   Skip the printed `demo-1` steps. Use only the `primitive-report-` tasks.
+4. `primitive-report-preview` runs your code with your permissions. Check
+   the result, then choose `primitive-report-save` once.
+   Close and reopen the folder. Choose `primitive-report-confirm` to check
+   `report-demo` without saving or running it. Use this after a lost reply too.
+5. For `pending`, with no worker running, choose `primitive-report-run-saved`.
+   For `succeeded`, choose `primitive-report-read-saved`. The latency example
+   returns `p95Ms` of 260 and `overBudget` of 2.
+
+On `conflict` (exit 0) or error, stop. Check the original folder and disk,
+restore the exact `report-input.json` bytes and confirm again. Never use
+setup or save to recover.
 
 ## Choose a function
 

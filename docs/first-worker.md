@@ -306,10 +306,10 @@ On macOS or Linux, `gh first-worker try` runs the report without creating `first
 
 Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`), v1.6.0 (`d155df1e`) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) (`c5898314`) for the trial. Later releases including v1.12.2 (`b5b98da4`) also support it. For an older release or different source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
 
-For a new install, [review v1.15.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a) (`4dd877d2`) first. GitHub access is required for the download.
+For a new install, [review v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/5701a76f890b3eee8258caf7f1d187d234d20de0) (`5701a76f`) first. GitHub access is required for the download.
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.15.0
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.16.0
 ```
 
 To check that the export exists without running the file, use `gh first-worker check './src/report.ts#buildReport'`.
@@ -352,13 +352,15 @@ Expect `Static ESM link passed` and the source digest. The check uses Node's exp
 
 ### Save and finish one request
 
-If `first-job/` exists, skip setup. Keep its worker, queue, entry and dependencies together, and use the [commands for its version](#run-a-15-minute-calculation). A newer CLI doesn't update it.
+**Adding a different job?** If this app already has an invoice worker, [give the new report its own VS Code tasks](../examples/own-function/editor/README.md#add-a-report-alongside-an-invoice). The original tasks still use `first-job/`. The report uses `first-job-report/` and `report-input.json`. To recover a report you already requested, run `primitive-report-confirm` in the original folder and skip setup.
+
+If `first-job/` already contains the worker you need, skip setup. Keep its worker, queue, entry and dependencies together, and use the [commands for its version](#run-a-15-minute-calculation). A newer CLI doesn't update it.
 
 Otherwise, save the path from `pwd -P`. Choose one setup method below. For a first trial, use synthetic input and a calculation you can safely repeat. Check the saved result before changing the app’s routes. If the server may have already accepted the work, skip this trial and use the app’s authenticated status route.
 
 **GitHub CLI on macOS or Linux**
 
-Check `gh extension list`. For a new worker, [review and install v1.15.0](#try-your-function-before-setup) if the extension is missing. These commands also work with v1.2.0 through v1.12.2. If you have an older extension, keep it and use npm or pnpm below for the restore check. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#try-a-worker-in-vs-code) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#try-an-invoice-in-two-terminals).
+Check `gh extension list`. For a new worker, [review and install v1.16.0](#try-your-function-before-setup) if the extension is missing. These commands also work with v1.2.0 through v1.12.2. If you have an older extension, keep it and use npm or pnpm below for the restore check. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-a-worker-in-vs-code) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-an-invoice-in-two-terminals).
 
 To see whether the calculation stands alone, run the optional check from the app root.
 
@@ -470,7 +472,7 @@ For your own function, start with a completed synthetic request in a trusted `fi
 
 Use a named export from one self-contained `.ts` or `.mts` file and a [small JSON object](../examples/bring-a-job/README.md#check-the-bundle) or top-level array. An array can hold 1–1,000 values of one type, either at the top level or in a field. Use numbers, strings of 1–100 UTF-16 code units, booleans or flat records with matching field names and types. For example, every item in `{"parcels":[{"grams":350},{"grams":420}]}` needs just one numeric `grams` field. Staging doesn't support `.mjs` entries or the generated CSV worker. [Check the entry](#can-the-function-run-on-its-own) before staging. Keep calculations that need other files or packages in the app's environment. For a different request, replace `sample-1` with its ID and `measure` with an unused job name.
 
-**Passing a list of short strings or booleans?** [Compare a warehouse pick list](../examples/bring-a-job/README.md#compare-a-warehouse-pick-list) with the CLI from this checkout or use the npm commands below with your saved request. This needs first-worker 0.43.0 or later. With gh-first-worker v1.15.0 or earlier, use npm for this step.
+**Passing a list of short strings or booleans?** [Compare a warehouse pick list](../examples/bring-a-job/README.md#compare-a-warehouse-pick-list) with the CLI from this checkout or use the npm commands below with your saved request. This needs first-worker 0.43.0 or later. With [gh-first-worker v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#compare-a-warehouse-pick-list) or later you can stage the original list offline. Use npm with older extension versions.
 
 For the 30-second path, stage the job in Bash or Zsh with npm 11. The review copy keeps your exact source bytes in `jobs/calculation.ts` inside an ESM package. The calculation runs in the comparison step.
 
@@ -506,7 +508,7 @@ Your working directory needs the original worker and `sample.json` with the exac
 gh first-worker --help
 ```
 
-Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.15.0](#try-your-function-before-setup).
+Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.16.0](#try-your-function-before-setup).
 
 Staging runs your worker's `confirm` command. Comparing runs the calculation. Both run locally with your permissions, without a sandbox. No Primitive account or npm download is needed for these two steps. Start in Bash or Zsh.
 

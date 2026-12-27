@@ -137,3 +137,61 @@ test("editor file tasks run and read only the saved ID with its exact input", { 
   refuses(fresh, savedOnly);
   assert.deepEqual(queue(fresh), []);
 });
+
+test("the report tasks keep the invoice queue and input separate", { skip: !supported, timeout: 120_000 }, (t) => {
+  const app = project(t);
+  ok(runTask(app, "primitive-save"));
+  const invoice = queue(app);
+  const sample = readFileSync(join(app, "sample.json"));
+  const report = readTasks(new URL("./report-tasks.json", import.meta.url));
+  const file = join(app, ".vscode/tasks.json");
+  const tasks = [...readTasks(file), ...report];
+  assert.equal(new Set(tasks.map(task => task.label)).size, tasks.length);
+  writeFileSync(file, JSON.stringify({ version: "2.0.0", tasks }));
+
+  const [setup, ...steps] = report;
+  assert.equal(setup.type, "process");
+  assert.equal(setup.options.cwd, "${workspaceFolder}");
+  assert.equal(setup.label, "primitive-report-setup");
+  assert.equal(setup.command, "gh");
+  assert.deepEqual(setup.args, ["first-worker", "init", "./src/report.ts#buildReport", "--name", "report"]);
+  for (const task of report) {
+    assert.equal(task.dependsOn, undefined);
+    assert.equal(task.runOptions, undefined);
+  }
+  for (const task of steps) {
+    assert.equal(task.command, "node");
+    assert.equal(task.args[0], "first-job-report/worker.mjs");
+  }
+
+  // Use the generator directly so CI needs neither gh nor an extension install.
+  mkdirSync(join(app, "src"));
+  copyFileSync(new URL("../src/report.ts", import.meta.url), join(app, "src/report.ts"));
+  const input = join(app, "report-input.json");
+  const original = readFileSync(new URL("../sample.json", import.meta.url));
+  const changed = Buffer.concat([original, Buffer.from("\n")]);
+  writeFileSync(input, original);
+  const init = () => run(app, process.execPath, [generator, "--init", "--from", ...setup.args.slice(2)]);
+  const task = action => runTask(app, "primitive-report-" + action);
+  const reply = action => JSON.parse(ok(task(action)));
+  ok(init());
+  const preview = reply("preview");
+  assert.equal(preview.p95Ms, 260);
+  assert.equal(preview.overBudget, 2);
+  assert.deepEqual(queue(app), invoice);
+  ok(task("save")); // Lose the reply.
+  const both = queue(app);
+  assert.ok(init().status > 0);
+  assert.deepEqual(reply("confirm"), { id: "report-demo", status: "pending" });
+  writeFileSync(input, changed);
+  assert.equal(reply("confirm").status, "conflict");
+  assert.ok(task("run-saved").status > 0);
+  assert.deepEqual(queue(app), both);
+  writeFileSync(input, original);
+  assert.equal(reply("run-saved").status, "succeeded");
+  assert.deepEqual(reply("read-saved"), preview);
+  writeFileSync(input, changed);
+  assert.ok(task("read-saved").status > 0);
+  assert.deepEqual(queue(app).filter(([path]) => path.startsWith("first-job/")), invoice);
+  assert.deepEqual(readFileSync(join(app, "sample.json")), sample);
+});

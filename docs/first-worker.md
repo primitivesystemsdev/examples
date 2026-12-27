@@ -1033,6 +1033,7 @@ Both experiments print the same file hash. Counting records catches the duplicat
 ## Pick an app
 
 - **Next.js** — [Run the private CSV app](nextjs.md#try-the-private-csv-app-locally). Recover the receipt after a restart and check that another owner cannot download the file.
+- **Chat SDK for Slack** — [Check a staffing report after the bot restarts](../examples/chat-sdk-worker/README.md). The person who requested it can check from a different channel using the plan name.
 - **Slack Bolt for Python** — [Run a slash command after the bot stops](../python/slack_stock/README.md). Ask for progress with a fresh command from the same workspace and user.
 - **Streamlit** — [Queue a forecast and stop the app](../python/README.md#can-a-streamlit-forecast-finish-after-the-tab-closes). A new tab can read the answer after a separate worker finishes.
 - **marimo** — [Run a saved forecast after closing the notebook](../python/marimo_stock/README.md). Reopening it or moving a slider doesn't approve another calculation.

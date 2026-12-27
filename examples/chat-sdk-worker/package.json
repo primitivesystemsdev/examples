@@ -1,0 +1,17 @@
+{
+  "name": "chat-sdk-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "make-worker": "primitive-first-worker --init --from ./capacity.mts#capacity --separate-state",
+    "test": "node --test report.test.mjs"
+  },
+  "dependencies": {
+    "@chat-adapter/slack": "4.49.0",
+    "@chat-adapter/state-memory": "4.49.0",
+    "chat": "4.49.0"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.40.0"
+  }
+}

@@ -36,14 +36,18 @@ async function read(path: string, options?: RequestInit) {
 }
 
 export default function Forecasts() {
-  const [reports, setReports] = useState<Report[]>([]);
+  // A lost reply can hide a saved request. Keep an unavailable list distinct from [].
+  const [reports, setReports] = useState<Report[] | null>(null);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("Loading your reports…");
 
+  const canStart = !busy && reports !== null;
+
   async function refresh(signal?: AbortSignal) {
     const { reports } = await read(url, { signal });
     if (signal?.aborted) return;
+    if (!Array.isArray(reports)) throw Error("Expected a report list.");
     setReports(reports);
     setMessage(reports.length ? "" : "Your first report will appear here.");
   }
@@ -54,7 +58,7 @@ export default function Forecasts() {
       await refresh(signal);
     } catch {
       if (signal?.aborted) return;
-      setReports([]);
+      setReports(null);
       setChecks({});
       setMessage(
         "Could not load saved requests. Check your sign-in and refresh the list.",
@@ -94,7 +98,7 @@ export default function Forecasts() {
     try {
       await refresh();
     } catch {
-      setReports([]);
+      setReports(null);
       setChecks({});
       note += " Refresh the list before starting another simulation.";
     } finally {
@@ -109,13 +113,13 @@ export default function Forecasts() {
       { cache: "no-store", redirect: "error" },
     );
     if (response.status === 401) {
-      setReports([]);
+      setReports(null);
       setChecks({});
       setMessage("Sign in again to see your reports.");
       return;
     }
     if (response.status === 404) {
-      setReports((last) => last.filter((report) => report.id !== id));
+      setReports((last) => last?.filter((report) => report.id !== id) ?? null);
       setMessage("Report not found. Check your team access.");
       return;
     }
@@ -186,6 +190,7 @@ export default function Forecasts() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          if (!canStart) return;
           const data = new FormData(event.currentTarget);
           void submit(
             crypto.randomUUID(),
@@ -212,7 +217,7 @@ export default function Forecasts() {
             <option value="monthly">All 100,000 months</option>
           </select>
         </label>
-        <button disabled={busy}>Run simulation</button>
+        <button disabled={!canStart}>Run simulation</button>
       </form>
       <div className={styles.listHeader}>
         <h2>Your reports</h2>
@@ -232,7 +237,7 @@ export default function Forecasts() {
       </p>
       <p role="status">{message}</p>
       <ul>
-        {reports.map(({ id, stock, monthly, created, pending, completion }) => {
+        {reports?.map(({ id, stock, monthly, created, pending, completion }) => {
           const status = completion ?? checks[id]?.status;
           const csv = status === "succeeded" ? checks[id]?.csv : undefined;
           return (

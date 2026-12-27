@@ -94,24 +94,28 @@ function record(db, { start, end, id }, count) {
 
 const print = (value) => console.log(JSON.stringify(value, null, 2));
 
-async function run(db, action) {
-  if (action === "last-input") {
-    const row = db.prepare("SELECT * FROM reports ORDER BY end_utc DESC LIMIT 1").get();
-    if (!row) throw new Error("No saved report yet.");
-    const occurrence = occurrenceAfter(row.start_utc);
-    if (occurrence.id !== row.request_id || occurrence.end !== row.end_utc ||
-        (await getReceipt("next", occurrence)).status !== "succeeded") {
-      throw new Error("Could not confirm those exact bytes against the original worker.");
-    }
-    return process.stdout.write(occurrence.input);
+// The app cursor can survive a partial restore without its worker queue.
+// Check the preceding receipt before saving or recording the next interval.
+async function recordedInput(db, end) {
+  const row = db.prepare("SELECT * FROM reports WHERE end_utc = ?").get(end);
+  if (!row) throw new Error("No saved report at this boundary. Check hourly-v1.sqlite.");
+  const occurrence = occurrenceAfter(row.start_utc);
+  if (occurrence.id !== row.request_id || occurrence.end !== end ||
+      (await getReceipt("next", occurrence)).status !== "succeeded") {
+    throw new Error("Cannot confirm the previous report. Check the original first-job/ queue and hourly-v1.sqlite together.");
   }
+  return occurrence.input;
+}
 
+async function run(db, action) {
   const start = db.prepare("SELECT last_end FROM cursor WHERE slot = 1").get().last_end;
+  if (action === "last-input") return process.stdout.write(await recordedInput(db, start));
   if (action === "status" || start === CUTOFF) {
     const reports = db.prepare("SELECT * FROM reports WHERE end_utc <= ? ORDER BY end_utc").all(start);
     return print({ status: start === CUTOFF ? "complete" : "open", through: start, reports });
   }
 
+  if (start !== FIRST_START) await recordedInput(db, start);
   const occurrence = occurrenceAfter(start);
   const { id, end } = occurrence;
   const receipt = await getReceipt(action, occurrence);

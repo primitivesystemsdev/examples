@@ -6,6 +6,19 @@ SQLite has already saved both requests.
 
 ## Run the check
 
+[Download just this example](https://github.com/primitivesystemsdev/examples/releases/download/invoice-node-cron-a1619713/invoice-node-cron.zip)
+or use `examples/invoice-node-cron` in your checkout. For the ZIP, compare
+its SHA-256 before extracting it into an unused folder.
+
+```sh
+printf '%s  %s\n' f4f329c021e4ed827ec4c266f2dc8a9b99e9d315d1d92841d8d20feacd62cb41 invoice-node-cron.zip | shasum -a 256 -c - &&
+mkdir -m 700 cron-check &&
+unzip -q invoice-node-cron.zip -d cron-check &&
+cd cron-check/invoice-node-cron
+```
+
+Review the code before continuing. Stop if any step fails.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. In a fresh copy,
 run this beside `package-lock.json`. It installs node-cron 4.6.2 and
 first-worker 0.36.0, then tests two synthetic invoices locally. No account,

@@ -250,13 +250,14 @@ FROM "user" WHERE id = :'owner'::uuid AND is_active;
    the ID, revision and [input digest](../README.md#submit-once-and-check-the-result).
    Stop on a missing or mismatched receipt. Never approve a replacement
    to check whether a request saved.
-3. From `backend/` in a second terminal, set `examples` again and supply
-   `REPORT_DSN` privately to the worker. Use the same database and schema
-   with a native `postgresql://` URL. The `+psycopg` suffix belongs only
-   to SQLAlchemy. Run once per pending report.
+3. When the original receipt is pending, open a second terminal in
+   `backend/`. Set `examples` again and export `REPORT_DSN` privately
+   for the restricted worker role on the same database and schema.
+   [Check the two connections](#check-the-worker-database) before pickup.
+   Run once for this single pending report.
 
    ```sh
-   PYTHONPATH="$examples/python" uv run --offline --no-sync python -B -m postgres_reports.worker
+   PYTHONPATH="${examples:?Set examples first}/python" uv run --offline --no-sync python -B -m postgres_reports.worker
    ```
 
 4. GET the original URL. With that one report pending before pickup,
@@ -274,6 +275,53 @@ Revoking a grant blocks further POSTs. Accepted work can still finish and
 an active owner can still read it. Never reuse user UUIDs. Retire stored
 reports under your app’s retention policy. This example has no scheduler
 or automatic cleanup. Keep the calculation [short and repeatable](../README.md#when-to-use-this-lock).
+
+### Check the worker database
+
+A different, empty queue can also return `No unlocked reports for this revision.`
+In the [stock development setup](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/development.md)
+the backend runs on your machine. Its [configuration](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/app/core/config.py)
+loads `DATABASE_URL` from the environment or the template root’s `.env`.
+Compose uses a different hostname inside containers.
+
+Ask the operator for a native `postgresql://` URL with a separate worker role
+and explicit host, port and database. Don’t copy the app credentials,
+SQLAlchemy’s `+psycopg` suffix or `TEST_REPORT_DSN`. From `backend/` in the
+same local environment, compare settings without printing either URL.
+The second shell needs `FASTAPI_ENV=development` too. Confirm this is your
+development database before setting it.
+
+```sh
+uv run --offline --no-sync python -B - <<'PYTHON'
+import os
+from psycopg import Error
+from psycopg.conninfo import conninfo_to_dict
+
+try:
+    from app.core.config import settings
+    url = str(settings.DATABASE_URL).replace("postgresql+psycopg://", "postgresql://", 1)
+    app = conninfo_to_dict(url)
+    worker = conninfo_to_dict(os.environ["REPORT_DSN"])
+except (KeyError, ValueError, Error):
+    raise SystemExit("Check the template settings and the native worker URL.") from None
+
+if settings.FASTAPI_ENV != "development":
+    raise SystemExit("Use the template's development configuration.")
+for key in ("host", "port", "dbname"):
+    if not app.get(key) or app[key] != worker.get(key) or "," in app[key]:
+        raise SystemExit(f"Stop. Check the explicit {key} on both connections.")
+for key in ("service", "hostaddr"):
+    if key in app or key in worker or os.getenv("PG" + key.upper()):
+        raise SystemExit("Stop. Check the effective endpoint with your operator.")
+if not app.get("user") or not worker.get("user") or worker["user"] in (app["user"], "postgres"):
+    raise SystemExit("Name both users explicitly and use a separate restricted worker role.")
+print("Same host, port and database name. No connection made.")
+PYTHON
+```
+
+Stop on any error. Confirm the schema, permissions and running app’s settings
+separately. Return to [step 3](#approve-a-payment-and-check-the-result) for
+one pickup, then [check the saved report](#check-a-saved-report-from-the-dashboard).
 
 ## Compare the completed March example with TypeScript
 

@@ -55,6 +55,42 @@ INVENTORY_API = LocalJob(BASE_DIR / "local-jobs.sqlite3")
 
 The [worker](management/commands/local_forecast.py) refuses a hosted client. Each invocation computes at most one matching local report. Two workers can repeat the calculation. Use this demo only for repeatable local work without external effects. A production app needs its own dispatch and recovery policy.
 
+## Approve a local report and come back for its CSV
+
+Already have a Django page for a count? The [local panel](local_panel.py) reads the
+worker’s saved result directly. You can close the page after approving a forecast,
+lose the worker’s reply and still download the CSV without refreshing admin.
+
+Use the checkout for this example. Follow the [local setup](#pick-up-one-report-in-a-local-project)
+through initialization and capture. Keep the existing staff session, CSRF middleware
+and Django app template loader. Add this route to your development URL configuration.
+
+```python
+from django.urls import path
+from stock_reports.local_panel import forecast
+
+urlpatterns += [path("counts/<int:report_id>/", forecast, name="local-forecast")]
+```
+
+Open `/counts/1/` with the captured report’s ID. Only its staff owner with change
+permission can approve it. Run `python manage.py local_forecast --report 1` once
+for that ID. Reopen the same page for **Download the forecast CSV**. If approval
+was unconfirmed, check the original row in admin before retrying. Never capture
+a second count to recover the first.
+
+If the page already uses htmx 2, embed the panel where `report` is the saved count.
+
+```html
+<a href="{% url 'local-forecast' report.pk %}"
+   hx-get="{% url 'local-forecast' report.pk %}" hx-trigger="load" hx-swap="outerHTML">Open forecast</a>
+```
+
+The [fragment](templates/stock_reports/local_panel.html) checks a waiting receipt
+every three seconds for up to five minutes after approval. A plain link works
+without JavaScript. GET checks the request key, run and stock without submitting
+or changing the admin row. Admin and Ninja still need **Check one forecast** to
+store the result in Django.
+
 ## Download one report with Django Ninja
 
 For an API client, the same URL returns a saved status or a private CSV. Try the [optional router](ninja_api.py) from `python/` using the environment above.

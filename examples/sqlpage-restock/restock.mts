@@ -8,7 +8,7 @@ type Snapshot = {
   case_size: number
 }
 
-export function planRestock(input: Snapshot) {
+export function validateSnapshot(input: Snapshot) {
   const { report_id, status, top_sku, top_units, on_hand, case_size } = input
   if (status !== 'done' || typeof report_id !== 'string' ||
       !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(report_id) ||
@@ -19,7 +19,11 @@ export function planRestock(input: Snapshot) {
       !Number.isSafeInteger(case_size) || case_size < 1) {
     throw new Error('Check the completed report, stock count and case size.')
   }
+}
 
+export function planRestock(input: Snapshot) {
+  validateSnapshot(input)
+  const { report_id, top_sku, top_units, on_hand, case_size } = input
   const shortage = BigInt(top_units) - BigInt(on_hand)
   const size = BigInt(case_size)
   const cases = shortage > 0n ? (shortage + size - 1n) / size : 0n

@@ -12,7 +12,7 @@ Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Pytho
 
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Or [try your own function with the packages you already use](first_worker/README.md#try-an-existing-function-with-its-python-packages) and recover the result after closing the terminal.
 
-With JsWeb, [try losing the reply after HTTP 202](jsweb_receipt/README.md). The callback never runs. A fresh app still finds the report.
+With JsWeb, [try losing the reply after HTTP 202](jsweb_receipt/README.md). The callback never runs. A fresh app still finds the report. [Download just the JsWeb example](https://github.com/primitivesystemsdev/examples/releases/tag/jsweb-receipt-3099797e).
 
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
@@ -36,7 +36,7 @@ Using asyncio? [Check what was saved after cancelling an await](async-stock.md) 
 
 Using aiohttp? [Recover a CSV after a client disconnects](aiohttp_reports/README.md#try-the-disconnect-without-opening-a-port). Drop the connection before and after the commit, then read the same URL after a restart.
 
-Using Nushell? [Find a missing forecast in two overlapping exports](nushell_receipts/README.md) from the local SQLite worker.
+Using Nushell? [Find a missing forecast in two overlapping exports](nushell_receipts/README.md#from-nu_scripts) from the local SQLite worker.
 
 Starting a FastAPI app? [Create an editable project with uvx](first_worker/README.md#create-an-editable-project). [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite. [Replace the model and check the saved answer after a lost reply](first_worker/own-forecast.md). [Try FastAPI BackgroundTasks on the same saved request](first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) and see what survives an abrupt stop.
 
@@ -530,12 +530,11 @@ If the command stopped, keep what you have and don't run it again. A broken pipe
 
 ## Connect a development project
 
-> **Using Nushell?** [Recover a missing forecast offline](nushell_receipts/README.md).
-> If you loaded `primitive` from the root of `nu_scripts`, put an
-> [examples checkout](https://github.com/primitivesystemsdev/examples) beside it.
-> In the same Nu session, run `cd ../examples/python` and start at `let batch`.
-> Skip the download and `use` line. The second result changes from `missing`
-> to `ready` with 26,785 stockouts without another worker run.
+> **Using Nushell?** [Recover a missing forecast with the small Python ZIP](nushell_receipts/README.md#from-nu_scripts).
+> Keep `primitive` loaded in the same Nu session. If you already have `examples`
+> beside `nu_scripts`, run `cd ../examples/python` from the root of `nu_scripts`
+> and [start at `let batch`](nushell_receipts/README.md#compare-the-exports).
+> The missing result becomes `ready` with 26,785 stockouts without another worker run.
 >
 > For a hosted job, follow the setup below through [the budget check](#check-the-hold-without-submitting-work).
 > Then [return to Nushell](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation)

@@ -2,11 +2,37 @@
 
 A shop requests forecasts for two items. Its first export contains one result. The next export includes that same result again. A row count alone makes the batch look complete.
 
-Use Python 3.11+ with SQLite and [Nushell](https://www.nushell.sh/) (tested on 0.118.0). Review [`primitive.nu` in nu_scripts](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/primitive.nu) and save the raw file as `primitive.nu` **beside** the `examples` checkout. Open Nushell in `examples/python/`. These commands run two synthetic forecasts in a temporary database. No network, account or API key is needed after setup.
+Use Python 3.11+ with SQLite and [Nushell](https://www.nushell.sh/) (tested on 0.118.0). Both paths run two synthetic forecasts in temporary storage. No network, account or API key is needed after setup.
+
+## From nu_scripts
+
+Already ran [the offline example](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/README.md#try-it-offline)? Keep that Nu session open. Otherwise, from the root of `nu_scripts`, review [the module](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/primitive.nu) and run `use modules/primitive/primitive.nu`.
+
+Download [nushell-receipts.zip](https://github.com/primitivesystemsdev/examples/releases/download/nu-receipts-7206b504/nushell-receipts.zip) into a new private folder. In the same Nu session, change to that folder. Verify the ZIP and extract it to a fresh directory.
 
 ```nu
-use ../../primitive.nu
-let batch = ^python3 -BS -m nushell_receipts | from json --strict
+let demo = do {
+    let archive = 'nushell-receipts.zip'
+    if (open --raw $archive | hash sha256) != '6261779c071275d05e1322bf1eb4a12822d7c23fc5f773e4521cb99a92fb81d3' {
+        error make {msg: 'Unexpected download. Stop here.'}
+    }
+    let folder = mktemp -d
+    ^python3 -ISB -m zipfile -e $archive $folder
+    $folder | path join 'nushell-receipts'
+}
+cd $demo
+```
+
+Stop on any error. Review the extracted files, then [compare the exports](#compare-the-exports). Skip the checkout instructions.
+
+## From the examples checkout
+
+With `primitive` already loaded, open `examples/python/` in the same Nu session. Otherwise, save the raw [module](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/primitive.nu) as `primitive.nu` beside the `examples` checkout. From `examples/python/`, run `use ../../primitive.nu`.
+
+## Compare the exports
+
+```nu
+let batch = ^python3 -EBS -m nushell_receipts | from json --strict
 $batch.receipts | primitive reconcile $batch.overlap | select id copies next
 ```
 

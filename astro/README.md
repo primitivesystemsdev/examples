@@ -4,9 +4,32 @@ An editor wants to find two related articles that have no link between them. A f
 
 ## Try it locally
 
-Use Node 24.20+ on the 24.x line and npm 11. This local review needs no account, key or credit.
+Use Node 24.20+ on the 24.x line. The full form also needs npm 11. This local review needs no account, key or credit.
 
 <!-- ASTRO:REMOVE:START -->
+### Recover a receipt without installing Astro
+
+Download [astro-link-review.zip](https://github.com/primitivesystemsdev/examples/releases/download/astro-offline-d71ef703/astro-link-review.zip) into an empty directory. From there, verify and extract it with `shasum` and `unzip`.
+
+```sh
+printf '%s  astro-link-review.zip\n' '2386919113c1c8f6ec11ad14225a9f60d1d840b9ae526c1ce657d54bf41556a7' |
+  shasum -a 256 -c - &&
+  test ! -e astro-link-review &&
+  unzip -qn astro-link-review.zip
+```
+
+Stop on error. Review `astro-link-review/START.md` and the code, then run
+
+```sh
+node astro-link-review/astro/offline.mjs
+```
+
+The exercise uses this app’s server logic, TypeScript job and locked SDK. Sessions and HTTP responses stay in memory. Two reads leave the missing receipt alone. Explicit recovery finds one pending run, then **Night portraits ↔ A steady portrait**. A separate session stops at HTTP 429.
+
+### Run the Astro form
+
+Already extracted the ZIP? Run `cd astro-link-review/astro` and skip creation. The full form test below drops a real loopback connection.
+
 To create a new app, start outside any npm workspace with `astro-link-report` unused. [Create Astro](https://github.com/withastro/astro/tree/main/packages/create-astro) downloads this [community template](https://github.com/primitivesystemsdev/examples/tree/main/astro) from GitHub.
 
 ```sh

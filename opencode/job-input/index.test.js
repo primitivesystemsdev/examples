@@ -217,7 +217,7 @@ const facts = {
   data: "non_sensitive",
 };
 
-test("the worker chooser accepts only the seven described facts", async (t) => {
+test("the worker chooser requires seven facts and has one optional example flag", async (t) => {
   const { chooser } = await fixture(t);
   const { properties, ...shape } = chooser.input;
   assert.deepEqual(chooser.options, { codemode: false });
@@ -236,6 +236,7 @@ test("the worker chooser accepts only the seven described facts", async (t) => {
     calculation: { type: "string", enum: ["standalone_typescript", "other"] },
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
+    includeExample: { type: "boolean" },
   });
 });
 
@@ -262,6 +263,28 @@ test("chooses a path without host access, including for unknown facts", async (t
     assert.equal(result.path, path);
     assert.deepEqual(Object.keys(result), ["path", "reason", "nextCheck", "guide"]);
     assert.deepEqual(result, choose(input));
+    for (const includeExample of [false, true]) {
+      const reply = await chooser.execute({ ...input, includeExample }, call);
+      const { example, ...decision } = JSON.parse(reply.content);
+      assert.deepEqual(decision, result);
+      if (!includeExample || !["local_worker", "compare_hosted"].includes(path)) {
+        assert.equal(example, undefined);
+        continue;
+      }
+      assert.match(example.setup, /--init --forecast$/);
+      assert.match(example.save, / request demo-1 /);
+      assert.match(example.confirm, / confirm demo-1 /);
+      assert.match(example.pending.run, / work-checked demo-1 /);
+      assert.match(example.succeeded, / result-checked demo-1 /);
+      assert.deepEqual(example.expected, { trials: 10000, stockouts: 623, totalShortfall: 9774 });
+      assert.doesNotMatch(JSON.stringify(example), /--run-free-sample|--deploy|--submit|work-next/);
+      if (path === "local_worker") assert.equal(example.compare, undefined);
+      else {
+        assert.match(example.compare.stage, /--stage-job demo-1 measure review /);
+        assert.match(example.compare.check, /--compare-job forecast-worker\/review /);
+        assert.deepEqual(example.compare.expected, { mode: "local", matchesSavedResult: true, job: "measure" });
+      }
+    }
   }
 });
 
@@ -277,6 +300,10 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...facts, data: "hidden" },
     { ...facts, mayRunInRequest: "true" },
     { ...missing, get data() { throw new Error("hidden"); } },
+    { ...facts, includeExample: "true" },
+    { ...facts, includeExample: true, private: "hidden" },
+    { ...facts, get includeExample() { throw new Error("hidden"); } },
+    { ...missing, includeExample: true, get data() { throw new Error("hidden"); } },
   ]) assert.equal((await chooser.execute(input, call)).content, invalid);
 
   const signal = AbortSignal.abort(new Error("stopped"));

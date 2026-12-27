@@ -26,17 +26,17 @@ If your queue already finishes the report on time, keep it. Still choosing? The 
 
 On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker). For an exact version, dismiss the URL, choose **Back** and use the config below. **Install in this project only** adds the unversioned npm name. If you already chose it, skip the JSON and check the loaded version.
 
-Review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.41.0) and [the plugin code](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.43.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.41.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.43.0"]
 }
 ```
 
-OpenCode downloads the npm package separately. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0)? It includes both tools.
+OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.41.0`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.43.0`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
 
 Try this prompt with a synthetic report.
 
@@ -67,6 +67,25 @@ Change just one answer at a time in the original prompt.
 For a small, non-sensitive TypeScript calculation that can run without network or files, [try the seven answers for a 90-second report](first-worker.md#where-should-a-90-second-report-run). If you get `compare_hosted`, [compare one saved result locally](first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. The plugin grants no permission to upload or run code.
 
 For a real job, [check all seven answers](../examples/worker-planner/README.md#choose-where-a-job-runs) before deciding. To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
+
+### Try a stock forecast
+
+With plugin 0.43.0, add `"includeExample": true,` just after the opening `{` in the prompt above. Keep the seven answers. Only `local_worker` and `compare_hosted` return `example`. Asking for it downloads nothing and runs no job. Each `npx` command you choose to run may download First Worker 0.42.1 separately from OpenCode.
+
+**Already tried saving the forecast as `demo-1`?** Leave the worker in place and don’t submit again. From the original folder containing `forecast-worker/`, run this read-only check.
+
+```sh
+node forecast-worker/first-job/worker.mjs confirm demo-1 < forecast-worker/sample.json
+```
+
+**New forecast?** Run the command in `example.setup` in an empty private folder. Review the generated files, then run `example.save` once and `example.confirm` from that same folder.
+
+Read the status before continuing. Stop on errors or `conflict`, even with exit code 0.
+
+- `pending` — If no worker is active, run `example.pending.run` once and confirm again.
+- `succeeded` — Use `example.succeeded` to read the result. Expect 623 stockouts in 10,000 synthetic months.
+
+For `compare_hosted`, run `example.compare.stage` after the result matches. Review the staged files before running `example.compare.check`. Expect `"matchesSavedResult":true`. This comparison stays local.
 
 ## Check a sample in OpenCode
 

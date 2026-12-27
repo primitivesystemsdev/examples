@@ -170,6 +170,40 @@ test("stage a list of parcels and validate every record on replay", async t => {
   }
 });
 
+test("stage a list of SKU codes without rewriting the calculation or sample", async t => {
+  const code = "export function buildReport(skus: string[]) { return new Set(skus).size; }";
+  const items = ["A12", "B05", "A12"];
+  const f = fixture(t, { code, input: JSON.stringify(items) });
+  f.finish();
+  f.make();
+  const jobs = join(f.stage, "jobs");
+  const { inputSchema } = JSON.parse(readFileSync(join(jobs, "measure.json")));
+  assert.deepEqual(inputSchema.properties.items, {
+    type: "array", minItems: 1, maxItems: 1000,
+    items: { type: "string", minLength: 1, maxLength: 100 },
+  });
+  const { default: job } = await import(pathToFileURL(join(jobs, "measure.ts")));
+  assert.equal(await job.run(job.input.parse({ items })), 2);
+  assert.doesNotThrow(() => job.input.parse({ items: ["📦".repeat(50)] }));
+  for (const bad of [[], ["A12", ""], ["📦".repeat(51)], ["A12", 2], Array(1001).fill("A12")]) {
+    assert.throws(() => job.input.parse({ items: bad }), /Invalid calculation input/);
+  }
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+});
+
+test("keep boolean lists inside object inputs", async t => {
+  const code = "export function buildReport({ open }: { open: boolean[] }) { return open.filter(Boolean).length; }";
+  const f = fixture(t, { code, input: '{"open":[false,true]}' });
+  f.finish();
+  f.make();
+  const jobs = join(f.stage, "jobs");
+  const { inputSchema } = JSON.parse(readFileSync(join(jobs, "measure.json")));
+  assert.deepEqual(inputSchema.properties.open.items, { type: "boolean" });
+  const { default: job } = await import(pathToFileURL(join(jobs, "measure.ts")));
+  assert.throws(() => job.input.parse({ open: [false, 1] }), /Invalid calculation input/);
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+});
+
 test("reject inconsistent samples and oversized manifests before writing", t => {
   const code = "export function buildReport() { return true; }";
   const fields = make => Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i).padStart(40, "x"), make()]));
@@ -180,7 +214,7 @@ test("reject inconsistent samples and oversized manifests before writing", t => 
     { parcels: [{ grams: 1 }, { grams: 1e10 }] }, { parcels: [{ grams: [1] }] },
     { region: "📦".repeat(51) }, { parcels: [{ label: "one" }, { label: "📦".repeat(51) }] },
     fields(() => [fields(() => 1)]),
-    [], [1, "2"],
+    [], [1, "2"], ["A12", ""], ["A12", "📦".repeat(51)], ["A12", false], [false, 0],
   ]) {
     const f = fixture(t, { code, input: JSON.stringify(value) });
     f.finish();

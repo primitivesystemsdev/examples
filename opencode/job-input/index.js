@@ -56,13 +56,61 @@ const facts = {
   data: label(["non_sensitive", "sensitive", "unknown"], "Sensitivity of the job's data. Send only this label, never the data."),
 };
 
+// Return instructions only. Never interpolate user data or a project path.
+function forecastExample(path) {
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1";
+  const worker = action => `node forecast-worker/first-job/worker.mjs ${action} demo-1 < forecast-worker/sample.json`;
+  const example = {
+    before: "Simulate 10,000 months with 350 units in stock. Ask before running commands. Each npx step may download the CLI. Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep one private directory for all steps.",
+    recovery: "Already tried saving? Skip setup and save. Confirm demo-1 from the original directory with unchanged files. Stop on errors, missing IDs or conflict, even with exit 0.",
+    setup: `${cli} --init --forecast`,
+    review: "For a new example, review forecast.ts, sample.json and first-job/job.json in forecast-worker/. Save demo-1 once. Reopen the parent directory and confirm.",
+    save: worker("request"),
+    confirm: worker("confirm"),
+    pending: {
+      before: "Wait if a worker may be active. Otherwise run once and confirm again. After an interruption, confirm first.",
+      run: worker("work-checked"),
+    },
+    succeeded: worker("result-checked"),
+    expected: { trials: 10000, stockouts: 623, totalShortfall: 9774 },
+  };
+  if (path === "compare_hosted") {
+    example.compare = {
+      after: "After the result matches, stage once if forecast-worker/review is unused. Read all three files in forecast-worker/review/jobs before comparing. The comparison runs locally and uploads nothing.",
+      stage: `(cd ./forecast-worker && ${cli} --stage-job demo-1 measure review < sample.json)`,
+      check: `${cli} --compare-job forecast-worker/review < forecast-worker/sample.json`,
+      expected: { mode: "local", matchesSavedResult: true, job: "measure" },
+    };
+  }
+  return example;
+}
+
+// Keep choose's exact seven facts and reject accessors without invoking them.
+function splitOptions(input) {
+  try {
+    const option = Object.getOwnPropertyDescriptor(input, "includeExample");
+    if (!option) return { input, includeExample: false };
+    if (option.enumerable && typeof option.value === "boolean") {
+      const fields = Object.getOwnPropertyDescriptors(input);
+      delete fields.includeExample;
+      return { input: Object.create(Object.getPrototypeOf(input), fields), includeExample: option.value };
+    }
+  } catch {
+    // Let choose return its fixed invalid-input message below.
+  }
+  return { input: null };
+}
+
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Set includeExample for a local walkthrough when requested. It runs no jobs and grants no permission.",
   input: {
     type: "object",
-    properties: facts,
+    properties: {
+      ...facts,
+      includeExample: flag("Return synthetic forecast commands for local_worker or compare_hosted. Omit for a decision alone."),
+    },
     required: Object.keys(facts),
     additionalProperties: false,
   },
@@ -70,7 +118,11 @@ const chooseWorker = {
   async execute(input, call) {
     call.signal.throwIfAborted();
     try {
-      return { content: JSON.stringify(choose(input)) };
+      const options = splitOptions(input);
+      const result = choose(options.input);
+      if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
+        result.example = forecastExample(result.path);
+      return { content: JSON.stringify(result) };
     } catch (error) {
       // choose throws one fixed message that never includes the input.
       return { content: error.message };

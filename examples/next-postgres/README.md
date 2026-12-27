@@ -1,6 +1,6 @@
 # Return 202 from Next.js and run a report against live PostgreSQL rows
 
-**Already sent a report?** Use the same account, ID and month. For the November demo, choose **Check report** with the box unchecked or call `await orderReport("next-november", "2026-11").confirm()` with the [existing client](client.ts). Skip setup and keep the original database.
+**Already sent a report?** Use the same account, ID and month. [Check the saved request in your app](#check-an-existing-report-in-your-app). For the November demo, choose **Check report** with the box unchecked or call `await orderReport("next-november", "2026-11").confirm()` with the [existing client](client.ts). Skip setup and keep the original database.
 
 **Starting fresh?** Preview with the [verified offline ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef), no account needed. Extract it outside your app. To connect an existing app, [add one route](#add-one-app-router-route).
 
@@ -67,6 +67,16 @@ Stop on `failed`, `conflict` or `rejected`. Check access and [confirm again](../
 To simulate a dropped response after saving, run `node --test examples/next-postgres/client.test.mjs` from the examples checkout. It uses the real handler and an in-memory stand-in for PostgreSQL. No install or database is needed.
 
 For real data, run [a separate Node worker](../postgres-service/README.md) with its own pool. Keep the calculation read-only. A retry can see newer rows. Neither Next.js nor PostgreSQL starts the worker for you.
+
+## Check an existing report in your app
+
+Keep the [route and client](#add-one-app-router-route). Copy [SavedOrderReport.tsx](SavedOrderReport.tsx) to `app/SavedOrderReport.tsx` and import its named export `SavedOrderReport`. It uses `lib/order-report.ts` and works without the November demo. On a signed-in page outside `/reports`, pass the original ID and month saved by your server for this account.
+
+```tsx
+<SavedOrderReport viewKey={viewKey} id={saved.id} month={saved.month} />
+```
+
+Use a live, non-secret `viewKey` that changes with the session, account or membership. Pass `null` while access is uncertain or revoked. Keep authorization in the route. **Check report** only confirms the saved request. It never starts work or polls. Totals are in cents. The response carries no currency code.
 
 ## Run a 15-minute report from Next.js
 

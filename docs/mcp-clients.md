@@ -172,6 +172,8 @@ If each run bills 60 seconds, the total charge is **$3**. Wait for each run to s
 
 ## Neovim with MCPHub
 
+**Already saved a forecast?** [Check the approved job in Neovim](../examples/mcp-tasks/STATUS.md#neovim-with-mcphub) from its original folder. Skip the public docs server below. It can't see your queue.
+
 Use [MCPHub’s tool form](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/index.md#usage) to find a SQLite worker without starting a chat. This setup needs a local hub with `server_url` unset. [Workspace discovery](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/workspace.md) is off by default. To opt into project review across workspaces, set `workspace = { enabled = true }` in your existing `require("mcphub").setup` call. Keep any other workspace options.
 
 Skip this setup if you already have a project configuration or this server. In a fresh, trusted project, save this as `.mcphub/servers.json`. It takes precedence over `.vscode/mcp.json` and `.cursor/mcp.json` in the same directory and enables only `get_example` on this server.

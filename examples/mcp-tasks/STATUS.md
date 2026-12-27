@@ -119,9 +119,7 @@ node_bin=$(node -p 'process.execPath') &&
 For a client that accepts a command and arguments, use the first path as the
 command and the second as its only argument. Call `check_job` with `{}`.
 
-### Mastra Code
-
-With the two paths above, print a project entry. This only prints JSON.
+For MCPHub or Mastra Code, print a project entry. This only prints JSON.
 
 ```sh
 "$node_bin" - "$server" <<'NODE'
@@ -131,6 +129,32 @@ console.log(JSON.stringify({ mcpServers: { forecast } }, null, 2));
 NODE
 ```
 
+### Neovim with MCPHub
+
+Use the [original approved forecast](#choose-the-job-the-server-can-check).
+If the save reply disappeared, don't save again. [Print the JSON above](#connect-an-mcp-client)
+from the original folder. Use a local hub with `server_url` unset. Turn on
+[workspace discovery](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/workspace.md)
+by setting `workspace.enabled` to `true` in your existing setup. Keep the
+paths private and out of Git.
+
+If the project already has a workspace config or a `forecast` server, use
+`node check-status.ts` to avoid replacing or shadowing it. Otherwise put
+the JSON in `.mcphub/servers.json` in the trusted project. Open Neovim
+there. Review the whole file and the local program it starts before
+choosing **Allow**.
+
+Run `:MCPHub`. Press Enter on `forecast`, then `check_job`, then **Submit**.
+There are no fields to fill in. After `pending`,
+[finish the sample separately](#check-from-a-new-terminal) only if no worker is running it.
+Press Enter on **Submit** again for a fresh status. On `unknown` or `conflict`, stop.
+
+To disconnect, run `:MCPHubForgetWorkspace`, remove the file you created
+and restart the hub.
+
+### Mastra Code
+
+[Print the project entry above](#connect-an-mcp-client).
 Review the paths. In a trusted project, add just the `forecast` entry under
 `mcpServers` in [`.mastracode/mcp.json`](https://code.mastra.ai/configuration).
 Keep other entries intact. Stop if the name or server is already configured.

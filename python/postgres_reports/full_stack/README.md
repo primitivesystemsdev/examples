@@ -20,7 +20,9 @@ before using the sample approval below.
 
 [Download `fastapi-template-reports.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-template-reports-691756d6)
 into an empty private directory. It includes the adapter, both migrations,
-the worker and the dashboard. Check this release before unpacking it.
+the worker and a read-only panel. For JSON downloads, return here for
+the [dashboard patch](#check-a-saved-report-from-the-dashboard).
+Check this release before unpacking it.
 
 ```sh
 printf '%s  %s\n' efa8093893b24998c40e616f5378baa9cd68d4a13e97f493a14586804a6d2f32 fastapi-template-reports.zip |
@@ -161,10 +163,26 @@ compile time, without making a POST. The SQLite client requires a `Batch`
 body and the PostgreSQL client accepts no body. The type alone cannot
 tell you which database the live API is using.
 
-Copy [SavedMarchReport.tsx](SavedMarchReport.tsx) to
-`frontend/src/SavedMarchReport.tsx`. If you have the `691756d6` ZIP, use
-the linked panel for JSON downloads. It works with the same API.
-In the [dashboard](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/frontend/src/routes/_layout/index.tsx),
+For the stock [dashboard](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/frontend/src/routes/_layout/index.tsx),
+download [`fastapi-march-dashboard.patch`](https://github.com/primitivesystemsdev/examples/releases/download/fastapi-march-f2190ad4/fastapi-march-dashboard.patch)
+outside your app. Review the patch. It adds the panel and connects it to
+the signed-in user. It also works with the `691756d6` worker ZIP.
+From the template root, set the path and run this once.
+
+```sh
+panel='/absolute/path/to/fastapi-march-dashboard.patch'
+printf '%s  %s\n' 927e7e569f18640629d1108bea9c21cd46f58bcbb2d2941f4bbc70ca1a6917b4 "$panel" |
+  shasum -a 256 -c - &&
+  git apply --check "$panel" &&
+  git apply "$panel"
+```
+
+<details>
+<summary>Already mounted the panel or working with a custom dashboard?</summary>
+
+Review [SavedMarchReport.tsx](SavedMarchReport.tsx) and copy it to
+`frontend/src/SavedMarchReport.tsx`. If you mounted the original panel,
+keep its import and mount. For a first manual setup, in the dashboard,
 add this import.
 
 ```tsx
@@ -176,6 +194,8 @@ Add this just below the welcome paragraph inside `Dashboard`.
 ```tsx
 <SavedMarchReport viewKey={currentUser?.is_active ? currentUser.id : null} />
 ```
+
+</details>
 
 With the development API running on port 8000, run
 `VITE_API_URL=http://localhost:8000 bun run dev` from the template root.
@@ -189,6 +209,8 @@ After a match, **Download March JSON** checks access and the receipt
 again with a fresh GET. Confirm your browser saved `march.json` in an
 empty private folder. It contains only the completed response body for
 the [TypeScript replay](#compare-the-completed-march-example-with-typescript).
+Choose **Compare it locally in TypeScript** to get the replay ZIP. Keep
+`march.json` on your machine.
 If the download fails, check again with the same account. Never POST to
 recover a download.
 

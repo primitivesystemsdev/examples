@@ -17,7 +17,7 @@ Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison.
 
 ## Add the Start route
 
-Use a TanStack Start React app with Node 24.24+ on 24.x or 26.15.1+ on 26.x, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. Use your existing server-side `pg` pool on the primary.
+Use a TanStack Start React app with **Node 24.24+ on 24.x**, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. SDK 0.2.3 specifies Node 24.x even if you ran the local calculation on Node 26. Use your existing server-side `pg` pool on the primary.
 
 Copy the files below into the app. Check for conflicts first. Keep the relative paths, including the shared files under `next-hosted-report`. They don't import Next.js.
 

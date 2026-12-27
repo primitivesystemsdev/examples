@@ -18,6 +18,7 @@ const examples = {
   queue: { ...report, existingQueueMeetsDeadline: true },
   browser: { ...report, mayRunInBrowser: true, sharedPrivateDisk: false },
   private: { ...report, sharedPrivateDisk: false, data: "sensitive" },
+  orders: { ...report, sharedPrivateDisk: false, calculation: "other", jobSize: "unknown", data: "sensitive" },
   short: { ...report, mayRunInRequest: true },
 };
 const choices = {
@@ -56,7 +57,7 @@ function refresh() {
   ].join("\n\n");
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
-    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where`;
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --where`;
   element("expected").textContent = path;
 }
 

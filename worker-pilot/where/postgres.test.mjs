@@ -6,7 +6,7 @@ import { test } from "node:test";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
-const version = "0.38.0";
+const version = "0.42.1";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -18,6 +18,7 @@ const PRESETS = {
   browser: "browser",
   short: "inline",
   private: "database_queue",
+  orders: "database_queue",
 };
 // Each path has a heading, then any conditional links in page order.
 const CHOICES = {
@@ -126,6 +127,33 @@ test("each preset shows its own choice and survives a reload", async (t) => {
   }
 });
 
+test("live orders have their own facts and never lead to a hosted job", async (t) => {
+  const separate = {
+    existingQueueMeetsDeadline: false,
+    mayRunInRequest: false,
+    mayRunInBrowser: false,
+    sharedPrivateDisk: false,
+    calculation: "standalone_typescript",
+    jobSize: "small",
+    data: "non_sensitive",
+  };
+  const page = await openPage(t, { hash: "#orders" });
+  for (const [preset, facts] of [
+    ["orders", { ...separate, calculation: "other", jobSize: "unknown", data: "sensitive" }],
+    ["private", { ...separate, data: "sensitive" }],
+    ["stateless", separate],
+  ]) {
+    page.goTo(`#${preset}`);
+    expectPage(page, preset, PRESETS[preset]);
+    assert.deepEqual(JSON.parse(page.element("prompt").textContent.split("\n\n")[1]), facts);
+  }
+  // Reading live rows rules out a hosted job even if the data isn't sensitive.
+  page.goTo("#orders");
+  page.select("jobSize", "small");
+  page.select("data", "non_sensitive");
+  expectPage(page, "custom", "database_queue");
+});
+
 test("changed answers show the PostgreSQL demo only for a database queue", async (t) => {
   const page = await openPage(t, { hash: "#stateless" });
   expectPage(page, "stateless", "compare_hosted");
@@ -215,11 +243,43 @@ test("the PostgreSQL setup has the supported commands and review link", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.deepEqual([...setup.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command), [
+    `${CLI} --init --postgres --nextjs`,
+    `${CLI} --init --postgres --tanstack`,
     `${CLI} --init --postgres`,
     "node --test postgres-worker/server/route.test.mjs",
   ]);
   assert.ok(setup.includes("npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x"));
   assert.ok(setup.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${version}"`));
+});
+
+test("only the PostgreSQL setup has the framework steps, with no nested toggle", () => {
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/examples/first-worker-package/README.md#";
+  const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(setup);
+  assert.ok(!setup.includes("<details"));
+  assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => href.startsWith(guide)), [
+    `${guide}add-a-background-worker-to-nextjs`,
+    `${guide}run-a-background-job-in-tanstack-start`,
+  ]);
+  const outside = html.replace(setup, () => "");
+  for (const text of [guide, "--nextjs", "--tanstack"]) assert.ok(!outside.includes(text), text);
+
+  // Each location must come before the commands it applies to.
+  const steps = [
+    "Never run two in the same directory",
+    "from the app root",
+    "templates stay inactive",
+    "--postgres --nextjs</pre>",
+    "--postgres --tanstack</pre>",
+    "Start in a new private directory",
+    "--init --postgres</pre>",
+    "before adding a driver",
+    "<pre>node --test",
+    "open no database and need no credentials",
+    "install the driver",
+  ].map(text => setup.indexOf(text));
+  assert.ok(!steps.includes(-1));
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
 });
 
 test("only the PostgreSQL setup covers saved approvals and long reports", () => {
@@ -256,9 +316,16 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
   }
 });
 
-test("the chooser and guide use the same published CLI", () => {
-  for (const path of ["index.template.html", "viewer.mjs", "README.md"]) {
-    const pins = [...read(path).matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);
-    assert.deepEqual([...new Set(pins)], [version], path);
+test("the chooser, guide and PostgreSQL setup use the same CLI release", () => {
+  const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(setup);
+  for (const [name, text, expected] of [
+    ["PostgreSQL setup", setup, version],
+    ["rest of the page", html.replace(setup, () => ""), version],
+    ["viewer.mjs", read("viewer.mjs"), version],
+    ["README.md", read("README.md"), version],
+  ]) {
+    const pins = [...text.matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);
+    assert.deepEqual([...new Set(pins)], [expected], name);
   }
 });

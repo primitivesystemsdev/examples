@@ -2,9 +2,38 @@ import '@tanstack/react-start/server-only'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { Worker } from 'node:worker_threads'
 import { Jobs } from '@primitivesystemsdev/sdk'
 
-type Run = { id: string; body: string; readyAt: number }
+type Run = {
+  id: string
+  body: string
+  readyAt: number
+  output?: { trials: number; stockouts: number; totalShortfall: number }
+  failed?: boolean
+}
+
+function calculate(run: Run) {
+  try {
+    // npm starts this example in tanstack-start/. Never take a filename from the request.
+    const worker = new Worker('./forecast-worker.mjs', {
+      workerData: JSON.parse(run.body).input,
+    })
+    let answer: Run['output']
+    worker.once('message', (result) => {
+      answer = result
+    })
+    worker.once('error', () => {
+      run.failed = true
+    })
+    worker.once('exit', (code) => {
+      if (code !== 0 || !answer) run.failed = true
+      else run.output = answer
+    })
+  } catch {
+    run.failed = true
+  }
+}
 
 // A private, disposable HTTP fixture. Never read an API key or URL from a form.
 async function listen() {
@@ -42,7 +71,9 @@ async function listen() {
           return json(400, {})
         }
         const id = 'run_' + randomUUID().replaceAll('-', '')
-        accepted.set(key, { id, body, readyAt: Date.now() + 4000 })
+        const run = { id, body, readyAt: Date.now() + 4000 }
+        accepted.set(key, run)
+        calculate(run)
         return res.destroy() // Accepted, but the app never sees this reply.
       }
       if (prior.body !== body) {
@@ -56,15 +87,14 @@ async function listen() {
     if (req.method !== 'GET' || !run) {
       return json(404, {})
     }
-    const done = Date.now() >= run.readyAt
+    // Keep the running state visible even on fast machines.
+    const done = !run.failed && run.output && Date.now() >= run.readyAt
     return json(200, {
       id: run.id,
       job,
       versionId,
-      status: done ? 'succeeded' : 'running',
-      output: done
-        ? { trials: 100000, stockouts: 49415, totalShortfall: 1319085 }
-        : null,
+      status: run.failed ? 'failed' : done ? 'succeeded' : 'running',
+      output: done ? run.output : null,
     })
   })
   server.listen(0, '127.0.0.1')

@@ -6,6 +6,8 @@ Keep small imports inline when that works. Use this pattern when validation and 
 
 ## Try one batch without keeping any files
 
+No checkout? [Download the three-invoice demo and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/csv-import-worker-d9aeff63). Verify the archive and its contents as described on the release page, then open `START.md` in the extracted folder. Use a fresh folder and keep any existing queue separate.
+
 From the repository root with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
 
 ```sh

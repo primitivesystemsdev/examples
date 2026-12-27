@@ -8,14 +8,14 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepareReport, reportActions } from "./report.mjs";
 
-const id = "report-1", owner = "demo-alice", name = "measure";
+const id = "report-1", owner = "demo-alice";
 const workspaceId = "ws_" + "1".repeat(32), projectId = "prj_" + "2".repeat(32);
 const versionId = "ver_" + "3".repeat(32), planId = "plan_" + "4".repeat(32);
 const target = { baseUrl: "https://primitivesystems.dev", environment: "development", projectId };
-const digest = "5".repeat(64), reservedSeconds = 180, maxCreditMicroUsd = 18000;
+const digest = "5".repeat(64);
 const originalBytes = readFileSync(new URL("../own-function/sample.json", import.meta.url));
 
-function localMatch() {
+function localMatch(name = "measure", timeoutSeconds = 120) {
   const cwd = mkdtempSync(join(tmpdir(), "next-report-"));
   try {
     copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
@@ -25,15 +25,17 @@ function localMatch() {
     run(worker, "request", id);
     run(worker, "work-next", "--id", id);
     const savedResult = JSON.parse(run(worker, "result-checked", id));
-    run(cli, "--stage-job", id, name, "review", "--timeout-seconds", "120");
-    run(cli, "--compare-job", "review", "--timeout-seconds", "120");
+    const limit = timeoutSeconds === 30 ? [] : ["--timeout-seconds", String(timeoutSeconds)];
+    run(cli, "--stage-job", id, name, "review", ...limit);
+    run(cli, "--compare-job", "review", ...limit);
     const comparison = JSON.parse(readFileSync(join(cwd, "review/comparison.json")));
-    const files = [["measure.ts", "entry"], ["measure.json", "manifest"], ["calculation.ts", "source"]]
+    const files = [[name + ".ts", "entry"], [name + ".json", "manifest"], ["calculation.ts", "source"]]
       .map(([file, key]) => ({ file: "jobs/" + file, digest: comparison[key + "Sha256"] }));
     const common = { schemaVersion: 1, operation: "deploy", name, planId, digest };
+    const reservedSeconds = timeoutSeconds + 60;
     const preview = { ...common, mode: "offline", backend: "local-process", status: "preview", target, files,
-      entry: "jobs/measure.ts", timeoutSeconds: 120, maxAttempts: 1, priceRevision: "usage-usd-1",
-      reservedSeconds, maxCreditMicroUsd, maxIncrementalMicroUsd: 0 };
+      entry: "jobs/" + name + ".ts", timeoutSeconds, maxAttempts: 1, priceRevision: "usage-usd-1",
+      reservedSeconds, maxCreditMicroUsd: reservedSeconds * 100, maxIncrementalMicroUsd: 0 };
     const deployed = { ...common, mode: "hosted", backend: "aws", status: "active", versionId,
       scope: { ...target, backend: "aws" } };
     return { owner, id, workspaceId, projectId, originalBytes, comparison, savedResult, preview, deployed };
@@ -52,8 +54,9 @@ function sqlite(t) {
   return { query, receipt };
 }
 
-function fixture(t, { query, receipt } = sqlite(t)) {
-  const state = { owner, calls: [], posts: [], output: sample.savedResult };
+function fixture(t, { query, receipt } = sqlite(t), trial = sample) {
+  const { name, timeoutSeconds, reservedSeconds, maxCreditMicroUsd } = trial.preview;
+  const state = { owner, calls: [], posts: [], output: trial.savedResult };
   const actions = (run = query) => reportActions(run, async (_, action) => ({ owner: state.owner, apiKey: "fake-" + action }));
   const runId = "run_" + "6".repeat(32);
   const run = { id: runId, versionId, job: name, createdAt: "2026-01-01T00:00:00Z",
@@ -72,15 +75,15 @@ function fixture(t, { query, receipt } = sqlite(t)) {
       case "GET /v1/me": return Response.json({ workspaceId, projectId, environment: "development", backend: "aws",
         expiresAt: null, scopes: key === "Bearer fake-check" ? ["read"] : ["read", "run"] });
       case "POST /v1/estimates":
-        assert.deepEqual(await request.json(), { timeoutSeconds: 120, maxAttempts: 1 });
+        assert.deepEqual(await request.json(), { timeoutSeconds, maxAttempts: 1 });
         return Response.json({ reservedSeconds, maxCreditMicroUsd });
-      case "GET /v1/usage": return Response.json({ currency: "USD", availableSeconds: 180, remainingProjectSeconds: 180 });
+      case "GET /v1/usage": return Response.json({ currency: "USD", availableSeconds: reservedSeconds, remainingProjectSeconds: reservedSeconds });
       case "GET /v1/jobs":
         await state.beforeClaim?.();
         if (state.revoke) state.owner = null;
         return Response.json({ items: [{ name, activeVersionId: versionId, versions: [
-          { name, id: versionId, digest, active: true, timeoutSeconds: 120, maxAttempts: 1 }] }] });
-      case "POST /v1/jobs/measure/runs":
+          { name, id: versionId, digest, active: true, timeoutSeconds, maxAttempts: 1 }] }] });
+      case "POST /v1/jobs/" + name + "/runs":
         state.posts.push([(await receipt()).status, request.headers.get("idempotency-key"), await request.json()]);
         if (state.lost) throw Error("lost upstream reply");
         return Response.json(run, { status: 202 });
@@ -95,6 +98,28 @@ function fixture(t, { query, receipt } = sqlite(t)) {
   });
   return { actions, receipt, state, query };
 }
+
+test("a named job staged with the default timeout keeps its smaller approval", async t => {
+  const staged = localMatch("latency-audit", 30);
+  const { preview } = staged;
+  const { actions, state, query } = fixture(t, sqlite(t), staged);
+  for (const changed of [
+    { timeoutSeconds: 29, reservedSeconds: 89, maxCreditMicroUsd: 8900 },
+    { maxCreditMicroUsd: 18000 }, { reservedSeconds: 180 }, { priceRevision: "other" },
+    { maxIncrementalMicroUsd: 1 }, { timeoutSeconds: 121, reservedSeconds: 181, maxCreditMicroUsd: 18100 },
+  ]) {
+    await assert.rejects(prepareReport(query, { ...staged, preview: { ...preview, ...changed } }));
+  }
+  const review = await prepareReport(query, staged);
+  assert.equal(review.name, "latency-audit");
+  assert.equal(review.timeoutSeconds, 30);
+  assert.equal(review.reservedSeconds, 90);
+  assert.equal(review.maxCreditMicroUsd, 9000);
+  assert.deepEqual(state.calls, []);
+  assert.deepEqual(await actions().approve(id, review.reviewSha256), { status: "accepted" });
+  assert.equal(state.posts.length, 1);
+  assert.deepEqual(await actions().check(id), { status: "matched", result: staged.savedResult });
+});
 
 test("two approvals, one submission, lost browser reply, new action instance", async t => {
   const { actions, receipt, state, query } = fixture(t);

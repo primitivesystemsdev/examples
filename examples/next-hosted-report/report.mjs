@@ -9,6 +9,12 @@ const where = "owner_id=$1 AND request_id=$2";
 export async function prepareReport(query, { owner, id, workspaceId, projectId, deployed, ...sample }) {
   const { name, digest, versionId, planId, scope } = deployed;
   const { preview, originalBytes, savedResult } = sample;
+  const { timeoutSeconds, reservedSeconds, maxCreditMicroUsd } = preview;
+  // Keep the matched stage's smaller reservation and this trial's two-minute ceiling.
+  ok(Number.isSafeInteger(timeoutSeconds) && timeoutSeconds >= 30 && timeoutSeconds <= 120 &&
+    preview.priceRevision === "usage-usd-1" && reservedSeconds === timeoutSeconds + 60 &&
+    maxCreditMicroUsd === reservedSeconds * 100 && preview.maxIncrementalMicroUsd === 0,
+    "Check the saved estimate. This trial supports timeouts of 30 to 120 seconds.");
   ok(valid(id) && deployed.schemaVersion === 1 && deployed.operation === "deploy" &&
     deployed.mode === "hosted" && deployed.status === "active" && deployed.backend === "aws" &&
     scope.backend === "aws" && /^plan_[a-f0-9]{32}$/.test(planId) && preview.planId === planId);
@@ -25,7 +31,7 @@ export async function prepareReport(query, { owner, id, workspaceId, projectId, 
         [owner, id, originalBytes, JSON.stringify(savedResult), receipt]);
       return rows.length === 1;
     },
-  }, owner, id, { workspaceId, projectId, versionId, digest, name, timeoutSeconds: 120, maxCreditMicroUsd: 18000 });
+  }, owner, id, { workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd });
   return trial.prepare(sample);
 }
 

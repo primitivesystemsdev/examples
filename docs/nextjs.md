@@ -1,47 +1,72 @@
 # Move a slow Next.js export out of the request
 
-Keep the owner check in your app. If the calculation needs live orders, [give a separate worker access to PostgreSQL](../examples/next-postgres/README.md). For a small, non-sensitive input you can read up front, the hosted example below generates a private file without network access.
+Save the request, return a receipt and let a worker finish the report. Keep the owner check in your app.
+
+**Already sent a request?** Check it before any setup. Never start a second run to find out what happened.
+
+| You used | Check the original |
+| --- | --- |
+| PostgreSQL route | As the same user, send its ID and month to [`POST /reports/requests/confirm`](../examples/next-postgres/README.md#lose-the-reply-on-purpose). |
+| Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
+| Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
+| Local `first-job/` worker | [Run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with its ID and exact input file. |
+| `submitDemo` below | Look up its saved run ID. If you have none, [follow the lost-response rules](#submit-and-recover). |
 
 ## Choose where to start
 
-Have your own 90-second TypeScript calculation, a small fixed non-sensitive input and no always-on host? Check the fit on your development machine in Bash or Zsh. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the CLI. The check itself runs offline and doesn't inspect your project.
+Start with the [offline Next.js kit](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) if you want to see both cases before installing anything. Verify the ZIP against the published SHA-256. Extract it outside your app and keep the included `node_modules/`. From `next-offline/` in Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x, run either test. Leave `NEXT_REPORT_TEST_SOCKET` unset so the database test stays off.
+
+### Read live PostgreSQL rows
+
+```sh
+unset NEXT_REPORT_TEST_SOCKET
+node --test examples/next-postgres/client.test.mjs
+```
+
+Expect five checks with simulated requests and SQL. A customer asks for November’s orders. The reply disappears after the app saves the job. A new client finds the original request, even if the worker has yet to pick it up.
+
+For your app, [generate the PostgreSQL worker and three inactive templates](../examples/next-postgres/README.md#add-one-app-router-route). Review the route and your access checks. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
+
+Keep a live query well under five minutes. For a [15-minute report](../examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), use a separate queue over a month frozen for every account. With Drizzle, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app).
+
+### Run a self-contained TypeScript calculation
+
+```sh
+unset NEXT_REPORT_TEST_SOCKET
+node --test examples/next-hosted-report/report.test.mjs
+```
+
+The ZIP runs three checks using the bundled SDK with simulated service replies. Two approvals produce one submission. A new Server Action instance checks the same receipt after a restart.
+
+[Try the Server Actions](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) when the job can run on a small, non-sensitive snapshot with no database, secrets or network access. Your app still needs durable storage for the receipt. Use the [current Server Action helper](../examples/next-hosted-report/report.mjs) for your own job. The ZIP is a fixed rehearsal. Before a paid development run, [check your own calculation](#check-a-calculation-you-already-have).
+
+### Not sure which fits?
+
+Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x in an empty folder outside the kit. npm may download the CLI. The check runs offline and doesn't inspect your project.
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.41.0 --where
 ```
 
-Expect `"path":"compare_hosted"`. If [any of the seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) is wrong for your job, change it and run the check again. If the path is still `compare_hosted`, continue with your own function.
+Expect `"path":"compare_hosted"`. [Change any answer](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) that doesn't fit.
 
-1. **Save a local answer.** [Check the function's imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own), then [create a worker](../examples/first-worker-package/README.md#create-the-worker) and finish one request with synthetic input.
-2. **Match it.** [Stage and compare with a 120-second limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds), because the default is 30 seconds. Read all three staged files before the comparison runs them with your permissions. Continue only on `"matchesSavedResult":true`.
-3. **Estimate one attempt.** The build in that section needs Node 24.24+ on 24.x and the verified CLI 0.2.0. At price revision `usage-usd-1`, expect 180 reserved seconds and 18,000 micro-USD ($0.018). The estimate sets no spending cap.
-4. **Check the development project.** [Compare a fresh dry run with your project ID](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job). This step needs a CLI login. Stop before any upload. Deploying the code and spending credit on a run need separate approvals.
-
-Want to run this calculation from your app? [Rehearse a lost Server Action reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply). The local test needs no account. If you choose a paid development run, use one PostgreSQL row to remember the request. After a refresh, call `check(id)`. Never start a second run to find out what happened.
-
-The [private CSV app](#try-the-private-csv-app-locally) uses its own calculation. The [cost example below](#check-cost-before-deployment) allows three attempts, so its reservation is higher.
-
-If the report reads live Postgres data, keep the rows in your database and [run a PostgreSQL worker](../examples/first-worker-package/README.md#start-a-postgresql-worker) that reaches the same primary. When a Drizzle transaction approves a report that runs well under five minutes, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app). Put only the month in the job input.
-
-Working with a coding agent? [Preview the Next.js export guide](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) and pick the command for your project. It walks through saving the request and checking who can download the result.
-
-- **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm). It needs no account and deploys nothing.
-- **App and worker share a private disk that survives restarts?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running). A laptop or VPS can work.
-- **Already have PostgreSQL?** [Return 202 and recover a lost reply](../examples/next-postgres/README.md) with one App Router route. The worker can run on a separate machine.
-- **Can send a snapshot and have no worker host?** [Try the private CSV app locally](#try-the-private-csv-app-locally), then [check the cost](#check-cost-before-deployment) before using the [hosted submission pattern](#submit-and-recover).
+- **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm).
+- **Shared private, persistent disk?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running).
+- **No function yet?** [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) locally.
+- **Need a file?** [Try the private CSV app](#try-the-private-csv-app-locally), then [check its hosted cost](#check-cost-before-deployment).
+- **Using a coding agent?** [Preview the export guide](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export).
 
 ### Check a calculation you already have
 
-Choosing a worker for a new app? [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) on your development machine. Keep the local queue there. Use `demo-1` for the finished request and `measure` for the staged job.
+Use a named export from one `.ts` file with no imports or I/O, and a small synthetic JSON object ([batches work too](../examples/bring-a-job/README.md#check-the-bundle)). The built-in CSV example won't work here.
 
-Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.38.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
+1. [Check the imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own), [create a worker](../examples/first-worker-package/README.md#create-the-worker) and finish one request. Or use a succeeded request in `first-job/` from a worker you trust, with its source and input bytes unchanged.
+2. [Stage and compare](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app) using the default 30 seconds or a [longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) up to 120 seconds. Keep the same staged name, timeout and input throughout. Review the files before comparing. The comparison runs them with your permissions. Continue only on `"matchesSavedResult":true`.
+3. Build with Node 24.24+ on 24.x and the verified CLI 0.2.0. For one attempt at the saved `usage-usd-1` rate a 30-second timeout reserves 90 seconds ($0.009). At 120 seconds it reserves 180 ($0.018). Read the exact reservation in the preview before approving. The estimate sets no spending cap.
+4. Log in to the CLI and [check the development project with a dry run](../examples/first-worker-package/README.md#check-which-project-would-receive-the-job). Stop before any upload. Deploying the code and spending credit need separate approvals.
 
-- a succeeded request in the normal `first-job/` directory, made by a worker you trust
-- a named export from one self-contained `.ts` file, unchanged since that request and free of imports and I/O
-- the exact input bytes from that request, as a small JSON object of synthetic data. It can include [a batch of records with the same fields and types](../examples/bring-a-job/README.md#check-the-bundle)
-
-Read the staged files before comparing, because the comparison runs them with your permissions. A match covers one input on your machine. Hosted behavior, access and cost still need their own checks. Before deploying, tighten the input schema and test valid and invalid inputs. Use your job's name, input, timeout and attempt limit in the estimate and submission examples below.
+A match covers one input on your machine. Hosted behavior and access need separate checks. Before deploying, tighten the input schema and test valid and invalid inputs. Then [prepare the Server Actions](../examples/next-hosted-report/README.md#prepare-your-report-once) with one PostgreSQL receipt row, or put your job's name, input, timeout and attempt limit in the examples below.
 
 ## Try a first worker without npm
 

@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.42.0'
+  library_version: '0.42.1'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -17,7 +17,7 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.42.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.42.1 CLI. No other skill is needed. Keep a queue that already works.
 
 ## Recover before starting
 

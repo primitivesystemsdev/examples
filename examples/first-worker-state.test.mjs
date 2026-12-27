@@ -233,6 +233,46 @@ test("the default layout has no marker or state folder", (t) => {
   assert.deepEqual(JSON.parse(ok(work(app, "first-job", "summary"))), { pending: 1, completed: 0 });
 });
 
+test("a partial restore never replaces a named queue or discards its SQLite sidecars", (t) => {
+  const app = tempApp(t);
+  const directory = "first-job-v2";
+  install(app, ...from, "--name", "v2");
+  const path = join(app, directory, "requests.sqlite");
+  const backup = join(app, "backup.sqlite");
+  ok(work(app, directory, "request", "demo-1"));
+  const receipt = ok(work(app, directory, "work-next"));
+  renameSync(path, backup);
+
+  for (const suffix of ["-journal", "-wal", "-shm"]) {
+    writeFileSync(path + suffix, "keep");
+    for (const args of [["request", "demo-1"], ["work-next"]]) {
+      const reply = work(app, directory, ...args);
+      assert.equal(reply.status, 1);
+      assert.equal(reply.stdout, "");
+      assert.match(reply.stderr, /sidecar but no requests\.sqlite/);
+      assert.equal(existsSync(path), false);
+      assert.equal(readFileSync(path + suffix, "utf8"), "keep");
+    }
+    rmSync(path + suffix);
+  }
+
+  renameSync(backup, path);
+  assert.equal(ok(work(app, directory, "confirm", "demo-1")), receipt);
+  assert.equal(ok(work(app, directory, "result", "demo-1")), output);
+});
+
+test("a named worker refuses a database linked to the original queue", posixOnly, (t) => {
+  const app = tempApp(t);
+  install(app, ...from);
+  install(app, ...from, "--name", "v2");
+  ok(work(app, "first-job", "request", "demo-1"));
+  const path = join(app, "first-job", "requests.sqlite");
+  const before = savedRows(path);
+  symlinkSync(path, join(app, "first-job-v2", "requests.sqlite"));
+  refusesAll(app, "first-job-v2", /only regular SQLite files/);
+  assert.deepEqual(savedRows(path), before);
+});
+
 test("misplaced flags write nothing", (t) => {
   const app = tempApp(t);
   const before = readdirSync(app);

@@ -51,6 +51,19 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   rejectsChange('work-checked');
   assert.deepEqual(worker(['pending']), { ids, more: false });
 
+  // A real scheduler tick on one ID must leave the other job alone.
+  const pickup = () => execFileSync(process.execPath, [
+    fileURLToPath(new URL('pickup.mjs', import.meta.url)), 'november'
+  ], { cwd, encoding: 'utf8', timeout: 10000, stdio: 'pipe' });
+  const november = join(cwd, 'november.input.json');
+  writeFileSync(november, changed);
+  assert.throws(pickup, { status: 1, stdout: '', stderr: /Pickup unconfirmed/ });
+  assert.deepEqual(worker(['pending']), { ids, more: false });
+  writeFileSync(november, original);
+  assert.equal(pickup(), 'Saved result confirmed for november\n');
+  assert.deepEqual(worker(['pending']), { ids: ['october'], more: false });
+  assert.deepEqual(worker(['result-checked', 'november'], original), { count: 3, total: 250 });
+
   for (const id of ids) {
     const input = saved(id);
     const receipt = worker(['work-checked', id], input);
@@ -63,5 +76,6 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   assert.deepEqual(worker(['summary']), { pending: 0, completed: 2 });
   t.diagnostic('Both calls rejected on daemon exit 42. Confirm matched both saved requests.');
   t.diagnostic('Changing one cent blocked both pickup and result lookup for October.');
+  t.diagnostic('A scheduled pickup refused a changed input, then completed November alone.');
   t.diagnostic('October and November each total 250. No pending jobs remain.');
 });

@@ -2,17 +2,29 @@
 
 A store has 300 units on hand. How often does demand exceed stock across 100,000 simulated months? Each delivery computes at most 25,000 months. If the consumer saves the first chunk but fails to send the next message, the retry starts at month 25,001.
 
-Run from the repository root with Node 24.20+ on the 24.x line and npm 11.
+## Did the first message arrive?
+
+Try a lost send with Node 24.20+ on 24.x or Node 26. From the repository root, run
 
 ```sh
-cd examples/cloudflare-queues
-npm ci --ignore-scripts --no-fund --no-audit
+node --test examples/cloudflare-queues/producer.test.mjs
+```
+
+These seven checks use Node SQLite and a simulated queue. No install or Cloudflare account is needed. In the first case, the report saves but no message arrives. Looking up the report leaves it at zero trials. Only an explicit requeue starts delivery. Another case delivers the same message twice. Both finish with one result and **49,415 stockouts**.
+
+## Try the Worker with local D1 and Queues
+
+Use Node 24.20+ on 24.x and npm 11. In a fresh checkout, run
+
+```sh
+cd examples/cloudflare-queues &&
+npm ci --ignore-scripts --no-fund --no-audit &&
 npm test
 ```
 
-The install downloads Miniflare and its platform binary. The tests run the [consumer](worker.mjs) in local workerd with Queues and D1. No deployment, account or key is needed. All outbound requests use a test handler.
+The install downloads Miniflare and its platform binary. Five tests run the [producer](producer.mjs) and [consumer](worker.mjs) in local workerd. All outbound requests use a test handler. No deployment, account or key is needed.
 
-Expect five passing tests. The first records starting cursors `0, 25000, 50000, 75000` across four deliveries. The second delivery retries the same message. A duplicate after completion leaves one result visible to its owner.
+This time the send succeeds, but the caller gets HTTP 503. A GET checks the saved row without sending another message. The consumer saves 25,000 trials before its next send fails. The retry reads that checkpoint and continues. Even with a duplicate delivery the owner sees one finished report.
 
 ```json
 {"stock":300,"trials":100000,"stockouts":49415,"totalShortfall":1319085}
@@ -26,16 +38,37 @@ With [at-least-once delivery](https://developers.cloudflare.com/queues/reference
 
 ## Connect your producer
 
-Use [schema.sql](schema.sql) in a private D1 database bound as `DB`. Bind `REPORTS` to the queue this Worker consumes. In an authenticated handler, save a new immutable revision before enqueueing its ID. Derive `owner` from the session. Keep the ID for recovery if sending fails.
+Use [schema.sql](schema.sql) in a private D1 database bound as `DB`. Bind `REPORTS` to the queue this Worker consumes. Save the approved revision in your app before the first request. Give it a unique ID such as `crypto.randomUUID().replaceAll("-", "")`. Keep the ID, owner and stock together.
+
+After authenticating the caller, load the revision they’re allowed to use. Take `owner` from the session. For a new report that runs entirely in the queue, use [saveAndSend](producer.mjs) once.
 
 ```js
-const id = crypto.randomUUID().replaceAll("-", "");
-await env.DB.prepare("INSERT INTO reports(id, owner, stock) VALUES(?, ?, ?)")
-  .bind(id, owner, 300).run();
-await env.REPORTS.send({ id });
+import { saveAndSend } from "./producer.mjs";
+
+const { id, stock } = revision;
+const outcome = await saveAndSend(env, { id, owner, stock });
 ```
 
-For an existing revision, resend just `{ id }`. Reconcile unsent rows if the producer stops between those calls. To read the result, call `readReport(env.DB, owner, id)` from [worker.mjs](worker.mjs) after checking current access. Mark a replaced or withdrawn row `revoked`. Never recycle its ID or edit its inputs in place.
+`sent` means the queue accepted the message. `exists` means the same local request was already saved. It says nothing about delivery. A throw can also follow a successful send.
+
+### Check the original request
+
+In a separate status handler, recheck access to the original revision. This lookup only takes the database.
+
+```js
+import { checkReport } from "./producer.mjs";
+import { readReport } from "./worker.mjs";
+
+const progress = await checkReport(env.DB, owner, revision.id);
+if (progress?.stock === revision.stock && progress.phase === "done") {
+  const result = await readReport(env.DB, owner, revision.id);
+  // Return the result only to this owner.
+}
+```
+
+Stop on a missing row or a different stock count. A `ready` row might already have a message in flight. If reconciliation shows a stalled local request, a separate recovery action can call `requeue(env, { id, owner, stock })` from [producer.mjs](producer.mjs) with the original values. It sends only the ID and can duplicate a delivery. The consumer checks the checkpoint before advancing the report.
+
+Mark a replaced or withdrawn row `revoked`. Never recycle its ID or edit its inputs in place. These helpers exclude [hosted reports](#optional-hosted-calculation).
 
 For a real queue, start with one message per batch. Configure [delayed retries](https://developers.cloudflare.com/queues/configuration/batching-retries/) and monitor a [dead letter queue](https://developers.cloudflare.com/queues/configuration/dead-letter-queues/). For example, in your Wrangler configuration use these queue settings.
 

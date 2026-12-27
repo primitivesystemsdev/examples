@@ -9,6 +9,13 @@ export function exportId(resource, { filter, sort }) {
   return `posts-${filter.month}-${sort.order}`;
 }
 
+// While mounted, follow the original request even if the filters change.
+// After a reload, the same query identifies the same frozen report.
+export async function checkListExport(provider, resource, params, originalId) {
+  const id = originalId ?? exportId(resource, params);
+  return { id, job: await provider.getExport(id) };
+}
+
 export function exportMethods(send) {
   async function read(id, method) {
     if (typeof id !== "string" || !/^posts-2026-1[01]-(ASC|DESC)$/.test(id)) {

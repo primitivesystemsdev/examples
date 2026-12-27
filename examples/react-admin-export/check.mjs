@@ -5,7 +5,7 @@ import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { exportId, exportMethods } from "./provider.mjs";
+import { checkListExport, exportId, exportMethods } from "./provider.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "posts-export-"));
 const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
@@ -44,9 +44,26 @@ try {
   assert.deepEqual(await client.requestExport("posts", params), { id });
   assert.equal(accepted, true);
   assert.deepEqual(requests, ["POST", "GET"]);
-  assert.deepEqual(await client.getExport(id), { status: "pending" });
+
+  // Reopen the list on a different page with no ID in component state.
+  const reopenedRoute = exportHandler(() => "demo");
+  const reopened = exportMethods(async (path, init) => {
+    requests.push(init.method);
+    assert.equal(init.method, "GET");
+    return reopenedRoute(new Request("https://app.invalid" + path, init));
+  });
+  const list = {
+    page: 3, perPage: 25,
+    filter: { published: true, month: "2026-11" },
+    sort: { field: "id", order: "DESC" },
+  };
+  const wrongSort = { ...list, sort: { field: "id", order: "ASC" } };
+  await assert.rejects(checkListExport(reopened, "posts", wrongSort), /unconfirmed/);
+  const pending = await checkListExport(reopened, "posts", list);
+  assert.deepEqual(pending, { id, job: { status: "pending" } });
   assert.equal(JSON.parse(run("first-job/worker.mjs", "work-next")).status, "succeeded");
-  const { status, csv } = await client.getExport(id);
+  // Once the toolbar has the ID, changing the sort must not switch reports.
+  const { job: { status, csv } } = await checkListExport(reopened, "posts", wrongSort, pending.id);
   assert.equal(status, "succeeded");
   const lines = csv.split("\r\n");
   assert.equal(lines.length, 1002);
@@ -55,13 +72,13 @@ try {
     const id = 1002 - i;
     assert.equal(lines[i], `${id},Post ${id},2026-11`);
   }
-  assert.deepEqual(requests, ["POST", "GET", "GET", "GET"]);
+  assert.deepEqual(requests, ["POST", "GET", "GET", "GET", "GET"]);
 
   const request = new Request(`https://app.invalid/exports/${id}`);
   assert.equal((await exportHandler(() => null)(request)).status, 404);
   assert.equal((await exportHandler(() => "other")(request)).status, 503);
   assert.deepEqual(JSON.parse(run("first-job/worker.mjs", "summary")), { pending: 0, completed: 1 });
-  console.log("1 POST, 3 checks, 1 completed export. Recovered 1,001 rows after a lost reply.");
+  console.log("1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.");
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

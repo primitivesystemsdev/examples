@@ -2,7 +2,7 @@
 
 If the export fits in one short request, keep React-admin's [built-in export](https://marmelab.com/react-admin/List.html#exporter). Raise `maxResults` to go past its default of 1,000 records. Use this example when making the CSV takes longer than the HTTP request and the user needs to come back for it.
 
-**Lost a reply?** Keep the original queue, signed-in account, filters and sort. For November's published posts ordered by descending ID, call `dataProvider.getExport("posts-2026-11-DESC")`. This only reads. If you can't confirm the save, stop and check the server before submitting again.
+**Closed the tab or lost the reply?** Sign back into the same account, restore the original month and ID sort order, then choose **Check export**. For November 2026 in descending order this calls `dataProvider.getExport("posts-2026-11-DESC")`. The button only sends a GET. If you can't confirm the save, check the original account and queue before requesting anything else.
 
 ## Try it in a checkout
 
@@ -12,14 +12,14 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the synthetic calculation](
 node examples/react-admin-export/check.mjs
 ```
 
-Expect `1 POST, 3 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response, checks the same ID and starts one worker in another process. The final read gets every row in descending ID order. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
+Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response and creates a fresh client. It checks that reversing the sort can't retrieve the original export, restores the original sort and starts one worker in another process. The final read gets every row in descending ID order. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
 
 ## Wire it into an app
 
 Keep [route.mjs](route.mjs) and [posts.mjs](posts.mjs) together in a new private server directory. The app and worker need the same persistent disk. With permission, generate the local queue once from that directory.
 
 ```sh
-npx --ignore-scripts @primitivesystemsdev/first-worker@0.34.0 --init --from './posts.mjs#exportPosts'
+npx --ignore-scripts @primitivesystemsdev/first-worker@0.54.0 --init --from './posts.mjs#exportPosts'
 ```
 
 Alternatively, use `node /path/to/examples/first-worker.mjs` from a reviewed checkout in place of the npm command. Keep the generated `first-job/` outside the public web root.
@@ -33,7 +33,7 @@ Use a custom [list action](https://marmelab.com/react-admin/List.html#actions) i
 ```jsx
 import { useRef, useState } from "react";
 import { TopToolbar, downloadCSV, useDataProvider, useListContext } from "react-admin";
-import { exportId } from "./provider.mjs";
+import { checkListExport, exportId } from "./provider.mjs";
 
 export function PostActions() {
   const provider = useDataProvider();
@@ -43,23 +43,26 @@ export function PostActions() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function click() {
+  async function click(action) {
     setBusy(true);
     try {
-      if (!id) {
-        const params = { filter: { ...filterValues, ...filter }, sort };
+      const params = { filter: { ...filterValues, ...filter }, sort };
+      if (action === "request") {
         const requested = exportId(resource, params);
         setId(requested);
         const saved = await provider.requestExport(resource, params);
         if (saved.id !== requested) throw new Error();
-        setMessage("Export requested.");
+        setMessage(`Requested ${requested}.`);
       } else {
-        const job = await provider.getExport(id);
+        const { id: target, job } = await checkListExport(provider, resource, params, id);
         if (!button.current) return;
-        if (job.status === "pending") return setMessage("Still preparing the CSV.");
+        if (job.status === "pending") {
+          setId(target);
+          return setMessage(`Preparing ${target}.`);
+        }
         if (job.status !== "succeeded" || typeof job.csv !== "string") throw new Error();
-        downloadCSV(job.csv, "posts");
-        setMessage("Download started.");
+        downloadCSV(job.csv, target);
+        setMessage(`Download started for ${target}.csv`);
         setId(undefined);
       }
     } catch {
@@ -71,8 +74,11 @@ export function PostActions() {
 
   return (
     <TopToolbar>
-      <button ref={button} type="button" onClick={click} disabled={busy}>
-        {id ? "Check export" : "Request export"}
+      <button type="button" onClick={() => click("request")} disabled={busy || !!id}>
+        Request export
+      </button>
+      <button ref={button} type="button" onClick={() => click("check")} disabled={busy}>
+        Check export
       </button>
       <span role="status">{message}</span>
     </TopToolbar>
@@ -80,6 +86,13 @@ export function PostActions() {
 }
 ```
 
-Set `actions={<PostActions />}` on your `<List>`. Key the list by signed-in account and resource so pending IDs don't follow a user change. Try `filter={{ published: true }}`, `filterDefaultValues={{ month: "2026-11" }}` and `sort={{ field: "id", order: "DESC" }}`. Choose **Request export**, then **Check export**. After confirming a pending save and checking that no other worker is active, run `node first-job/worker.mjs work-next` in the new demo directory. Choose **Check export** again to download `posts.csv`.
+Set `actions={<PostActions />}` on your `<List>`. Key the list by signed-in account and resource so pending IDs don't follow a user change. Try `filter={{ published: true }}`, `filterDefaultValues={{ month: "2026-11" }}` and `sort={{ field: "id", order: "DESC" }}`.
 
-The button keeps the original ID while mounted. Persist it per account if users need to leave the page. The sample invents titles and freezes each month. For live data, pin an authorized snapshot and revision in the saved request, escape CSV cells safely and enforce permissions on every download. Keep the JSON result below 256 KiB. For larger files, store the artifact privately and return a small receipt instead.
+1. For a new report, choose **Request export** once. When you see `Requested posts-2026-11-DESC`, close the tab.
+2. Reopen the same list with the original filters and sort. Choose **Check export**. Any page works. If the CSV downloads, you're done.
+3. If it says `Preparing posts-2026-11-DESC` and no other worker is active, run `node first-job/worker.mjs work-next` in the new demo directory.
+4. Choose **Check export** again to download `posts-2026-11-DESC.csv`.
+
+While the toolbar stays mounted, **Check export** follows the original request even if the list changes. After a reload, a different month or sort can open a different saved report. The sample freezes each month and invents the titles.
+
+For live data, save the report ID with the signed-in account so users can find it again. Pin an authorized snapshot and revision, escape CSV cells safely and check permissions on every download. Keep the JSON result below 256 KiB. For larger files, store the artifact privately and return a small receipt instead.

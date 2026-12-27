@@ -465,18 +465,18 @@ test("missing files, invalid JSON and wrong arguments fail clearly", t => {
   fails(run(), /calculation\.ts is missing/);
 });
 
-function trial(t, seconds = 30, cost = (seconds + 60) * 100) {
+function trial(t, seconds = 30, cost = (seconds + 60) * 100, answer = ["ok"]) {
   const { root, save, paths } = fixture(t, "my-job", seconds);
   const records = join(root, "records");
   const input = join(root, "my input.json");
   const bytes = '{"rate":3}\n';
   mkdirSync(records, { mode: 0o700 });
   writeFileSync(input, bytes);
-  writeFileSync(join(records, "result.json"), '["ok"]\n');
+  writeFileSync(join(records, "result.json"), JSON.stringify(answer) + "\n");
   save(data => {
     priced(undefined, seconds + 60, cost)(data);
     data.comparison.inputSha256 = sha(bytes);
-    data.comparison.resultSha256 = sha('["ok"]');
+    data.comparison.resultSha256 = sha(JSON.stringify(answer));
     writeFileSync(join(records, "comparison.json"), JSON.stringify(data.comparison));
   });
   const cli = join(import.meta.dirname, "../first-worker.mjs");
@@ -518,6 +518,16 @@ test("trial settings need an explicit limit, matching saved files and no prior a
     const prior = trial(t);
     writeFileSync(join(prior.records, file), "");
     fails(prior.check(flag, "9000"), /existing deployment or trial/);
+  }
+});
+
+test("explain a matched answer the trial cannot compare, without printing it", t => {
+  const saved = value => trial(t, 30, 9000, value).check(flag, "9000");
+  fails(saved(null), /answer is null/);
+  fails(saved({ artifactId: secret }), /top-level artifactId/);
+  for (const answer of [false, 0, { nested: { artifactId: secret } }]) {
+    const child = saved(answer);
+    assert.deepEqual([child.status, child.stdout, child.stderr], [0, "my-job 30 9000\n", ""]);
   }
 });
 

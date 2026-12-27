@@ -29,7 +29,7 @@ In containers, [keep the queue on a Docker volume](#keep-the-queue-on-a-docker-v
 Not sure a worker fits? See where a sample 90-second report should run.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where --demo
 ```
 
 The demo returns `"path":"local_worker"` because its report outlasts a
@@ -56,7 +56,7 @@ Run the two cases below with synthetic data. The check uses temporary
 SQLite files and leaves no project behind. npm can cache the package.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --json
 ```
 
 The command exits 0. Inside each case, `exits: [42, 0]` means the worker
@@ -99,7 +99,7 @@ invoice amounts. Keep the absolute path to this folder. Run each command on
 its own from here and stop on any error.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --example
 ```
 
 A fresh directory starts a separate queue. If you already tried saving the
@@ -239,7 +239,7 @@ confirm that request. npm may download the CLI.
 cd invoice-worker &&
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/invoice.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --stage-job demo-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job demo-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -248,7 +248,7 @@ Read all three files. The job takes `{"items":[50,75,125]}` and passes
 with your permissions. If you trust it, continue in the same shell.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
@@ -268,7 +268,7 @@ Start in a private directory that has no `forecast-worker/` folder. Run every
 command for this example from that same directory, in Bash or Zsh.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -301,7 +301,7 @@ a standalone copy. Staging and comparing run locally and upload nothing.
 
 ```sh
 (cd ./forecast-worker &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --stage-job demo-1 measure review < sample.json) &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job demo-1 measure review < sample.json) &&
 cat forecast-worker/review/jobs/*
 ```
 
@@ -309,7 +309,7 @@ If staging fails, stop. **Read all three files before comparing.** The next
 command runs this code with your permissions. Continue only if you trust every line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --compare-job forecast-worker/review < forecast-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job forecast-worker/review < forecast-worker/sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
@@ -339,7 +339,7 @@ This exercise calls the handler directly with Fetch requests. It opens no
 port and uses a synthetic account. No application credentials are needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --forecast &&
 cd forecast-worker &&
 cat forecast.ts sample.json route-demo.mjs first-job/job.json
 ```
@@ -492,7 +492,7 @@ contains `invoice-worker/`.
 
 ```sh
 (cd ./invoice-worker &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --from './report.mts#buildReport' --name v2)
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --from './report.mts#buildReport' --name v2)
 ```
 
 If setup fails, stop. If the original worker used `--separate-state`, add that
@@ -538,7 +538,7 @@ app, check its imports before creating a queue. For example, in a CommonJS
 app with an ESM export in `src/report.mts`, run this from the app directory.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --check-entry './src/report.mts#buildReport'
 ```
 
 The check uses Node’s experimental VM modules in a separate process. It
@@ -556,7 +556,7 @@ side effects and dependencies on the file name before running it.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --from ./src/report.ts#buildReport
 ```
 
 Once you've reviewed the code, run this in the worker environment.
@@ -648,7 +648,7 @@ These steps set a 30-second limit. If your job needs longer, use
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --stage-job report-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job report-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -657,12 +657,26 @@ input schema. The next command runs this code with your filesystem
 permissions. Continue in the same terminal only if you trust every line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
 Stop on any error. Keep `comparison.json` private. Each new staging run needs
 a fresh path.
+
+**Did the local answer match but show `hostedTrialIssue`?** Stop before
+building or uploading. The comparison succeeded locally. The hosted trial
+needs an inline answer it can check.
+
+- `null-result` means your function returned `null`. For a new sample,
+  return an explicit result such as `{ found: false }`.
+- `artifact-reference` means the SDK would interpret a top-level
+  `artifactId` as a file reference. If the value is an ordinary label,
+  use a field such as `sourceId`. Keep real files out of this trial.
+
+Keep the saved job intact. Test a different return value in a separate
+worker with an unused `--name` and a fresh sample. On 0.43.0 or 0.44.0
+with a completed comparison, [check the original answer offline](https://github.com/primitivesystemsdev/examples/blob/c7c441b157142879de11daebcc10cd64911f1afd/examples/bring-a-job/README.md#check-the-input-and-result).
 
 #### Check a 30-second job locally
 
@@ -682,7 +696,7 @@ set -C
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
 )
 ```
 
@@ -700,7 +714,7 @@ stale. The check reads local files only. It sets no spending cap and
 approves no run.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
 [Check the input and result](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-input-and-result) before considering deployment.
@@ -725,7 +739,7 @@ selects `first-job/`. Replace `report-1` with your completed ID.
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --stage-job report-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --stage-job report-1 measure "$stage" --timeout-seconds 120 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -734,11 +748,12 @@ cat "$stage/jobs/"*
 your permissions. Continue in the same shell only if you trust every line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
-Stop on any error.
+Stop on any error or [`hostedTrialIssue`](#take-a-finished-calculation-to-a-serverless-app)
+before building or uploading.
 
 For the build, use Node 24.24+ on 24.x and the
 [verified CLI 0.2.0](https://primitivesystems.dev/docs/install). Replace the
@@ -755,7 +770,7 @@ set -C
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
 )
 ```
 
@@ -792,7 +807,7 @@ unchanged. From the app root, run
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
 With `--development-project` last, the saved dry run must name that project
@@ -821,7 +836,7 @@ The command itself only reads local files.
 set +x
 unset JOBS_API_KEY
 records="$HOME/measure-trial"
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --inspect-trial "$records"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --inspect-trial "$records"
 ```
 
 Exit 0 means the local record shows `accepted`. Keep the returned
@@ -842,7 +857,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --example --separate-state
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --example --separate-state
 ```
 
 If setup fails, stop. For your own function, put `--separate-state` last, after
@@ -1152,7 +1167,7 @@ to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-
 before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -1174,7 +1189,7 @@ Use a new private directory. Stop on any error.
 mkdir -m 700 first-worker-trial &&
 cd first-worker-trial &&
 printf '%s\n' '{"private":true,"intent":{"skills":["@primitivesystemsdev/first-worker#primitive-local-forecast"]}}' > package.json &&
-npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.44.0
+npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.45.0
 ```
 
 From `first-worker-trial/`, list the permitted skills, then print the guide
@@ -1208,8 +1223,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.44.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.44.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.45.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.45.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -1227,7 +1242,7 @@ path and never saves or submits the data. Check your job schema separately.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.44.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.45.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -1315,7 +1330,7 @@ See **Keep an existing reports page** in the generated
 From the project root, run
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres --nextjs
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --postgres --nextjs
 ```
 
 The command creates only `postgres-worker/`. It leaves an existing directory
@@ -1336,8 +1351,8 @@ origin and PostgreSQL pool. The server must authorize every request.
 | `client.ts.template` | `lib/order-report.ts` |
 | `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
 
-[Connect the route and try losing the reply](https://github.com/primitivesystemsdev/examples/blob/c1dea2ef9af7f901d3c9f58c6ffd218f0d8a417e/examples/next-postgres/README.md#add-one-app-router-route).
-Use the templates above and skip the guide’s downloads. Load all ten orders
+[Connect the route and try losing the reply](https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples/next-postgres/README.md#add-one-app-router-route).
+Use the templates above and skip the guide’s generator. Load all ten orders
 from `postgres-worker/server/demo-orders.sql` in a disposable database.
 Five belong to `demo-alice` in November. Save one report in the app, leave
 the page and confirm it before running the worker. Check again afterward.
@@ -1352,7 +1367,7 @@ comes back. The app can check the same request when they return.
 confirm the original ID and month on the original path. The default is
 `POST /reports/requests/confirm`. This only reads. After a match, use
 the returned location to check the status.
-[Recover the November sample](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md#lose-the-reply-on-purpose).
+[Recover the November sample](https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples/tanstack-postgres/README.md#lose-the-reply-on-purpose).
 
 For a new worker, start at the root of a TanStack Start React app using
 Node 24.24+ on 24.x, npm 11 and file routes in `src/routes/`. Check that
@@ -1362,7 +1377,7 @@ instead. See **Keep an existing reports page** in the generated
 `postgres-worker/server/route.md` before copying the templates.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres --tanstack
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --postgres --tanstack
 ```
 
 This creates the [PostgreSQL worker](#start-a-postgresql-worker) and two
@@ -1381,8 +1396,8 @@ node --test postgres-worker/server/route.test.mjs
 Keep the worker at the app root. Stop on a file conflict. Before you put
 the templates in place, connect your session, report permissions, trusted
 origin and PostgreSQL pool in `src/lib/report-access.server.ts`.
-[Follow the guide from the access file onward](https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md#add-one-server-route).
-Skip its generator and downloads. The guide covers a separate worker process,
+[Follow the guide from the access file onward](https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples/tanstack-postgres/README.md#add-one-server-route).
+Skip its generator. The guide covers a separate worker process,
 a disposable database and a longer job for a frozen month.
 
 ## Start a PostgreSQL worker
@@ -1396,7 +1411,7 @@ command writes the example. It won't install `pg` or connect to a database.
 Review the generated files before running the route tests.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --init --postgres
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --init --postgres
 ```
 
 ```sh
@@ -1461,7 +1476,7 @@ A separate worker finishes the report. Start with an app and worker that share a
 persistent disk and have no queue yet.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where --demo
 ```
 
 Look for `"path":"local_worker"`. The JSON also has a `reason`, a `nextCheck`
@@ -1472,7 +1487,7 @@ If the app and worker can't share a disk, change `sharedPrivateDisk` to `false`.
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where
 ```
 
 Now look for `"path":"compare_hosted"`. It suggests comparing a hosted job with
@@ -1483,7 +1498,7 @@ If the report reads private orders from PostgreSQL, try the same check
 with these answers. The app and worker can't share a disk.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --where <<'JSON'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --where <<'JSON'
 {"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"small","data":"sensitive"}
 JSON
 ```
@@ -1519,7 +1534,7 @@ Your export takes 90 seconds and the request times out in 10. Does it need
 a queue? The optional [OpenCode V2 plugin](https://opencode.ai/docs/plugins/)
 can help you decide before you write a worker.
 
-Review `opencode/job-input/index.js` in the [0.44.0 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.44.0?activeTab=code)
+Review `opencode/job-input/index.js` in the [0.45.0 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.45.0?activeTab=code)
 before installing it in a trusted project. In the project's
 `opencode.json`, add this source to `plugins`. Keep unrelated settings.
 If you already use the Git source or a local copy, replace it so there's
@@ -1527,7 +1542,7 @@ only one copy of `primitive-job-input`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.44.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.45.0"]
 }
 ```
 
@@ -1572,7 +1587,7 @@ Six reports arrive in ten seconds. Each customer wants a result within a
 minute of asking. Compare one through four concurrent jobs.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.44.0 --size 60000 4 --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.45.0 --size 60000 4 --demo
 ```
 
 Look for `"firstOnTimeSlots":3`. At two slots one customer waits 62 seconds

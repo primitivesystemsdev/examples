@@ -4,6 +4,21 @@ An export request should survive the process that received it. Here the request 
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x in a private local directory. The worker uses synthetic data. The SQLite worker runs locally with no external packages, credentials or network access.
 
+## Lost a reply?
+
+You can check a saved export with the files you already have. If you generated this worker with `@primitivesystemsdev/first-worker@0.38.0` or the TanStack add-on, you may see a message saying it’s safe to repeat the command. **Don’t repeat `work-next` to recover a reply.** It can start a different export.
+
+Return to the directory containing the original `first-export.sqlite`. Use your saved ID in place of `november`.
+
+```sh
+node worker.mjs status november
+```
+
+Check the ID and month (`november` and `2026-11` here). Stop if either differs or the read fails, even if the worker suggests saving a request. Don’t resubmit or create a new queue.
+
+- `pending` means another process may still be working. Check again later.
+- For `succeeded`, [save a verified copy](#save-the-finished-csv) with the original ID and month and an unused filename. The receipt alone doesn’t verify the CSV. Neither command runs a job.
+
 ## Request a report and close the terminal
 
 ```sh
@@ -14,7 +29,7 @@ node worker.mjs status november
 
 The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Repeating the first request is safe. Changing its month while keeping the same ID fails. Stop if the request fails. Looking up that ID alone can show a previous export.
 
-Lost the reply? In the original directory, run `node worker.mjs status november`. Check the ID and month before continuing. If the request is missing, check the directory and database before submitting anything else.
+[Lost the reply?](#lost-a-reply) Check the original receipt before continuing.
 
 ### Count the exports without printing IDs
 
@@ -56,10 +71,23 @@ Expect `"status":"saved"` with `"file":"november.csv"` and the numbers above.
 If the job is pending, the command creates no CSV. Check the status and
 try again after it succeeds. The save command never runs a job.
 
-If the terminal closes, the file might already be there. The command
-refuses to replace even an empty file. Choose a new name to recover a fresh
-copy. For the filename rules and temporary file cleanup, run
-`node save-csv.mjs --help`.
+### Did the file save?
+
+If the terminal closed before you saw the receipt, stay in the same directory.
+Check `node save-csv.mjs --help`. If it lists `--check`, compare the file that
+might already be there with the original result.
+
+```sh
+node save-csv.mjs --check november 2026-11 november.csv
+```
+
+Expect `"status":"verified"` for an exact match. This only reads. It tells
+you the bytes match, regardless of who created the file. Keep the directory
+private and leave the file in place while checking.
+
+If the file is missing, differs or your older worker lacks `--check`, use an
+unused name to save a verified copy. The save command refuses to replace even
+an empty file. See `--help` for filename rules and temporary file cleanup.
 
 To stream a completed result to another program, use
 `node worker.mjs csv november` and check its exit status.

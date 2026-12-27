@@ -151,6 +151,20 @@ test("a result survives when the worker's reply is lost", async () => {
   assert.equal(countExports(), 1);
 });
 
+test("a lost work-next reply calls for a status check before another pickup", async () => {
+  assertReply(await run("request", "november", "2026-11"), pending);
+  const later = { ...pending, id: "later" };
+  assertReply(await run("request", later.id, later.month), later);
+
+  const child = start("work-next");
+  child.stdout.destroy();
+  const lost = await finish(child);
+  assertFailure(lost, 1, /work-next again can start a different export/);
+  assert.match(lost.stderr, /node worker\.mjs status ID/);
+  assertReply(await run("status", "november"), succeeded);
+  assertReply(await run("status", later.id), later);
+});
+
 test("work-next finishes one saved request per run, in insertion order", async () => {
   // Reverse alphabetical, so sorting by ID would pick the wrong one.
   const ids = ["zulu", "mike", "alpha"];
@@ -196,11 +210,11 @@ test("bad arguments and unknown exports fail without creating files", async () =
   ];
   for (const args of invalid) assertFailure(await run(...args), 2, /Unexpected arguments/);
   for (const command of ["work", "status", "csv"]) {
-    assertFailure(await run(command, "november"), 1, /No first-export\.sqlite/);
+    assertFailure(await run(command, "november"), 1, /No first-export\.sqlite.*original directory/);
   }
   assertFailure(await run("work-next"), 1, /No first-export\.sqlite/);
   assert.deepEqual(readdirSync(dir), []);
 
   assertReply(await run("request", "november", "2026-11"), pending);
-  assertFailure(await run("status", "december"), 1, /No export has the ID december/);
+  assertFailure(await run("status", "december"), 1, /No export has the ID december.*original directory and ID/);
 });

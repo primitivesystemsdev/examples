@@ -92,6 +92,8 @@ its result. You can repeat `node demo-client.mts` without submitting work.
 To make the same requests over HTTP,
 [run the Node server and use curl](../invoice-http/README.md).
 
+After `3 amounts, 250 cents`, you can [replay the saved calculation](../invoice-replay/README.md) locally with `november`. It uses the existing request and skips HTTP.
+
 ## Use the contract
 
 Give `examples/invoice-openapi/openapi.json` to a generator that supports

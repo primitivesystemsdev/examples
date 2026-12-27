@@ -17,7 +17,7 @@ node --run worker -- status november
 
 `status` shows whether the request is pending or succeeded. `work november` finishes only that request, even if another ID was queued first. It reports 100,000 rows and 2,377,880 bytes. The last command reads the receipt again.
 
-If the reply is lost, check `status november` first. Only run `work november` again if it is pending. Two workers can both compute the CSV, but only one result is saved. Reusing an ID with a different month fails.
+If the reply is lost, check `status november` first. Check the ID and month. Never use `work-next` to recover a reply. It can run a different export. Only run `work november` again if the original request is pending. Two workers can both compute the CSV, but only one result is saved. Reusing an ID with a different month fails.
 
 ## Save the finished CSV
 
@@ -27,7 +27,13 @@ On macOS or Linux, use a local disk with hard link support. From the app root, r
 node --run save:csv -- november 2026-11 november.csv
 ```
 
-The command reads the saved result, checks its month, size and SHA-256 against the receipt, then writes a new `first-export/november.csv`. It leaves the queue and any existing file alone. If you missed the reply, check for the file first. To get another copy, change only the filename.
+The command reads the saved result, checks its month, size and SHA-256 against the receipt, then writes a new `first-export/november.csv`. It leaves the queue and any existing file alone. If you missed the reply, check the same file from the app root.
+
+```sh
+node --run save:csv -- --check november 2026-11 november.csv
+```
+
+A `verified` result means the bytes match. This reads the existing file and leaves it in place. To get another copy, change only the filename in the save command.
 
 ## Pick up work without an ID
 

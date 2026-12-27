@@ -2,6 +2,8 @@
 
 Generate a blank TanStack Start app, request a CSV and close your terminal. Finish that export from a new terminal, even if someone queued another one first. The app can check the saved CSV without sending its contents to the browser.
 
+**Already requested a CSV and lost the reply?** Skip setup. From the original app root, run `node --run worker -- status november` with the original ID. [Check the month and recover the file](../first-export/README.md#lost-a-reply) from `first-export/`. Repeating `work-next` can finish a different export.
+
 ## Create the app
 
 Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/9e5b7812d46d878c9d2cd9e518e807b25ec561d5/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.

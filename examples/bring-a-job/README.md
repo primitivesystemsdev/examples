@@ -161,28 +161,61 @@ npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=opti
 )
 ```
 
-Stop on any error. Set `cli` below to the absolute path to [verified CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `"${first:?}"` for the 0.49.0 installation resolved above. Otherwise replace it with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0` after approving the download. Both builds run locally.
+Stop on any error. Set `cli` below to the absolute path to [verified CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `"${first:?}"` for the 0.49.0 installation resolved above or set `first` to the absolute path of your installed 0.50.0 executable. Otherwise replace it with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0` after approving the download. Both builds run locally.
+
+**Already tried to submit this forecast?** [Read the original records](TERMINAL.md#read-the-original-records) instead. Don't start a new trial.
+
+**No app server?** If the npm CLI forecast matched `demo-1`, change `mode=check` to `mode=terminal` to save both previews where `--trial-settings` can read them. Use a private `forecast-worker/` with the original `review/` stage and no existing previews beside it. This step needs no account or key.
+
+To check against a one-cent budget, append `--max-credit-micro-usd 10000` to the `--check-preview` command before its final `&&`. This checks the saved estimate. It cannot cap spending or tell you your balance. [Review the input limits](#check-the-input-and-result) before going further.
 
 ```sh
 (
+set +x
+unset JOBS_API_KEY
+mode=check
 cli="/absolute/path/to/node_modules/.bin/primitivectl"
 stage="${forecast:?}/review"
 umask 077
 [ -f "$stage/comparison.json" ] || { echo "Finish the local comparison first." >&2; exit 1; }
 [ -x "$cli" ] || { echo "Set cli to the absolute path of primitivectl 0.2.0." >&2; exit 1; }
-out=$(mktemp -d "$forecast/bundle-check.XXXXXXXX") &&
-(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
-(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
+case "$mode" in
+  check) out=$(mktemp -d "$forecast/bundle-check.XXXXXXXX") || exit 1 ;;
+  terminal)
+    [ "$stage" = "$forecast/review" ] && [ ! -L "$forecast" ] && [ ! -L "$stage" ] ||
+      { echo "Use the original forecast-worker and review folders without links." >&2; exit 1; }
+    out="$forecast"
+    for file in "$out/validate.json" "$out/preview.json"; do
+      [ ! -e "$file" ] && [ ! -L "$file" ] ||
+        { echo "Stop. Check the existing preview files first." >&2; exit 1; }
+    done ;;
+  *) echo "Choose check or terminal." >&2; exit 1 ;;
+esac
+set -C
+validation=$(cd "$stage" && "$cli" validate jobs/measure.ts --json) ||
+  { echo "Validation failed. Check the three job files and the builder." >&2; exit 1; }
+preview=$(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json) ||
+  { echo "Local deploy preview failed. Stop before deployment." >&2; exit 1; }
+printf '%s\n' "$validation" > "$out/validate.json" &&
+printf '%s\n' "$preview" > "$out/preview.json" &&
 "${first:?}" --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
 printf 'Previews saved in %s\n' "$out"
 )
 ```
 
-Expect `Both offline previews match the 3 staged files for measure.` Each run saves to a new folder, so it never reads or replaces an older preview. Keep these folders out of Git.
+Expect `Both offline previews match the 3 staged files for measure.` Keep the files out of Git. `terminal` saves both files beside `review/` before checking them. Stop on any error, even if both files exist. Use `check` for repeat checks in a fresh folder.
 
-**Nothing is deployed.** `deploy --dry-run` builds a local preview without uploading code or using an account. A match does not approve a deployment. That is a separate step under [Connect the app](#connect-the-app), with its own approval.
+**After a successful terminal check**, use the same shell to point First Worker at the original folder. Skip this step for `check`.
 
-To compare the estimate with a one-cent budget, add `--max-credit-micro-usd 10000` right after `"$out/preview.json"` in the `--check-preview` line and run the second block again. A match checks the files and the estimate. It cannot cap spending or tell you your balance. [Review the input limits](#check-the-input-and-result) before going further.
+```sh
+cd "${forecast:?}" &&
+scratch=$(pwd -P) &&
+stage="$scratch/review"
+```
+
+Continue with the [terminal helper](TERMINAL.md#get-the-terminal-helper) using `local_id=demo-1` and the same `sample.json`. This reuses both offline previews and your saved answer.
+
+**Nothing is deployed.** `deploy --dry-run` builds a local preview without uploading code or using an account. Get separate approval to deploy. Choose either the terminal or [your app](#connect-the-app) for submission, never both.
 
 ### Check your own stage
 

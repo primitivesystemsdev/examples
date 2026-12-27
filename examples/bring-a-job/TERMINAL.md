@@ -16,6 +16,32 @@ You'll need Bash or Zsh on macOS or Linux, Node 24.24 or newer on 24.x, one oper
 
 Run one block at a time in a private terminal with tracing off. Stop on unexpected output or errors. These instructions were tested offline with a real CLI preview and simulated service replies. A local match doesn't guarantee a hosted match or a finish within the staged timeout.
 
+### Reuse the npm forecast
+
+Skip this step unless you [checked the npm CLI forecast](README.md#check-the-npm-forecast) with the default `review/` stage. Keep `forecast` set to the original private `forecast-worker` directory. Replace `bundle-check.XXXXXXXX` with the folder name the check printed.
+
+The terminal check looks for both previews next to `review/`. Copy them once without rebuilding or changing the original files. Stop if either destination already exists.
+
+```sh
+cd "${forecast:?}" &&
+scratch=$(pwd -P) &&
+stage="$scratch/review" &&
+(
+  set -eC
+  umask 077
+  previews="$scratch/bundle-check.XXXXXXXX"
+  test -f "$stage/comparison.json"
+  for file in validate.json preview.json; do
+    test -s "$previews/$file"
+    test ! -e "$file" && test ! -L "$file" || exit 1
+  done
+  cat "$previews/validate.json" > validate.json
+  cat "$previews/preview.json" > preview.json
+)
+```
+
+Stay in this folder. The original `demo-1` result has 623 stockouts in 10,000 simulated months.
+
 ## Get the terminal helper
 
 **Using the [Next.js actions](../next-hosted-report/README.md#prepare-your-report-once)?** For a matched stage of 30 to 120 seconds, skip this download. [Save the answer](#save-the-answer) with `trial=''`. After an approved deployment, return to the app guide. Never submit from both places.
@@ -38,7 +64,7 @@ With permission, download the [eight-file archive](https://github.com/primitives
 
 From the app root in the same shell, edit this block once. Use your original worker, ID and input bytes, even for a top-level list. For `--name v2`, set `worker="$app/first-job-v2/worker.mjs"`. The comparison doesn't store the request ID. Pick your own credit limit in whole micro-USD before checking the estimate. For example, a 30-second job at the saved rate needs 9,000.
 
-Set the CLI path, development Settings IDs, an unused upload profile and a new private records path outside Git and synced folders, with no symlinks. Keep these values and the absolute paths for recovery, including `$scratch`. Never put a key in this block.
+**For the npm CLI forecast or invoice**, stay in `forecast-worker/` or `invoice-worker/` and change `local_id` to `demo-1`. Set the CLI path and a new private records path outside Git and synced folders, with no symlinks. Keep the absolute paths, including `$scratch`, for recovery. No account, project or key is needed yet.
 
 ```sh
 umask 077
@@ -49,15 +75,12 @@ worker="$app/first-job/worker.mjs"
 local_id=report-1
 input_file="$app/sample.json"
 max_credit=18000
-upload_profile=measure-upload
 cli='/absolute/path/to/node_modules/.bin/primitivectl'
 trial="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/terminal.mjs"
 records="$HOME/measure-trial"
-export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
-export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
 ```
 
-Read the saved answer without running the calculation again. If the records directory already exists, stop and check what's in it.
+Read the saved answer without running the calculation again. On a failed read, check the original ID, worker and input file. Don't save a new request. If the records directory already exists, stop and check what's in it.
 
 ```sh
 (
@@ -66,15 +89,18 @@ Read the saved answer without running the calculation again. If the records dire
   test -z "${trial?}" || test -f "$trial"
   test -f "$worker"
   test "$stage" = "${scratch:?}/review"
-  test -f "$scratch/validate.json"
-  mkdir -m 700 "$records"
+  test -s "$stage/comparison.json"
+  test -s "$scratch/validate.json"
+  test -s "$scratch/preview.json"
+  answer=$(node "$worker" result-checked "${local_id:?}" < "${input_file:?}") || exit 1
+  mkdir -m 700 "${records:?}" || exit 1
   cp "$stage/comparison.json" "$records/"
-  node "$worker" result-checked "$local_id" < "${input_file:?}" > "$records/result.json"
+  printf '%s\n' "$answer" > "$records/result.json"
   shasum -a 256 "${input_file:?}" "$stage/comparison.json"
 )
 ```
 
-Keep both hashes. Stay in your app root. With permission, npm 11 can download First Worker 0.42.0. If you already have that version installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0` with `./node_modules/.bin/primitive-first-worker` in both checks below.
+Keep both hashes. Stay in your app root. With permission, npm 11 can download First Worker 0.42.0. If you already have 0.42.0 or 0.50.0 installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0` with the quoted absolute path to its `node_modules/.bin/primitive-first-worker` in both checks below.
 
 Check the original input, saved answer, stage and both offline previews. The last flag applies only when `trial` names the terminal helper. Stop unless the job, timeout and estimate match your review. This reads local files and grants no approval.
 
@@ -91,6 +117,16 @@ printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$j
 ## Check the destination before you deploy
 
 First [save and check the answer](#save-the-answer). Keep the original `$scratch/preview.json`. It can pass the local checks even if it has no destination.
+
+You can stop at the estimate. For a hosted run, review [pricing](https://primitivesystems.dev/pricing) and [limits](https://primitivesystems.dev/limits). If you choose to proceed, use your verified account or [sign up](https://primitivesystems.dev/signup) and verify your email. Follow only the project setup step in the [quickstart](https://primitivesystems.dev/docs).
+
+Use an empty development project with deployment enabled and enough workspace credit. Copy both IDs from Settings and choose an unused profile name. Save these values for recovery. Never paste a key into this block.
+
+```sh
+upload_profile=measure-upload
+export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
+export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
+```
 
 The next two blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same shell, profile, session and stage through activation.
 
@@ -218,7 +254,7 @@ gh first-worker inspect-trial "$records"
 
 Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. Even then, `hostedResult` is `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. An npm error before any JSON tells you nothing about the run. Don't submit again to check. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
 
-**Read with the terminal helper.** You can skip GitHub CLI. Keep `records` from the first block in this section. Restore the original helper path and both IDs from [your settings](#save-the-answer). Keep the write key unset.
+**Read with the terminal helper.** You can skip GitHub CLI. Keep `records` from the first block in this section. Restore the original helper path and both development IDs. Skip login and deployment. Keep the write key unset.
 
 ```sh
 unset JOBS_API_KEY

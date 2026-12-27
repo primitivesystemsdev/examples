@@ -1,6 +1,6 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-**Already sent a request?** Don’t resubmit. [Reopen the November export](#reopen-the-november-export), [confirm your function or invoice](docs/first-worker.md#did-my-request-save) or [confirm the PostgreSQL request](docs/nextjs.md) with the same account, ID and month. For hosted jobs, [check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records).
+**Already sent a request?** Don’t resubmit. [Reopen the November export](#reopen-the-november-export), [confirm your function or invoice](docs/first-worker.md#did-my-request-save) or [confirm the PostgreSQL request](docs/nextjs.md) with the same account, ID and month. For hosted jobs, [check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records). For the workspace forecast, [send only a GET](examples/workspace-forecast/README.md#read-the-original-request) from the original `apps/web`.
 
 A CSV export takes 90 seconds. Your endpoint times out after 10. [How does the customer get the file after closing the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
 
@@ -178,14 +178,14 @@ For a longer example, [run a stock forecast locally](examples/first-worker-packa
 - **Longer calculations.** [Set a deadline for one pickup](docs/first-worker.md#run-a-15-minute-calculation).
 - **Your editor.** Use [VS Code or Neovim](examples/own-function/editor/README.md), [Zed](examples/own-function/zed/README.md) or [IntelliJ IDEA](examples/own-function/jetbrains/README.md).
 - **Node.js without npm.** [Save a report from a ZIP](examples/own-function/quick-report.md) and read it from a new terminal.
-- **TanStack Intent.** [Preview the packaged forecast guide](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
+- **TanStack Intent.** [Preview the packaged forecast guide](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). In a workspace, a hoisted CLI can run while Intent misses the guide. Declare First Worker in your app, as in [this `apps/web` manifest](examples/workspace-forecast/apps/web/package.json).
 - **Browser only.** [Crash a worker after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/) and count the records after each retry.
 
 ## Add a worker to your app
 
 The `./invoice-worker/...` paths belong to the trial. The app guides below use your app's own directory, where `first-job/` is a different worker with its own queue.
 
-In a pnpm workspace, [start in the package that owns your function](docs/first-worker.md#save-and-finish-one-request). That keeps the queue beside the app and lets the shell read the right input file.
+In a pnpm workspace, [start in the package that owns your function](docs/first-worker.md#save-and-finish-one-request). That keeps the queue beside the app and lets the shell read the right input file. For npm, try [the `apps/web` forecast](examples/workspace-forecast/README.md). In Next.js, [keep routes under `src/app/`](examples/next-postgres/README.md#add-one-app-router-route) if your pages are there. A second `app/` beside `src/` can hide them.
 
 | Starting point | Next step |
 | --- | --- |

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,12 +18,18 @@ async function guideOrSetup() {
     throw new Error("This app must declare First Worker and permit " + use);
   }
   const { listIntentSkills, loadIntentSkill } = await import("@tanstack/intent/core");
-  const root = dirname(fileURLToPath(import.meta.resolve(worker + "/package.json")));
+  // pnpm links the app's dependency to its store. Compare the actual directories.
+  const root = realpathSync(dirname(fileURLToPath(import.meta.resolve(worker + "/package.json"))));
+  const installed = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  if (installed.name !== worker || installed.version !== version) {
+    throw new Error("Check the First Worker package and exact version declared in apps/web.");
+  }
+  const samePackage = s => s.packageName === worker && realpathSync(s.packageRoot) === root;
   const listed = listIntentSkills().skills.some(s =>
-    s.use === use && s.packageRoot === root && s.packageVersion === version);
+    s.use === use && s.packageVersion === version && samePackage(s));
   if (!listed) throw new Error("Check the declared version, installed package and intent.skills in apps/web.");
   const guide = loadIntentSkill(use);
-  if (guide.packageRoot !== root || guide.version !== version || guide.conflict) {
+  if (!samePackage(guide) || guide.version !== version || guide.conflict) {
     throw new Error("Intent and the app must resolve the same First Worker.");
   }
   if (action === "guide") return process.stdout.write(guide.content);

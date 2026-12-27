@@ -1,13 +1,13 @@
 ---
 name: first-postgres-worker
-description: Add a first PostgreSQL background worker to Node.js or Next.js. Save an approval and a report together using Drizzle, Prisma 8 or pg, recover a lost reply, or run a long report on a closed month.
+description: Add a first PostgreSQL background worker to TanStack Start, Next.js or Node.js. Check a lost reply without saving twice, commit approval with a job using Drizzle, Prisma 8 or pg, or run a long report on a closed month.
 ---
 
 # Add a first PostgreSQL report worker
 
 ## Recover a lost reply first
 
-Before installing or starting anything, identify the original app, account and database. Only read status with permission.
+If a save might have happened, stay in the original app or trial directory. With permission, check the original account, database primary, ID and month. Skip setup, migrations, saves and worker commands. Stop if you cannot identify the original request.
 
 For **approval and a report in one transaction**, check the original draft through the same integration. Keep its queue separate from the generic HTTP routes below. Never approve again to check.
 
@@ -15,9 +15,11 @@ For **approval and a report in one transaction**, check the original draft throu
 - For [node-postgres][approve], run `node examples/approve-report/trial.mjs check` in that trial. For [Prisma 8][prisma], use the app’s `check` action.
 - For [Drizzle and pg-boss][boss], read the app receipt by account and request UUID. The demo uses `node trial.mts check first` for the first request. A receipt confirms acceptance. Track completion separately.
 
-For the local CLI sample, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. That checks only `november` for `demo-alice`. For a web request, keep the original ID and input.
+For the **disposable CLI sample only**, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. It bypasses app authentication and checks only `demo-alice`, `november`, `2026-11`.
 
-If the reply to `POST /reports` never arrived or was 503, the save may still have committed. Do not post to `/reports` again and do not invent a new ID. As the same signed-in user, send the original body as `application/json` to `POST /reports/requests/confirm`. Confirmation only reads.
+If the reply to `POST /reports` never arrived or was 503, the save may still have committed. As the same signed-in user, send the original JSON body to `POST /reports/requests/confirm` with `Content-Type: application/json`. Confirmation only reads. Do not post to `/reports` again or invent a new ID.
+
+In **TanStack Start**, use `orderReport(id, month).confirm()` with the saved values. In the [November demo][tanstack-check], reload, leave the box unchecked and click **Check**. Never click **Start** to recover. A GET by ID alone cannot verify the month.
 
 For the local trial below, use this synthetic body. Never substitute it for a saved request.
 
@@ -108,27 +110,35 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 ## Add the files for a separate report queue
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in an empty private directory for the trial. To integrate directly, use the app root only if `postgres-worker/` is unused. Get permission before downloading tools or writing files.
+Get permission before downloads, file changes or running commands. Use npm 11 with Node 24.24+ on 24.x. Outside TanStack Start, Node 26.15.1+ on 26.x also works. Start in an empty private directory for the trial. To integrate directly, use the app root only if `postgres-worker/` is unused. Pick one generator.
 
-With [GitHub CLI extension v1.12.2][gh] already installed, run `gh first-worker postgres`. Otherwise use the npm command below. Pick one method.
+**TanStack Start** needs React file routes under `src/routes/` and an unused `/reports` subtree, with no base path, rewrites or trailing slash. Use npm in the trusted app root. `--tanstack` adds inactive route and client templates to the ordinary worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --init --postgres
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres --tanstack
 ```
 
-If the app already has `postgres-worker/`, run setup in an empty directory and review the differences before copying anything. If the exact pin is unavailable, use the verified ZIP below or stop.
+**Next.js or other Node.js apps** can use the ordinary worker. With [GitHub CLI extension v1.13.0][gh] already installed, run `gh first-worker postgres`. Otherwise use npm.
 
-Both commands write the [worker][worker] and its support files. Neither installs app dependencies or connects to a database. For a manual install, download `postgres-worker.zip` from the [standalone release][release]. Extract it in an empty directory only if its SHA-256 is `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres
+```
 
-Review the files. With permission, check the routes offline from the parent of `postgres-worker/`.
+If `postgres-worker/` already exists, skip generation. Review the original files before proposing changes. If the exact pin is unavailable, use the verified ZIP below for an ordinary worker. For TanStack Start, stop.
+
+The generators write the [worker][worker] and its support files. They don't install app dependencies or connect to a database. For a manual install, download `postgres-worker.zip` from the [standalone release][release]. Extract it in an empty directory only if its SHA-256 is `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
+
+Review the files, then check the routes offline from the parent of `postgres-worker/`. Stop on failure.
 
 ```sh
 node --test postgres-worker/server/route.test.mjs
 ```
 
-For a local trial, follow **From the ZIP** in `postgres-worker/server/README.md` starting with driver installation. Use `pg` at runtime in the worker. The example pins 8.23.1. For approval flows, skip the generic submit commands. Use only an approved disposable database. For a short report, choose the CLI exercise or the HTTP trial below. For a longer report, [set up the closed month](#run-a-closed-month-report) before sending any request. Keep the worker stopped until you've confirmed the first request.
+For a local trial, install the driver with permission as shown under **From the ZIP** in `postgres-worker/server/README.md`. Stop before submission. Use `pg` at runtime in the worker. The example pins 8.23.1. For approval flows, skip the generic submit commands. Use only an approved disposable database. For a short report, choose the CLI exercise or the HTTP trial below. For a longer report, [set up the closed month](#run-a-closed-month-report) before sending any request. Keep the worker stopped until you've confirmed the first request.
 
 ## Connect private app access
+
+For TanStack Start, use [its templates](#connect-tanstack-start) instead of this snippet. The access rules below still apply.
 
 Pass the original unread Fetch `Request` to [the handler][handler]. Supply `authorizedReportOwner` and `pool` from trusted server code.
 
@@ -144,6 +154,28 @@ export async function reports(request) {
 - Check the session and report permission on every call, including confirm and GET. Return a stable account and user key, or `null` for a 401. Never accept an owner value supplied by the caller.
 - The shared handler does not check `Origin`. In plain Node, keep the app's own CSRF checks and rate limits in front of both POSTs.
 - For Next.js 16 App Router, follow the [Next.js guide][next] and its route adapter. Set `REPORT_ORIGIN` in server configuration to the exact public scheme, host and any port, with no trailing slash. Never derive it from `Host`. A missing, `null` or different `Origin` gets 403 on both POSTs, so test from a signed-in page on the same origin.
+
+### Connect TanStack Start
+
+After the route tests pass, keep `postgres-worker/` at the app root. Skip generation in the [TanStack guide][tanstack]. Review `pg` at runtime and `@types/pg` for development. Set up `src/lib/report-access.server.ts` before copying routes.
+
+- Export `authorizedReportOwner`, `reportOrigin` and an autocommit `pool` on the primary with default parsers. Keep credentials server-side. Check the session and report permission on every request. Leave the body unread.
+- Set `REPORT_ORIGIN` to the exact trusted app origin before startup. Both POSTs require that Origin. Keep the app’s CSRF checks and rate limits.
+
+With permission, copy both inactive templates. Stop if a destination exists. Run the app's build and type checks. The offline route tests cover the shared handler only.
+
+| From `postgres-worker/tanstack/` | Destination |
+| --- | --- |
+| `route.ts.template` | `src/routes/reports.$.ts` |
+| `client.ts.template` | `src/lib/order-report.ts` |
+
+#### Try a lost reply with synthetic orders
+
+1. Follow [disposable setup](#try-the-default-route-on-a-disposable-database) through step 1 only. Keep the worker stopped. Skip the CLI submission and `first-report`.
+2. Follow [the November demo][tanstack-check] to add `November.tsx` on a signed-in page. Pass a non-secret `ownerKey` from the session. Change it when the user or account changes and pass `null` while unresolved or signed out. The server independently maps the test session to `demo-alice`.
+3. **Only for a new, approved trial on an empty queue**, use `demoStartFor="november-demo"` with that test user's matching panel key. Tick the approval box and click **Start** once. The panel ignores a successful reply on purpose.
+4. Reload and click **Check** with the box unchecked. Stop on a rejection. On `missing` or `unknown`, check the original account and database, then repeat only the read. Stop on `conflict` or `failed`.
+5. Only on **Saved** with this one request pending, run `node demo.mjs work` once from `postgres-worker/server/` in the setup shell. Wait at least two seconds between checks. **Check** again for **5 checked, 2 to review**. If already finished, read the result and skip pickup.
 
 ## Try the default route on a disposable database
 
@@ -186,7 +218,7 @@ export const pool = new Pool({
 });
 ```
 
-For remote use, connect both processes to the same primary with verified TLS. Use the provider’s certificate hostname, trusted CA and a restricted role. With `pg`, use `ssl: { rejectUnauthorized: true }` and include the trusted `ca` in that object if required. When supplying an `ssl` object, remove `sslmode`, `sslrootcert`, `sslcert` and `sslkey` from the connection string because they can replace it. Configure postgres.js separately if used. Stop on verification failure. Keep connection strings and raw driver errors out of logs.
+For remote use, connect both processes to the same primary with verified TLS. Use the provider’s certificate hostname, trusted CA and a restricted role. With `pg`, use `ssl: { rejectUnauthorized: true }` and include the trusted `ca` in that object if required. Do not combine the `ssl` object with URL options such as `sslmode`, `sslrootcert`, `sslcert` or `sslkey` that can replace it. Stop if those options are required. Configure postgres.js separately if used. Stop on verification failure. Keep connection strings and raw driver errors out of logs.
 
 For the disposable HTTP trial, after confirming `pending`, run this from the app root **in place of** the one-pass worker. Give the operator the command for real deployments. Never start it against real data yourself.
 
@@ -195,6 +227,19 @@ node postgres-worker/server/service.mjs
 ```
 
 `Report worker polling.` means the modules loaded. Confirm pickup with a fresh authorized GET of the saved `Location` or the original approval check. Respect `Retry-After`. Idle polls can be 30 seconds apart. Stop the trial with Ctrl+C and let the active pass finish.
+
+### Prepare a worker for an existing Fly.io or Render app
+
+Check costs and obtain permission before preparing a separate worker. For an unchanged starter, use [the helper][prepare] instead of copying `service.mjs` manually. Set `EXAMPLES` to the absolute path of a reviewed examples checkout at `87ce10ce4675ed6839a35be0d950fa152965374a`. From the app root, run this before adapting the report query.
+
+```sh
+node "${EXAMPLES:?}/examples/postgres-service/prepare.mjs" --stage &&
+node --test postgres-worker/server/route.test.mjs
+```
+
+Stop on a mismatch. For [Fly.io][fly], preserve every existing process group and keep the worker out of HTTP services. For [Render][render], stop unless the approved database endpoint supports hostname and certificate verification without URL query options. Never weaken TLS or expand network access.
+
+Use the host guide's dedicated `pool.mjs`. Run `node "${EXAMPLES:?}/examples/postgres-service/prepare.mjs" --check` from the app root. This checks the worker files and the presence of the pool without loading it. It cannot verify connectivity. Leave deployment to the operator.
 
 ### If the report stays pending
 
@@ -246,14 +291,19 @@ If the worker's reply is lost, confirm the original ID and body before running a
 - Orders are read when the worker runs. A retry can see newer rows. Three unsuccessful attempts exhaust a job.
 - The published checks used synthetic data and local PostgreSQL 17. They do not cover this app's sign-in, origin, TLS or hosting. Verify those here.
 
-[gh]: https://github.com/primitivesystemsdev/gh-first-worker/tree/b5b98da405d1f803f28e2ec41d76a1dad092b2e8
+[gh]: https://github.com/primitivesystemsdev/gh-first-worker/tree/c12b080f29f8679090cc51a2da0441cbf8447205
+[tanstack]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md#add-one-server-route
+[tanstack-check]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/tanstack-postgres/README.md#lose-the-reply-on-purpose
+[prepare]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/prepare.mjs
+[fly]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/fly/README.md
+[render]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/RENDER.md
 [release]: https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed
 [worker]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md
 [handler]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/route.mjs
 [next]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/next-postgres/README.md
 [local]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md#set-up-the-local-database
-[service]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-service/README.md
-[service-file]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-service/service.mjs
+[service]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/README.md
+[service-file]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/service.mjs
 [drizzle]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/drizzle-report/README.md
 [drizzle-check]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/drizzle-report/README.md#check-the-original
 [drizzle-file]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/drizzle-report/report.mts
@@ -261,5 +311,5 @@ If the worker's reply is lost, confirm the original ID and body before running a
 [boss]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/pg-boss-recovery/drizzle/README.md
 [approve]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/approve-report/README.md
 [prisma]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/prisma-report/README.md
-[railway]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month
+[railway]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month
 [closed]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs

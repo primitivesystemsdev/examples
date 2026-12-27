@@ -39,7 +39,9 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref138 = "3e464c449a0947c33d06506607312a859641e1cd";
-const guide138 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide138 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/" + name + "-1.38.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref137 = "7958fa363d41a3a99aecf954b680f02ebc07770e";
 const frozen137 = ["first-django-worker", "first-fastapi-worker", "first-postgres-worker"];
 const guide137 = name => frozen137.includes(name)

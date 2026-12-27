@@ -29,7 +29,7 @@ const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e256
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "0a22c9fead72017337f002a80c3e6ff567b800fc18abec74548c4682b84e8867";
+const postgresSource = "b50612419dcf93fe87b43285656104fdf853aba5123c110a68d205f35b56515c";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -1648,6 +1648,7 @@ const githubCopies = new Map([
 // The 1.37.0 snapshots also cover Django since 1.16.0 and FastAPI since 1.36.0.
 // Share source bytes by reviewed digest, keeping each pin and tag's installed digest.
 const sharedFixtures = new Map([
+  ["0a22c9fead72017337f002a80c3e6ff567b800fc18abec74548c4682b84e8867", "1.38.0"],
   ["b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630", "1.37.0"],
   ["b7d346aa742f5e53093a7d8751ed4745614993751dccdba1656d530fcd9d0510", "1.37.0"],
   ["e749905863819198be6d7c1ae2322ec6ea1c9b15916c91187e32293c8af41a18", "1.37.0"],

@@ -1,5 +1,6 @@
 """From python/, run python3 -EBS -m unittest postgres_reports.test_bundle."""
 
+import hashlib
 import io
 import stat
 import subprocess
@@ -24,6 +25,34 @@ class BundleTest(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, '{"minimumInvoices":2}\n')
+
+    def test_full_stack_cli_includes_the_template_imports_and_dashboard(self):
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp, "fastapi-template-reports.zip")
+            result = subprocess.run(
+                [sys.executable, "-EBS", "-m", "postgres_reports.bundle", "--full-stack", str(output)],
+                cwd=bundle.ROOT, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = output.read_bytes()
+        self.assertEqual(data, bundle.build(full_stack=True))
+        self.assertEqual(result.stdout.strip(), hashlib.sha256(data).hexdigest())
+        expected = {"README.md": "postgres_reports/full_stack/DOWNLOAD.md", "LICENSE": "LICENSE"}
+        for package, names in (
+            ("first_worker", ("__init__.py",)),
+            ("first_worker/app_jobs", ("__init__.py", "calculation.py", "jobs.py", "routes.py")),
+            ("postgres_reports", ("__init__.py", "db.py", "routes.py", "schema.sql", "worker.py")),
+            ("postgres_reports/full_stack", (
+                "__init__.py", "adapter.py", "approvals.sql", "check.py", "SavedMarchReport.tsx",
+            )),
+        ):
+            for name in names:
+                expected[f"python/{package}/{name}"] = f"{package}/{name}"
+        with ZipFile(io.BytesIO(data)) as archive:
+            folder = "fastapi-template-reports/"
+            self.assertEqual(archive.namelist(), [folder + name for name in sorted(expected)])
+            for name, source in expected.items():
+                self.assertEqual(archive.read(folder + name), (bundle.ROOT / source).read_bytes())
 
     def test_refuse_to_overwrite_an_earlier_download(self):
         with TemporaryDirectory() as tmp:

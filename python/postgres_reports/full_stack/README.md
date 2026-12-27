@@ -16,17 +16,31 @@ before running any setup or approval commands.
 **Tried SQLite already?** [Check existing receipts](#before-switching-from-sqlite)
 before using the sample approval below.
 
+## Prepare a copy for the template
+
+To give the app team the adapter, both migrations, the worker and the
+dashboard without a second checkout, run this from the examples root.
+
+```sh
+(cd python && python3 -EBS -m postgres_reports.bundle --full-stack ../fastapi-template-reports.zip)
+```
+
+Share the printed SHA-256 separately. After checking it, extract into an
+empty folder and [start with the included README](DOWNLOAD.md). Use the
+absolute path of `fastapi-template-reports/` as `examples` below. The
+generic `fastapi-postgres-worker.zip` lacks the template adapter.
+
 ## Try a restart with the real template
 
 This example targets [the template backend at 7578e890](https://github.com/fastapi/full-stack-fastapi-template/tree/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend)
 and its synced Python 3.14 environment. Use a clean copy of that backend
-and a separate checkout of these examples. Review [check.py](check.py)
+and the extracted folder or a checkout of these examples. Review [check.py](check.py)
 and [the adapter](adapter.py). The template already includes Psycopg 3.
 
 Set `TEST_REPORT_DSN` privately to a **disposable PostgreSQL database**
 where the test role can create schemas. Use a plain Psycopg connection
 string. From the template’s `backend/`, set `examples` to the absolute
-path of this examples checkout. Leave the app source unchanged.
+path of the extracted folder or examples checkout. Leave the app source unchanged.
 
 ```sh
 uv run --offline --no-sync python -IB "$examples/python/postgres_reports/full_stack/check.py"
@@ -75,8 +89,8 @@ Never copy grants or assign a fresh key to old work.
 
 ## Mount it in a development copy
 
-Use the same reviewed examples checkout in the API and worker environments.
-Make its `python/` directory importable in both. The SQLite starter wheel
+Use the same reviewed files in the API and worker environments.
+Make the `python/` directory importable in both. The SQLite starter wheel
 alone omits this Postgres integration. Keep the template’s existing sign-in,
 request limits and authorization controls.
 
@@ -116,8 +130,8 @@ Check the original account and database first. The SQLite demo uses the
 same URL and can return an identical receipt.
 
 After mounting the adapter, start at the template root with both sets
-of dependencies installed. Set `examples` to the absolute path of this
-examples checkout. The [generator](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/scripts/generate-client.sh)
+of dependencies installed. Set `examples` to the absolute path of the
+extracted folder or examples checkout. The [generator](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/scripts/generate-client.sh)
 imports the app in a new process and runs the frontend linter with
 automatic fixes. Review the diff.
 

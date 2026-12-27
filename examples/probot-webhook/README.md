@@ -10,43 +10,84 @@ From the examples repository root, use Bash or Zsh, npm 11 and Node 24.24+ on 24
 
 ```sh
 demo=$(mktemp -d "$HOME/probot-report.XXXXXX") &&
-  cp examples/probot-webhook/{age.mjs,app.js,report.js,trial.js} "$demo/" &&
+  cp examples/probot-webhook/{age.mjs,app.js,report.js,trial.js,replay.mjs} "$demo/" &&
   cd "$demo" &&
   printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from './age.mjs#age' &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --from './age.mjs#age' &&
   pwd
 ```
 
-Stop on any error. Keep the printed path and use it in every terminal. Review `age.mjs` and `first-job/job.json`, then save the synthetic events.
+Stop on setup errors. Keep the printed path and use it in every terminal. Review `age.mjs` and `first-job/job.json`. The trial checks that the module loads before it saves either event.
 
 ```sh
-node trial.js save
+node trial.js save &&
+  node trial.js inspect
 ```
 
-That process has now exited with two jobs pending. Run the worker yourself, once per job.
+Expect two `pending` IDs. If the save process exited without a reply or either status is unexpected, [inspect the same queue](#if-save-gives-no-reply) before continuing.
+
+Run one worker command per pending job. The two IDs represent separate closes of the same issue.
 
 ```sh
 node first-job/worker.mjs work-next --id 11111111-1111-4111-8111-111111111111 &&
 node first-job/worker.mjs work-next --id 22222222-2222-4222-8222-222222222222
 ```
 
-Check the results from a new process.
+From a new process, deliberately redeliver the events and read both results.
 
 ```sh
 node trial.js check
 ```
 
-- `save` covers duplicate events, a changed issue or close time, invalid input, a second close with a new ID and lost replies.
-- `check` redelivers both events, reads 3600 and 7200 seconds, and confirms that the completed count stays at 2.
+Expect **3600 and 7200 seconds**, with the completed count still at 2. The trial also tests invalid inputs, conflicting redeliveries and a lost response before or after a save.
+
+### If `save` gives no reply
+
+Once the save process exits, return to the printed directory. Every copy uses the same synthetic IDs. Keep the original queue. Check status without redelivering either event.
+
+```sh
+node trial.js inspect
+```
+
+It checks each ID and the exact input bytes without saving, running or redelivering anything. Before the first save, both IDs show `unknown` and no queue is created.
+
+- **Exit 0** means both jobs match. Run only the `work-next` command for each ID still marked `pending`. When both show `succeeded`, use `node trial.js check` to test redelivery.
+- **Exit 1** means at least one job could not be confirmed. Stop and keep the directory. A `conflict` means different input or a different job definition. An `unknown` result can mean a missing ID, an unreadable queue or a timeout. Don't repeat `save` or assume the job never arrived.
+
+## Replay through Octokit
+
+How do you tell a redelivery from a second close of the same issue? GitHub
+[keeps the delivery ID on redelivery](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks#use-the-x-github-delivery-header).
+Use that ID within your installation. A proxy request ID can change between attempts.
+An issue ID is the same for both closes.
+
+For an optional check in the trial directory, stop the worker. Run `node trial.js inspect`
+first. Continue only if both IDs match the original inputs.
+
+```sh
+npm install --workspaces=false --ignore-scripts --no-save --no-audit --no-fund @octokit/webhooks@14.2.0 &&
+  node replay.mjs
+```
+
+[The replay](replay.mjs) uses a fictional signing key and sends three synthetic
+events through [Octokit](https://github.com/octokit/webhooks.js#local-development)
+in memory. Both attempts at the first close use the same `X-GitHub-Delivery`.
+The second close uses a new one. The handler runs three times. The worker
+still has two jobs, whether you replay before or after processing.
 
 ## Add it to your app
 
-In a single-installation [Probot app](https://probot.github.io/docs/development/), subscribe to `Issues` and use the framework’s verified webhook events. Keep the existing app entry point and any handlers. Copy just `age.mjs`, `app.js` and `report.js` into a new `issue-age/` folder beside the entry point. From that new directory, with no existing queue, run the following.
+In a single-installation [Probot app](https://probot.github.io/docs/development/), subscribe to `Issues` and use the framework’s verified webhook events. Keep the existing app entry point and any handlers. Copy just `age.mjs`, `app.js` and `report.js` into a new `issue-age/` folder beside the entry point. Review the function, then run this in that new directory.
 
 ```sh
-printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from './age.mjs#age'
+test ! -e first-job && test ! -L first-job &&
+  test ! -e package.json && test ! -L package.json &&
+  printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --from './age.mjs#age' &&
+  node first-job/worker.mjs check-module
 ```
+
+Stop unless the check reports `loaded`. Keep any existing worker with its original queue. Initializing a new folder cannot recover old jobs.
 
 Register the handler once in your existing ESM app. Leave the trial files and queue in the disposable directory.
 

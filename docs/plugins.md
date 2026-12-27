@@ -1029,14 +1029,21 @@ The catalog can also show up in other projects. The install below enables the sk
 
 ### Try one job after a restart
 
-Look for `worker-quickstart@primitive-tools` version `1.0.14` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
+For a first install from `./examples/first-worker-plugin`, enable the skill just for you in this project.
 
 ```sh
 claude plugin install --scope local worker-quickstart@primitive-tools
-claude plugin details worker-quickstart@primitive-tools
 ```
 
-Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. In a new Claude Code session, try
+Already installed it locally in this project? After refreshing the catalog above, update your installed copy instead.
+
+```sh
+claude plugin update --scope local worker-quickstart@primitive-tools
+```
+
+Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.14` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
+
+Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. Restart Claude Code after updating. In a new session, try
 
 ```text
 /worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.

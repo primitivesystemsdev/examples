@@ -12,15 +12,15 @@
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
       "type": "archive",
-      "url": "./first-fastapi-worker-9dad6d6d0f24b699e40d2abc8a704145debcdc9acb44c94e2525be7e5d374a08.zip",
-      "digest": "sha256:9dad6d6d0f24b699e40d2abc8a704145debcdc9acb44c94e2525be7e5d374a08"
+      "url": "./first-fastapi-worker-2b6e5ec2d9f14f0407402035f8178acbfce653be8c69a6acaada2f242837cd70.zip",
+      "digest": "sha256:2b6e5ec2d9f14f0407402035f8178acbfce653be8c69a6acaada2f242837cd70"
     },
     {
       "name": "first-django-worker",
-      "description": "Add a first long calculation behind a Django request with Django Tasks. Use when enqueue() still blocks the response, when asking if Django 6 includes a worker or needs Celery, or when a task must wait for commit, survive a restart or recover a lost reply.",
+      "description": "Add a first long calculation behind a Django request with Django Tasks. Use when enqueue() still blocks a view, when deciding if Django 6 needs a worker or Celery, or when a task must wait for commit, survive a restart or finish one saved request after a lost reply.",
       "type": "archive",
-      "url": "./first-django-worker-d20ba9e40dd2a5dcb0122805d7c30a0aeaaf8bcc4dca1e9f5e22075d8662bdcc.zip",
-      "digest": "sha256:d20ba9e40dd2a5dcb0122805d7c30a0aeaaf8bcc4dca1e9f5e22075d8662bdcc"
+      "url": "./first-django-worker-dd1848a241775bb422cca5a8f485a664a98d16682c184c346bafbe8638dbd56b.zip",
+      "digest": "sha256:dd1848a241775bb422cca5a8f485a664a98d16682c184c346bafbe8638dbd56b"
     },
     {
       "name": "approved-job-receipt",
@@ -38,10 +38,10 @@
     },
     {
       "name": "first-postgres-worker",
-      "description": "Add a first PostgreSQL background worker to Node.js or Next.js. Queue a report with a Prisma 8 or pg approval, recover a lost reply, or run a long report on a closed month.",
+      "description": "Add a first PostgreSQL background worker to Node.js or Next.js. Save an approval and a report together using Drizzle, Prisma 8 or pg, recover a lost reply, or run a long report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-843b028e9b2841dbb03dc448aa2668bdc1b551a5bcc5055ff09f25d49dc1c43a.zip",
-      "digest": "sha256:843b028e9b2841dbb03dc448aa2668bdc1b551a5bcc5055ff09f25d49dc1c43a"
+      "url": "./first-postgres-worker-1e1f652a09b8e381a67d3f30be226d57d346a17a2a625b279a9e8d35f89a042b.zip",
+      "digest": "sha256:1e1f652a09b8e381a67d3f30be226d57d346a17a2a625b279a9e8d35f89a042b"
     }
   ]
 }

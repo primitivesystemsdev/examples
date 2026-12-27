@@ -18,8 +18,21 @@ before using the sample approval below.
 
 ## Prepare a copy for the template
 
-To give the app team the adapter, both migrations, the worker and the
-dashboard without a second checkout, run this from the examples root.
+[Download `fastapi-template-reports.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-template-reports-8fa3cc03)
+into an empty private directory. It includes the adapter, both migrations,
+the worker and the dashboard. Check this release before unpacking it.
+
+```sh
+printf '%s  %s\n' c66542c9a31f3898ddd8f6dfc4b4520cc70a69a2f0f7588f11f96ffcd3842ae8 fastapi-template-reports.zip |
+  shasum -a 256 -c - &&
+  python3 -ISB -m zipfile -e fastapi-template-reports.zip .
+```
+
+Stop on any error. Open `fastapi-template-reports/README.md` before
+connecting the app. The restart check needs a disposable PostgreSQL
+database and the template’s synced Python 3.14 environment.
+
+**Building from source instead?** From the root of this repository, run
 
 ```sh
 (cd python && python3 -EBS -m postgres_reports.bundle --full-stack ../fastapi-template-reports.zip)

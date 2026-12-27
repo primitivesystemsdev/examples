@@ -254,7 +254,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Which invoices could a payment cover? | [Check a CSV for two ways to match the same amount](examples/csv-import-worker/README.md#which-invoices-could-one-payment-cover) · Save the input and recover the answer after a timeout |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
-| Queue a TypeScript function from Pi and run it after exit | [Load two commands from a pinned Git commit](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
+| Queue a TypeScript function from Pi and run it after exit | [Save and check a job from a pinned Pi extension](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
 | Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Export more than 1,000 rows in React-admin | [Prepare a CSV in a worker and recover the same export after a lost reply](examples/react-admin-export/README.md) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |

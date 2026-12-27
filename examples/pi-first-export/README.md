@@ -6,21 +6,21 @@ runs a complete synthetic CSV example instead.
 
 Load the extension from a pinned Git commit or from
 [a checkout of this repository](#try-it-in-an-empty-project). The pinned
-commit uses npm `first-worker` 0.11.0. The checkout uses its own
-`first-worker.mjs`. After a lost reply you can check the saved input
-without making another request.
+commit uses npm `first-worker` 0.54.0. The checkout uses its own
+`first-worker.mjs`. If Pi closed before the reply, [check the original
+save](#check-the-save-after-reopening-pi) with **/check-first-job**.
 
 ## Use the pinned Git extension
 
 Choose this if your app already has a trusted local function and a small,
 synthetic `sample.json`. Use the npm build of Pi 1.11.0 and Node 24.24.0+ on
-the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/e1be504de35d2b9a6e2b7a60efe47f63cc183ebd)
+the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/8b91faf465d4213169e595485bcd60b114555e90)
 first. Replace the path below with the package directory that owns the
 function and contains `sample.json`. Run the block in Bash or Zsh with Git and npm 11.
 
 ```sh
 cd "/path/to/your-app" &&
-npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@e1be504de35d2b9a6e2b7a60efe47f63cc183ebd
+npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@8b91faf465d4213169e595485bcd60b114555e90
 ```
 
 The first load fetches the Git repository and installs its one npm
@@ -88,37 +88,54 @@ Keep `first-job/requests.sqlite` private. A fresh process verifies `pending`
 without importing your code. The command leaves the caller and any
 existing `first-job` directory alone.
 
-Exit Pi. Review `first-job/job.json`, [the worker](../function-worker.mjs),
-your module and its imports. In a new terminal at the same project root,
-use the same Node version to check the saved request. Use the original
-`sample.json`, including whitespace.
+## Check the save after reopening Pi
+
+Quit Pi. Start it again in the same project with the same extension.
+Skip the setup and save steps. Select **/check-first-job** in the slash
+menu. If it isn't there, quit and use the terminal check below.
+
+Review `first-job/job.json` and [the worker](../function-worker.mjs) first.
+Pi checks the worker and its input parser against the installed copies.
+It compares the job definition and the exact bytes in `sample.json`
+with the saved request without running your function. Keep the files
+private and unchanged during the check.
+
+To make the comparison in a terminal, use the same Node version
+in the original project. Keep all spaces and line endings.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
 ```
 
-Read the JSON status. This check never saves another request or runs your
-code. Stop on `conflict` even though the comparison exits successfully.
-If the check fails, keep the original queue and don't resubmit.
+Read the status. Stop on `conflict` even when the comparison exits
+successfully. If the check fails, keep the original queue and don't
+resubmit. A missing queue leaves the save unconfirmed.
 
-For workers generated before 0.11.0, use
-`node first-job/worker.mjs status report-1`. This only checks the ID.
-Stop if you can't establish that the input matches. Keep the old worker
-with its queue.
+**Using an older extension?** Keep the worker that created the queue.
+For [the 0.11.0 example](https://github.com/primitivesystemsdev/pi-first-worker/tree/e1be504de35d2b9a6e2b7a60efe47f63cc183ebd#pick-up-the-same-request-after-leaving-pi),
+use its original terminal commands. Workers generated before 0.11.0
+only have `node first-job/worker.mjs status report-1` to check the ID.
+Stop if you can't establish that the input matches.
 
-If the receipt says `pending` and no worker is active, pick up just that
-request. This step runs your code with your normal permissions. If it
-already says `succeeded`, run only the result command.
+**Pending.** Review your module and imports. Only if no worker is active,
+pick up this request. This runs your code with your normal permissions.
+The timeout is two minutes.
 
 ```sh
-node first-job/worker.mjs work-next --id report-1 &&
-node first-job/worker.mjs result report-1
+node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 < sample.json &&
+node first-job/worker.mjs confirm report-1 < sample.json
 ```
 
-To count the whole queue, run `node first-job/worker.mjs summary` from the
-same root. With one new request, expect `{"pending":1,"completed":0}` before
-`work-next` and `{"pending":0,"completed":1}` after it succeeds. Use `status`
-to check one request. Workers generated before 0.9.0 have no `summary`.
+**Succeeded.** Skip pickup. Check the input again while reading
+the result, then count the whole queue.
+
+```sh
+node first-job/worker.mjs result-checked report-1 < sample.json &&
+node first-job/worker.mjs summary
+```
+
+With one new request, expect `{"pending":1,"completed":0}` before
+pickup and `{"pending":0,"completed":1}` after it succeeds.
 
 Compare the saved result with the expected answer. The sample has 20
 requests, a p95 of 260 ms and two over budget. A pending calculation can

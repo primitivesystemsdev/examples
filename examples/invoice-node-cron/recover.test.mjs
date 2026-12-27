@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { hash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -78,4 +80,62 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
   t.diagnostic('Changing one cent blocked both pickup and result lookup for October.');
   t.diagnostic('A scheduled pickup refused a changed input, then completed November alone.');
   t.diagnostic('October and November each total 250. No pending jobs remain.');
+});
+
+test('check a #654 manual request without recreating or running it', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'cron-original-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const queue = join(cwd, 'first-job');
+  mkdirSync(queue);
+  const source = 'throw new Error("Do not load the report");';
+  const entry = join(cwd, 'report.mts');
+  writeFileSync(entry, source);
+  const spec = './report.mts#buildReport';
+  const job = JSON.stringify({ spec, sha256: hash('sha256', source) });
+  writeFileSync(join(queue, 'job.json'), job);
+  const input = '[50, 75, 125]\n';
+  const sample = join(cwd, 'sample.json');
+  writeFileSync(sample, input);
+  const check = (id = 'october') => execFileSync(process.execPath, [
+    fileURLToPath(new URL('check-original.mjs', import.meta.url)), id, spec, 'sample.json'
+  ], { cwd, encoding: 'utf8', timeout: 5000, stdio: 'pipe' });
+  const refused = (id) => assert.throws(() => check(id), {
+    status: 1, stdout: '', stderr: /Request unconfirmed/
+  });
+
+  const path = join(queue, 'requests.sqlite');
+  refused();
+  assert(!existsSync(path));
+  const db = new DatabaseSync(path);
+  try {
+    // Original layout from examples/function-worker.mjs in 0.8.1 and 0.9.0.
+    db.exec(`CREATE TABLE requests (
+      id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
+      result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
+    ) STRICT`);
+    db.prepare('INSERT INTO requests(id,binding,input) VALUES (?,?,?)').run('october', job, input);
+    const before = readFileSync(path);
+    assert.deepEqual(JSON.parse(check()), { id: 'october', status: 'pending' });
+    refused('november');
+    writeFileSync(sample, input.trimEnd());
+    refused();
+    writeFileSync(sample, input);
+    const edited = source + '\n';
+    writeFileSync(entry, edited);
+    refused();
+    // Even when the revised entry and job.json agree, the saved binding must match.
+    writeFileSync(join(queue, 'job.json'), JSON.stringify({ spec, sha256: hash('sha256', edited) }));
+    refused();
+    writeFileSync(join(queue, 'job.json'), job);
+    writeFileSync(entry, source);
+    assert.deepEqual(readFileSync(path), before);
+
+    const result = '{"count":3,"total":250}';
+    db.prepare('UPDATE requests SET result=?, sha256=?').run(result, hash('sha256', result));
+    assert.deepEqual(JSON.parse(check()), { id: 'october', status: 'succeeded' });
+    db.exec("UPDATE requests SET result='{}'");
+    refused();
+  } finally {
+    db.close();
+  }
 });

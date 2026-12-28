@@ -11,11 +11,14 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | Monthly PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
+| Next.js sales example (`sales-1`) | From the original starter root, run `node sales/read-total.mjs`. Keep the original queue, helper and input. |
 | Local `first-job/` or named worker | In the original project, [run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with that worker's own folder, ID and exact input file. For a worker named `report`, that could be `node first-job-report/worker.mjs confirm report-1 < sample.json`. Another folder has a different queue. |
 | Two-month local check | [Confirm `november`](../examples/bring-a-job/ORDERS.md#check-the-original) in its original folder. |
 | `submitDemo` below | Look up its saved run ID. If you have none, [follow the lost-response rules](#submit-and-recover). |
 
 ## Choose where to start
+
+**Does a slow Server Action import a helper?** [Time just the calculation](#time-the-calculation-in-your-app) before choosing a queue. If the calculation is fast, measure the query and the rest of the request.
 
 **Need your own SQL?** Try a [Route Handler for unanswered support tickets](../examples/next-postgres/backlog/README.md) or [count overdue bills from a Server Action](../examples/next-postgres/bills/README.md). The browser sends only the report or statement ID. The app supplies the approved cutoff and owner. A separate worker runs your query on the same PostgreSQL primary.
 
@@ -28,6 +31,24 @@ live.push(300); console.log(JSON.stringify({ snapshot: sum(snapshot), live: sum(
 
 - **Keep the 1,250 cents that were approved.** Save the order rows and date range together at approval. Saving only the dates doesn't freeze the rows. Try the [two-month local check](../examples/bring-a-job/ORDERS.md) with its fixed synthetic orders. It needs no HTTP route or hosted run. Expect `{"cents":1250,"previousCents":1000,"changeCents":250}`.
 - **Include the late order and report 1,550 cents.** Save the request and month, then let the [PostgreSQL worker](#read-live-postgresql-rows) read the orders at pickup. A retry can see newer rows. The sample worker flags orders to review, so adapt its query for monthly totals.
+
+### Time the calculation in your app
+
+Leave authentication and queries in Next.js. In the [Next.js sales starter](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/aae66c29719ebacef3db8a59ad6ff060b3c0bd4d), `buildReport` imports the page’s subtotal helper. Run from the project root with Node 24.24+ on 24.x and npm 11. Allow npm to fetch the CLI. No account or Next.js install is needed.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './sales/report.ts#buildReport' < sales/sample.json
+```
+
+Expect `"mode":"review"`. The digest covers the entry file only. Review `sales/report.ts`, `sales/subtotal.mjs` and the synthetic input. The next command runs that code with your permissions and prints the result. Continue only after you approve it.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './sales/report.ts#buildReport' --run-trusted --timing --timeout-ms 120000 < sales/sample.json
+```
+
+Expect `"totalCents":97059` across 200 batches. `calculationMs` measures one call after imports load, including waits. Keep short work inline if it fits under load and can stop on disconnect. To [try your own pure function](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue), substitute its path, export name and synthetic JSON file in both commands. Use relative imports with extensions. Node won’t resolve `@/` aliases.
+
+The trial normally removes its queue. If the app and worker share a private persistent disk, [show the saved total in Next.js](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/aae66c29719ebacef3db8a59ad6ff060b3c0bd4d/sales/README.md#show-the-saved-total-in-nextjs). Keep the helper with the app. The single-file comparison below can’t load it.
 
 ### Read live PostgreSQL rows
 
@@ -68,7 +89,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --where
 ```
 
-Expect `"path":"compare_hosted"`. [Change any answer](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) that doesn't fit.
+Expect `"path":"compare_hosted"` for this standalone sample. If your function needs a helper at runtime, use `"calculation":"other"`. With the other answers unchanged, expect `"path":"database_queue"`. [Change any answer](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) that doesn't fit.
 
 - **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm).
 - **Shared private, persistent disk?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running).

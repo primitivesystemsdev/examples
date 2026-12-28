@@ -26,6 +26,12 @@ async function receipt(action, id, month) {
     const worker = app.resolve("@primitivesystemsdev/first-worker/examples/first-export/worker.mjs");
     const cwd = resolve("first-export");
     if (!(await lstat(cwd)).isDirectory()) return { status: "unknown" };
+    // The installed CLI can save even when the local worker is missing.
+    // Keep receipts readable while the original folder is being restored.
+    if (action === "request") {
+      const pickup = await lstat(resolve(cwd, "worker.mjs"));
+      if (!pickup.isFile() || pickup.size === 0) return { status: "unknown" };
+    }
     const db = await lstat(resolve(cwd, "first-export.sqlite")).catch(error => {
       if (error.code !== "ENOENT") throw error;
     });

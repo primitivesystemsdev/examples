@@ -62,6 +62,27 @@ export async function recoverReview(query, sample) {
   }
 }
 
+// Trusted operator only. Check the original file against the run that was
+// approved. Never repair a row or send another request to start work.
+export async function checkOriginal(query, sample, reviewSha256, readKey) {
+  try {
+    const { owner, id, originalBytes, savedResult } = sample;
+    const target = reviewedTarget(sample);
+    ok(typeof readKey === "string" && readKey.trim() && Buffer.isBuffer(originalBytes));
+    const { rows } = await query("SELECT original, receipt FROM report_trials WHERE " + where, [owner, id]);
+    ok(rows.length === 1 && Buffer.from(rows[0].original).equals(originalBytes));
+    const { receipt } = rows[0];
+    const row = JSON.parse(receipt);
+    ok(row.status === "accepted" && row.reviewSha256 === reviewSha256 &&
+      hash("sha256", originalBytes) === row.plan.inputSha256);
+    const trial = stagedRun({ get: () => receipt, swap: () => false }, owner, id, target);
+    // check validates the plan, result digest, run binding and evidence.
+    return await trial.check(readKey, savedResult);
+  } catch {
+    return { status: "unverified" };
+  }
+}
+
 // authorize must check the current session and permission for this ID each time.
 // Only the ID and approval digest come from the caller.
 export function reportActions(query, authorize) {

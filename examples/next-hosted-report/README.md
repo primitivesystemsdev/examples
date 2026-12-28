@@ -27,7 +27,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-The eight tests run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+The fixed ZIP has eight tests. The checkout adds a ninth for a changed answer after submission. Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -56,7 +56,7 @@ Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two ap
 )
 ```
 
-Expect nine passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect ten passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -121,21 +121,30 @@ Save this as `prepare.mjs` at the app root. Adapt the pool import. Keep it out o
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pool } from "./server/db.mjs";
-import { prepareReport, recoverReview } from "./examples/next-hosted-report/report.mjs";
+import { checkOriginal, prepareReport, recoverReview } from "./examples/next-hosted-report/report.mjs";
 
 const [mode, dir, input, owner, id] = process.argv.slice(2);
-if (process.argv.length !== 7 || !["prepare", "recover"].includes(mode)) {
-  throw Error("Choose prepare or recover and supply the records, input, owner and request ID.");
+if (process.argv.length !== 7 || !["prepare", "recover", "check"].includes(mode)) {
+  throw Error("Choose prepare, recover or check and supply the records, input, owner and request ID.");
 }
-const operation = mode === "recover" ? recoverReview : prepareReport;
+const query = pool.query.bind(pool);
 const read = name => JSON.parse(readFileSync(join(dir, name + ".json")));
 try {
-  const review = await operation(pool.query.bind(pool), {
+  const sample = {
     owner, id, workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
     originalBytes: readFileSync(input), savedResult: read("result"),
     comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
-  });
-  console.log(review);
+  };
+  if (mode === "check") {
+    const { status } = await checkOriginal(query, sample, process.env.TEST_REVIEW_SHA256, process.env.JOBS_READ_KEY);
+    console.log(status);
+    if (status !== "matched") process.exitCode = 1;
+  } else {
+    const operation = mode === "recover" ? recoverReview : prepareReport;
+    console.log(await operation(query, sample));
+  }
+} catch {
+  throw Error("Check the original files and database. Do not prepare another request.");
 } finally {
   await pool.end();
 }
@@ -145,7 +154,7 @@ try {
 node prepare.mjs prepare "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
-Keep the review private. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
+Keep the review private. Retain its `reviewSha256` with the approval record. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
 
 ### Recover a review before approval
 
@@ -186,7 +195,7 @@ Show the reviewed terms to the operator. Only on an explicit **spend credit** cl
 - If approval returned `blocked` or `check`, keep the row. Check the original input and saved answer against the review. The action checks both again when claiming the request. Never approve again to check.
 - `pending` means check again later. Only `matched` returns the saved answer, after comparing the hosted result and checking evidence.
 - `unknown` means the app claimed the request but lacks a confirmed receipt. Keep the row, reconcile in Runs and never resend or infer a match from timing.
-- `missing`, `prepared` or `unverified` means check access and the original records. Read again if appropriate. Stop on `failed` or `different`.
+- `missing`, `prepared` or `unverified` means check access and the original records. If the database answer changed after acceptance, [check the original answer](#check-the-original-answer-after-submission). Stop on `failed` or `different`.
 
 If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with a version that passes, then call only `check(id)` with the original ID.
 
@@ -217,3 +226,15 @@ These changes clear the old answer and discard late replies. So does hiding the 
 After 30 seconds without a reply, the panel lets you check again. The first check isn't canceled. Its reply can still appear until you click again, hide the panel or change the view. Next.js may queue the new check behind the stalled one. If it also stalls, reload the page and check the same request. Server work may continue after a reload, but `check` never submits a job.
 
 Keep session tokens, API keys, reviews and receipts off this page.
+
+### Check the original answer after submission
+
+If `check(id)` stays `unverified` because the database answer changed, keep the row intact. A trusted operator can compare the original private `result.json` with the **already accepted** run. Get the current checkout's [report.mjs](report.mjs) and the updated `prepare.mjs` above. Never expose this command as a Server Action or accept a file from the browser.
+
+Confirm the owner's current access and your permission to check this request. Use a SELECT-only connection to the same primary, the original records, input, owner, request ID and project settings. Set `TEST_REVIEW_SHA256` to the exact digest recorded at approval. Inject a **Read only** development key as `JOBS_READ_KEY` through your secret manager. Keep tracing off.
+
+```sh
+node prepare.mjs check "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
+```
+
+Clear the key immediately with `unset JOBS_READ_KEY`. Only `matched` exits zero and confirms the original local answer. The command returns status alone and leaves the app row unchanged. For `pending`, check later. Otherwise stop and investigate the original records and Runs. Never approve again to recover a result.

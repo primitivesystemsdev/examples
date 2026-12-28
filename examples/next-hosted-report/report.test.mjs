@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { prepareReport, recoverReview, reportActions } from "./report.mjs";
+import { checkOriginal, prepareReport, recoverReview, reportActions } from "./report.mjs";
 
 const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 const rehearse = process.argv[2] === "--rehearse";
@@ -170,6 +170,43 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   }
 });
 
+test("the operator can check the original answer without replacing a changed row", async t => {
+  const { actions, state, query, receipt } = fixture(t);
+  const { reviewSha256 } = await prepareReport(query, sample);
+  const reads = [];
+  const check = (args = sample, digest = reviewSha256) =>
+    checkOriginal((sql, values) => {
+      reads.push(sql);
+      return query(sql, values);
+    }, args, digest, "fake-check");
+  const unverified = { status: "unverified" };
+  assert.deepEqual(await check(), unverified); // No accepted receipt yet.
+  assert.deepEqual(state.calls, []);
+  assert.deepEqual(await actions().approve(id, reviewSha256), { status: "accepted" });
+  const saved = receipt();
+  query("UPDATE report_trials SET answer=$1", ['{"changed":true}']);
+  state.calls.length = 0;
+  assert.deepEqual(await actions().check(id), unverified);
+  for (const changed of [
+    { id: "other" }, { owner: "other" }, { originalBytes: Buffer.from("{}") },
+    { savedResult: { changed: true } }, { projectId: "prj_" + "7".repeat(32) },
+  ]) assert.deepEqual(await check({ ...sample, ...changed }), unverified);
+  assert.deepEqual(await check(sample, "0".repeat(64)), unverified);
+  assert.deepEqual(state.calls, []);
+
+  state.pending = true;
+  assert.deepEqual(await check(), { status: "pending" });
+  state.pending = false;
+  assert.deepEqual(await check(), { status: "matched" });
+  state.output = { changed: true };
+  assert.deepEqual(await check(), { status: "different" });
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+  assert.equal(state.posts.length, 1);
+  assert.ok(reads.every(sql => sql.startsWith("SELECT ")));
+  assert.deepEqual(receipt(), saved);
+  assert.deepEqual(await actions().check(id), unverified);
+});
+
 test("a dropped connection while saving the receipt still lets a new action check the run", async t => {
   for (const committed of [false, true]) {
     const { actions, state, query, receipt } = fixture(t);
@@ -229,6 +266,7 @@ test("a missing upstream receipt stays unknown, even after another click", async
   state.lost = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "unknown" });
   state.calls.length = 0;
+  assert.deepEqual(await checkOriginal(query, sample, reviewSha256, "fake-check"), { status: "unverified" });
   const checked = await actions().check(id);
   assert.deepEqual(checked, { status: "unknown" });
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });

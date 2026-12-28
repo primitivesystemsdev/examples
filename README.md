@@ -7,13 +7,15 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
+**Have a report function already?** [Try it with one synthetic input](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). You can check the entry and input without loading your code. Read the function and its imports before running it. If the work fits the request and cancellation is safe, keep it inline.
+
 **Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers. [Try it with Docker](examples/postgres-report/compose/README.md) or [download just the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c).
 
-**Can you save all the input up front?** [Run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
+**Can you save all the input up front?** If your app and worker share a private, persistent disk, [run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 
 **Choosing a host for a serverless app?** [Compare a saved forecast with a standalone copy](examples/workspace-forecast/README.md#compare-before-choosing-a-host) on your machine. You can check the answer before you pick a provider or upload anything.
 
-**Need a hosted worker?** If a small snapshot is enough and your code needs no network access, [try your TypeScript report on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Check the answer and cost locally before choosing a paid development run.
+**Need a hosted worker?** If a small snapshot is enough and your code needs no network access, [try your TypeScript report on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Check the answer, runtime and cost locally before choosing a paid development run.
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 

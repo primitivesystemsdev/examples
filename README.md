@@ -174,7 +174,7 @@ Expect `{"count":3,"total":250}`. The result stays on disk, so you can run this 
 
 ### Compare the invoice for a serverless host
 
-This step is optional. After `demo-1` succeeds, keep `sample.json` unchanged and [compare a standalone copy on your machine](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Read the three staged files first, because the comparison runs the code with your permissions. It checks for the same 23-byte answer and uploads nothing. [Uploading code and spending credit on a run](docs/first-worker.md#decide-whether-to-move-this-calculation) need separate approvals.
+This step is optional. After `demo-1` succeeds, keep `sample.json` unchanged and [compare a standalone copy on your machine](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Read the three staged files first, because the comparison runs the code with your permissions. It checks for the same 23-byte answer and uploads nothing. Then [see what happens if the reply never arrives](examples/bring-a-job/README.md#rehearse-a-lost-reply-offline) using that invoice offline. [Uploading code and spending credit on a run](docs/first-worker.md#decide-whether-to-move-this-calculation) need separate approvals.
 
 A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries. If your job calls an API, reads a database or runs a native binary, [compare runtimes](docs/compare.md).
 

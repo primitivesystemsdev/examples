@@ -579,7 +579,7 @@ Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For `approved-jo
 
 For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
 
-In OpenCode V2, [choose where a 90-second report should run](docs/check-job-input.md#choose-a-worker-in-opencode). No shared disk? [Try the PostgreSQL routes before installing a database](docs/check-job-input.md#preview-a-postgresql-worker).
+In OpenCode V2, [choose where a 90-second report should run](docs/check-job-input.md#choose-a-worker-in-opencode). Need live rows? [Check your own PostgreSQL query](docs/check-job-input.md#check-your-own-query) or [try the sample orders route](docs/check-job-input.md#test-the-monthly-route) before installing a driver.
 
 For help with the code, [load the six worker guides from one catalog](docs/plugins.md#load-the-six-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all six implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 

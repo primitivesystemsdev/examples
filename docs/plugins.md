@@ -2,6 +2,8 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
+**Using `npx skills`?** [Preview six guides and choose one](../README.md#preview-six-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
+
 **Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
 **Using TanStack Intent?** [Compare a forecast locally before picking a host](../examples/workspace-forecast/README.md#choose-one-guide) or [read the local Fetch guide](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Finished the Fetch sample? [Compare the saved `route-demo-1` result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
@@ -399,9 +401,14 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
 | [Vercel AI SDK guide and acceptance checks](#did-the-approved-job-start) copied from the checkout | `--approval-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
+| A project copy from the [six-guide catalog](../README.md#preview-six-worker-guides-without-cloning) | Check the catalog digest and files below |
 | A worker guide from a release ZIP | [Compare every file with the ZIP](offline-skills.md#add-the-reviewed-copy) |
 
-For a [pinned `skills add --copy` install](../README.md#install-the-first-nodejs-worker-skill-in-your-project), use the source check for that guide from an examples checkout at the same revision. For example, run this for Django after replacing `../my-app` with your project directory.
+**Catalog copy.** Find your guide in `skills-lock.json`. Expect `sourceType` to be `well-known` and `installMode` to be `copy`. Match `wellKnownDigest` to the guide’s [catalog digest](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json) at install time. Keep `LICENSE` even though the source checks reject that extra file.
+
+To check the files in `.agents/skills/`, [verify the matching release ZIP](offline-skills.md#verify-before-copying) with its own SHA-256. The two ZIPs use different paths. Skip copying and run only the [file comparison](offline-skills.md#add-the-reviewed-copy). Stop unless it prints `All files match.`
+
+For a [Git-pinned `skills add --copy` install](../README.md#pin-one-guide-to-a-git-commit-instead), use the source check for that guide from an examples checkout at the same revision. For example, run this for Django after replacing `../my-app` with your project directory.
 
 ```sh
 node examples/verify-skills.mjs --offline --django-source ../my-app codex
@@ -874,7 +881,11 @@ Before you choose a queue, [try six reports in your browser](https://primitivesy
 
 Check the app and worker runtimes before following a pinned guide. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, even if an older copy allows an earlier version. [Node 26 security update](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
 
-Have a function already? [Try one known input](../skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function). Save it, exit and [check the answer in a second terminal](../skills/first-node-csv-worker/SKILL.md#finish-after-the-caller-exits) before wiring up HTTP. For a request your app already sent, [check the original route](../skills/first-node-csv-worker/SKILL.md#check-a-job-or-a-lost-http-reply).
+Already sent a request? [Check the original route](../skills/first-node-csv-worker/SKILL.md#check-a-job-or-a-lost-http-reply) first. A temporary trial cannot recover it.
+
+**Does your report import a helper?** Look for [Try an app function before choosing a queue](../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) in your installed guide. If it’s missing, keep your copy and review the linked steps separately. Get approval to install and run the CLI. The first `--try-function` command checks synthetic input without loading app code. Only the entry file is hashed. Review the function and every import. Ask separately before `--run-trusted` runs the code with your permissions. The sample prints `{"total":250}` in `result` and discards its queue.
+
+Need to keep requests? [Set up your function on persistent disk](../skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function). Save once, exit and [check the answer in a second terminal](../skills/first-node-csv-worker/SKILL.md#finish-after-the-caller-exits) before wiring up HTTP.
 
 Using VS Code? [Try five manual tasks](../skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) with GitHub CLI. Open the generated `invoice-worker/` folder itself. If you closed VS Code after saving, reopen that folder and run `primitive-confirm` to check `editor-demo`. The terminal example uses a different ID.
 

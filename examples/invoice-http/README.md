@@ -17,6 +17,8 @@ It generates a disposable worker and leaves existing queues alone.
 node --test examples/invoice-http/test.mjs
 ```
 
+Sending amounts from PHP? [Set up curl](#try-it-with-curl), then [keep zero-cent lines and recover the same request](#confirm-a-lost-post-reply).
+
 Got a 504? [Reproduce a gateway timeout](gateway-timeout.md) before and after the server accepts the invoice. Both replies look the same. [Try it with real NGINX](gateway-timeout.md#try-a-real-nginx-timeout).
 
 ## Try it with curl
@@ -103,13 +105,34 @@ The worker prints a receipt. The HTTP reply is
 
 ### Confirm a lost POST reply
 
-Save a second synthetic request in the demo directory and discard the
-submit reply. Run this once. The first command refuses to overwrite the file.
+In the demo directory, choose **one** block below. Both save a second
+synthetic request, refuse to overwrite `december.json` and discard the
+submit reply. Already tried December? Skip both and confirm the saved file.
+
+**Shell**
 
 ```sh
 (set -C && printf '%s' '{"id":"december","cents":[50,75,125]}' > december.json) &&
 submit_sample_invoice @december.json >/dev/null
 ```
+
+**PHP 8 CLI** with the same curl helpers
+
+Here `null` marks an unused line. PHP keeps the original keys after
+`array_filter`, so a gap turns `cents` into a JSON object and the route
+returns `400 invalid_invoice`. Remove only the blanks, then use
+`array_values` to get a list. Filtering without a callback also drops zero.
+
+```sh
+(set -C && php -n -r '
+$lines = [50, null, 0, 75, 125];
+$kept = array_filter($lines, static fn ($line) => $line !== null);
+echo json_encode(["id" => "december", "cents" => array_values($kept)], JSON_THROW_ON_ERROR);
+' > december.json) &&
+submit_sample_invoice @december.json >/dev/null
+```
+
+**After either block**
 
 Close the client shell. You can also stop the server with Ctrl-C and
 [restart it](#start-the-server) in the same directory. Keep the original queue.
@@ -137,7 +160,9 @@ invoice_http_request http://localhost/invoices/december
 confirm_sample_invoice '{"id":"december","cents":[50,75,126]}'
 ```
 
-The GET returns 250 cents. The check returns `409 id_conflict`. Stop there.
+The GET returns 250 cents. Check `count` too. Expect 3 for the shell example
+or 4 for PHP, including the zero-cent line. The changed request returns
+`409 id_conflict`. Stop there.
 A GET by ID alone could give you a total for the wrong amounts.
 
 A `503 status_unknown` means the save is unconfirmed. Check the original

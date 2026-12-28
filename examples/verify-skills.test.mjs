@@ -39,11 +39,13 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref142 = "6c74ec3aa776451068edd6de74c29592666f22a5";
-const guide142 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide142 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/" + name + "-1.42.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref141 = "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b";
 const guide141 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.41.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide142(name);
 const ref140 = "4163105b1983a3e8b35299afcff48a388bc57856";
 const guide140 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.40.0.txt", import.meta.url)
@@ -847,6 +849,8 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
 
   const file = join(project, ".claude", "skills", name, "SKILL.md");
   const changed = readFileSync(file);
+  cpSync(guide142(name), file);
+  assert.match(verifyPostgres().stderr, /claude-code first-postgres-worker changed size/);
   changed[0] ^= 1;
   writeFileSync(file, changed);
   assert.match(verifyPostgres().stderr, /differs from/);
@@ -1517,4 +1521,18 @@ test("the two PostgreSQL recovery paths precede setup in the standalone guides",
   assert.ok(fastapi.split("## Run the sample")[0].includes("/api/v1/reports/march"));
   assert.ok(fastapi.includes("/releases/tag/fastapi-postgres-worker-e0ca0c25"));
   assert.doesNotMatch(fastapi, /POST \/reports\/requests\/confirm/);
+});
+
+test("check a custom PostgreSQL request before generating another worker", () => {
+  const guide = readFileSync(new URL("../skills/first-postgres-worker/SKILL.md", import.meta.url), "utf8");
+  assert.ok(Buffer.byteLength(guide) <= 32768);
+  const recovery = guide.split("## Check the fit")[0];
+  assert.match(recovery, /confirm\(pool, \{ owner, id, input \}\)[\s\S]*checkBills\(id\)/);
+  assert.ok(recovery.includes("node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json"));
+  assert.doesNotMatch(recovery, /--init|npx |node .*service\.mjs|node .*demo\.mjs (?:submit|work)/);
+  const setup = guide.split("## Run your own TypeScript query\n")[1].split("\n## ")[0];
+  assert.match(setup, /Verify ZIP SHA-256 \x60[a-f0-9]{64}\x60/);
+  assert.ok(setup.includes("test ! -e postgres-worker && test ! -L postgres-worker"));
+  assert.ok(setup.includes("--init --postgres --report './bills.mts#buildReport'"));
+  assert.doesNotMatch(setup, /--nextjs|--tanstack/);
 });

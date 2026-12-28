@@ -5,6 +5,8 @@ close the tab. Run [service.mjs](service.mjs) in a separate Node process to
 pick up requests. The two processes can run on different machines with access
 to the same PostgreSQL primary.
 
+For your own SQL, [test one pass before adding a Railway service](RAILWAY.md#run-your-own-query-on-railway).
+
 For a 15-minute report, try
 [closed-month mode](SERVICE.md#run-a-long-report-on-a-closed-month)
 in a fresh checkout. It needs orders that can no longer change.

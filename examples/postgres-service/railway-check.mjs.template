@@ -1,0 +1,26 @@
+// Copy beside the generated queue.mjs. Never import the pool or query at build time.
+import assert from "node:assert/strict";
+import { hash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { reportSchema } from "./queue.mjs";
+
+const read = name => readFileSync(new URL(name, import.meta.url));
+
+test("the worker targets the reviewed report queue", () => {
+  const job = JSON.parse(read("job.json"));
+  assert.match(job.schema, /^primitive_app_[0-9a-f]{32}$/);
+  assert.ok(job.schema === process.env.REPORT_SCHEMA, "Check REPORT_SCHEMA against the approved job.json");
+  assert.equal(reportSchema, job.schema, "Restore the queue from the same worker");
+  assert.equal(hash("sha256", read("query.mts")), job.sha256, "Restore the reviewed query");
+  // Match the identity in report.mjs without running the query module.
+  assert.equal(typeof job.exportName, "string");
+  const tag = hash("sha256", `v1:${job.sha256}:${job.exportName}`).slice(0, 32);
+  assert.equal("primitive_app_" + tag, job.schema, "Restore the reviewed export");
+});
+
+test("the worker resolves pg 8.23.1 and omits the demo database name", () => {
+  assert.ok(!read("pool.mjs").includes("primitive_worker_demo"), "Replace the local demo pool in the deployment");
+  assert.equal(createRequire(import.meta.url)("pg/package.json").version, "8.23.1");
+});

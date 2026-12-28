@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Chat } from "@ai-sdk/react";
 import { MockLanguageModelV4 } from "ai/test";
 import { approvalTransport } from "./approval.ts";
-import { inventoryChat, setup, workNext } from "./inventory.ts";
+import { inventoryChat, setup } from "./inventory.ts";
 
 export const sample = { seed: 41, stock: 300, trials: 100000 };
 
@@ -30,16 +30,16 @@ if (import.meta.main) {
   }
   const scope = { owner: "demo-user", chat: "warehouse", action: "month-one" };
   const file = join(import.meta.dirname, "chat-demo.sqlite");
-  if (command !== "ask" && !existsSync(file)) throw new Error("Run ask first");
+  if (command !== "ask" && !existsSync(file)) throw new Error("Missing chat-demo.sqlite. Check the original inventory-chat folder.");
   process.umask(0o077);
   const db = new DatabaseSync(file, { readOnly: command === "read" });
   try {
     if (command === "ask") setup(db);
     const server = inventoryChat(db, scope);
     if (command === "ask") await server.propose(demoModel(), sample);
-    if (command === "work") console.log(workNext(db) ? "Saved one forecast" : "No work saved");
+    if (command === "work") console.log(server.workSaved() ? "Saved one forecast" : "No work saved");
     const saved = server.read();
-    if (!saved) throw new Error("Run ask first");
+    if (!saved) throw new Error("Demo action missing. Check the original inventory-chat folder and database.");
     const chat = new Chat({
       id: saved.id,
       messages: [saved],

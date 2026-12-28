@@ -122,3 +122,34 @@ test("reject a changed proposal and keep simultaneous matching requests on one r
   db.exec("ROLLBACK");
   assert.equal(workNext(db), false);
 });
+
+test("resuming an approved chat leaves the older queued job alone", async t => {
+  const { db, server } = session(t);
+  const other = inventoryChat(db, { ...scope, owner: "bob" });
+  const earlier = await other.propose(demoModel(), sample);
+  other.decide({ id: earlier.parts[0].approval.id, approved: true });
+  assert.equal(server.workSaved(), false); // No matching request yet.
+  const saved = await server.propose(demoModel(), sample);
+  assert.equal(server.workSaved(), false); // Still awaiting approval.
+  server.decide({ id: saved.parts[0].approval.id, approved: true });
+
+  assert.equal(server.workSaved(), true);
+  assert.equal(server.read().id, saved.id);
+  assert.deepEqual(server.read().parts[0].output, expected);
+  assert.equal(server.workSaved(), false);
+  assert.equal(other.read().parts[0].output.state, "queued");
+  assert.equal(workNext(db), true); // A general worker can still take the oldest job.
+  assert.deepEqual(other.read().parts[0].output, expected);
+});
+
+test("a denied action stays closed while another chat waits", async t => {
+  const { db, server } = session(t);
+  const waiting = inventoryChat(db, { ...scope, chat: "second" });
+  const saved = await server.propose(demoModel(), sample);
+  server.decide({ id: saved.parts[0].approval.id, approved: false });
+  const fresh = await waiting.propose(demoModel(), sample);
+  waiting.decide({ id: fresh.parts[0].approval.id, approved: true });
+  assert.equal(server.workSaved(), false);
+  assert.equal(server.read().parts[0].state, "output-denied");
+  assert.equal(waiting.read().parts[0].output.state, "queued");
+});

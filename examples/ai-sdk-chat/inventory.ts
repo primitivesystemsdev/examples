@@ -112,7 +112,13 @@ export function inventoryChat(db: DatabaseSync, scope: {
       }),
     });
   }
-  return { propose, decide, read };
+  // For an operator resuming this action, never take a different chat's job.
+  function workSaved() {
+    if (db.isTransaction) throw new Error("Use an autocommit connection");
+    const saved = row();
+    return saved?.state === "queued" && finish(db, saved);
+  }
+  return { propose, decide, read, workSaved };
 }
 
 // Run in a separate process. If it stops mid-calculation, the row stays queued.
@@ -121,7 +127,10 @@ export function workNext(db: DatabaseSync) {
   if (db.isTransaction) throw new Error("Use an autocommit connection");
   const saved = db.prepare(`SELECT id, input FROM inventory_requests
     WHERE state='queued' ORDER BY rowid LIMIT 1`).get() as Pick<Row, "id" | "input"> | undefined;
-  if (!saved) return false;
+  return saved ? finish(db, saved) : false;
+}
+
+function finish(db: DatabaseSync, saved: Pick<Row, "id" | "input">) {
   const { seed, stock, trials } = inputSchema.parse(JSON.parse(saved.input));
   // Same synthetic 30-day demand model as jobs/inventory.ts.
   let state = seed, stockouts = 0, totalShortfall = 0;
@@ -138,5 +147,5 @@ export function workNext(db: DatabaseSync) {
   }
   const result = JSON.stringify({ trials, stockouts, totalShortfall });
   return db.prepare(`UPDATE inventory_requests SET state='done', result=?
-    WHERE id=? AND state='queued'`).run(result, saved.id).changes === 1;
+    WHERE id=? AND state='queued' AND input=?`).run(result, saved.id, saved.input).changes === 1;
 }

@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.61.5'
-  ARCHIVE: primitivesystemsdev-first-worker-0.61.5.tgz
+  VERSION: '0.61.6'
+  ARCHIVE: primitivesystemsdev-first-worker-0.61.6.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -108,6 +108,7 @@ jobs:
             examples/invoice-job/route.d.mts
             examples/invoice-job/route.test.mjs.template
             examples/invoice-job/route.md
+            examples/invoice-openapi/openapi.json
             examples/check-job-input.mjs
             examples/worker-crash.mjs
             examples/hosted-export.mjs

@@ -20,6 +20,7 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
+const invoiceContract = "examples/invoice-openapi/openapi.json";
 const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 // Match SERVER and PACKAGE in examples/postgres-worker/bundle.py.
 const postgres = [
@@ -63,6 +64,7 @@ const files = [
     .map(name => "examples/own-function/sv/" + name),
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
+  invoiceContract,
   ...bring.map(name => "examples/bring-a-job/" + name),
   ...postgres.map(name => "examples/postgres-worker/" + name),
   ...service.map(name => "examples/postgres-service/" + name),
@@ -442,6 +444,7 @@ try {
       readFileSync(new URL("examples/invoice-job/" + name, root))
     ), name);
   }
+  assert.deepEqual(readFileSync(join(app, "openapi.json")), readFileSync(new URL(invoiceContract, root)));
   // A CommonJS server must be able to load the same route as an ESM server.
   execFileSync(process.execPath, ["--input-type=commonjs", "-e", `
     const assert = require("node:assert/strict");

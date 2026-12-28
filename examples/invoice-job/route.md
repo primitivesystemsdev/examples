@@ -4,6 +4,9 @@ Save the job, reply with a URL to check, and let a separate worker do the calcul
 This example adds that route to the `invoice-worker/` directory you generated with `--init --example`.
 It uses Node 24.24+ on 24.x or 26.15.1+ on 26.x and needs no other packages.
 
+For a generated client, use `openapi.json` beside `route.mjs` in a new example.
+The contract describes the unedited report. Add your own authentication to all three operations.
+
 ## Check that it works
 
 The 0.12.0 example includes [route.mjs](route.mjs) and its matching client and worker.
@@ -91,8 +94,9 @@ Only poll after a confirmed save. An ID alone could lead to an earlier invoice.
 
 ### Check a lost reply
 
-POST the original body to `/invoices/requests/confirm` as the same owner. JSON spacing can differ, but
-the ID and the amounts in order must match. The check saves no work, runs no calculation and returns no total.
+If you lose the `submitInvoice` reply, call `confirmInvoice` before any GET. POST the original body to
+`/invoices/requests/confirm` as the same owner. JSON spacing can differ, but the ID and the amounts
+in order must match. The check saves no work, runs no calculation and returns no total.
 
 ```js
 // In your client. Add the same credentials you use for POST /invoices.
@@ -103,7 +107,8 @@ const reply = await fetch("/invoices/requests/confirm", {
 });
 ```
 
-- **200** confirms the save. GET `statusUrl` for the result, now or once the worker finishes.
+- **200** confirms the save. Use `getInvoice` to GET `statusUrl` for the result.
+  A GET alone can’t tell you which amounts were saved.
 - **409 `id_conflict`** means this ID has different amounts, a different order or a different job
   definition. Stop and don’t read its result as this invoice.
 - **503 `status_unknown`** proves nothing. The job may be missing, still being saved or unreadable for now.

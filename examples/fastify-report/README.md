@@ -47,6 +47,10 @@ JavaScript with TypeScript 6 can fail with TS5011.
 
 ### 2. Save
 
+Use the sample or replace the app's `sizes.json` before saving. For example,
+`{"theme.css":[20,60],"app.js":[10,5]}` gives 35 bytes of net growth.
+Only `theme.css` grew, by 40 bytes.
+
 ```sh
 cd "$HOME/fastify-report-demo/report-api" &&
 node check.mjs save
@@ -99,12 +103,13 @@ cd "$HOME/fastify-report-demo/report-api" &&
 node check.mjs download
 ```
 
-Expect a report showing **800 bytes of net growth**.
+The sample shows **800 bytes of net growth**.
 A new Fastify instance uses the generated `readJobResult` to verify the
 [JSON attachment](src/routes/bundles.ts) against its receipt. [The check](check.mjs) then
 tries one extra space and repeats the original upload. The route rejects the
-first and returns the saved status for the second. It also checks that a
-different owner can't read the report.
+first (409, or 413 if the space exceeds 64 KiB) and returns the saved
+status for the second. It also checks that a different owner can't read
+the report.
 
 ## Read the increases for a CSV tool
 
@@ -228,7 +233,8 @@ multipart boundaries. Changing even a line ending creates a different request.
   without it. Only the test supplies a synthetic owner.
 - `PUT /bundle-reports/<digest>` with `Content-Type: application/json`.
   Use the lowercase SHA-256 of the original file bytes as `digest`. Keep
-  those bytes for retries. Even one extra space under the same key gets 409.
+  those bytes for retries. A different file under the same key gets 409
+  within the size limit.
   A confirmed PUT returns 202 while pending or 200 after completion.
 - GET the returned `Location` under the same account. Expect 202 until
   the worker finishes, then 200 with the file. A missing or unreadable

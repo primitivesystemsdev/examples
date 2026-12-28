@@ -111,17 +111,25 @@ if (['inspect', 'work', 'rows'].includes(process.argv[2])) {
   }
 } else if (process.argv[2] === 'download') {
   // Read before retrying. A retry could otherwise hide a lost request.
+  const receipt = await resume(false)
+  assert.equal(receipt.status, 'succeeded', 'Report still pending. Inspect before pickup.')
   const response = await inject('team-a')
   assert.equal(response.statusCode, 200)
   assert.equal(response.headers['content-disposition'], 'attachment; filename="bundle-report.json"')
-  assert.deepEqual(response.rawPayload, Buffer.from(JSON.stringify({
+  assert.equal(response.rawPayload.length, receipt.bytes)
+  assert.equal(hash('sha256', response.rawPayload), receipt.sha256)
+  // Only the built-in CSV has fixed contents. sizes.json can be a different build.
+  if (csv) assert.deepEqual(response.json(), {
     deltaBytes: 800,
     largestIncreases: [{ file: 'café.css', deltaBytes: 2200 }, { file: 'search.js', deltaBytes: 1100 }]
-  })))
+  })
   const other = await inject('team-b')
   assert.equal(other.statusCode, 503)
   assert.deepEqual(other.json(), { error: 'status_unavailable' })
-  if (!csv) assert.equal((await inject('team-a', Buffer.concat([file, Buffer.from(' ')]))).statusCode, 409)
+  if (!csv) {
+    const changed = Buffer.concat([file, Buffer.from(' ')])
+    assert.equal((await inject('team-a', changed)).statusCode, changed.length > 65_536 ? 413 : 409)
+  }
   const replay = await inject('team-a', file)
   assert.equal(replay.statusCode, 200)
   assert.deepEqual(replay.json(), { status: 'succeeded' })

@@ -102,6 +102,7 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
     `Propose this local check without running it.\n${nextCheck}`,
     proof,
     `Guide\n${guide}`,
+    path === "compare_hosted" && `If you need a sample, propose the offline stock comparison in the linked workspace. For a lost reply there, use the original apps/web. Check demo-1 with node demo.mjs read compare. Only route-demo-1 uses GET. Stop if unsure.\n${element("workspace-guide").href}`,
     !query.hidden && `For your own TypeScript query on live PostgreSQL tables\n${query.href}`,
     "Use synthetic input only. Leave credentials, real records, hosting and deployment alone. Keep the check free. Ask before making changes, installing anything or sending data elsewhere.",
   ].filter(Boolean).join("\n\n");
@@ -147,13 +148,17 @@ function refresh() {
   element("check").textContent = nextCheck;
   element("guide").textContent = label;
   element("guide").href = guide;
-  element("compare-local").hidden = path !== "compare_hosted";
-  element("trial").hidden = path !== "compare_hosted";
-  element("rehearsal").hidden = path !== "compare_hosted";
+  const compare = path === "compare_hosted";
+  element("compare-local").hidden = !compare;
+  element("trial").hidden = !compare;
+  element("rehearsal").hidden = !compare;
   element("handoff").hidden = path !== "local_worker";
   const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
   element("local-function").hidden = !localTypeScript;
-  element("workspace-worker").hidden = !localTypeScript;
+  element("workspace-worker").hidden = !localTypeScript && !compare;
+  element("workspace-title").textContent = compare ? "Compare a stock forecast offline" : "Try a Fetch route in a workspace";
+  element("workspace-compare").hidden = !compare;
+  element("workspace-route").hidden = !localTypeScript;
   element("postgres-query").hidden =
     path !== "database_queue" || facts.calculation !== "other" || facts.jobSize === "large";
   element("postgres").hidden = path !== "database_queue";

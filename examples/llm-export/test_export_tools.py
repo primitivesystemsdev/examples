@@ -48,6 +48,9 @@ class ExportTests(unittest.TestCase):
     def save(self):
         return subprocess.run([sys.executable, "-I", TOOLS, "save"], capture_output=True)
 
+    def check_file(self):
+        return subprocess.run([sys.executable, "-I", TOOLS, "check-file"], capture_output=True)
+
     def test_registration_and_recovery(self):
         tools = load_tools()
         self.assertEqual(set(tools), {"request_monthly_csv", "monthly_csv_status"})
@@ -71,12 +74,20 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(set(done), {"id", "month", "status", "rows", "bytes", "sha256"})
         self.assertEqual(done["status"], "succeeded")
         self.assertEqual(done["rows"], 100_000)
+        self.assertNotEqual(self.check_file().returncode, 0)
+        self.assertFalse(self.csv.exists())
         self.assertEqual(json.loads(self.save().stdout), done)
+        self.assertEqual(json.loads(self.check_file().stdout), done)
         data = self.csv.read_bytes()
         self.assertEqual(data.count(b"\n"), 100_001)
         self.assertEqual(len(data), done["bytes"])
         self.assertEqual(hashlib.sha256(data).hexdigest(), done["sha256"])
+        changed = data[:-1] + b"!"
+        self.csv.write_bytes(changed)
+        self.assertIn(b"does not match", self.check_file().stderr)
+        self.assertEqual(self.csv.read_bytes(), changed)
         self.csv.write_text("keep this file")
+        self.assertNotEqual(self.check_file().returncode, 0)
         self.assertNotEqual(self.save().returncode, 0)
         self.assertEqual(self.csv.read_text(), "keep this file")
 
@@ -88,6 +99,13 @@ class ExportTests(unittest.TestCase):
         db.commit()
         self.assertIn(b"does not match", self.save().stderr)
         self.assertFalse(self.csv.exists())
+
+    def test_pins_only_the_old_and_current_workers(self):
+        current = hashlib.sha256((self.root / "worker.mjs").read_bytes()).hexdigest()
+        self.assertEqual(load_tools()["monthly_csv_status"].__globals__["_WORKERS"], {
+            "ff85ef02723606ffb75d9f8d199a814f6bea18aa820bc00841dc99d99a09c454",  # 0.7.0
+            current,
+        })
 
     def test_requires_an_explicit_scope_and_the_expected_worker(self):
         for override in ({"PRIMITIVE_EXPORT_DIR": "."}, {"PRIMITIVE_EXPORT_MONTH": "2026-13"}):

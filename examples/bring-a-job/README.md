@@ -284,6 +284,8 @@ The local comparison can match a `null` result or a top-level file reference (a 
 
 In Bash or Zsh from your app root, use the original worker (for example, `first-job-v2/worker.mjs`), ID, synthetic input and `stage` directory. If needed, set `stage` to the folder containing `comparison.json`. That file doesn't record the ID.
 
+**Using the [npm invoice](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host)?** Stay in `invoice-worker/`, keep the original `stage` and change `local_id=sample-1` to `local_id=demo-1` below.
+
 ```sh
 (
   set -o pipefail
@@ -308,7 +310,11 @@ After `matchesSavedResult: true`, try both outcomes with your own **synthetic** 
 
 Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [terminal helper ZIP](TERMINAL.md#get-the-terminal-helper) includes [check-answer.mjs](check-answer.mjs). Download and verify it once, outside the app and stage. If your copy has no `check-answer.mjs`, get the new ZIP in a fresh directory and update `check` below. Keep your old files.
 
-For the npm CLI's `demo-1`, run this from `forecast-worker/` or `invoice-worker/`. For your own report, start in its app root and set the worker, ID, original input and compared stage inside the block.
+For the npm CLI's `demo-1`, use the folder you compared. Look for `"job":"measure"` and `"timeoutSeconds":30` in either sample. Stop on a mismatch.
+
+- **Invoice** — Stay in `invoice-worker/` with `stage` still pointing at `$scratch/review`. If you reopened the terminal, set `stage` to that exact directory. A `review/` inside `invoice-worker/` can belong to a different job.
+- **Forecast** — From `forecast-worker/`, set `stage="$PWD/review"` if you compared the default copy.
+- **Your own report** — From the app root, set `stage` to the compared directory and edit the worker, ID and input below.
 
 ```sh
 (
@@ -318,7 +324,7 @@ For the npm CLI's `demo-1`, run this from `forecast-worker/` or `invoice-worker/
   worker=first-job/worker.mjs
   local_id=demo-1
   input_file=sample.json
-  stage=review
+  : "${stage:?Set stage to the original compared folder}"
   node "$worker" result-checked "$local_id" < "$input_file" |
     node "$check" "$stage" "$input_file" --rehearse
 )

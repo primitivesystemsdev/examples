@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-qlRilCC41EosJzqOwUskdsjhOq+DP5l3CuQDj8r6qNY='; script-src 'sha256-V5zr1wJyBC9WyNmgTQSHG14RgBVX8xsamS1aOCZVTGM='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-dlA/dZnhkiFSgydI8YJhU3vnJR9YqVnznZzXCeVzgPo='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -36,7 +36,8 @@ h1 { margin: 1.35rem 0 .75rem; font-size: clamp(2.1rem, 5.6vw, 3.6rem); line-hei
 p { margin: .8em 0; max-width: 67ch }
 .intro { font-size: clamp(1.04rem, 2.2vw, 1.18rem); color: var(--muted); max-width: 65ch }
 h2 { margin: 0; line-height: 1.2; font-size: clamp(1.45rem,3.6vw,2rem); letter-spacing: -.04em }
-button, input, textarea { font: inherit; color: inherit }
+button, input, textarea, select { font: inherit; color: inherit }
+select { max-width: 100%; padding: .6rem; background: white; border: 1px solid #849eae; border-radius: .45rem }
 button, summary { cursor: pointer; font-weight: 650 }
 button { min-height: 2.75rem; border-radius: .38rem; border: 0; background: var(--teal); color: white; padding: .45rem 1.15rem }
 button:hover { filter: brightness(.88) }
@@ -188,6 +189,25 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         <summary>Plan your first worker with a coding agent</summary>
         <p id="plan-warning">Job counts, slots and deadlines can be sensitive. This plan includes them but leaves out your timings. The page doesn’t copy or send it. Select the text, paste it into a local editor and remove anything you can’t share. Then give it to your agent.</p>
         <pre id="plan-text" tabindex="0" role="region" aria-label="Plan to review" aria-describedby="plan-warning"></pre>
+        <h3>Try one job before adding slots</h3>
+        <p id="trial-note">Keep a queue that already meets the deadline. For a first worker, choose a local check or <a href="https://primitivesystemsdev.github.io/examples/where/#report">compare other setups</a>. Your choice stays out of the plan.</p>
+        <label for="trial">What can your app and worker share?</label>
+        <select id="trial" autocomplete="off" aria-describedby="trial-note">
+          <option value="">Choose a check</option>
+          <option value="disk">One host, private durable disk</option>
+          <option value="postgres">Existing PostgreSQL database</option>
+        </select>
+        <div aria-live="polite">
+          <p id="trial-help" hidden>Run this from the root of a reviewed <a href="https://github.com/primitivesystemsdev/examples">examples checkout</a> with Node 24.24+ on 24.x or 26.15.1+ on 26.x. It uses made-up data offline and needs no packages.</p>
+          <div id="disk-trial" hidden>
+            <pre tabindex="0" role="region" aria-label="SQLite test">node --test examples/function-route.test.mjs</pre>
+            <p>Both tests should pass. After a lost POST reply, a fresh app checks the job with GET. The test verifies 202 while it waits, then 200 with the result 42. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#let-a-web-request-start-work">Connect the SQLite handler</a>. Keep one worker on this queue even if the replay needs more slots.</p>
+          </div>
+          <div id="postgres-trial" hidden>
+            <pre tabindex="0" role="region" aria-label="PostgreSQL worker tests">node --test examples/postgres-worker/route.test.mjs examples/postgres-worker/long.test.mjs</pre>
+            <p>The tests check that the route returns 401 without a signed-in user and the worker discards a result after losing its claim. They simulate database replies. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/route.md">Connect the PostgreSQL routes</a> and test concurrent claims separately in a disposable database.</p>
+          </div>
+        </div>
       </details>
     </div>
     <section class="limits">
@@ -420,7 +440,10 @@ function renderResults(slots, deadlineMs) {
 // Each setting appears once, so a developer can redact it in one place.
 function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
   let finding = `Smallest slot count with no late jobs: ${first}`;
-  let lastStep = 'Run a synthetic burst at the smallest slot count above. Measure each job from request to saved result, including its wait. Check CPU, memory and database connections too.';
+  const burst = first === 1
+    ? 'Run a synthetic burst with one slot.'
+    : 'Before testing more than one slot, show how the queue ensures only one worker claims each job at a time. If it can’t, keep one worker with one slot and show which deadlines it misses. Otherwise test a synthetic burst at the smallest slot count above.';
+  let lastStep = `${burst} Measure each job from request to saved result, including its wait. Check CPU, memory and database connections too.`;
   if (jobTooLong) {
     finding = 'At least one job runs longer than the deadline, even with no wait. More slots cannot fix that.';
     lastStep = 'Profile the work with made-up input. Then compare making it faster, splitting it up and extending the deadline. Don’t add slots to fix this.';
@@ -438,13 +461,22 @@ function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
     `- Deadline: ${formatSeconds(deadlineMs)}`,
     `- ${finding}`,
     '',
-    'Ask before you read my repo. Find how it handles slow requests and jobs today. Show the smallest change that saves the request before returning 202 and lets the owner check progress.',
+    'Ask before you read my repo. Find how it handles slow requests and jobs today. Keep a queue that already meets the deadline. Show the smallest change that saves the request before returning 202 and lets the owner check progress.',
     'If the browser misses the response, how can it find the same job without starting another? Explain what happens if the same ID arrives with different input.',
-    'Wait for my approval before editing. Use a disposable local store and made-up jobs. Start two workers and check that only one worker claims each job at a time. Stop one mid-job, restart it and check for one saved result.',
+    'Wait for my approval before editing. Use a disposable local store and made-up jobs. Start one worker. Stop it mid-job, restart it and check for one saved result.',
     lastStep,
     '',
     'Don’t change infrastructure, deploy, install packages or open private data or credentials.'
   ].join('\n');
+}
+
+// The developer chooses a test. Timings alone say nothing about shared storage.
+function showTrial() {
+  const trial = byId('trial');
+  if (byId('plan').hidden) trial.value = '';
+  byId('disk-trial').hidden = trial.value !== 'disk';
+  byId('postgres-trial').hidden = trial.value !== 'postgres';
+  byId('trial-help').hidden = trial.value !== 'disk' && trial.value !== 'postgres';
 }
 
 function refresh() {
@@ -472,6 +504,7 @@ function refresh() {
   const custom = ready && usingCustom;
   byId('plan').hidden = !custom;
   byId('plan-text').textContent = custom ? describePlan(aggregates) : '';
+  showTrial();
 }
 
 function setTrace(rows, custom, message = '') {
@@ -512,6 +545,7 @@ function chooseSlots(slots) {
   refresh();
 }
 
+byId('trial').addEventListener('input', showTrial);
 slotsInput.addEventListener('input', refresh);
 secondsInput.addEventListener('input', refresh);
 minusButton.addEventListener('click', () => chooseSlots(readSlots() - 1));

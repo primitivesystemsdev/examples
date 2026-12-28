@@ -2,7 +2,7 @@
 
 If your web host discards local files between requests, keep the SQLite queue off that host. Start on the machine where a trusted `first-job/` request succeeded. Stage a standalone job and check its answer against the saved result before considering a paid run.
 
-Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal.
+Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal. Or [plan the next eight weekends](WEEKENDS.md) from a shop’s synthetic SQLite sales and check how many cases cover 95% of the simulations.
 
 Already matched your function? [Check the saved answer](#check-the-input-and-result) or [rehearse a lost reply offline](#rehearse-a-lost-reply-offline) before installing the builder or signing up.
 

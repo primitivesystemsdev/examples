@@ -1,10 +1,12 @@
 # Save a report in SvelteKit and run it after the app stops
 
-[Use your own report](#use-your-own-report) at `/my-report` to save one
-input and recover the result after a restart. For CSV output, you can
-[download and verify the file](#download-a-saved-csv).
-Or [start a fresh app](#start-a-fresh-app) with three synthetic invoices
-at `/first-worker`. Keep a sum that small inline in a real app.
+[Start a new app with a report page](#start-a-new-app-with-a-report-page)
+or [add the page to an existing app](#use-your-own-report). Save one
+request at `/my-report`, stop the app and finish the job from the terminal.
+After a restart, check the result or [download a CSV](#download-a-saved-csv).
+
+For a demo with three synthetic invoices at `/first-worker`, use the
+[invoice app](#start-a-fresh-app). Keep a sum that small inline in a real app.
 
 **Already tried saving?** Use **Check result** on the original page first.
 For the `/my-report` example you can also check from the original app
@@ -31,11 +33,42 @@ test drops a save reply and checks the same request after a restart. It
 uses the page's server actions with stand-ins for SvelteKit. Both run a
 real worker without changing your app or rendering a page.
 
+## Start a new app with a report page
+
+Use Node 24.24.0+ on 24.x, npm 11 and an interactive Bash or Zsh
+terminal. Start in an empty private directory on one persistent local
+disk. This page is for local development with synthetic data. There's no
+sign-in. A temporary serverless filesystem can lose the queue.
+
+The [community add-on](https://svelte.dev/docs/cli/community) runs code
+from npm. Review [the add-on](index.mjs), [the form](my-report/+page.svelte)
+and [the server actions](my-report/+page.server.js). npm may ask to install
+`sv@1.12.1` first. At the community add-on prompt, confirm only
+`@primitivesystemsdev/first-worker` at `0.58.0`.
+
+```sh
+npx --ignore-scripts sv@1.12.1 create app --template minimal --types ts --package-manager npm --no-install --add '@primitivesystemsdev/first-worker@0.58.0=page:report' &&
+cd app &&
+test -f src/routes/my-report/+page.svelte &&
+test -f src/routes/my-report/+page.server.js &&
+npm install --ignore-scripts
+```
+
+Stay in `app/` and [prepare the worker](#prepare-the-worker). The page
+is in `app/src/routes/my-report/`. The worker goes in
+`my-report/` beside `app/`. Nothing is queued until you choose **Save request**.
+For CSV, [adapt the sample](#download-a-saved-csv) before generating the worker.
+
+If setup stops, keep `app/`. From there, [add the report page](#add-the-report-page)
+only if `src/routes/my-report/` is absent. For a partial page, compare both
+files with the links above. If only the install failed, retry
+`npm install --ignore-scripts` in `app/`.
+
 ## Start a fresh app
 
-Use Node 24.24.0+ on 24.x, npm 11 and Bash or Zsh. Start in a new private
-directory with room for two folders, `app` and `invoice-worker`. The add-on
-works with SvelteKit 3 and the default `src/routes` directory.
+For the invoice demo, use Node 24.24.0+ on 24.x, npm 11 and Bash or Zsh.
+Start in a new private directory with room for `app` and `invoice-worker`.
+The add-on works with SvelteKit 3 and the default `src/routes` directory.
 
 The [community add-on](https://svelte.dev/docs/cli/community) runs code
 from npm. Review [the add-on](index.mjs) and [its three files](files).
@@ -103,8 +136,9 @@ storage. Avoid it on edge runtimes, ephemeral disks or separate replicas.
 
 ## Use your own report
 
-Use a trusted SvelteKit 3 app with `src/routes`, Node types, npm 11 and
-Node 24.24.0+ on 24.x.
+No app yet? [Start a new one with the report page](#start-a-new-app-with-a-report-page).
+Otherwise use a trusted SvelteKit 3 app with `src/routes`, npm 11 and
+Node 24.24.0+ on 24.x. The add-on adds Node types if they're missing.
 This adds `/my-report` and a separate worker outside Vite. The form shares
 one reviewed input and one fixed ID. Use synthetic data on a private
 machine with persistent local storage. There is no sign-in.
@@ -116,7 +150,8 @@ app's `#lib` mapping doesn't apply to the sibling report.
 
 Stop Vite. Work from the app root in Bash or Zsh. If `../my-report` already
 exists, stop and keep it intact. If you just added **My own report**,
-review both page files and [prepare the worker](#prepare-the-worker).
+run `npm install --ignore-scripts`, review both page files and
+[prepare the worker](#prepare-the-worker).
 
 ### Add the report page
 
@@ -126,22 +161,25 @@ and [the server actions](my-report/+page.server.js). Svelte CLI can run
 the project's formatter. In an interactive terminal, run
 
 ```sh
-npx --ignore-scripts sv@1.12.1 add '@primitivesystemsdev/first-worker@0.51.0=page:report' --no-install --package-manager npm
+npx --ignore-scripts sv@1.12.1 add '@primitivesystemsdev/first-worker@0.58.0=page:report' --no-install --package-manager npm
 ```
 
-Check for `@primitivesystemsdev/first-worker` at `0.51.0` before confirming
+Check for `@primitivesystemsdev/first-worker` at `0.58.0` before confirming
 the community download. Keep the package and `=page:report` together as
 one argument. This selects **My own report**. The older `0.29.0` add-on
 installs only the invoice demo.
 
 Alternatively, skip the command, create `src/routes/my-report` and copy the
-two linked page files there with their original names.
+two linked page files there with their original names. If `@types/node` is
+missing from `package.json`, add `"@types/node": "^24.0.0"` to `devDependencies`.
+
+After either method, run `npm install --ignore-scripts` from the app root.
 
 ### Prepare the worker
 
-Check that `src/routes/my-report` contains both `+page.svelte` and
-`+page.server.js`. Review the diff. Create the sibling folder once.
-Stop if this fails.
+From the app root, check that `src/routes/my-report` contains both
+`+page.svelte` and `+page.server.js`. Review both files and any other
+changes to an existing app. Create the sibling folder once. Stop if this fails.
 
 ```sh
 mkdir -m 700 ../my-report
@@ -165,7 +203,7 @@ by the CLI. They would start a separate report the page can’t see.
 
 ```sh
 (cd ../my-report &&
-  npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.51.0 --init --from './report.ts#buildReport')
+  npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.58.0 --init --from './report.ts#buildReport')
 ```
 
 Review the generated `../my-report/first-job/job.json` and worker. From
@@ -174,8 +212,10 @@ the module without calling the report. Stop unless it prints
 `{"status":"loaded"}`. Then run `npm run check && npm run dev -- --host 127.0.0.1`.
 Open `/my-report` on that address and choose **Save request** once.
 **Check result** confirms the same input without creating a request.
-If you lose the save reply, check first. If unconfirmed, stop and keep
-the original files. Even a newline changes the input.
+If a save or worker reply goes missing, choose **Check result** or
+[confirm the original request](#save-a-report-in-sveltekit-and-run-it-after-the-app-stops)
+from `app/`. Skip pickup if it already succeeded. On a conflict or error,
+stop and keep the original files. Even a newline changes the input.
 
 When the page says **Saved**, stop Vite. With no other worker running,
 choose one of the two ways below to finish just that request from `app/`.

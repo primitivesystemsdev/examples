@@ -90,6 +90,26 @@ test("the README downloads these tasks, which start Node directly and only when 
 });
 
 const supported = ["darwin", "linux"].includes(process.platform);
+test("the npm editor check finds the saved task even after a terminal success", { skip: !supported }, (t) => {
+  const app = project(t);
+  const readme = readFileSync(new URL("../../first-worker-package/README.md", import.meta.url), "utf8");
+  const section = readme.split("### Use a file in an editor task")[1].split("\n### ")[0];
+  const args = JSON.parse(section.match(/```json\n([^\n]+)\n```/)[1]);
+  assert.deepEqual(args, readTasks(tasksFile).find(task => task.label === "primitive-confirm").args);
+  const guide = readFileSync(join(app, "first-job/README.md"), "utf8");
+  assert.ok(guide.includes("| `primitive-save` | `primitive-confirm` | `first-job` | `editor-demo` | `sample.json` |"));
+  assert.ok(!guide.includes('"confirm", "demo-1"'));
+
+  const input = readFileSync(join(app, "sample.json"));
+  for (const action of ["request", "work-checked"]) {
+    ok(run(app, process.execPath, ["first-job/worker.mjs", action, "demo-1"], input));
+  }
+  ok(runTask(app, "primitive-save")); // Discard the reply.
+  const before = queue(app);
+  assert.deepEqual(JSON.parse(ok(run(app, process.execPath, args))), pending);
+  assert.deepEqual(queue(app), before);
+});
+
 test("editor file tasks run and read only the saved ID with its exact input", { skip: !supported, timeout: 120_000 }, (t) => {
   const app = project(t);
   const sample = join(app, "sample.json");
@@ -175,6 +195,8 @@ test("the report tasks keep the invoice queue and input separate", { skip: !supp
   const task = action => runTask(app, "primitive-report-" + action);
   const reply = action => JSON.parse(ok(task(action)));
   ok(init());
+  const guide = readFileSync(join(app, "first-job-report/README.md"), "utf8");
+  assert.ok(guide.includes("| `primitive-report-save` | `primitive-report-confirm` | `first-job-report` | `report-demo` | `report-input.json` |"));
   const preview = reply("preview");
   assert.equal(preview.p95Ms, 260);
   assert.equal(preview.overBudget, 2);

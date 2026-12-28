@@ -61,19 +61,28 @@ or open a new tab to see the answer.
 
 ## Recover a missing reply
 
-From the same `python/` directory, set `revision` to the original printed
-value if you changed shells. Restart `serve` with that revision if needed.
-Check the saved forecast before taking another action. Only the queue
-button approves work.
+Closed the terminal? From the original `python/` directory, read the
+saved revision and forecast without starting Gradio or running a worker.
+
+```sh
+.venv/bin/python -m gradio_stock receipt
+```
+
+Check that you still have the original `gradio-stock.sqlite`. Stop if the
+file was replaced or the revision differs from one you saved. In a new
+shell, set `revision='PASTE_THE_REVISION_HERE'` using the printed value.
+Don't run `prepare` again. Only the queue button approves work.
 
 - **Ready** means nothing has been approved. A watch that times out
   exits with code 3 and starts no work. Start another watch if needed.
 - **Pending** means the request is saved. If the worker stopped, run
-  `work` once with the same revision. Keep one worker, the original code
-  and the same private database. An interrupted calculation can repeat.
+  `work` once with the same revision. If it saved the answer before
+  stopping, this reads it without recalculating. An interrupted calculation
+  can repeat. Keep one worker, the original code and the same private database.
 - **Unconfirmed** means the request may have been saved without a
   receipt. Stop and inspect it. Neither the worker nor the button retries it.
-- A completed result can be read again after both processes exit.
+- A completed result shows the loss at $5 per missed sale. Restart
+  `serve` with the same revision to try another margin.
 
 ## Test without Gradio
 

@@ -396,7 +396,7 @@ FastAPI there, keep using the [API commands](#use-the-fastapi-endpoints).
 
 #### Try an existing function with its Python packages
 
-For the timesheet, [skip to preparation](#prepare-and-approve-one-batch).
+For the built-in timesheet, [skip to preparation](#prepare-and-approve-one-batch).
 For your own calculation, use a fresh folder from the [ZIP step](#run-a-batch-without-http).
 Keep it outside your app, source control and synced directories. No server
 or package installation is needed.
@@ -447,6 +447,26 @@ Return 1–24 named integer totals. The worker checks `first_worker/model.py`
 and `first_worker/local.py` for changes. It cannot check your interpreter
 or installed packages. Keep those unchanged until the job finishes.
 
+**Already using Injex?** Keep one scope per day and save both totals in
+one batch. In a freshly extracted batch folder, review the
+[Injex worker example](https://github.com/vshulcz/injex/blob/0fe954ebd5c330fbcbe828697300a646186ee704/examples/worker.py)
+and copy it to `first_worker/model.py`. Replace the final
+`if __name__ == "__main__":` block with this.
+
+```python
+INPUT = {
+    "monday": [("A", 45, 12000), ("B", 30, 9000), ("A", 45, 12000)],
+    "tuesday": [("A", 15, 12000)],
+}
+calculate = run_worker
+```
+
+Use the **installed packages** pickup below with your Injex environment
+(tested with 1.10.0). Expect `{"monday": 13500, "tuesday": 3000}` in cents.
+Monday counts A once. Tuesday starts empty. If interrupted, check
+`status` first. Retrying pending work recalculates both days. Conflicting
+entries for A on the same day fail the batch. Make corrections in a new folder.
+
 #### Prepare and approve one batch
 
 Use one private folder on persistent disk per batch and one worker.
@@ -481,7 +501,7 @@ python3 -EBS run_batch.py status "$revision"
 For `succeeded`, read the result and stop. Only if still `pending` and the
 previous worker has stopped, choose **one** pickup command.
 
-For the timesheet or a standard-library function, run
+For the built-in timesheet or a standard-library function, run
 `python3 -EBS run_batch.py work "$revision"`.
 
 For installed packages, restore `worker_python` to the saved absolute path
@@ -494,9 +514,9 @@ the virtual environment's packages. Uppercase `-S` hides them.
 
 If the reply disappears, repeat the `status` command. Reading a saved
 answer needs no application packages. Expect 75 minutes, 13,500 cents
-and one duplicate for the timesheet, or `{"minutes": 150}` for the Pydantic
-example. If you see `Calculation failed or returned invalid totals`, check
-the interpreter, flags and return values before retrying pending work.
+and one duplicate for the built-in timesheet, or `{"minutes": 150}` for
+the Pydantic example. If you see `Calculation failed or returned invalid totals`,
+check the interpreter, flags and return values before retrying pending work.
 
 Keep `calculation.sqlite` with the original files for recovery. Once the
 answer matches, you can [add a router to your app](#add-a-worker-to-an-existing-fastapi-app)

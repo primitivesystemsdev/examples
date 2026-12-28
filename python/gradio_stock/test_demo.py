@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 from first_worker import local
 from forecasts import connect
-from gradio_stock.__main__ import callbacks, work
+from gradio_stock.__main__ import callbacks, receipt, work
+from inventory_api import Stopped
 
 
 class ForecastTest(unittest.TestCase):
@@ -48,6 +49,26 @@ class ForecastTest(unittest.TestCase):
         with closing(connect(self.database)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM demo").fetchone()[0], 1)
 
+    def test_receipt_after_worker_stops_between_calculation_and_refresh(self):
+        self.queue("$5")
+        local.work(self.database, self.revision)  # Worker exits before status refresh.
+        before = self.database.read_bytes()
+        revision, saved = receipt(self.database)
+        self.assertEqual((revision, saved["state"]), (self.revision, "pending"))
+        self.assertEqual(self.database.read_bytes(), before)
+        with patch.object(local, "calculate", side_effect=AssertionError):
+            work(self.database, revision)
+        self.assertEqual(receipt(self.database)[1]["result"]["totalShortfall"], 1_319_085)
+
+    def test_receipt_does_not_create_or_follow_another_database(self):
+        other = self.database.with_name("missing.sqlite")
+        with self.assertRaises(Stopped):
+            receipt(other)
+        self.assertFalse(other.exists())
+        other.symlink_to(self.database)
+        with self.assertRaises(Stopped):
+            receipt(other)
+
     def test_lost_reply_does_not_approve_a_second_request(self):
         lost = local.LocalJob(self.database, lose_reply=True)
         with patch.object(local, "LocalJob", return_value=lost):
@@ -57,6 +78,7 @@ class ForecastTest(unittest.TestCase):
         ):
             self.assertIn("Unconfirmed", self.check("$5"))
             self.assertIn("Unconfirmed", self.queue("$5"))
+            self.assertEqual(receipt(self.database)[1]["state"], "unconfirmed")
 
     @patch("sys.stderr", new_callable=io.StringIO)
     @patch("gradio_stock.__main__.time")

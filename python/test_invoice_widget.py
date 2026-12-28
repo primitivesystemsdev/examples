@@ -21,6 +21,7 @@ class InvoiceWidgetTest(unittest.TestCase):
         self.jobs.init()
         buttons, status = invoice_match(self.database).children
         other, _ = invoice_match(self.database).children
+        stale, _ = invoice_match(self.database).children
         self.assertIsNone(self.jobs.read(1, "march"))
         submit = Jobs.submit
 
@@ -31,6 +32,18 @@ class InvoiceWidgetTest(unittest.TestCase):
         with patch.object(Jobs, "submit", lose_reply):
             buttons.children[0].click()
         self.assertIn("unclear", status.value)
+
+        # A different queue at the same path must not enable a second submission.
+        original = self.database.rename(self.database.with_name("original.sqlite"))
+        self.jobs.init()
+        buttons.children[1].click()
+        self.assertIn("Queue changed", status.value)
+        self.assertTrue(buttons.children[0].disabled)
+        stale.children[0].click()
+        self.assertIsNone(self.jobs.read(1, "march"))
+
+        self.database.rename(self.database.with_name("replacement.sqlite"))
+        original.rename(self.database)
         buttons.children[1].click()
         self.assertIn("Pending", status.value)
         other.children[0].click()  # The other tab still offered the same request.

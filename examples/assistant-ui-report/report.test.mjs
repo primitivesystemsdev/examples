@@ -40,7 +40,12 @@ test("a fresh assistant-ui thread recovers one report after a lost response", t 
   assert.throws(check, /Could not confirm/);
   assert.equal(existsSync(queue), false);
   assert.deepEqual(send(), { posts: 1, reply: "discarded" });
+  const stage = () => run("demo.mjs", "stage");
+  const compare = () => JSON.parse(run("demo.mjs", "compare"));
+  const review = join(cwd, "forecast-worker/review");
   const pending = readFileSync(queue);
+  assert.throws(stage, /Check restock-1/);
+  assert.equal(existsSync(review), false);
   assert.throws(send, /Already attempted/);
   const first = check();
   assert.equal(first.status, "pending");
@@ -58,7 +63,20 @@ test("a fresh assistant-ui thread recovers one report after a lost response", t 
   assert.deepEqual(check(), restored);
   assert.deepEqual(work("summary"), { pending: 0, completed: 1 });
 
+  stage();
+  assert.throws(stage, /Check restock-1/); // Preserve an existing review.
+  assert.deepEqual(compare(), {
+    mode: "local", matchesSavedResult: true, job: "measure", localId: "restock-1",
+    answer: { trials: 10000, stockouts: 623, totalShortfall: 9774 },
+  });
+  const proof = join(review, "comparison.json");
+  const original = readFileSync(proof);
+  writeFileSync(proof, JSON.stringify({ ...JSON.parse(original), resultSha256: "0".repeat(64) }));
+  assert.throws(compare, /No comparison ran/);
+  writeFileSync(proof, original);
+
   writeFileSync(sample, readFileSync(sample, "utf8").replace("350", "351"));
   assert.throws(check, /Restore the original/);
+  assert.throws(compare, /Restore the original/);
   assert.deepEqual(readFileSync(queue), saved);
 });

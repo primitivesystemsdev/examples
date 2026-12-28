@@ -52,7 +52,7 @@ const plugin = "opencode/job-input/index.js";
 const files = [
   plugin,
   ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
-  cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
+  cli, "examples/try-function.mjs", "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts", "examples/function-save-text.mjs",
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
@@ -193,7 +193,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -224,7 +224,7 @@ try {
   const forecastDemo = JSON.parse(run(bin, "--where", "--demo", "forecast"));
   assert.equal(forecastDemo.path, "compare_hosted");
   assert.deepEqual(Object.keys(forecastDemo).sort(), Object.keys(placementDemo).sort());
-  assert.equal(forecastDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
+  assert.equal(forecastDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
   assert.match(forecastDemo.nextCheck, /--init --forecast.*623 stockouts/);
   const queryDemo = JSON.parse(run(bin, "--where", "--demo", "query"));
   assert.equal(queryDemo.path, "database_queue");
@@ -544,6 +544,17 @@ try {
   const saved = readdirSync(staging, { recursive: true }).filter(name => name.endsWith("requests.sqlite"));
   assert.equal(saved.length, 1);
   const queued = readFileSync(join(staging, saved[0]));
+  const attempt = ["--try-function", "./total.ts#total"];
+  assert.deepEqual(JSON.parse(local(bin, attempt, original)), {
+    mode: "review", entrySha256: hash("sha256", readFileSync(join(staging, "total.ts"))),
+    inputBytes: Buffer.byteLength(original), timeoutMs: 30000,
+  });
+  assert.deepEqual(JSON.parse(local(bin, [...attempt, "--run-trusted", "--timeout-ms", "120000"], original)), {
+    mode: "temporary", id: "try-1", before: "pending", after: "succeeded", result: 5,
+    queue: { pending: 0, completed: 1 },
+  });
+  assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
+  assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const stage = ["--stage-job", "total-1", "measure", "review"];
   refused(stage, '{"a":2, "b":3}', "identical input bytes");
   // Staging needs an unused path, so this also proves the refusal left nothing behind.
@@ -647,8 +658,14 @@ try {
   assert.match(comparison, /^---\nname: primitive-compare-forecast\n/);
   assert(comparison.includes("First Worker " + pkg.version));
   assert(Buffer.byteLength(comparison) <= 32768);
-  run(bin, "--init", "--forecast");
-  const project = join(dir, "forecast-worker");
+  const initForecast = (name, ...flags) => {
+    const parent = join(dir, name);
+    mkdirSync(parent, { mode: 0o700 });
+    const printed = runIn(parent, bin, "--init", "--forecast", ...flags).toString();
+    const project = join(parent, "forecast-worker");
+    return { parent, project, printed, generated: readFileSync(join(project, "first-job/README.md"), "utf8") };
+  };
+  const { parent: forecastParent, project, printed, generated } = initForecast("stock forecast");
   const forecastInput = readFileSync(join(project, "sample.json"));
   const forecastRun = (cmd, ...args) => execFileSync(cmd, args, {
     cwd: project, env, input: forecastInput, timeout: 30000, stdio: "pipe",
@@ -663,18 +680,66 @@ try {
   assert.deepEqual(savedForecast("result-checked"), {
     trials: 10000, stockouts: 623, totalShortfall: 9774,
   });
-  forecastRun(bin, "--stage-job", "demo-1", "measure", "review");
-  assert.deepEqual(JSON.parse(forecastRun(bin, "--compare-job", "review")), {
-    mode: "local", matchesSavedResult: true, job: "measure",
-  });
+  // Run the printed blocks from the parent and the README blocks inside the project.
+  const stagingBlocks = text => text.split("Stage the finished forecast\n")[1].split("\n## ")[0]
+    .split("\n\n").filter(block => block.startsWith("    "));
+  const stagingSteps = (text, cwd) => {
+    const blocks = stagingBlocks(text);
+    assert.deepEqual(blocks.map(block => block.match(/primitive-first-worker (--\S+)/)?.[1]),
+      ["--stage-job", "--check-stage", "--compare-job"]);
+    return blocks.map(block => () => spawnSync("sh", ["-c", block.replace("primitive-first-worker", '"$1"'), "forecast", bin],
+      { cwd, env, timeout: 30000, encoding: "utf8" }));
+  };
+  const [stageCopy, ...fromParent] = stagingSteps(printed, forecastParent);
+  const [stageAgain, ...inside] = stagingSteps(generated, project);
+  const reviewFile = name => join(project, "review", name);
+  const copied = () => ["package.json", "comparison.json", "jobs/calculation.ts", "jobs/measure.json", "jobs/measure.ts"]
+    .map(name => readFileSync(reviewFile(name), "utf8"));
+  const staged = stageCopy();
+  assert.equal(staged.status, 0, staged.stderr);
+  const original5 = copied();
+  assert.equal(stageAgain().status, 1);
+  for (const [checkCopy, compareCopy] of [fromParent, inside]) {
+    const match = checkCopy();
+    assert.equal(match.status, 0, match.stderr);
+    assert.match(match.stdout, /^Match\. All 5 files/);
+    assert(match.stdout.endsWith(original5.slice(2).join("")), "The check did not show the three job files");
+    const comparison = compareCopy();
+    assert.equal(comparison.status, 0, comparison.stderr);
+    assert.deepEqual(JSON.parse(comparison.stdout), {
+      mode: "local", matchesSavedResult: true, job: "measure",
+    });
+  }
+  assert.deepEqual(copied(), original5);
+  // Returning users skip setup. Separate state adds a mount note but uses the same commands.
+  assert.match(printed, /staging may have started, skip to[\s\S]*worker\.mjs request demo-1/);
+  assert.match(generated, /staging may have started, skip to[\s\S]*\n## Check the module/);
+  const mounted = initForecast("mounted forecast", "--separate-state");
+  for (const [text, ordinary, at] of [[mounted.printed, printed, "forecast-worker/"], [mounted.generated, generated, ""]]) {
+    assert.deepEqual(stagingBlocks(text), stagingBlocks(ordinary));
+    assert.match(text, /staging may have started, skip to[\s\S]*prepare-state/);
+    assert(text.includes(`Keep the original \`${at}first-job/state/\` mounted.`));
+  }
   assert.deepEqual(summary(project, job), { pending: 0, completed: 1 });
   const demo = mode => forecastRun(process.execPath, "route-demo.mjs", mode).toString().trim();
   assert.equal(demo("save"), '202 {"status":"pending"}');
+  // A terminal comparison can coexist with an unfinished HTTP request.
+  assert.deepEqual(JSON.parse(forecastRun(bin, "--where", "--demo", "forecast")), forecastDemo);
+  assert.equal(savedForecast("confirm").status, "succeeded");
+  assert.match(forecastRun(bin, "--check-stage", "demo-1", "measure", "review").toString(), /^Match\. All 5 files/);
   assert.equal(demo("read"), '202 {"status":"pending"}');
   forecastRun(process.execPath, job, "work-checked", "route-demo-1");
   assert.equal(demo("read"),
     '200 {"status":"succeeded","result":{"trials":10000,"stockouts":623,"totalShortfall":9774}}');
   assert.deepEqual(summary(project, job), { pending: 0, completed: 2 });
+  // A mismatch must stop before showing the files and leave the copy alone.
+  writeFileSync(reviewFile("jobs/measure.ts"), original5[4] + "// edited\n");
+  const editedCopy = copied();
+  for (const [checkCopy] of [fromParent, inside]) {
+    const { status, stdout } = checkCopy();
+    assert.deepEqual({ status, stdout }, { status: 1, stdout: "" });
+  }
+  assert.deepEqual(copied(), editedCopy);
   // Inspect a missing trial, then a synthetic accepted one, without a key or any change to the records.
   const records = join(realpathSync(dir), "trial-records");
   mkdirSync(records, { mode: 0o700 });

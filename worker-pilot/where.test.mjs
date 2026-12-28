@@ -73,18 +73,24 @@ test("the forecast demo checks the original first and stops at a local match", a
   assert.match(result.reason, /90-second standalone TypeScript forecast.*no queue or shared disk/);
   assert(result.reason.endsWith(plain.reason));
   assert.match(result.nextCheck, /^If you saved this forecast before or lost a reply, skip setup\./);
-  assert.match(result.nextCheck, /confirm the same ID and input.*Do not resubmit.*Otherwise.*--init --forecast/);
+  const [resume, fresh] = result.nextCheck.split("For a new trial");
+  assert.match(resume, /Do not resubmit or restage.*forecast-worker\/.*route-demo-1.*node route-demo\.mjs read/);
+  assert.match(resume, /node first-job\/worker\.mjs confirm demo-1 < sample\.json.*conflict or missing state/);
+  assert.match(resume, /demo-1 succeeded.*--check-stage demo-1 measure review < sample\.json/);
+  assert.doesNotMatch(resume, /--init|--stage-job|--compare-job|work-checked|route-demo\.mjs save/);
+  assert.match(fresh, /empty private folder.*--init --forecast/);
   assert.match(result.nextCheck, /623 stockouts in 10,000 simulated months.*only on your machine/);
   assert.match(result.nextCheck, /Stop before deployment\. Uploading code or data needs separate approval\.$/);
 });
 
 test("the forecast demo links to the README section with the same answer", async () => {
   const { guide } = await runPlacement(["--demo", "forecast"], untouchable);
-  assert.equal(guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
+  assert.equal(guide, "https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
   const readme = await readFile(new URL("../examples/first-worker-package/README.md", import.meta.url), "utf8");
   const section = readme.split("\n## Forecast stock for a serverless app\n")[1]?.split("\n## ")[0];
   assert(section);
   assert(section.includes("--init --forecast"));
+  assert(section.includes("--check-stage demo-1 measure review < sample.json"));
   assert(section.includes('{"trials":10000,"stockouts":623,"totalShortfall":9774}'));
 });
 

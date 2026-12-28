@@ -19,6 +19,7 @@
     "examples/check-job-input.mjs",
     "examples/check-job-input.d.mts",
     "examples/first-worker.mjs",
+    "examples/try-function.mjs",
     "examples/function-worker.mjs",
     "examples/own-function/serve.mjs",
     "examples/function-client.mjs",

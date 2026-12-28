@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function ./file.ts#exportName [--run-trusted [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -42,6 +42,14 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
+  --try-function ./src/report.ts#buildReport [--run-trusted [--timeout-ms N]]
+          Pipe synthetic JSON from sample.json. Review the entry digest and
+          input size without loading the app or creating a queue. This checks
+          neither the export nor its imports. Read the source and imports first.
+          Only --run-trusted executes the calculation with your permissions.
+          Use a pure function. Entry, input and JSON output up to 256 KiB each.
+          The trial prints the result and removes its temporary queue.
+          Allow 120000 ms for a 90-second job. Default 30000, range 1-3600000.
   --init  Create a new first-export directory with the SQLite worker and tests
   --init --postgres
           Create postgres-worker for an app with PostgreSQL and no shared disk.
@@ -104,10 +112,12 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Add this last, after --init --example, --init --forecast or --init --from,
           to keep the queue in state/ inside the generated worker directory. Mount that folder,
           then run prepare-state once for a new queue. Never prepare on restart.
-  --check-entry [./path/to/file.mts#exportName]
+  --check-entry [./path/to/file.mts#exportName | --name LABEL]
           Optional check before staging. Link a .ts or .mts export as ESM without
           running it, loading its imports, writing files or uploading anything.
           Omit the argument to check the entry in first-job/job.json.
+          For first-job-v2/job.json use --check-entry --name v2.
+          Keep --name v2 on --stage-job and --check-stage.
           Uses Node’s experimental VM modules. Check that the export is callable.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           From your trusted app root, confirm the original synthetic bytes.
@@ -320,6 +330,46 @@ Read the answer only after "succeeded".
   ${step("result-checked")}`;
 }
 
+function comparisonSteps(spec, directory) {
+  if (spec.includes(".mjs#")) return `No persistent host? One optional sample shows managed execution. It needs
+network access and permission, and runs only a fixed synthetic export.
+${hostedGuide}`;
+
+  const label = directory === "first-job" ? "" : " --name " + directory.slice("first-job-".length);
+  const options = label + " --timeout-seconds 120 < sample.json";
+  return `No persistent host? Compare a self-contained calculation locally after demo-1
+succeeds. This example allows 120 seconds for a 90-second report. No account
+or upload. Replace primitive-first-worker with the launcher and version you
+used above, without --init or its arguments. Run from this app in Bash or Zsh.
+
+  primitive-first-worker --check-entry${label}
+
+Stop on error. Review imports and side effects. Keep the original disk and
+synthetic input. If staging may have started, skip this block. For a new
+copy, save the private path printed before staging.
+
+  scratch=$(mktemp -d "\${HOME:?}/report.XXXXXXXX") &&
+    printf '%s\\n' "$scratch" &&
+    primitive-first-worker --stage-job demo-1 measure "$scratch/review"${options}
+
+In a new shell, set scratch to the original printed path. If unsure, stop.
+Check the copy against ${directory}/ without running the staged code.
+
+  stage= &&
+    primitive-first-worker --check-stage demo-1 measure "\${scratch:?}/review"${options} &&
+    cat "$scratch/review/jobs/"* &&
+    stage="$scratch/review"
+
+Stop unless all five files match. Read the three job files. Compare in this
+shell only if you approve running the code again with your permissions.
+
+  primitive-first-worker --compare-job "\${stage:?}" --timeout-seconds 120 < sample.json
+
+Stop on an error or hostedTrialIssue. After a match, skip to "For the build"
+for an optional offline preview. Keep demo-1 and the existing copy.
+https://github.com/primitivesystemsdev/examples/blob/e3cb1623bc5b7dfaa8889c9d8da266d5e01ca268/examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds`;
+}
+
 async function installFunction(spec, directory, separate) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory, separate), separate);
   console.log(`Created ${directory}. Review ${directory}/job.json, your code and its imports first.${hint}
@@ -351,9 +401,7 @@ Ctrl-C stops new pickups. An active call can finish within its limit.
 After saving, use node ${directory}/worker.mjs summary to count pending and
 completed jobs. See ${directory}/README.md for recovery steps.
 
-No persistent host? One optional sample shows managed execution. It needs
-network access and permission, and runs only a fixed synthetic export.
-${hostedGuide}`);
+${comparisonSteps(spec, directory)}`);
 }
 
 // Use a .mts entry even inside a CommonJS project. Keep the example independent
@@ -425,26 +473,43 @@ points to first-job. Keep earlier IDs on their original queue.`);
 }
 
 // The setup message starts in the parent. The generated guide starts in the
-// project. Keep the same review directory across both commands and fresh shells.
+// project. Keep the same review directory across all three commands and fresh shells.
 function forecastStaging(separate, parent = false) {
   const at = parent ? "forecast-worker/" : "";
   const run = command => parent ? `(cd ./forecast-worker &&\n    ${command})` : command;
-  const stage = "primitive-first-worker --stage-job demo-1 measure review < sample.json &&\n    cat review/jobs/*";
+  const stage = "primitive-first-worker --stage-job demo-1 measure review < sample.json";
+  const check = "primitive-first-worker --check-stage demo-1 measure review < sample.json &&\n" +
+    "    cat review/jobs/calculation.ts review/jobs/measure.json review/jobs/measure.ts";
   const compare = "primitive-first-worker --compare-job review < sample.json";
-  return `Stage only after demo-1 succeeds. Keep \`${at}forecast.ts\`, \`${at}sample.json\` and \`${at}first-job/\`
-unchanged until then.${separate ? ` Keep the original \`${at}first-job/state/\` mounted.` : ""}
-Run both blocks in Bash or Zsh ${parent ? "from the directory containing" : "inside"} \`forecast-worker/\`.
-Replace \`primitive-first-worker\` with the command you typed before
-\`--init --forecast\`. Make any relative path to the CLI absolute.
+  return `The terminal sample (demo-1) returns \`{"trials":10000,"stockouts":623,"totalShortfall":9774}\`.
 
-Staging copies your code to \`${at}review/\`. It never runs the forecast or
-uploads it. If the folder exists, pick an unused name in both blocks.
-Keep this directory private and out of Git.
+Run these blocks in Bash or Zsh ${parent ? "from the directory containing" : "inside"} \`forecast-worker/\`.
+Replace \`primitive-first-worker\` with the same launcher and version you
+used for setup, without \`--init\` or its options. For a local CLI, use an
+absolute path and quote it if it contains spaces.
+
+Keep \`${at}forecast.ts\`, \`${at}sample.json\` and \`${at}first-job/\` unchanged.${separate ? `
+Keep the original \`${at}first-job/state/\` mounted.` : ""}
+
+If \`${at}review/\` exists or staging may have started, skip the first block
+and go to the check. Otherwise, stage once after demo-1 succeeds. This copies your
+code to \`${at}review/\` without running or uploading it. Keep that directory
+private and out of Git.
 
     ${run(stage)}
 
-Stop if staging failed. Otherwise review all three files before comparing.
-The next command runs that code with your permissions. Continue only if you trust it.
+Stop if staging fails. After staging, or whenever you return, check the copy.
+This runs no staged code and shows the three job files only after a match.
+
+    ${run(check)}
+
+If the check fails, stop. Leave \`${at}review/\` unchanged and don't stage again.
+A match proves identical contents only. It cannot show which request or
+staging run created the directory.
+
+If you only wanted to check the copy, stop here. To continue,
+review all three files before comparing. The next command runs that code
+with your permissions. Approve it separately and only if you trust it.
 
     ${run(compare)}
 
@@ -460,10 +525,18 @@ async function installForecast(separate) {
     .replaceAll("./src/report.ts", "./forecast.ts")
     .replaceAll("buildReport", "forecast")
     .replace("Run from the app package that owns the entry.",
-      "Run every command inside `forecast-worker/`, the app root for this guide. " +
       "Keep `forecast.ts`, `sample.json` and `first-job/` together.")
-    .replace("From the parent directory,", "From `forecast-worker/`,")
-    .replace("## Queue work from Node", (heading) =>
+    .replace("From the parent directory,", "For a new queue in `forecast-worker/`,")
+    .replace("in the same parent directory.", "inside `forecast-worker/`.")
+    .replace(/^Repeat the request with the same ID.*\n\n/m, "")
+    .replace("## Check the module", (heading) =>
+      "Run every command inside `forecast-worker/` on the original disk.\n" +
+      "Lost the HTTP reply for `route-demo-1`? Run `node route-demo.mjs read` instead.\n\n" +
+      "If `review/` exists or staging may have started, skip to\n" +
+      "[Stage the finished forecast](#stage-the-finished-forecast).\n" +
+      "Otherwise, if you may have saved `demo-1`, skip setup and saving.\n" +
+      `[Check the original input](#did-my-request-save).\n\n${heading}`)
+    .replace("## Save a text result as a file", (heading) =>
       `## Stage the finished forecast\n\n${forecastStaging(separate)}\n${heading}`);
   // Read the sample and demo before creating the project.
   const files = [
@@ -484,12 +557,20 @@ is disposable and can lose the queue.
 Stop and review forecast-worker/forecast.ts, forecast-worker/sample.json and
 forecast-worker/first-job/job.json before running anything below.
 ${blockNote(root)}
+
+Lost the HTTP reply for route-demo-1? Run node route-demo.mjs read inside
+forecast-worker/ instead.
+If forecast-worker/review/ exists or staging may have started, skip to
+"Stage the finished forecast" below. Otherwise, if you may have saved demo-1,
+skip setup and saving. Go to "Missed the receipt?"
 ${separate ? "\n" + stateSetup("first-job", root) : ""}
 Save the sample once as demo-1.
 
   (cd ./forecast-worker && node first-job/worker.mjs request demo-1 < sample.json)
 
 ${checkedSteps("first-job", root)}
+
+Stage the finished forecast
 
 ${forecastStaging(separate, true)}
 See forecast-worker/first-job/README.md for previews, lost receipts, time limits
@@ -850,6 +931,9 @@ const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
+const trying = args[0] === "--try-function" && args[1] && !args[1].startsWith("-") &&
+  (args.length === 2 || (args[2] === "--run-trusted" && (args.length === 3 ||
+    (args.length === 5 && args[3] === "--timeout-ms" && /^[1-9]\d{0,6}$/.test(args[4]) && Number(args[4]) <= 3_600_000))));
 const placing = args[0] === "--where";
 const sizing = args[0] === "--size";
 const trial = trials.get(args[0]);
@@ -861,6 +945,7 @@ const simple = saveCsv || inspect || !args.length || (args.length === 1 &&
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count }) {
   const [command, ...values] = args;
+  if (command === "--check-entry" && values[0] === "--name") return values.length === 2 && label.test(values[1]);
   if (command === "--check-entry" && !values.length) return true;
   if (values.length < count || values.slice(0, count).some(value => !value || value.startsWith("-"))) return false;
   const extra = values.slice(count);
@@ -876,15 +961,18 @@ function trialArguments({ count }) {
   return !extra.length || (command === "--check-preview" && extra.length === 2 && extra[0] === "--max-credit-micro-usd");
 }
 const validTrial = trial && trialArguments(trial);
-if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing))) {
+if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing && !trying))) {
   console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
-} else if ((saveCsv || trial || inspect || args[0] === "--init") && npmChangedDirectory()) {
+} else if ((saveCsv || trial || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
+} else if (trying) {
+  const { tryFunction } = await import("./try-function.mjs");
+  await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000));
 } else if (inspect) {
   try {
     inspectTrial(args[1]);

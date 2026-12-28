@@ -1,13 +1,24 @@
 ---
 name: first-postgres-worker
-description: Add a first PostgreSQL background worker to Next.js App Router, TanStack Start or Node.js. Check a lost reply without saving twice, commit approval with a job using Drizzle, Prisma 8 or pg, or run a long report on a closed month.
+description: Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.
 ---
 
 # Add a first PostgreSQL report worker
 
 ## Recover a lost reply first
 
-If a save might have happened, stay in the original app or trial directory. With permission, check the original account, database primary, ID and month. Skip setup, migrations, saves and worker commands. Stop if you cannot identify the original request.
+Unsure a save committed? Stay in the original app or trial. With permission, verify the account, primary, ID and input. Skip setup, migrations, saves and pickup. Stop if unsure.
+
+**Your query (`--report`)** Keep the original `postgres-worker/` and schema in `server/job.json`. Recheck access. Use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and JSON. In [Next.js][bills] use **Check overdue bills** (`checkBills(id)`).
+
+[Local bills trial][query] only. Restore its connection settings. From the original parent, verify `sample.json` contains `{"before":"2026-12-01"}`.
+
+```sh
+test "$PGDATABASE" = primitive_worker_demo && test -n "$PGHOST" &&
+node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json
+```
+
+On `succeeded`, read the result. On `pending`, check the original service and confirm later. Otherwise stop and verify the request. Never resubmit or use monthly commands to check.
 
 For **approval and a report in one transaction**, check the original draft through the same integration. Keep its queue separate from the generic HTTP routes below. Never approve again to check.
 
@@ -15,7 +26,7 @@ For **approval and a report in one transaction**, check the original draft throu
 - For [node-postgres][approve], run `node examples/approve-report/trial.mjs check` in that trial. For [Prisma 8][prisma], use the app’s `check` action.
 - For [Drizzle and pg-boss][boss], read the app receipt by account and request UUID. The demo uses `node trial.mts check first` for the first request. A receipt confirms acceptance. Track completion separately.
 
-For the **disposable CLI sample only**, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. It bypasses app authentication and checks only `demo-alice`, `november`, `2026-11`.
+For the **disposable monthly CLI sample only**, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. It bypasses app authentication and checks only `demo-alice`, `november`, `2026-11`.
 
 If the reply to `POST /reports` never arrived or was 503, the save may still have committed. As the same signed-in user, send the original JSON body to `POST /reports/requests/confirm` with `Content-Type: application/json`. Confirmation only reads. Do not post to `/reports` again or invent a new ID.
 
@@ -39,16 +50,17 @@ If the request stays missing, keep the ID and body. Never resubmit to check. A n
 
 ## Check the fit
 
-If the work fits comfortably in the request, keep it there. Keep a working queue if it meets the deadline. For a first worker on one machine with a private, persistent disk, [consider SQLite][fit].
+Keep short work inline and queues that meet the deadline. On one host with private persistent storage, [consider SQLite][fit].
 
-Use PostgreSQL when the app and a separate Node process can reach the same primary. Check the limits below before setup. Pick one path.
+Use PostgreSQL if the worker and app can reach the same primary. Check limits first. Pick one path.
 
-- Approval must commit with the report job? [Use one transaction](#when-approval-and-the-job-must-commit-together) and skip the generic routes.
-- If the report is a separate request, [generate one worker](#add-the-files-for-a-separate-report-queue) with the route for your app.
+- Atomic approval? [Use one transaction](#when-approval-and-the-job-must-commit-together). Skip generic routes.
+- TypeScript over live rows? [Use its own queue](#run-your-own-typescript-query).
+- Monthly orders? [Generate one worker](#add-the-files-for-a-separate-report-queue) for your app.
 
-**Already using pg-boss?** Keep it. For Drizzle with `drizzle-orm/node-postgres`, see [the exclusive queue example][boss]. Configure the exclusive policy and set `singletonKey` to the authorized account. In one transaction insert the app receipt and pass `db: fromDrizzle(tx, sql)` to `boss.send` on the same database. If a new job is required, throw inside the transaction on `null` so the receipt rolls back. Derive the account from the session and keep one UUID for the request. On a lost reply use `checkReport(pool, accountId, reportId)` on the primary. If the receipt is missing, the commit may still be in flight. Repeat only the read. This path uses its own queue and stops before pickup.
+**Keep pg-boss** with [Drizzle and `drizzle-orm/node-postgres`][boss]. Choose the exclusive policy. Set `singletonKey` to the account from the session. Keep one request UUID. In one transaction insert the receipt and pass `db: fromDrizzle(tx, sql)` to `boss.send` on the same database. If a new job is required, throw on `null` inside the transaction to roll back. Lost reply? Use `checkReport(pool, accountId, reportId)` on the primary. A missing receipt can mean a commit in flight. Repeat only the read. This separate queue example stops before pickup.
 
-Estimate the duration with representative data in an approved test environment. Include the time to save.
+Time monthly jobs through the final save on representative data in an approved test environment.
 
 | Report | Next step |
 | --- | --- |
@@ -65,6 +77,25 @@ Choose something else in these cases.
 - Nothing can keep a Node process running or call one on a schedule.
 - The result exceeds 64 KiB of JSON.
 - The report must show orders as they were at request time and the app has no saved version or snapshot to reference.
+
+## Run your own TypeScript query
+
+[Adapt the query][query] for a 90-second report. Bind `job.owner` in every parameterized `SELECT`. Keep it read-only. Retries may see newer rows. Limits are 120 seconds per statement, 150 per transaction and 64 KiB of JSON output.
+
+Ask before downloads, edits or commands. Review the [Docker demo][bills-demo]. Verify ZIP SHA-256 `cb228f675068a88697cc7395d32cd8db7f78abfc4dd63db19179aca4e0891125`. With local Docker Compose, run `sh run.sh` in `overdue-bills/`. Expect `due-1`, Alice 2 and Bob 1. Stop there.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. From the app root, use a trusted self-contained `.mts` file (256 KiB max) and named export.
+
+```sh
+test ! -e postgres-worker && test ! -L postgres-worker &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './bills.mts#buildReport'
+```
+
+Stop on failure. Setup copies the query without running it. Changed bytes or exports select another queue. Review the files. With permission, run `node postgres-worker/server/report.mjs`. This runs top-level code. Expect `loaded` and the schema.
+
+Follow `postgres-worker/README.md` for `pg`, migration and replacing the local pool. Run `node postgres-worker/server/service.mjs` separately. Skip the monthly routes and closed-month mode below.
+
+Use `server/queue.mjs`. Authorize each call. Get `owner` from the session. Save the approved ID and validated input before `submit(pool, { owner, id, input })`. Return 202 only on confirmed `pending`. [Next.js example][bills].
 
 ## When approval and the job must commit together
 
@@ -302,6 +333,9 @@ If the worker's reply is lost, confirm the original ID and body before running a
 - Orders are read when the worker runs. A retry can see newer rows. Three unsuccessful attempts exhaust a job.
 - The published checks used synthetic data and local PostgreSQL 17. They do not cover this app's sign-in, origin, TLS or hosting. Verify those here.
 
+[query]: https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/postgres-report/README.md
+[bills]: https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/next-postgres/bills/README.md#check-from-another-tab-or-device
+[bills-demo]: https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c
 [fit]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/docs/first-worker.md#where-will-the-worker-run
 [gh]: https://github.com/primitivesystemsdev/gh-first-worker/tree/5701a76f890b3eee8258caf7f1d187d234d20de0
 [tanstack]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/examples/tanstack-postgres/README.md#add-one-server-route

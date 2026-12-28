@@ -29,7 +29,7 @@ const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e256
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32";
+const postgresSource = "04aa20e0538d593f8b60a1c45a2bea44b2e46f78e620a55ecb2d5122ed647e48";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -1941,6 +1941,7 @@ const githubCopies = new Map([
 // Share source bytes by reviewed digest, keeping each pin and tag's installed digest.
 // FastAPI 1.38.0 through 1.40.0 share the 1.40.0 source.
 const sharedFixtures = new Map([
+  ["d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32", "1.42.0"],
   ["3bff821b4ce83503786e0b247b47a17bf513e2ffb605846b6e4164a0ed13cf91", "1.41.0"],
   ["6082752b597a82676c2bc40c920eb3005b657ce249e1471ffa9d627aaa0a5980", "1.41.0"],
   ["7c485596470339694a7d24f554b1e10c264f37dc4e149edba9138c6e79453949", "1.40.0"],

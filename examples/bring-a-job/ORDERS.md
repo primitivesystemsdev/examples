@@ -53,6 +53,20 @@ node first-job/worker.mjs result-checked november < november.json
 
 Expect `{"cents":1250,"previousCents":1000,"changeCents":250}`. November’s two approved orders total 1,050 + 200 cents. October’s total was 875 + 125.
 
+## What if approval arrives later?
+
+The 5,000-cent order from November 4 gets approved in December. The app still shows 1,250 cents with its original cutoff after a failed refresh. Only a successful new snapshot raises November’s total to 6,250.
+
+Open another terminal at the checkout root. [Replay the lost reply and failed refresh](order-refresh.test.mjs) in a temporary directory without touching your saved report.
+
+```sh
+node --test examples/bring-a-job/order-refresh.test.mjs
+```
+
+In your app, read one consistent snapshot for the authorized shop. Store its period, UTC cutoff, unique ID and exact input bytes together **before** calling `requestJobChecked(id, bytes)` from `first-job/client.mjs`. A new cutoff gets a new ID.
+
+After a lost reply, call `readJobStatusChecked(id, bytes)` with the saved row. Never rebuild it from today’s orders. Stop on `conflict` or `unknown`. A failed calculation can stay `pending`. For `succeeded`, save the answer only if `readJobResult(receipt)` verifies it. Show the newest successful cutoff for this shop and period, even if an older reply arrives last.
+
 ## Compare the finished report locally
 
 If you saved the `first=…` line above, restore it and skip this block.

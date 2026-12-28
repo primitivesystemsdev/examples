@@ -69,6 +69,7 @@ Check the repository owner, release and source before trusting the download. Run
 
 Keep each approved guide with its own tools. The ZIP contains the guide and license only. You can read the guide and [check which copy OpenClaw sees](#which-copy-can-my-openclaw-agent-see) without installing first-worker or a GitHub CLI extension. To run an example offline, prepare only the tools named by that example before disconnecting.
 
+- The [checkout guide](../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) uses first-worker 0.60.0 for `--try-function` and 0.51.0 for its other npm commands. Get permission to install and run the CLI before disconnecting. Review every import and ask separately before running app code. The trial uses a fresh temporary queue. For an earlier request, recover it in its original folder.
 - [1.45.0](https://github.com/primitivesystemsdev/examples/blob/4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd/skills/first-node-csv-worker/SKILL.md) uses first-worker 0.51.0 for its npm commands. Its [VS Code invoice](https://github.com/primitivesystemsdev/examples/blob/4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) uses gh-first-worker v1.19.0.
 - **Earlier guides** such as [1.39.0](https://github.com/primitivesystemsdev/examples/blob/a5c707171dc189ed91200d9091129af3f9a1a26d/skills/first-node-csv-worker/SKILL.md) may need several packages. For 1.39.0 use first-worker 0.32.0 for `--where`, 0.29.0 for the temporary CSV retry, 0.30.0 to stage and compare a report from a named queue and 0.26.0 for other npm commands. Its VS Code invoice uses gh-first-worker v1.2.0. For any other version, check the commands in your own approved file.
 
@@ -179,7 +180,7 @@ Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](htt
 
 An [OpenClaw workspace skill](https://docs.openclaw.ai/tools/skills) in `skills/` takes priority over `.agents/skills/`. A ZIP can pass the comparison above while the agent sees a different guide. The agent's allowlist can also hide a guide that meets its requirements.
 
-This check covers the **skills-v1.45.0** Node guide in a private workspace on the same machine as your local Gateway. Keep the ZIP copy above or the unmodified `skills/first-node-csv-worker/` in a reviewed workspace checkout. No ClawHub account or global copy is needed. Leave other skills and access settings alone.
+This check covers the **skills-v1.45.0** Node guide in a private workspace on the same machine as your local Gateway. Keep the ZIP copy above or the unmodified `skills/first-node-csv-worker/` in a [checkout of that release](https://github.com/primitivesystemsdev/examples/tree/4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd). No ClawHub account or global copy is needed. Leave other skills and access settings alone.
 
 From the agent's workspace root, use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and an existing OpenClaw CLI. Replace `my-agent` with the intended agent ID. Bring the [reviewed checker](../examples/verify-skills.mjs) separately. Set `verify` to its path below. The example assumes the examples checkout is next to your workspace.
 

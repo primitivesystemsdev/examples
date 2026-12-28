@@ -166,11 +166,18 @@ node --test opencode/job-input/index.test.js
 
 If `primitive-job-input` is loaded, skip to the sample. To use a local copy on macOS or Linux, choose one source below. In a trusted project’s [`opencode.json`](https://opencode.ai/docs/plugins/), add it to `plugins` or replace the existing First Worker entry. Keep other settings.
 
-**Installed package.** OpenCode’s npm source uses its own cache. To load a reviewed app install offline, run this from the directory containing `node_modules`. Use the printed string, including quotes, as the plugin entry.
+**Installed package.** OpenCode’s npm source uses its own cache. To use a reviewed install offline, run this from the app that depends on First Worker. In a workspace, Node can find a shared copy above the app or a different version inside it.
 
 ```sh
-node -p 'JSON.stringify(require("node:fs").realpathSync("node_modules/@primitivesystemsdev/first-worker"))'
+node --no-global-search-paths -e '
+  const file = require.resolve("@primitivesystemsdev/first-worker/package.json")
+  const { name, version } = JSON.parse(require("node:fs").readFileSync(file, "utf8"))
+  console.error(name + "@" + version)
+  console.log(JSON.stringify(require("node:path").dirname(file)))
+'
 ```
+
+Check the name, version and path against the install you reviewed. If they match, use only the quoted path as the plugin entry. Leave this machine-specific path out of commits.
 
 **Examples checkout.** Review the plugin, checker and [worker chooser](../examples/worker-planner/placement.mjs). Keep the checkout together and use the actual absolute plugin path.
 

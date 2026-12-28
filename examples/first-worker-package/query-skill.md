@@ -1,7 +1,9 @@
 ---
 name: primitive-postgres-report
-description: Use the installed First Worker package to move a slow query on your own PostgreSQL tables out of a web request, or check the original report after the tab closes or a reply is lost. Use the Next.js or TanStack Start examples to check a saved request.
+description: Use when moving a slow TypeScript report on your own PostgreSQL tables into a background job with First Worker, or checking the original request after a timeout. For the sample monthly orders report, use the Next.js or TanStack Start guide.
 license: MIT
+metadata:
+  purpose: Use the installed First Worker package to move a slow query on your own PostgreSQL tables out of a web request, or check the original report after the tab closes or a reply is lost. Use the Next.js or TanStack Start examples to check a saved request.
 ---
 
 # Move a live report out of a request
@@ -14,7 +16,10 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.61.4 installed. Read the [package README](../../examples/postgres-report/README.md).
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.61.5 installed. Choose the file and named export before setup.
+
+- **Fresh trial.** Save [the sample query](../../examples/postgres-report/README.md#try-a-query) as `bills.mts` in the root of a private trial app. Stop if that file already exists. The command below uses `./bills.mts#buildReport`.
+- **Existing report.** Use your reviewed module in place. Replace the last argument with its path and export, for example `./src/bills.mts#buildReport`. Don't copy the sample over it.
 
 Review the module. It needs one self-contained file, a named export, only parameterized `SELECT`s and `job.owner` bound in every query.
 
@@ -34,15 +39,15 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.61.4" || found !== script) {
-    console.error(`Need ${pkg}@0.61.4. Check ${file}.`)
+  if (name !== pkg || version !== "0.61.5" || found !== script) {
+    console.error(`Need ${pkg}@0.61.5. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&
-node "$cli" --init --postgres --report './src/bills.mts#buildReport'
+node "$cli" --init --postgres --report './bills.mts#buildReport'
 ```
 
-Review the generated code. Ask before this loads the module.
+Review the generated code and check that `postgres-worker/server/query.mts` matches the file you chose. Ask before this loads the module.
 
 ```sh
 cd '/absolute/app' && node postgres-worker/server/report.mjs

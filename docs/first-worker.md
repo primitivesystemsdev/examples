@@ -17,7 +17,7 @@ Bob loses the reply and checks the same request. He gets 7 cents, Alice gets 250
 Use the same Node versions, npm 11 and Bash or Zsh. Start in the package that owns `src/report.ts` with one small, synthetic `sample.json`. For a CommonJS app, use an ESM `.mts` entry and adjust the path. Allow npm to download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.4 --try-function './src/report.ts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
 Look for `"mode":"review"`, the entry digest and input size. This checks the path and JSON without loading your app. An imported helper can change while the entry digest stays the same. Read the export and its imports. Use explicit extensions in relative paths.

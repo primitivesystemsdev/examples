@@ -21,7 +21,8 @@ const manifest = require.resolve(name + "/package.json");
 const root = realpathSync(dirname(manifest));
 const installed = require(manifest);
 assert.equal(installed.name, name, "Check the installed First Worker package.");
-assert.equal(installed.version, "0.49.0", "This example uses First Worker 0.49.0.");
+assert(["0.49.0", "0.61.4", "0.61.5"].includes(installed.version),
+  "This example supports First Worker 0.49.0, 0.61.4 or 0.61.5. Keep the original worker for saved requests.");
 
 // Resolve the app's dependencies from its own package, without running its entry point.
 registerHooks({ resolve(spec, context, next) {

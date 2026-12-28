@@ -25,6 +25,8 @@ const postgres = [
   "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
 ];
 const service = ["service.mjs", "SERVICE.md"];
+const appReport = ["README.md", "demo.mjs", "install.mjs", "pool.mjs", "read.mjs", "report.mjs"];
+const queryGuide = "skills/primitive-postgres-report/SKILL.md";
 const postgresPackage = {
   name: "primitive-postgres-worker",
   private: true,
@@ -61,6 +63,7 @@ const files = [
   ...bring.map(name => "examples/bring-a-job/" + name),
   ...postgres.map(name => "examples/postgres-worker/" + name),
   ...service.map(name => "examples/postgres-service/" + name),
+  ...appReport.map(name => "examples/postgres-report/" + name),
   tanstackRoute, ...nextjs.map(nextSource),
 ];
 assert.equal(process.version, "v24.24.0");
@@ -70,7 +73,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, nextGuide, ...periodFiles.keys()].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys()].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
@@ -111,6 +114,7 @@ try {
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
     [postgresGuide, new URL("./postgres-skill.md", import.meta.url)],
+    [queryGuide, new URL("./query-skill.md", import.meta.url)],
     [nextGuide, new URL("./next-skill.md", import.meta.url)],
     ...periodFiles,
     ...files.map(name => [name, new URL(name, root)]),
@@ -703,6 +707,25 @@ try {
     writeFileSync(path(edited), expected.get(edited));
     assert.throws(init, error => error.status === 1);
     check();
+  }
+  // The copy is a new queue, independent of the built-in orders query.
+  {
+    const project = join(dir, "live query");
+    mkdirSync(project, { mode: 0o700 });
+    const source = "export async function due(_db: unknown) {return {count: 1}}\n";
+    writeFileSync(join(project, "bills.mts"), source);
+    runIn(project, bin, "--init", "--postgres", "--report", "./bills.mts#due");
+    const file = name => join(project, "postgres-worker", "server", name);
+    const saved = JSON.parse(readFileSync(file("job.json")));
+    assert.equal(saved.exportName, "due");
+    assert.equal(saved.sha256, hash("sha256", source));
+    assert.match(saved.schema, /^primitive_app_[0-9a-f]{32}$/);
+    assert(readFileSync(file("schema.sql"), "utf8").includes("CREATE SCHEMA " + saved.schema + ";"));
+    assert(readFileSync(file("queue.mjs"), "utf8").includes(saved.schema + ".jobs"));
+    assert.equal(readFileSync(file("query.mts"), "utf8"), source);
+    assert.deepEqual(JSON.parse(runIn(project, file("report.mjs"))), { status: "loaded", schema: saved.schema });
+    writeFileSync(file("query.mts"), source + "// edited\n");
+    assert.throws(() => runIn(project, file("report.mjs")), error => error.status === 1);
   }
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {

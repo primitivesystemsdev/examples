@@ -1,0 +1,121 @@
+// Run from the checkout with node --test examples/postgres-report/install.test.mjs.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const init = [fileURLToPath(new URL("../first-worker.mjs", import.meta.url)), "--init", "--postgres", "--report"];
+const entry = "./src/bills.mts#buildReport";
+const loader = "postgres-worker/server/report.mjs";
+const source = `import { appendFileSync } from "node:fs";
+const log = new URL("./events", import.meta.url);
+appendFileSync(log, "loaded");
+export async function buildReport(_db: unknown) {
+  appendFileSync(log, "called");
+  return { cents: 125 };
+}
+export { buildReport as secondReport };
+`;
+
+function project(t, code = source) {
+  const root = mkdtempSync(join(tmpdir(), "report-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "src"));
+  writeFileSync(join(root, "src/bills.mts"), code);
+  return root;
+}
+
+function run(cwd, status, ...args) {
+  const result = spawnSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 10000 });
+  if (result.error) throw result.error;
+  assert.equal(result.status, status, result.stderr || args.join(" "));
+  return result.stdout;
+}
+
+const read = (dir, file) => readFileSync(join(dir, file), "utf8");
+const names = dir => readdirSync(dir).sort();
+
+test("setup copies the report without importing it, and the offline loader checks the copy first", t => {
+  const root = project(t);
+  const worker = join(root, "postgres-worker");
+  const server = join(worker, "server");
+  run(root, 0, ...init, entry);
+  assert.deepEqual(names(root), ["postgres-worker", "src"]);
+  assert.deepEqual(names(join(root, "src")), ["bills.mts"]);
+  assert.deepEqual(names(worker), ["LICENSE", "README.md", "check-job-input.mjs", "package.json", "server"]);
+  assert.deepEqual(names(server), [
+    "demo.mjs", "job.json", "pool.mjs", "query.mts", "queue.d.mts", "queue.mjs",
+    "read.mjs", "report.mjs", "schema.sql", "service.mjs",
+  ]);
+  assert.equal(read(root, "src/bills.mts"), source);
+  assert.equal(read(server, "query.mts"), source);
+  const job = JSON.parse(read(server, "job.json"));
+  assert.equal(job.exportName, "buildReport");
+  assert.equal(job.sha256, hash("sha256", source));
+  assert.match(read(server, "service.mjs"), /["']\.\/report\.mjs["']/);
+
+  writeFileSync(join(root, "src/bills.mts"), 'throw new Error("original edited");');
+  run(root, 1, ...init, entry);
+  assert.equal(read(server, "query.mts"), source);
+  assert.deepEqual(JSON.parse(read(server, "job.json")), job);
+  const loaded = JSON.parse(run(root, 0, loader));
+  assert.equal(loaded.status, "loaded");
+  assert.equal(loaded.schema, job.schema);
+  assert.equal(read(server, "events"), "loaded");
+
+  // A same-size edit must fail before the import can append another event.
+  writeFileSync(join(server, "query.mts"), source.replace("125", "126"));
+  run(root, 1, loader);
+  assert.equal(read(server, "events"), "loaded");
+});
+
+test("the SQL and queue share a schema specific to both source and export", t => {
+  function installSchema(code, spec) {
+    const root = project(t, code);
+    run(root, 0, ...init, spec);
+    const server = join(root, "postgres-worker/server");
+    const { schema } = JSON.parse(read(server, "job.json"));
+    assert.match(schema, /^[a-z][a-z0-9_]{0,62}$/);
+    assert.notEqual(schema, "primitive_reports");
+    assert.equal(read(server, "schema.sql").match(/\bCREATE\s+SCHEMA\s+(\w+)/i)?.[1], schema);
+    for (const file of ["schema.sql", "queue.mjs"]) {
+      const tables = read(server, file).match(/\b\w+\.jobs\b/g);
+      assert.deepEqual(new Set(tables), new Set([`${schema}.jobs`]));
+    }
+    return schema;
+  }
+  const original = installSchema(source, entry);
+  assert.equal(installSchema(source, entry), original);
+  const renamed = installSchema(source, "./src/bills.mts#secondReport");
+  const edited = installSchema(source.replace("125", "126"), entry);
+  assert.equal(new Set([original, renamed, edited]).size, 3);
+});
+
+test("invalid arguments and unsupported files leave no worker behind", t => {
+  const root = project(t);
+  writeFileSync(join(root, "src/bills.ts"), source);
+  writeFileSync(join(root, "src/large.mts"), " ".repeat(256 * 1024 + 1));
+  const specs = [
+    "./src/absent.mts#buildReport", "./src/bills.mts", "./src/../src/bills.mts#buildReport",
+    "./src/bills.ts#buildReport", "./src/large.mts#buildReport",
+  ];
+  if (process.platform !== "win32") {
+    symlinkSync("bills.mts", join(root, "src/link.mts"));
+    specs.push("./src/link.mts#buildReport");
+  }
+  run(root, 2, ...init);
+  run(root, 2, ...init, entry, "--separate-state");
+  for (const spec of specs) run(root, 1, ...init, spec);
+  assert.deepEqual(names(root), ["src"]);
+});
+
+test("a missing export is only detected when the user explicitly loads the module", t => {
+  const root = project(t);
+  run(root, 0, ...init, "./src/bills.mts#absent");
+  run(root, 1, loader);
+  assert.equal(read(root, "postgres-worker/server/events"), "loaded");
+});

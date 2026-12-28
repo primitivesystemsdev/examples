@@ -39,7 +39,9 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref145 = "4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd";
-const guide145 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide145 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.45.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref144 = "d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2";
 const guide144 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.44.0.txt", import.meta.url)
@@ -327,6 +329,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide141("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide144("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide145("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1543,13 +1547,33 @@ test("verify the 1.41.0 Node sync and Copilot pin without changing the default",
   checkWorkerPin(t, ref141, guide141, guide140, "71a3dd7e5d4046d3b9476f035d97dab590057d251f5dd1e1a3d8c0b518ed10c2");
 });
 
+function beforeNewWork(node) {
+  const start = node.indexOf("3. **New?**");
+  assert.ok(start > 0, "Missing the boundary between recovery and new work");
+  return node.slice(0, start);
+}
+
+test("the temporary app trial separates review from permission to run imports", () => {
+  const node = readFileSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), "utf8");
+  assert.doesNotMatch(beforeNewWork(node), /--try-function/);
+  const trial = node.split("## Try an app function before choosing a queue")[1].split("## Choose a queue")[0];
+  const command = "first-worker@0.60.0 --try-function './src/report.mts#buildReport'";
+  const [intro, review, run, extra] = trial.split(command);
+  assert.match(intro, /explicit approval to install and run/);
+  assert.doesNotMatch(intro + review, /--run-trusted/);
+  assert.match(review, /^\n[\s\S]*Only the entry is hashed[\s\S]*every import[\s\S]*separate approval/);
+  assert.match(run, /^ --run-trusted --timeout-ms 120000\n[\s\S]*No durable receipt/);
+  assert.equal(extra, undefined);
+  assert.doesNotMatch(trial, /--yes|--init/);
+});
+
 test("check restored exports and lost March replies before picking up work", () => {
   const current = name => readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
   const node = current("first-node-csv-worker");
   const fastapi = current("first-fastapi-worker");
   for (const guide of [node, fastapi]) assert.ok(Buffer.byteLength(guide) <= 32768);
   const csv = node.split("### Check the monthly CSV")[1];
-  assert.ok(node.split("**First job?**")[0].includes("#check-the-monthly-csv"));
+  assert.ok(beforeNewWork(node).includes("#check-the-monthly-csv"));
   assert.match(csv, /status november[\s\S]*readOnly: true[\s\S]*node worker\.mjs work november/);
   assert.match(csv, /count\(rows\).*count\(bytes\).*count\(sha256\).*count\(csv\)/);
   assert.match(csv, /fields: 4.*succeeded[\s\S]*fields: 0.*pending.*idle.*work november/);
@@ -1577,7 +1601,7 @@ test("the two PostgreSQL recovery paths precede setup in the standalone guides",
   const current = name => readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
   const node = current("first-node-csv-worker");
   const fastapi = current("first-fastapi-worker");
-  const recovery = node.split("**First job?**")[0];
+  const recovery = beforeNewWork(node);
   assert.ok(recovery.includes("node demo.mjs confirm"));
   assert.ok(recovery.includes("POST /reports/requests/confirm"));
   assert.ok(node.includes("/skills/first-postgres-worker/SKILL.md"));

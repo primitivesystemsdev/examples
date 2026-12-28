@@ -1,66 +1,90 @@
 ---
 name: first-node-csv-worker
-description: Try your own TypeScript report locally before choosing a host. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.
+description: Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
 
-1. **Restored a queue?** Stop app and workers. Found `-journal`, `-wal` or `-shm` without `requests.sqlite` or `first-export.sqlite`? Run nothing. Keep files together. Find the original or a consistent backup. [Check restored exports](#check-the-monthly-csv) before pickup.
-2. **Saved or unsure?** Never resubmit. PostgreSQL? Run `node demo.mjs confirm` in the original `postgres-worker/server/` on the same DB. HTTP? Use `POST /reports/requests/confirm` with the same body and user. [Other jobs](#recover-a-saved-job). Stop on missing or mismatched jobs.
-3. **First job?** Keep a queue that meets the deadline. Fix slow queries. Stay inline if work fits and can stop safely.
+1. **Restored?** Stop app and workers. Found `-journal`, `-wal` or `-shm` without `requests.sqlite` or `first-export.sqlite`? Run nothing. Keep files together. Find the original or a consistent backup. [Check exports](#check-the-monthly-csv) before pickup.
+2. **Saved or unsure?** Never resubmit. For PostgreSQL use `node demo.mjs confirm` in the original `postgres-worker/server/` on the same DB or `POST /reports/requests/confirm` with the same body and user. [Other jobs](#recover-a-saved-job). Stop if missing or mismatched.
+3. **New?** Keep a queue that meets the deadline. Fix slow queries. Stay inline if safe and fast enough.
 
-Use private disk and synthetic input. CSV saves need local hard links on macOS/Linux. Ask before downloads, writes or runs. Stop on errors. Never overwrite. Bash/Zsh, npm 11 for `npx`, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Keep 0.6.x on Node 24. CLI upgrades leave workers unchanged.
+Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). Ask before downloads, writes, upgrades or runs. Stop on errors or mismatches. Never overwrite. Bash/Zsh, npm 11, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Use Node 24 for 0.6.x. CLI upgrades leave workers unchanged.
+
+## Try an app function before choosing a queue
+
+For new work, use a pure export in a trusted app. Here `src/sum.mts` adds amounts.
+
+```ts
+export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+```
+`src/report.mts` imports the helper.
+```ts
+import { sum } from './sum.mts'
+export const buildReport = (cents: number[]) => ({ total: sum(cents) })
+```
+
+In the app package, get explicit approval to install and run this CLI. Piped JSON can skip npm’s prompt. Stop if unavailable.
+```sh
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.mts#buildReport'
+```
+Expect `review` and `inputBytes: 11` here. This checks path and JSON without loading app code or creating a queue. It cannot verify the export or types. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logging, network or side effects. Get separate approval to run with your privileges, write temporary files and print the result. Allow 120s for a 90s report.
+```sh
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.mts#buildReport' --run-trusted --timeout-ms 120000
+```
+Expect `temporary`, `try-1` pending → succeeded, the known result (here `{"total":250}`), 0 pending and 1 completed. Entry, input and output ≤256 KiB each. Fresh SQLite each run. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before cleanup. Stop here for a trial.
+
+## Choose a queue
 
 `sharedPrivateDisk` requires a shared private writable persistent disk.
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"unknown","data":"unknown"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --where
 ```
-Expect `local_worker`, or `database_queue` without a shared disk. Explain `path` and offer `nextCheck`. Save owner and approved input once before HTTP 202.
+Expect `local_worker` with shared disk, `database_queue` otherwise. Explain `path` and offer `nextCheck`. Save owner and approved input once before HTTP 202.
 
-**Pick one.**
-- `database_queue` or live orders → [PostgreSQL](https://github.com/primitivesystemsdev/examples/blob/a5c707171dc189ed91200d9091129af3f9a1a26d/skills/first-postgres-worker/SKILL.md) if the app and worker share a primary.
+- `database_queue` or live orders → [PostgreSQL](https://github.com/primitivesystemsdev/examples/blob/a5c707171dc189ed91200d9091129af3f9a1a26d/skills/first-postgres-worker/SKILL.md) with a shared primary.
 - Local CSV → [retry](#try-a-csv-retry-before-changing-the-project), then [set up](#create-the-worker-only-when-requested).
-- Local TypeScript → [confirm after exit](#start-with-an-editable-typescript-example).
-- Own function → [try locally](#use-an-existing-typescript-or-javascript-function) on persistent disk before a [route](#return-202-from-your-own-server).
-- Nuxt 4, one persistent disk → [save a CSV](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/nuxt). Authorize in app. Schedule a separate worker.
+- [TypeScript sample](#start-with-an-editable-typescript-example) if starting fresh.
+- Own function → [set up](#use-an-existing-typescript-or-javascript-function) on persistent disk, then add a [route](#return-202-from-your-own-server).
+- [Nuxt 4 CSV](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/nuxt) needs persistent disk, app authorization and separate pickup.
 - Serverless sample → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
 - [VS Code without npm](#run-a-first-typescript-worker-in-vs-code).
 
 ## Recover a saved job
 
 Keep disk, folder, queue, ID and exact input. Restored? See step 1.
-- Invoice [CLI](#confirm-a-missed-invoice-reply) or [HTTP](#recover-a-lost-http-reply). `report-worker/` → [confirm first](#recover-or-change-the-function).
-- [Function CLI](#did-the-request-save) or [its CSV file](#check-a-text-file), including `forecast-worker/`. Generated `route.mjs`? [GET only](#check-a-job-or-a-lost-http-reply).
-- VS Code → [invoice](#run-a-first-typescript-worker-in-vs-code) or use `primitive-report-confirm` for reports.
+- Invoice [CLI](#confirm-a-missed-invoice-reply) or [HTTP](#recover-a-lost-http-reply). `report-worker/` → [confirm](#recover-or-change-the-function).
+- [Function](#did-the-request-save) or [CSV file](#check-a-text-file), including `forecast-worker/`. `route.mjs`? [GET only](#check-a-job-or-a-lost-http-reply).
+- VS Code → [invoice](#run-a-first-typescript-worker-in-vs-code) or `primitive-report-confirm` for reports.
 - [Monthly CSV](#check-the-monthly-csv) → `first-export/`. Never repeat `work-next`.
-- Express November → GET only in Bruno. Keep the folder and verify the port.
-- Forecast chat → [read in original demo](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/agent-job/editor/README.md). Never repeat setup.
+- Express November → Bruno GET only. Keep folder. Check port.
+- Forecast chat → [read in place](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/agent-job/editor/README.md). Never repeat setup.
 - Hosted → ask before reading status. Missing receipt? Unresolved.
-- Container replacement → [check jobs first](#check-for-saved-jobs-first).
+- Container → [check jobs first](#check-for-saved-jobs-first).
 
 ## Try a CSV retry before changing the project
 
-[Review CLI and worker](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples). With approval retry a synthetic save in temporary SQLite. npm may cache the CLI.
+[Review CLI and worker](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples). Ask to retry a synthetic save in temporary SQLite. npm may cache the CLI.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --json
 ```
-Or from that checkout, `node examples/first-worker.mjs --json`. Expect exit 0, `schemaVersion: 1`, `csvsEqual: true`, exits `[42, 0]` twice and 100,000 rows each. Same ID leaves one record, changed ID two. Stop on mismatch.
+Or in that checkout `node examples/first-worker.mjs --json`. Require exit 0, `schemaVersion: 1`, `csvsEqual: true`, exits `[42, 0]` twice, 100,000 rows each. One record per ID.
 
 ## Decide how many jobs must overlap
 
-Ask to download the CLI and replay six reports.
+Ask to download and replay six reports.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --size 60000 4 --demo
 ```
-Expect `"firstOnTimeSlots":3`. For a 60s deadline, two slots take up to 62s, three 45s. Slots cannot fix `lateEvenWithoutWaiting`. [Replay your timings](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/docs/how-many-background-workers.md#use-your-own-timings) and load-test with headroom. One worker per SQLite queue. Concurrency needs exclusive claims.
+Expect `"firstOnTimeSlots":3` (60s deadline, two slots ≤62s, three ≤45s). More won’t fix `lateEvenWithoutWaiting`. [Replay timings](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/docs/how-many-background-workers.md#use-your-own-timings) and load-test with headroom. One worker per SQLite queue. Concurrency needs exclusive claims.
 
 ## Approve a forecast and check it later
 
-For bounded offline jobs, [test approval and status](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline) via `sh examples/check-routes.sh` in a reviewed SDK checkout (macOS/Linux, Node 24.24+ on 24.x). Two approvals start one simulated job. The 360s hold includes both startups. Require auth and durable storage. Ask separately for reads, deployment and paid runs.
+In the reviewed [SDK](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline) run `sh examples/check-routes.sh` (macOS/Linux, Node 24.24+ on 24.x). Two approvals, one simulated job. Both startups count toward the 360s hold. Require auth and durable storage. Ask separately for reads, deployment and paid runs.
 
 ## Forecast stock for a serverless app
 
-Private local folder only. Record `pwd -P`. Stop if `forecast-worker/` exists. Serverless disk can lose jobs.
+Record `pwd -P` in a private local folder. Stop if `forecast-worker/` exists. Serverless disk can vanish.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
@@ -75,55 +99,50 @@ Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Lost reply? [Co
 
 ### Compare a staged copy offline
 
-Run beside the original `first-job/`. **Own report? Stay in the app package.** Stock sample only? `cd forecast-worker`. [Named worker?](#recover-or-change-the-function) Use its steps instead.
+Use the original `first-job/` parent. Stay in your app. Stock sample only? `cd forecast-worker`. [Named worker?](#recover-or-change-the-function)
 
-One pure named export in a standalone `.ts` or `.mts`. Use the completed ID and exact input. Ask to stage privately outside Git. No upload. Default 30s. For 90s add `--timeout-seconds 120` before both `<` signs. Use 120s for preview checks too.
+One pure named export in a standalone `.ts` or `.mts`. Completed ID, exact input. Ask to stage privately outside Git. No upload. Default 30s. For 90s add `--timeout-seconds 120` before each `<` and use 120s for previews.
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/report.XXXXXXXX") &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure "$scratch/review" < sample.json &&
 cat "$scratch/review/jobs/"*
 ```
-Review all three files. Match `calculation.ts` to your source. Ask to run with your privileges in the same shell.
+Review all three files. Match `calculation.ts` to source. Ask to run with your privileges in this shell.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --compare-job "${scratch:?}/review" < sample.json
 ```
-
 Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. [Lists](#compare-the-invoice-offline) use `items`.
-- Check [field and list limits](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/bring-a-job/README.md#check-the-input-and-result). UTF-8 JSON up to 64 KiB out, 256 KiB in including `input` and `items` wrappers.
+- [Limits](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/bring-a-job/README.md#check-the-input-and-result) include `input` and `items` wrappers. UTF-8 JSON ≤64 KiB out, ≤256 KiB in.
 
-One sample only. Tighten and test parser and schema. [Estimate the hold](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Estimates expire and set no cap. Get separate deployment and spending approvals. Submit once. Check existing runs. New keys can cost money.
+One sample only. Tighten and test parser and schema. [Hold estimates](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app) expire and set no cap. Get separate deployment and spending approvals. Check existing runs. Submit once. New keys can cost money.
 
 ## Run a first TypeScript worker in VS Code
 
-**Saved or unsure?** Reopen the original `invoice-worker/` with exact `sample.json` bytes including newline. Use `primitive-confirm` (3) or `node first-job/worker.mjs confirm editor-demo --input-file sample.json` there. Never save to check.
+**Saved or unsure?** Reopen original `invoice-worker/` with exact `sample.json` including newline. Use `primitive-confirm` (3) or `node first-job/worker.mjs confirm editor-demo --input-file sample.json`. Never save to check.
 
-On macOS/Linux put Node on the editor’s `PATH`. Check `gh extension list`. If missing, [review](https://github.com/primitivesystemsdev/gh-first-worker/tree/13c222c701b9e6cfad5c9fc6094ea18b9a953a09) and request installation.
+macOS/Linux, Node on editor `PATH`. Check `gh extension list`. If missing, [review](https://github.com/primitivesystemsdev/gh-first-worker/tree/13c222c701b9e6cfad5c9fc6094ea18b9a953a09) and ask to install.
 ```sh
 gh extension install primitivesystemsdev/gh-first-worker --pin v1.19.0
 ```
-
-Verify `13c222c7`. Ask before upgrades or writes. Run once in an empty private folder.
+Verify `13c222c7`. Ask to upgrade or write. Run once in an empty private folder.
 ```sh
 gh first-worker invoice --vscode
 ```
-
-Open `invoice-worker/`. Review `report.mts`, `first-job/job.json`, `sample.json` and all five `primitive-` tasks. Use **Tasks: Run Task** manually. No `serve` or automation. Use `editor-demo`, never `demo-1`.
+Open `invoice-worker/`. Review `report.mts`, `first-job/job.json`, `sample.json` and all five `primitive-` tasks. Use **Tasks: Run Task** manually. No `serve` or automation. Only `editor-demo`.
 1. Ask to run `primitive-preview`. No save. Expect `{"count":3,"total":250}`.
-2. With separate approval `primitive-save` queues exact `sample.json` bytes once. Expect `pending`. Close VS Code and reopen this folder.
-3. Read-only `primitive-confirm` must show `editor-demo` and `pending` for pickup. On `succeeded` skip to 5. Stop on error or `conflict` (exit 0).
-4. `primitive-run-saved` has no timeout. Run with approval and no active pickup. Expect `succeeded`.
-5. `primitive-read-saved` should print `{"count":3,"total":250}`.
+2. Ask separately to `primitive-save` exact `sample.json` bytes once. Expect `pending`. Restart VS Code here.
+3. Read-only `primitive-confirm` must show `editor-demo` pending for pickup. If `succeeded` skip to 5. Stop on error or `conflict` (exit 0).
+4. With approval and no active pickup run `primitive-run-saved` (no timeout). Expect `succeeded`.
+5. `primitive-read-saved` must match preview.
 
 ## Start with an editable TypeScript example
 
-Start in a new private folder without `invoice-worker/`.
-
+New private folder without `invoice-worker/`.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --example &&
 pwd -P
 ```
-
-Stay in the printed parent. Keep ID and path. Review `invoice-worker/{report.mts,first-job/job.json,sample.json}`. [Test HTTP](#return-http-202) or leave pickup stopped for CLI. Ask to run code.
+Stay in the printed parent. Keep ID and path. Review `invoice-worker/{report.mts,first-job/job.json,sample.json}`. [Test HTTP](#return-http-202) or leave pickup stopped. Ask to run code.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-input < invoice-worker/sample.json
 ```
@@ -132,183 +151,160 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 node invoice-worker/first-job/worker.mjs check-module &&
 node invoice-worker/first-job/worker.mjs preview < invoice-worker/sample.json
 ```
-
-Require `ok: true`, `loaded` and `{"count":3,"total":250}`. With approval save once. Expect `{"id":"demo-1","status":"pending"}`, then close the terminal.
-
+Require `ok: true`, `loaded` and `{"count":3,"total":250}`. Ask to save once. After `demo-1` returns `pending`, close the terminal.
 ```sh
 node invoice-worker/first-job/worker.mjs request demo-1 < invoice-worker/sample.json
 ```
 
 ### Confirm a missed invoice reply
 
-Verify original disk and parent (`pwd -P`) or stop. Queues can share ID and bytes. Confirm exact input including whitespace. Run alone (0.11.0+).
-
+Verify original disk and parent (`pwd -P`) or stop. Queues can share ID and bytes. Confirm exact input. Run alone (0.11.0+).
 ```sh
 node invoice-worker/first-job/worker.mjs confirm demo-1 < invoice-worker/sample.json
 ```
-
-Stop on error, missing or wrong ID, or `conflict` (exit 0). Never resubmit or regenerate. Continue only if `invoice-worker/first-job/README.md` shows `work-checked` (0.20.0+). Otherwise follow the original guide.
+Stop on error, missing or wrong ID, or `conflict` (exit 0). Never resubmit or regenerate. Require `work-checked` in `invoice-worker/first-job/README.md` (0.20.0+) or follow its guide.
 - `succeeded` — Run only the last line.
-- `pending` — With approval and no active pickup, run once. For a [20-minute deadline](#did-the-request-save), add `--timeout-ms 1200000` before the first `<` (0.21.0+, macOS or Linux). Stop if unsupported.
-
+- `pending` — With approval and no active pickup run once. For [20 minutes](#did-the-request-save) add `--timeout-ms 1200000` before the first `<` (0.21.0+, macOS/Linux). Stop if unsupported.
 ```sh
 node invoice-worker/first-job/worker.mjs work-checked demo-1 < invoice-worker/sample.json &&
 node invoice-worker/first-job/worker.mjs result-checked demo-1 < invoice-worker/sample.json
 ```
-
-Both lines recheck bytes and job definition. After timeout, failure or lost reply, confirm again. Expect `{"count":3,"total":250}`.
+Both recheck bytes and job. Reconfirm after timeout, failure or lost reply. Expect `{"count":3,"total":250}`.
 
 ### Compare the invoice offline
 
-After `demo-1` succeeds keep worker, queue and `sample.json` including newline. Never repeat setup or save. From saved parent stop if `invoice-worker/review/` exists. Ask to download CLI and write there. Read-only `confirm`, no upload.
-
+Keep completed `demo-1`, worker, queue and exact `sample.json`. Never repeat setup or save. From parent require new `invoice-worker/review/`. Ask to download CLI and write. Read-only `confirm`, no upload.
 ```sh
 (cd ./invoice-worker &&
   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure review < sample.json) &&
 cat invoice-worker/review/jobs/*
 ```
-
-Stop on error. Review all three files. Match `calculation.ts` to reviewed `report.mts`. Require `measure.json` to allow only an `items` array of 1–1,000 numbers and `measure.ts` to check it and pass `input.items`. In `comparison.json` verify `"inputEnvelope":"items"` and `inputSha256` against saved `sample.json`. Ask separately to run with your privileges (30s limit).
-
+Review all three files. Match `calculation.ts` to reviewed `report.mts`. Require only `items` (1–1,000 numbers) in `measure.json`. Check `measure.ts` validates and passes `input.items`. Verify `"inputEnvelope":"items"` and `inputSha256` against saved `sample.json` in `comparison.json`. Ask separately to run with your privileges (30s).
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --compare-job invoice-worker/review < invoice-worker/sample.json
 ```
-
-Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on error. Keep `review/` private and outside Git.
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Keep `review/` private outside Git.
 
 ### Return HTTP 202
 
-Review `invoice-worker/`, especially `route.mjs`, `route.test.mjs`, imports and `first-job/job.json`. With approval test from the parent before edits. Expect two passes, exit 0, no server.
-
+Review `invoice-worker/` (route, test, imports, `first-job/job.json`). With approval test from parent before edits. Two passes, exit 0, no server.
 ```sh
 node --test invoice-worker/route.test.mjs
 ```
-
-See `invoice-worker/route.md`. Import `handleInvoiceRequest` from `./invoice-worker/route.mjs`. Supply the unread Web Request and a stable unique owner string from server auth. Register confirm. Authenticate and rate-limit both POSTs and GET.
-1. With approval, `POST /invoices` as `application/json` with `{"id":"november","cents":[50,75,125]}`. Require `202` and `/invoices/november` in both `Location` and `statusUrl`.
-2. Get approval for all pending jobs. From the parent in another terminal on the same host (macOS/Linux), run `node invoice-worker/first-job/worker.mjs serve`. Never use `november` as a CLI ID.
-3. Only after confirmed save, `GET /invoices/november` as that owner. Expect `202` pending, then `200` with `result` of `{"count":3,"total":250}`. Stop with Ctrl-C.
+See `invoice-worker/route.md`. Give `handleInvoiceRequest` from `./invoice-worker/route.mjs` the unread Web Request and stable unique owner string from server auth. Include confirm. Authenticate and rate-limit both POSTs and GET.
+1. With approval `POST /invoices` as `application/json` with `{"id":"november","cents":[50,75,125]}`. Require `202`, `/invoices/november` in `Location` and `statusUrl`.
+2. Ask to run `node invoice-worker/first-job/worker.mjs serve` for all pending jobs in another terminal here (same macOS/Linux host). Never use `november` for CLI.
+3. After confirmed save only, `GET /invoices/november` as owner. Require `202` while pending, then `200` and `{"count":3,"total":250}`. Ctrl-C stops pickup.
 
 ### Recover a lost HTTP reply
 
-Lost reply or `503 save_unknown`? Keep the mount. On 0.12.0+, read via `POST /invoices/requests/confirm` with original owner and JSON.
-- Require `200` with `pending` or `succeeded`. Match `Location` and `statusUrl` to the expected path, e.g. `/invoices/november`, before a GET as that owner. For `pending`, use a running `serve` or start one only with approval for all pending work.
-- Either POST returns `409 id_conflict` for changed amounts, order or job definition. Stop. No polling or retry.
-- `503 status_unknown` can mean a missing job, another owner or a failed read. Recheck later. Never poll on an unconfirmed save.
+Lost reply or `503 save_unknown`? Keep mount. On 0.12.0+ read via `POST /invoices/requests/confirm` with original owner and JSON.
+- Require `200` with `pending` or `succeeded`. Verify `Location` and `statusUrl` (here `/invoices/november`) before GET as that owner. If pending, use active `serve` or ask to start one for all pending work.
+- Either POST can return `409 id_conflict` (amounts, order or job changed). Stop. No polling or retry.
+- `503 status_unknown` can mean missing, wrong owner or read failure. Recheck later. Never poll on an unconfirmed save.
 
-Older handlers may return `404` even for saved work. Keep old URLs on their original files and queue. Retry `POST /invoices` only with approval, identical owner, ID and ordered amounts. It may start a job.
+Older handlers may return `404` for saved work. Keep old URLs, files and queue together. Retry `POST /invoices` only with approval, identical owner, ID and ordered amounts. It may start a job.
 
 ## Use an existing TypeScript or JavaScript function
 
-Pure named ESM export, async OK. Use file extensions, no aliases, `.mts` in CommonJS. JSON ≤256 KiB each way. Record `pwd -P`, worker directory, disk, ID and exact input together.
+Pure named ESM export, async OK. Use extensions, no aliases, `.mts` in CommonJS. JSON ≤256 KiB each way. Keep `pwd -P`, worker path, disk, ID and exact input together.
 
-Existing worker? Skip setup. Keep the queue, dependencies and generated files. Check `job.json`. [Changed entry](#recover-or-change-the-function)? Use a new label.
+Existing worker? Skip setup. Keep queue, dependencies and files. Check `job.json`. [Changed entry](#recover-or-change-the-function)? New label.
 
-Check standalone `.ts` or `.mts` before staging (optional locally). Pick one CLI. Use forward slashes.
+Before staging standalone `.ts` or `.mts`, pick one static check. Use forward slashes.
 ```sh
 gh first-worker check './src/report.mts#buildReport'
 ```
-Or:
+Or use npm.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-entry './src/report.mts#buildReport'
 ```
-Static only. Stop on failure. Isolate imports or stay local. Check callability, paths, dynamic imports, `require()` and side effects separately.
+Stop staging on failure. Rejected imports may work locally. Check callability, paths, dynamic imports, `require()` and side effects separately.
 
-Local setup also accepts `.mjs` and Node-loadable imports. With approval run once in the app package. Keep routes unmounted. Use [gh v1.19.0](#run-a-first-typescript-worker-in-vs-code) `gh first-worker init './src/report.mts#buildReport'` or:
+Local setup also accepts `.mjs` and Node-loadable imports. With approval run once in the app package, routes unmounted. Use [gh v1.19.0](#run-a-first-typescript-worker-in-vs-code) `gh first-worker init './src/report.mts#buildReport'` or npm.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --from './src/report.mts#buildReport'
 ```
 
 ## Check the input and preview the result
 
-Match path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Check synthetic `sample.json` with known answer. Require `ok: true` and verify fields.
+Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. For synthetic `sample.json` require `ok: true` and check fields.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-input < sample.json
 ```
-
-Ask to run reviewed code and imports with your privileges. Avoid secrets, network and side effects. Logs may leak data. Preview has no timeout or receipt. On 0.15.0+ require exit 0 and `{"status":"loaded"}` before saving.
-
+Ask to run reviewed code and imports with your privileges. No secrets, logs, network or side effects. Preview lacks timeout and receipt. On 0.15.0+ require exit 0 and `{"status":"loaded"}` before saving.
 ```sh
 node first-job/worker.mjs check-module
 ```
-
-Imports only. Later imports can fail. Before 0.15.0 [check manually](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-job.md#check-the-module-before-saving-a-request). Expect exit 0 without `loaded`. Alias failure? Finish pending work, then fix imports. Changed entry? [New worker](#recover-or-change-the-function).
+Later imports can fail. Before 0.15.0 [check manually](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-job.md#check-the-module-before-saving-a-request). Expect exit 0 without `loaded`. Finish pending jobs before fixing aliases. Changed entry? [New worker](#recover-or-change-the-function).
 ```sh
 node first-job/worker.mjs preview < sample.json
 ```
-Stop on mismatch with the known answer.
+Require the known result.
 
 ## Finish after the caller exits
 
-New CLI trial only. Never combine CLI and HTTP submission. After a matching preview ask to save once. Keep exact bytes and a nonsensitive ID matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`.
+New CLI job only. Never also submit by HTTP. After matching preview ask to save once. Keep exact bytes and nonsensitive ID `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`.
 ```sh
 node first-job/worker.mjs request demo-1 < sample.json
 ```
-After `pending` or a lost reply, confirm in a new terminal here.
+Pending or lost reply? Confirm in a new terminal here.
 
 ### Did the request save?
 
-Verify original mount and worker first. Two queues can confirm the same ID and bytes. Stop if unsure. Substitute folder, ID and input throughout. [Invoices](#confirm-a-missed-invoice-reply) differ. Before 0.11.0 use the verified receipt. Otherwise run alone.
+Verify original mount and worker or stop. Queues can share ID and bytes. Substitute folder, ID and input throughout. [Invoices](#confirm-a-missed-invoice-reply) differ. Before 0.11.0 use the verified receipt. Otherwise run alone.
 ```sh
 node first-job/worker.mjs confirm demo-1 < sample.json
 ```
-
 - Stop on error, missing or wrong ID, or `conflict` (exit 0). Never chain `confirm` with `&&`, resubmit or rerun setup.
-- `succeeded` — Read only the result or [check its CSV](#check-a-text-file). Skip pickup.
-- `pending` — Check code and dependencies. If another pickup may be active, wait and confirm again. Otherwise run once with approval.
+- `succeeded` — Read result or [check CSV](#check-a-text-file) only. Skip pickup.
+- `pending` — Review code and dependencies. If pickup may be active wait and reconfirm. Otherwise run once with approval.
 
-**0.20.0+** — Deadlines require macOS/Linux and `--timeout-ms` for `work-checked` in `first-job/README.md` (0.21.0+). Stop if unsupported. Omit for unlimited pickup.
-
+**0.20.0+** — For deadlines require macOS/Linux and `--timeout-ms` on `work-checked` in `first-job/README.md` (0.21.0+) or stop. Omit for unlimited pickup.
 ```sh
 node first-job/worker.mjs work-checked demo-1 --timeout-ms 1200000 < sample.json &&
 node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
+20 minutes including startup, 1h max. No logs, subprocesses or environment access. Reconfirm after errors, timeout or lost reply.
 
-20 minutes including startup, 1h maximum. No logging, subprocesses or environment access. Confirm again after errors, timeout or lost reply.
-
-**0.11.0–0.19.x only** — Require a matching `confirm`. These steps ignore the file and have no deadline.
-
+**0.11.0–0.19.x only** — Require matching `confirm`. File ignored, no deadline.
 ```sh
 node first-job/worker.mjs work-next --id demo-1 &&
 node first-job/worker.mjs result demo-1
 ```
-
-Require `demo-1` success matching preview. Add a [route](#return-202-from-your-own-server) or [compare locally](#compare-a-staged-copy-offline) before hosting.
+Match `demo-1` to preview. Add a [route](#return-202-from-your-own-server) or [compare](#compare-a-staged-copy-offline) before hosting.
 
 ### Check a text file
 
-String result? Use the **same** worker throughout. From the original app root [confirm](#did-the-request-save) `succeeded`. For `first-job-v2/` run `node first-job-v2/worker.mjs confirm demo-1 < sample.json`. For `first-job/` change the directory in each command and omit `--name v2`.
+For text [confirm](#did-the-request-save) `succeeded` in the original app. Keep the same worker. For `first-job-v2/` run `node first-job-v2/worker.mjs confirm demo-1 < sample.json`. For `first-job/` replace the folder throughout and omit `--name v2`.
 
 **Save attempted?** [Check](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-job.md#save-a-text-result-as-a-file) exact input and original file read-only (0.47.0+).
 ```sh
 node first-job-v2/save-text.mjs --check demo-1 sample.json slow.csv
 ```
-Or with gh v1.19.0 (also for an unchanged 0.46.0 worker):
+Or use gh v1.19.0 (also for unchanged 0.46.0 workers).
 ```sh
 gh first-worker check-text demo-1 sample.json slow.csv --name v2
 ```
-Require `verified`. Matching bytes cannot identify a queue. Stop on failure. Never resave or change encoding or line endings.
+Require `verified` or stop. Matching bytes cannot identify a queue. Never resave or change encoding or line endings.
 
-**First save only** (0.46.0+). Ask to write a new filename without paths. Expect `saved`, then check above.
+**First save only** (0.46.0+). Ask to write a new bare filename. Expect `saved`, then verify.
 ```sh
 node first-job-v2/save-text.mjs demo-1 sample.json slow.csv
 ```
-File SHA-256 covers UTF-8. Job SHA-256 covers JSON with quotes and escapes. Avoid redirection. Inspect as text.
+SHA-256 covers UTF-8 (file) or escaped, quoted JSON (job). Avoid redirection. Inspect as text.
 
 ### Count saved work when you return
 
-0.9.0+ counts the original queue without starting work.
-
+0.9.0+ reads original queue counts without pickup.
 ```sh
 node first-job/worker.mjs summary
 ```
-
-Pending includes running and failed attempts. Counts cannot identify jobs or active workers. Treat errors as unknown. Through 0.8.1 use `node first-job/worker.mjs status demo-1` with the saved ID.
+Pending includes running and failed attempts. Counts cannot identify jobs or active workers. Errors mean unknown. Through 0.8.1 use `node first-job/worker.mjs status demo-1` with saved ID.
 
 ### Check a saved result from Node.js
 
 Read in the original project on 0.11.0+.
-
 ```sh
 node --input-type=module <<'JS'
 import { readFile } from "node:fs/promises";
@@ -322,55 +318,47 @@ if (!result.ok) throw Error(result.outcome);
 console.log(JSON.stringify({ receipt: status.receipt, value: result.value }));
 JS
 ```
-
-Match receipt and value. Fix arguments on `not_started`. Stop on `conflict` or `unknown`. Check for missing ID or read failure.
+Match receipt and value. Fix `not_started` arguments. Stop on `conflict` or `unknown`. Check missing IDs or read failures.
 
 ### Keep a worker running across app restarts
 
-macOS/Linux. One worker per private queue, no manual pickup, subprocesses, environment access or logs from the function. For HTTP approve all pending jobs and skip CLI submission. Synthetic trial? Require `{"ids":[],"more":false}` from `node first-job/worker.mjs pending`. Ask before starting.
+macOS/Linux. One worker per private queue. No manual pickup, subprocesses, environment access or function logs. HTTP? Approve all pending work and skip CLI saves. For a trial require `{"ids":[],"more":false}` from `node first-job/worker.mjs pending`. Ask to start.
 ```sh
 node first-job/worker.mjs serve --timeout-ms 120000
 ```
-
-Synthetic only. Wait for `Ready`. Submit once in another terminal here. Close on success.
-
+Synthetic only. At `Ready`, submit once in another terminal here. Close on success.
 ```sh
 node first-job/worker.mjs request demo-2 < sample.json
 ```
-
-Allow 10s for polling. After `Completed 1.` reopen here and verify the ID.
-
+Allow 10s to poll. After `Completed 1.` reopen here. Verify the ID.
 ```sh
 node first-job/worker.mjs status demo-2 &&
 node first-job/worker.mjs result demo-2
 ```
-
-Require `succeeded` and matching value. Ctrl-C should print `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Active calls keep their deadline including startup (2 minutes here, 30s default). Maximum one hour.
+Require `succeeded` and matching value. Ctrl-C prints `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Active deadlines include startup (2 minutes here, 30s default, 1h max).
 
 ### Recover or change the function
 
-Errors exit 1. Check pending IDs and receipts. Stop the loop before manual `work-checked` with exact bytes. Fix before restart.
+On exit 1 check pending IDs and receipts. Stop the loop before manual `work-checked` with exact bytes. Fix before restart.
 
-Agree on access and dispatch before server edits. Lost `report-worker/` reply? Keep its queue. As original owner `POST /reports/:id/confirm` with original bytes. Only on 200 GET `/reports/:id/result` as that owner. Expect 202 pending or 200 with result.
+Agree on access and dispatch before server edits. Lost `report-worker/` reply? Keep queue. As original owner `POST /reports/:id/confirm` with original bytes. Only on 200 GET `/reports/:id/result` as that owner (202 pending or 200 result).
 
-Finish pending jobs unchanged. Entry edits block new IDs on 0.4.0+. Use an unused label, e.g. `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. For `--separate-state` use a fresh volume. Inspect `first-job-v2/job.json` and [check imports](#check-the-input-and-preview-the-result). Keep old IDs in their original queue.
+Finish pending work unchanged. Entry edits block new IDs on 0.4.0+. Use a fresh label, e.g. `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. Fresh volume for `--separate-state`. Inspect `first-job-v2/job.json` and [imports](#check-the-input-and-preview-the-result). Keep old IDs on original queue.
 
-**Stage `first-job-v2/`.** Omitting `--name v2` selects `first-job/`. Beside the named worker use the completed ID and exact input. Preserve both queues and mounts. Require a fresh folder and write approval. No upload.
+**Stage `first-job-v2/`.** Omitting `--name v2` selects `first-job/`. Use the named worker’s parent, completed ID and exact input. Keep both queues and mounts. Ask to write a fresh folder. No upload.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure review-v2 --name v2 < sample.json &&
 cat review-v2/jobs/*
 ```
-
-Require `first-job-v2/`. Review all three files. Match `calculation.ts` to the named entry. Ask to run with your privileges (30s).
+Require `first-job-v2/`. Review three files. Match `calculation.ts` to named entry. Ask to run with your privileges (30s).
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --compare-job review-v2 < sample.json
 ```
-
-Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on errors. Keep `review-v2/` private and out of Git. Ask separately before upload.
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Keep `review-v2/` private outside Git. Ask separately before upload.
 
 ## Return 202 from your own server
 
-Require server authorization. Skip CLI submission. Never resend `demo-1` over HTTP. Possibly saved? [Use GET](#check-a-job-or-a-lost-http-reply). Use one host with private persistent disk. Serverless storage can vanish after 202. New containers need `--separate-state` and a [verified volume](#create-and-verify-a-new-queue). Preserve pre-0.22.0 queues without this handler. Save this deny-all stub as `job-route.mjs` or `.mts` beside `first-job/`.
+Require server authorization. Skip CLI saves. Never resend `demo-1` over HTTP. Unsure? [GET only](#check-a-job-or-a-lost-http-reply). Use one host with private persistent disk. Serverless can lose jobs. New containers need `--separate-state` and a [verified volume](#create-and-verify-a-new-queue). Keep pre-0.22.0 queues unchanged. Save this deny-all `job-route.mjs` or `.mts` beside `first-job/`.
 
 ```js
 import { createJobHandler } from "./first-job/route.mjs";
@@ -382,91 +370,80 @@ export const handleJob = createJobHandler({
   selectResult: async (value) => { throw new Error("Not connected"); },
 });
 ```
-
-- Store owner, validated JSON bytes and globally unique key (e.g. `randomUUID()`) per approved revision. Reuse on repeat approval. Changes need new approval and key.
-- `lookup` returns saved bytes as `Uint8Array`. Ignore caller IDs, keys and bytes. Authenticate the same owner every time, including final `"read"` before disclosure. Preserve data and body. See `first-job/route.d.mts`.
-- Pass full POST and GET Fetch Requests to `handleJob`. Return its Response. Include headers and body when converting Node requests. `req.user` won’t transfer. Set deadlines and rate limits. Never bundle `first-job/`.
-- Run separately. With approval for all pending work, [serve](#keep-a-worker-running-across-app-restarts) with a deadline above measured runtime.
+- Store owner, validated JSON bytes and unique key (`randomUUID()`) per approved revision. Reuse on repeat approval. Changes need new approval and key.
+- `lookup` returns saved bytes as `Uint8Array`. Ignore caller IDs, keys and bytes. Authenticate owner every time including final `"read"`. Preserve body and data. See `first-job/route.d.mts`.
+- Pass full POST/GET Fetch Requests to `handleJob`. Return its Response. Convert Node headers and body (`req.user` won’t transfer). Set deadlines and rate limits. Never bundle `first-job/`.
+- Ask to [serve](#keep-a-worker-running-across-app-restarts) all pending jobs separately. Set deadline above measured runtime.
 
 ### Check a job or a lost HTTP reply
 
-Save with one empty POST. After a lost reply or POST 503, GET the same revision as that owner. GET never saves or runs work. Never POST to check. A POST body gives 400, unsupported methods 405.
-- `202 pending` — Saved. Worker may be offline. Repeat GET only until deadline.
-- `200 succeeded` — Verify only authorized fields in `result`.
-- `404 not_found` — Denied. Reveals no status. Revocation preserves work.
+Save once by empty POST. Lost reply or POST 503? GET that revision as owner. GET never saves or runs. Never POST to check. POST body gives 400, unsupported methods 405.
+- `202 pending` — Saved, possibly offline. GET only until deadline.
+- `200 succeeded` — Check only authorized fields in `result`.
+- `404 not_found` — Denied. No status. Revocation preserves work.
 - `409 conflict` — Changed input or job. Stop. Never replace the key.
-- `503 unknown` — Missing job, failed callback or changed approval. On GET stop and [verify key and bytes](#check-a-saved-result-from-nodejs) on the original disk.
+- `503 unknown` — Missing job, callback failure or changed approval. On GET stop and [verify key and bytes](#check-a-saved-result-from-nodejs) on original disk.
 
 ### Try a request before wiring up the app
 
-With approval [try the forecast](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#return-202-for-your-own-function) in a fresh folder with a synthetic account. Save once, reopen and read (202). After checked pickup require 200 and 623 stockouts in 10,000 trials. Switch accounts mid-request. No old result should appear. Refresh only reads.
+Ask to [try the forecast](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#return-202-for-your-own-function) in a fresh folder with a synthetic account. Save once, reopen, read (202). After checked pickup expect 200 and 623 stockouts in 10,000 trials. Switch accounts mid-request. Hide old results. Refresh only reads.
 
 ## Keep the queue when a container is replaced
 
-Replacing a container can lose SQLite. Ask before Docker, downloads or Compose edits. Never delete volumes or run `docker compose down -v`. Rendered config may expose secrets.
+Containers can lose SQLite. Ask before Docker, downloads or Compose edits. Never delete volumes or run `docker compose down -v`. Rendered config may leak secrets.
 
 ### Check for saved jobs first
 
-Saved jobs or unsure? Keep the container. Check `first-job/job.json`. Run `summary` there. On 0.8.1 or earlier use `pending` and `status` with saved IDs.
-- **Default queue** (no `state`). Pause submissions, drain and read results in place. Keep container, mount, files and worker for old IDs. Never copy SQLite, edit `job.json` or mount over `first-job/` to convert.
-- **Separate** (`"state": "separate"`). Skip setup and preparation. Use the table.
+Saved or unsure? Keep container. Check `first-job/job.json`. Run `summary` there (through 0.8.1 use `pending` and `status` with saved IDs).
+- **Default** (no `state`). Pause saves, drain and read in place. Keep container, mount, files and worker for old IDs. Never copy SQLite, edit `job.json` or mount over `first-job/` to convert.
+- `"state": "separate"` — Skip setup and preparation. Use the table.
 - **No jobs**. Start fresh. Never replay old IDs.
 
 ### Create and verify a new queue
 
-New function or invoice workers support `--separate-state`. CSV has its own database.
-
+New function and invoice workers support `--separate-state`. CSV has its own DB.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --example --separate-state &&
 (cd ./invoice-worker && pwd -P)
 ```
-
-Build in the printed invoice folder. For functions use `--init --from ./src/report.ts#buildReport --separate-state`. For another worker insert `--name v2` before the last flag. Use `first-job-v2` throughout and a new volume. [Check imports](#check-the-input-and-preview-the-result) inside the worker container before saving.
+Build in the printed folder. Functions use `--init --from ./src/report.ts#buildReport --separate-state`. For another worker add `--name v2` before the last flag. Use `first-job-v2` throughout and a new volume. [Check imports](#check-the-input-and-preview-the-result) in the worker container before saving.
 1. Review code and `job.json`. Exclude `**/*.sqlite*` from builds.
-2. On one host mount the same private local volume at `first-job/state/` in both containers. Both need write access there and read access to code. Isolate volumes per worker and environment.
-3. Verify both volumes match and both `/proc/self/mountinfo` files list the absolute `state` path as a mount point. Renaming a Compose project can select an empty volume. Workers cannot detect missing mounts.
+2. On one host mount the same private volume at `first-job/state/` in both containers. Both read code and write state. Isolate volumes per worker and environment.
+3. Verify matching volumes and the absolute `state` mount in both `/proc/self/mountinfo` files. Compose renames can select empty volumes. Workers cannot detect missing mounts.
 4. In the worker container run `node first-job/worker.mjs summary`.
 
 | Output | Action |
 | --- | --- |
-| Counts and `status` finds a known ID | Saved. Never prepare. |
-| Counts but known ID or expected work missing | Stop. Restore original volume. |
-| `No prepared queue in state/` | New, wrong or missing volume. Prepare only if step 3 passed and no jobs were ever saved. Otherwise restore the original. |
+| Counts, `status` finds known ID | Saved. Never prepare. |
+| Counts, missing known ID or work | Stop. Restore original volume. |
+| `No prepared queue in state/` | Prepare only if step 3 passed and no jobs were ever saved. Else restore original volume. |
 | `belongs to another job definition` or `Queue name changed` | Restore original volume, code and worker name. |
-| `The entry file changed` from `work-next` | Restore reviewed code even if `summary` passes. |
+| `The entry file changed` on `work-next` | Restore reviewed code even if `summary` passes. |
 | Other error | Stop. Never prepare or delete files. |
 
-Verified new queue only. Run once manually, never during builds, startup or restart.
-
+Verified new queue only. Run once manually, never on build, startup or restart.
 ```sh
 node first-job/worker.mjs prepare-state
 ```
-
-Require `{"status":"prepared"}`. Queue already exists? Use the table.
+Require `{"status":"prepared"}`. Existing queue? Use table.
 
 ### Test one replacement
 
-Use only the new invoice queue with all workers stopped. With permission to save, run this in the app container and require `pending`.
-
+New invoice queue, workers stopped. With approval save in the app container. Require `pending`.
 ```sh
 node first-job/worker.mjs request demo-1 < sample.json
 ```
-
-Developer replaces only the worker container. Keep code, volume and project name. Skip preparation. Check inside the replacement.
-
+Have the developer replace only the worker container. Keep code, volume and project name. Skip preparation. Check inside.
 ```sh
 node first-job/worker.mjs summary &&
 node first-job/worker.mjs confirm demo-1 < sample.json
 ```
-
-Require pickup approval, one pending job and `{"id":"demo-1","status":"pending"}`. Conflict exits 0. On mismatch stop and inspect mount.
-
+Require pickup approval, one pending job and `{"id":"demo-1","status":"pending"}`. Conflict exits 0. On mismatch stop and check mount.
 ```sh
 node first-job/worker.mjs work-checked demo-1 < sample.json &&
 node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
-
-Require `succeeded` and `{"count":3,"total":250}`. On failure stop and use the table. Never prepare to recover.
+Require `succeeded` and `{"count":3,"total":250}` or stop and check table. Never prepare to recover.
 
 ## Create the worker only when requested
 
@@ -481,7 +458,7 @@ Expect `pending`. Lost reply? Check below.
 
 ### Check the monthly CSV
 
-In the original folder run `node worker.mjs status november`. Match ID and month (`2026-11`) or stop. Older workers can miss partial restores. Also check read-only. Use your ID and month throughout.
+In the original folder run `node worker.mjs status november`. Match ID and month (`2026-11`) or stop. Substitute both throughout. Check read-only too. Old workers can miss partial restores.
 ```sh
 node --input-type=module <<'JS'
 import { DatabaseSync } from "node:sqlite";
@@ -494,14 +471,14 @@ JS
 - `fields: 0`, `pending` and idle → ask to run `node worker.mjs work november` and recheck.
 - Otherwise stop. Keep all files. Repeat both reads on the original or a consistent backup.
 
-**Save attempted?** Use the original file. Require `verified` (matches saved bytes, 0.39.0+) or stop.
+**Save attempted?** Require `verified` on the original file (saved bytes, 0.39.0+) or stop.
 ```sh
 node save-csv.mjs --check november 2026-11 november.csv
 ```
-**First save?** Ask before writing a new file. Run `node save-csv.mjs november 2026-11 november.csv` and check above.
+**First save?** Ask to write a new file. Run `node save-csv.mjs november 2026-11 november.csv`, then check above.
 
-Change `buildExport` in `first-export/worker.mjs`. Keep one line per row after the header, conditional saves and immutable inputs per ID. Old IDs return old files. Test concurrent pickup, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Handle side effects separately.
+Edit `buildExport` in `first-export/worker.mjs`. Keep one line per row after header, conditional saves and immutable input per ID. Old IDs return old files. Test concurrent pickup, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
 
 ## Optional TypeScript comparison
 
-If work outlives the host, compare `jobs/csv-export.ts` on Node 24.24+ within 24.x. With approval run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2` in the fresh starter, then `node --test verify-job.mjs`. It checks CSV streaming, manifest and cancellation offline. Hosted input is a month. No DB or external API access. Ask separately for deployment, credentials and spending.
+If work outlives the host, compare `jobs/csv-export.ts` (Node 24.24+, 24.x). In the new starter ask to run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2`, then `node --test verify-job.mjs` for CSV streaming, manifest and cancellation offline. Hosted input is a month. No DB or external API. Ask separately for deployment, credentials and spending.

@@ -21,13 +21,15 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-The six tests run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+The eight tests run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
 ```json
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
+
+**The database connection dropped while saving the receipt.** One simulation loses the write. The other loses only its reply. The action reads the row on the primary and tries the save once more only if the original claim is still there. In both cases a fresh check returns `matched` with one submission.
 
 **The SDK never got a run receipt.** In this separate case the check returns `unknown`. A run may have started. Stop and investigate the original request without approving again.
 
@@ -48,7 +50,7 @@ Try two approvals at the same time using PostgreSQL 17 on your development machi
 )
 ```
 
-Expect seven passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect nine passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 

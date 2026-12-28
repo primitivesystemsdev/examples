@@ -7,7 +7,9 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
-**[Run your own TypeScript report](AGENTS.md#run-one-90-second-report)**. Save a request, close the terminal and finish the calculation in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
+**Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers.
+
+**Can you save all the input up front?** [Run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
@@ -23,7 +25,7 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 
 - [Reopen the November export](#reopen-the-november-export) and check the month.
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
-- [Confirm the PostgreSQL request](docs/nextjs.md)
+- Confirm [your own PostgreSQL query](examples/postgres-report/README.md#check-the-request) or [the Next.js orders report](docs/nextjs.md)
 - [Check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records)
 - For a workspace forecast, [send only a GET](examples/workspace-forecast/README.md#read-the-original-request) from the original `apps/web`
 

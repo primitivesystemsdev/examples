@@ -14,9 +14,10 @@ const version = "0.49.0";
 // The recipe for a developer's own function pins a later published release.
 const recipeVersion = "0.54.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
+const QUERY = "https://github.com/primitivesystemsdev/examples/blob/6d9aeacb665d28afee1244c43684a2f020f50ca2/examples/postgres-report/README.md";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
-const CONDITIONAL_LINKS = ["handoff", "postgres", "trial", "rehearsal"];
+const CONDITIONAL_LINKS = ["handoff", "postgres-query", "postgres", "trial", "rehearsal"];
 const PRESETS = {
   report: "local_worker",
   stateless: "compare_hosted",
@@ -151,6 +152,9 @@ function expectPage(page, preset, path) {
   assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
   for (const id of ["local-function", "workspace-worker"]) {
     assert.equal(page.element(id).hidden, path !== "local_worker" || facts.calculation !== "standalone_typescript", id);
+  }
+  if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
+    links.unshift("postgres-query");
   }
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
@@ -321,6 +325,40 @@ test("live orders have their own facts and never lead to a hosted job", async (t
   page.select("jobSize", "small");
   page.select("data", "non_sensitive");
   expectPage(page, "custom", "database_queue");
+});
+
+test("the built page offers a custom query only for a suitable live report", async (t) => {
+  assert.equal(buildElements().get("postgres-query").hidden, true);
+  const page = await openBuiltPage(t, { hash: "#orders" });
+  const link = page.element("postgres-query");
+  assert.equal(link.href, QUERY);
+  assert.equal(link.hidden, false);
+  assert.equal(page.element("postgres").href, DEMO);
+  for (const [field, value] of [
+    ["existingQueueMeetsDeadline", "true"],
+    ["mayRunInRequest", "true"],
+    ["mayRunInBrowser", "true"],
+    ["sharedPrivateDisk", "true"],
+    ["calculation", "standalone_typescript"],
+    ["jobSize", "large"],
+  ]) {
+    page.goTo("#orders");
+    page.select(field, value);
+    assert.equal(link.hidden, true, field);
+  }
+  page.select("jobSize", "small");
+  page.select("data", "unknown");
+  assert.equal(link.hidden, false);
+  assert.equal(page.element("expected").textContent, "database_queue");
+});
+
+test("recovery precedes the sample installers and both PostgreSQL guides work without JS", () => {
+  const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)[1];
+  assert.match(setup, /Skip setup\..*original ID and input.*sample orders report.*<pre>/s);
+  const notes = html.match(/<section class="notes".*?<noscript>(.*?)<\/noscript>/s)[1];
+  assert.deepEqual([...notes.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [QUERY, DEMO]);
+  assert.match(notes, /skip setup.*own TypeScript query.*sample orders/s);
+  assert.doesNotMatch(notes, /<pre>|--init/);
 });
 
 test("changed answers show the PostgreSQL demo only for a database queue", async (t) => {

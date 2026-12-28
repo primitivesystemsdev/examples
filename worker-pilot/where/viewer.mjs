@@ -152,6 +152,8 @@ function refresh() {
   const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
   element("local-function").hidden = !localTypeScript;
   element("workspace-worker").hidden = !localTypeScript;
+  element("postgres-query").hidden =
+    path !== "database_queue" || facts.calculation !== "other" || facts.jobSize === "large";
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";

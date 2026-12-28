@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,24 +24,33 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   execFileSync(process.execPath, [cli, "--init", "--example"], { ...options, cwd: root });
   const cwd = join(root, "invoice-worker");
   const { handleInvoiceRequest } = await import(pathToFileURL(join(cwd, "route.mjs")).href);
-  const worker = (action: string) => JSON.parse(execFileSync(process.execPath,
-    ["first-job/worker.mjs", action], { ...options, cwd }));
+  const summary = () => JSON.parse(execFileSync(process.execPath,
+    ["first-job/worker.mjs", "summary"], { ...options, cwd }));
 
   const calls: string[] = [];
   let lostReply: number | undefined;
-  const connect = (owner = "test-owner") => createClient(async (url, init) => {
+  const owner = "test-owner";
+  const connect = (account = owner, dropReply = false) => createClient(async (url, init) => {
     const request = new Request(`https://invoices.invalid${url}`, init);
     calls.push(`${request.method} ${url}`);
-    const response = await handleInvoiceRequest(request, owner);
-    if (calls.length === 1) {
+    const response = await handleInvoiceRequest(request, account);
+    if (dropReply) {
       lostReply = response.status;
       throw new Error("The API saved the invoice but the first reply was lost");
     }
     return response;
   });
-  assert.deepEqual(await submitChecked(connect(), invoice), { status: "unconfirmed" });
+
+  // An older request with the same ID and input must stay pending under its own account.
+  const earlier = await submitChecked(connect("earlier-owner"), invoice);
+  assert.equal(earlier.status, "accepted");
+  assert.deepEqual(await earlier.read(), { status: "pending" });
+  assert.deepEqual(calls, [submit, read]);
+  calls.length = 0;
+
+  assert.deepEqual(await submitChecked(connect(owner, true), invoice), { status: "unconfirmed" });
   assert.equal(lostReply, 202);
-  assert.deepEqual(worker("summary"), { pending: 1, completed: 0 });
+  assert.deepEqual(summary(), { pending: 2, completed: 0 });
   const client = connect();
   const draft = structuredClone(invoice);
   const job = await confirmChecked(client, draft);
@@ -52,8 +62,14 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   assert.deepEqual(await confirmChecked(connect("other-owner"), invoice), { status: "unconfirmed" });
   assert.deepEqual(await confirmChecked(client, { ...invoice, id: "december" }), { status: "unconfirmed" });
   assert.deepEqual(await confirmChecked(client, reordered), { status: "conflict" });
-  assert.deepEqual(worker("summary"), { pending: 1, completed: 0 });
-  assert.equal(worker("work-next").status, "succeeded");
+  assert.deepEqual(summary(), { pending: 2, completed: 0 });
+
+  const key = hash("sha256", JSON.stringify([owner, invoice.id]));
+  const receipt = JSON.parse(execFileSync(process.execPath, ["first-job/worker.mjs", "work-checked", key], {
+    ...options, cwd, input: JSON.stringify(invoice.cents),
+  }));
+  assert.equal(receipt.id, key);
+  assert.equal(receipt.status, "succeeded");
 
   const completed = { status: "succeeded", result: { count: 3, total: 250 } };
   assert.deepEqual(await job.read(), completed);
@@ -66,7 +82,8 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   assert.equal((await submitChecked(client, invoice)).status, "accepted");
   assert.deepEqual(await submitChecked(client, reordered), { status: "conflict" });
   assert.deepEqual(calls.slice(9), [submit, submit]);
-  assert.deepEqual(worker("summary"), { pending: 0, completed: 1 });
+  assert.deepEqual(await earlier.read(), { status: "pending" });
+  assert.deepEqual(summary(), { pending: 1, completed: 1 });
 });
 
 test("a failed check never submits or polls", async () => {

@@ -9,10 +9,10 @@ an older invoice.
 
 Start at the repository root in Bash or Zsh on macOS or Linux. Use Node 24.24.0+
 on 24.x or 26.15.1+ on 26.x and npm 11. Review the [config](orval.config.mjs)
-and [demo](orval-demo.mts) first. Use one reviewed checkout for the contract
-and the [worker CLI](../first-worker.mjs). Its [handler](../invoice-job/route.mjs)
-must support `POST /invoices/requests/confirm`. Use the handler generated
-by first-worker 0.12.0 for this example.
+and [demo](orval-demo.mts) first. Use this checkout for both the contract
+and the [worker CLI](../first-worker.mjs). The demo generates a fresh invoice
+worker with `work-checked`. An older 0.12.0 worker supports confirmation
+but lacks this command.
 
 These commands download the client tools into a fresh directory with install
 scripts disabled, then run Orval and TypeScript there.
@@ -38,13 +38,18 @@ removes it on exit.
 node orval-demo.mts "$repo"
 ```
 
-Expect `Lost reply recovered. Conflict stopped before GET. Alice 250 cents, Bob 7 cents.`
+Expect `Lost reply recovered. Conflict stopped before GET. Alice 250 cents, Bob 7 cents. Carol still pending.`
 
-The demo discards Alice's 202 after the handler saves her invoice. It checks
-that reordered amounts and a different account both stop before GET. Only
-one save reaches the handler for Alice. Bob then saves a different invoice
-under the same ID in his own account. Each client sends requests directly
-to the handler. A separate process runs the worker. The demo runs offline.
+Carol saves `november` first. Alice saves the same ID and amounts under her
+own account, then loses the 202 reply. Reordered amounts and a different
+account both stop before GET. A fresh client confirms Alice's invoice
+without submitting again. Bob later saves his own seven-cent invoice.
+The clients call the local handler directly. No server or account is needed.
+
+Only a confirmed pending invoice goes to the worker process. The demo
+uses the [handler's queue key](../invoice-job/route.mjs) and the same
+ordered amounts with `work-checked`. Plain `work-next` would finish Carol's
+invoice first. Her request stays pending until the demo deletes its queue.
 
 ## In your app
 
@@ -64,7 +69,9 @@ After confirmation, poll with `getInvoice`. A 202 means pending, a 200
 carries the result and a 503 leaves it unknown. Wait between checks and
 set a deadline.
 
-Verify each request on the server and derive the owner from the signed-in
-session. Keep the app and worker on the same persistent disk. See the
+Run pickup only on the worker host. After an interruption, check the
+original queue with `confirmAndRead` first. Rerunning the demo starts a new
+queue. Derive the owner from the authenticated session on every request.
+Keep the app and worker on the same persistent disk. See the
 [contract limits](README.md#use-the-contract) before accepting real input.
 TypeScript alone cannot enforce them.

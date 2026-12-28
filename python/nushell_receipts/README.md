@@ -61,7 +61,8 @@ Set `units` to a whole number from 0 to 10,000. The sample still simulates 30 da
 
 ```nu
 let units = 335
-^python3 -EBS -c '
+let approved = ^python3 -EBS -c '
+import json
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -77,20 +78,27 @@ local.init(db)
 with closing(connect(db)) as conn:
     revision = record_stock(conn, 1, 1, units, local.TARGET)
 Path("shop/revision").write_text(revision)
-print(local.approve(db, revision)["state"])
-' $units
+state = local.approve(db, revision)
+print(json.dumps(dict(revision=revision, stock=state["stock"], state=state["state"])))
+' $units | from json --strict
+$approved | to json
 ```
 
 ### Run the worker
 
-If approval printed `pending`, run the worker once. If you lost the reply, go straight to the check below.
+Keep the printed revision with the folder path. Two shops can have the same stock count. If approval returned `pending`, run this once in the same session. After a restart or a lost reply, [check the saved forecast](#check-the-saved-forecast) first.
 
 ```nu
+if $approved.state != 'pending' { error make {msg: 'Check the saved forecast first.'} }
 ^python3 -EBS -c '
+import sys
 from pathlib import Path
 from first_worker import local
-local.work(Path("shop/stock.sqlite"), Path("shop/revision").read_text())
-'
+revision = sys.argv[1]
+if Path("shop/revision").read_text() != revision:
+    raise SystemExit("Return to the shop you approved.")
+local.work(Path("shop/stock.sqlite"), revision)
+' $approved.revision
 ```
 
 ### Check the saved forecast
@@ -105,19 +113,23 @@ from first_worker import local
 from nushell_receipts.__main__ import snapshot
 
 db = Path("shop/stock.sqlite")
-state = local.status(db, Path("shop/revision").read_text())
+revision = Path("shop/revision").read_text()
+state = local.status(db, revision)
 receipts, runs = snapshot(db)
-print(json.dumps(dict(stock=state["stock"], state=state["state"], receipts=receipts, runs=runs)))
+print(json.dumps(dict(revision=revision, stock=state["stock"], state=state["state"],
+                      receipts=receipts, runs=runs)))
 ' | from json --strict
-$shop | select stock state | print
-if ($shop.receipts | length) > 0 {
-    $shop.receipts | primitive reconcile $shop.runs --include-output | select id next output | to json
-}
+let results = if ($shop.receipts | length) > 0 {
+    $shop.receipts | primitive reconcile $shop.runs --include-output | select id next output
+} else { [] }
+$shop | select revision stock state | insert results $results | to json
 ```
 
-With 335 units, expect `succeeded` and `ready`. Demand exceeded stock in 14,135 of 100,000 simulated months, with a total shortfall of 246,766 units. Checking again should return the same ID and answer.
+Check the revision and stock in the JSON record. With 335 units, expect `state` to be `succeeded` and `results.0.next` to be `ready`. Demand exceeded stock in 14,135 of 100,000 simulated months, with a total shortfall of 246,766 units. Checking again should return the same ID and answer.
 
-For `pending`, the export can still show `missing`. If the count is right and no worker is running, use only the [worker command](#run-the-worker) above and check again. For `unconfirmed`, [check for a saved acceptance](#the-shop-says-unconfirmed) below. For another state, a different count or ID, or missing files, stop and check the original folder. Keep these synthetic receipts local.
+For `pending`, the export can still show `missing`. Confirm the original folder, count and any saved revision or run ID. If they match and no worker is running, set `let approved = $shop | select revision stock state`, run only the [worker command](#run-the-worker) and check again.
+
+For `unconfirmed`, expect empty `results`. [Check for a saved acceptance](#the-shop-says-unconfirmed) below. For another state, a mismatch or missing files, stop and inspect the original folder. Keep these synthetic receipts local.
 
 ### The shop says unconfirmed
 
@@ -141,4 +153,4 @@ Continue only if you approved this exact stock count, the printed revision equal
 ^python3 -EBS -m first_worker receipt --shop-units $approved_units --recover $revision
 ```
 
-If the reply goes missing again, repeat the read-only check. For `pending`, run only the [worker command](#run-the-worker) once. Then [check the saved forecast](#check-the-saved-forecast) again. On any error, stop and inspect the original files. Never resubmit to check a save.
+If the reply goes missing again, repeat the read-only check. For `pending`, [check the saved forecast](#check-the-saved-forecast) again before starting the worker. On any error, stop and inspect the original files. Never resubmit to check a save.

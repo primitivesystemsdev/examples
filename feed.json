@@ -13,6 +13,70 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/076cbea2f85ff01a7fb386c0a19d0423aeaf9522",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/076cbea2f85ff01a7fb386c0a19d0423aeaf9522/examples/vite-export/README.md",
+      "title": "How do I add my first worker to a Vite React app for a CSV report?",
+      "content_text": "No API yet? Try the local Node preview and worker on one private disk. After a lost reply, open the original app and choose Check November. If it says Saved and no worker is running, stop the preview and run `node finish-november.mjs` once in the parent folder. Restart the preview and check for 100,000 rows.",
+      "date_published": "2026-12-28T15:56:24Z",
+      "tags": [
+        "vite",
+        "react",
+        "csv",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9e64674dff0e42f9322d1ca2601cd430fff32330",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9e64674dff0e42f9322d1ca2601cd430fff32330/examples/bring-a-job/README.md",
+      "title": "How do I check the sales report I already saved before uploading any orders?",
+      "content_text": "In the two-month example, confirm `november` with the original worker and `november.json`. Approved orders rose from 1,000 cents in October to 1,250 in November. December 1 is excluded. Stage the finished request, review all three files and run the trusted copy locally. Stop at `\"matchesSavedResult\":true`.",
+      "date_published": "2026-12-28T12:13:34Z",
+      "tags": [
+        "typescript",
+        "saved-results",
+        "date-range",
+        "local-preview"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/cd35c6223ed66ac90d7489cb85d021d782784adc",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/cd35c6223ed66ac90d7489cb85d021d782784adc/docs/first-worker.md",
+      "title": "Can I try my TypeScript report with its imports before choosing a queue?",
+      "content_text": "In your app, use First Worker 0.60.0 with `--try-function './src/report.ts#buildReport' < sample.json`. This checks the entry path and synthetic JSON without running your code. The digest covers only the entry. Read the function and its imports. If you trust the pure calculation, add `--run-trusted --timeout-ms 120000` to try it in a temporary queue.",
+      "date_published": "2026-12-28T11:40:10Z",
+      "tags": [
+        "typescript",
+        "node",
+        "local-imports",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md",
+      "title": "Where should a 90-second PostgreSQL report run if my app has no shared disk?",
+      "content_text": "The request times out after 10 seconds. The report needs live rows and the app has no queue. Run `node examples/first-worker.mjs --where --demo query` from this checkout. Expect `database_queue` without a database connection. The overdue bills example saves the request first, then reads current rows in a separate worker.",
+      "date_published": "2026-12-28T07:08:52Z",
+      "tags": [
+        "postgresql",
+        "typescript",
+        "background-jobs",
+        "live-data"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/877b4d58c79fa466794019da6c505c403d8b1e3a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/877b4d58c79fa466794019da6c505c403d8b1e3a/examples/react-admin-export/README.md",
+      "title": "Can I recover a CSV report after reopening a React-admin list?",
+      "content_text": "Sign back into the same account, restore the original month and ID sort order, then choose Check export. It only sends a GET. In the checkout, run `node examples/react-admin-export/check.mjs` to drop the save reply and recover 1,001 synthetic rows without a listener.",
+      "date_published": "2026-12-27T22:17:33Z",
+      "tags": [
+        "react-admin",
+        "csv",
+        "saved-results"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b",
       "url": "https://github.com/primitivesystemsdev/examples/blob/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b/examples/next-hosted-report/README.md",
       "title": "Did my Next.js Server Action start the report before the tab closed?",

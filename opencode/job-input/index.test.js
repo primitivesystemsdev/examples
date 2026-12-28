@@ -294,7 +294,7 @@ test("chooses a path without host access, including for unknown facts", async (t
           "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
           ...(input.calculation === "other" && input.jobSize !== "large" ? ["customQuery"] : []),
         ]);
-        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --postgres");
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --init --postgres");
         assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
         assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
         assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);
@@ -309,8 +309,11 @@ test("chooses a path without host access, including for unknown facts", async (t
       }
       assert.match(example.setup, /--init --forecast$/);
       assert.match(example.save, / request demo-1 /);
-      assert.match(example.confirm, / confirm demo-1 /);
-      assert.match(example.pending.run, / work-checked demo-1 /);
+      const forecast = "node forecast-worker/first-job/worker.mjs";
+      assert.equal(example.confirm, `${forecast} confirm demo-1 < forecast-worker/sample.json`);
+      assert.equal(example.pending.run, `${forecast} work-checked demo-1 --timeout-ms 60000 < forecast-worker/sample.json`);
+      assert.match(example.pending.before, /macOS or Linux.*example\.confirm/);
+      assert.match(example.recovery, /demo-1.*example\.confirm.*route-demo-1.*cd \.\/forecast-worker && node route-demo\.mjs read/);
       assert.match(example.succeeded, / result-checked demo-1 /);
       assert.deepEqual(example.expected, { trials: 10000, stockouts: 623, totalShortfall: 9774 });
       assert.doesNotMatch(JSON.stringify(example), /--run-free-sample|--deploy|--submit|work-next/);
@@ -402,7 +405,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
     assert.equal(text.includes("--inspect-trial"), step === "inspect_terminal");
     if (["unsure", "check_csv"].includes(step)) assert.doesNotMatch(text, /npx|--save-csv/);
   }
-  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1";
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
   assert.equal((await read("fresh_csv")).local, cli + " --json");
   const review = await read("review_csv_launch");
   assert.equal(review.forReview, cli + " --run-free-sample");
@@ -416,7 +419,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --inspect-trial "$records"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --inspect-trial "$records"');
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();
   assert.equal(tools.size, 0);

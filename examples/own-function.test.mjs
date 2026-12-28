@@ -558,6 +558,31 @@ test("work-next fails when a helper exits cleanly instead of returning a result"
   assert.equal(passed(job(app, ["result", "demo-2"])).stdout, "1\n");
 });
 
+test("the recovery command checks the failed forecast, even if its parent completed the same ID", t => {
+  const { root, app } = makeApp(t);
+  passed(init(app));
+  passed(job(app, ["request", "demo-1"], '{"values":[2,3]}'));
+  printed(job(app, ["work-next"]), { status: "succeeded" });
+
+  passed(run(app, [command, "--init", "--forecast"]));
+  const nested = join("forecast-worker", worker);
+  const input = readFileSync(join(app, "forecast-worker", "sample.json"));
+  passed(run(app, [nested, "request", "demo-1"], { input }));
+  appendFileSync(join(app, "forecast-worker", "forecast.ts"), "// changed\n");
+  const pickup = [nested, "work-checked", "demo-1"];
+  const error = run(app, pickup, { input });
+  failed(error);
+  const hint = error.stderr.trimEnd().split("\n").at(-1);
+  assert.equal(hint, "node forecast-worker/first-job/worker.mjs status demo-1");
+  printed(run(app, hint.split(" ").slice(1)), { id: "demo-1", status: "pending" });
+  printed(job(app, ["status", "demo-1"]), { status: "succeeded" });
+
+  const outside = run(root, [join(app, nested), ...pickup.slice(1)], { input });
+  failed(outside);
+  assert.match(outside.stderr, /status demo-1.*original worker/);
+  assert.doesNotMatch(outside.stderr, /my app|node .*worker\.mjs/);
+});
+
 test("a throw leaves the request pending and available to the next worker", (t) => {
   const { app, marker } = makeApp(t);
   passed(init(app));

@@ -1,6 +1,6 @@
 ---
 name: primitive-compare-forecast
-description: Use the installed First Worker package to compare a saved TypeScript stock forecast with a standalone copy before choosing a host for a serverless app. Recover the local request after a restart. No upload or account.
+description: Use the installed First Worker package to compare a saved TypeScript stock forecast with a standalone copy before choosing a serverless host. Recover the local request or check a staged copy after a restart. No upload or account.
 license: MIT
 ---
 
@@ -24,7 +24,9 @@ running commands. Stop on errors or unexpected output.
 worker, approve a request or submit again to check an earlier attempt.
 
 - For this local sample, return to the original app and review the worker.
-  If a process timed out, wait for it to stop. Use the read below.
+  Wait for any timed-out process to stop. To check a staged copy,
+  [locate the CLI](#locate-the-installed-cli), then [check the copy](#check-the-copy)
+  and stop. For the request status, use the read below.
 - For the HTTP sample, use the GET in `primitive-local-forecast` with the
   original `route-demo-1`. Stop there. It has a different ID.
 - In an app, look up the original approval and receipt under the same owner.
@@ -35,6 +37,7 @@ worker, approve a request or submit again to check an earlier attempt.
 (cd ./forecast-worker && node first-job/worker.mjs confirm demo-1 < sample.json)
 ```
 
+For a status check alone, report the status and stop.
 For `succeeded`, [read the saved answer](#read-the-saved-answer).
 For `pending`, [finish that request](#finish-that-request) only after approval.
 **A conflict can exit 0.** Stop on `conflict`, missing state or any other
@@ -44,7 +47,7 @@ outcome. Keep the files, including any SQLite sidecars. Whitespace counts.
 
 Run this block from the same app before setup or staging and in each
 new shell that needs `cli`. Check the printed directory against the one
-you kept. Use the reviewed First Worker 0.58.1. Do not install missing tools.
+you kept. Use the reviewed First Worker 0.59.0. Do not install missing tools.
 
 ```sh
 unset cli && pwd -P &&
@@ -58,7 +61,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.58.1)" &&
+' 0.59.0)" &&
 test -x "${manifest%/*}/examples/first-worker.mjs" &&
 cli="${manifest%/*}/examples/first-worker.mjs"
 ```
@@ -101,18 +104,32 @@ shortfall was 9,774 units. Stop if any field differs.
 
 ## Stage and compare
 
-After locating the installed CLI, get permission to write a new stage.
-If `review/` already exists or staging fails, keep it and stop. Never
-overwrite a partial stage.
+[Locate the installed CLI](#locate-the-installed-cli) in this shell.
+If staging or comparison may have started, skip to [check the copy](#check-the-copy).
+Only for a new stage, get permission to write `forecast-worker/review/` once.
+Never overwrite a partial stage.
 
 ```sh
 (cd ./forecast-worker && test ! -e review && test ! -L review &&
   "${cli:?}" --stage-job demo-1 measure review < sample.json)
 ```
 
-**Stop and review** `review/package.json`, the private `review/comparison.json`
-and the three files `calculation.ts`, `measure.ts` and `measure.json`
-under `review/jobs/`. Confirm the calculation matches the reviewed source.
+### Check the copy
+
+Stay with `forecast-worker/first-job/` even if `./first-job/` also has a
+`demo-1`. Use the original input. This read runs no staged code.
+
+```sh
+(cd ./forecast-worker && "${cli:?}" --check-stage demo-1 measure review < sample.json)
+```
+
+Require exit 0 and `Match. All 5 files`. On failure, preserve the copy and
+stop. A match proves identical contents only. If asked whether the copy
+matches, report the answer and stop here.
+
+**Stop and review** all five files inside `forecast-worker/review/`.
+Read `package.json`, the private `comparison.json` and all three files
+in `jobs/`. Confirm `calculation.ts` matches the reviewed `forecast.ts`.
 Ask separately before each comparison. It runs the staged copy locally
 with your permissions and creates no new request.
 

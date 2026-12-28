@@ -85,11 +85,13 @@ function forecastExample(path) {
   return example;
 }
 
+const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres";
+
 // Fixed instructions only. The route test needs no database, service or pg package.
 const postgresExample = {
   before: "Try this before choosing a database. You do not need PostgreSQL yet. Ask before creating a folder, downloading or running a command. Run both commands from the same new, empty, private folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.",
   recovery: "Already tried saving a job? Skip setup. Confirm the original ID and input in the original database under the original owner.",
-  setup: "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres",
+  setup: postgresSetup,
   review: "Read the generated files in postgres-worker/ before running the test. It uses synthetic requests and needs no database, service or pg package.",
   test: "node --test postgres-worker/server/route.test.mjs",
   checks: [
@@ -98,6 +100,20 @@ const postgresExample = {
   ],
   limits: "A pass covers only these request checks. It does not save a job, run a worker or test a database, your sign-in, access to saved results or crash recovery.",
   next: "To save a test job, get separate approval for a disposable local database. Then follow the generated README.md and SERVICE.md.",
+};
+
+// The monthly preview and a live query create different workers in the same directory.
+const customQuery = {
+  recovery: "Already submitted or unsure? Skip setup. Do not submit again. Recheck access, then use confirm(pool, { owner, id, input }) from the original postgres-worker/server/queue.mjs on the same primary with the original signed-in owner, ID and input.",
+  pick: "Choose this instead of the monthly route test for a read-only query on live PostgreSQL 17 rows. Retries can see newer data.",
+  limits: "Check the limits first. Allow up to 256 KiB of JSON input, 120 seconds per statement, 150 seconds per transaction and 64 KiB of plain JSON output.",
+  before: "Ask before writing, downloading or running commands. In a new empty private folder, save the guide's first TypeScript block as bills.mts. Review it and use only synthetic data. Keep credentials out of the module. Both setups create postgres-worker/.",
+  guide: "https://github.com/primitivesystemsdev/examples/blob/fc77b7ddfd0a6b876c06a232c27e6e62e3fe76eb/examples/postgres-report/README.md#try-a-query",
+  setup: `${postgresSetup} --report './bills.mts#buildReport'`,
+  review: "Setup copies your module. Review postgres-worker/server/job.json, query.mts and schema.sql before the check. It runs top-level code. Bind the job's owner in every SELECT.",
+  check: "node postgres-worker/server/report.mjs",
+  expected: "Expect loaded and the schema from job.json. Stop on error or mismatch. This sample check needs no database or driver and saves no job.",
+  next: "With separate approval for a disposable database, continue at the driver install in postgres-worker/README.md. For your own tables, start separately with your trusted, self-contained .mts file and named export. Authorize each call to server/queue.mjs. This setup does not generate the monthly route.",
 };
 
 // Keep choose's exact seven facts and reject accessors without invoking them.
@@ -124,7 +140,7 @@ const chooseWorker = {
     type: "object",
     properties: {
       ...facts,
-      includeExample: flag("Return synthetic forecast commands for local_worker or compare_hosted, or a PostgreSQL starter preview for database_queue that needs no database. Omit for a decision alone."),
+      includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
     },
     required: Object.keys(facts),
     additionalProperties: false,
@@ -137,8 +153,12 @@ const chooseWorker = {
       const result = choose(options.input);
       if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
         result.example = forecastExample(result.path);
-      if (options.includeExample && result.path === "database_queue")
-        result.example = postgresExample;
+      if (options.includeExample && result.path === "database_queue") {
+        const { calculation, jobSize } = options.input;
+        result.example = calculation === "other" && (jobSize === "small" || jobSize === "unknown")
+          ? { ...postgresExample, customQuery }
+          : postgresExample;
+      }
       return { content: JSON.stringify(result) };
     } catch (error) {
       // choose throws one fixed message that never includes the input.

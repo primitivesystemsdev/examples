@@ -1,13 +1,13 @@
 ---
 name: primitive-nextjs-postgres
-description: Use when an existing Next.js 16 App Router app needs its first PostgreSQL background worker to report on live orders after HTTP 202, or to recover that report after a lost reply. The app and a separate Node process share the database.
+description: Use when an existing Next.js 16 App Router app needs the monthly sample orders report on a PostgreSQL background worker, or to check an original First Worker report after a lost reply. For a new query on your own tables, use primitive-postgres-report. The app and a separate Node process share the database.
 license: MIT
 metadata:
   purpose: Check First Worker’s Fetch handler offline and connect one authenticated Next.js route.
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.55.0'
+  library_version: '0.56.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -21,13 +21,22 @@ sources:
 
 ## Check the original first
 
-Already sent a report? Keep the original database. Skip setup and submission. Sign in with the original account and user. In browser code, call `await orderReport(id, month).confirm()` with the saved values. For the demo, leave the box unchecked and choose **Check report**, or use `await orderReport("next-november", "2026-11").confirm()`.
+Use `--nextjs` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill.
+
+**Used `--report` with your own tables?** You have `postgres-worker/server/queue.mjs` without `server/route.mjs`. Skip the commands and `/reports` routes in this guide. Keep the original database, module, schema, owner, ID and exact input. In the same account, use the app's existing check. If it has none, ask before connecting one of these to the original queue. Skip worker generation and adapt the copied code to your module's input and result.
+
+- In the **Server Action** example, [check saved overdue bills](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/bills/README.md#check-from-another-tab-or-device) with only `checkBills(id)`. [Connect it](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/bills/README.md#connect-an-approved-billing-statement) in `app/bills/actions.ts`.
+- If the **Route Handler** loses the POST reply, [check unanswered tickets with GET](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/backlog/README.md#check-the-request). The server confirms the saved cutoff. [Connect it](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/backlog/README.md#connect-the-route) in `app/api/backlog/[id]/route.ts`.
+
+Never start or POST again to check.
+
+**Already sent the monthly report?** Keep the original database. Skip setup and submission. Sign in with the original account and user. In browser code, call `await orderReport(id, month).confirm()` with the saved values. For the demo, leave the box unchecked and choose **Check report**, or use `await orderReport("next-november", "2026-11").confirm()`.
 
 Use the original route. The default `POST /reports/requests/confirm` only reads. On `pending`, wait for `Retry-After` (two seconds here) before checking again. On `succeeded`, return the saved result. On `unknown` or `missing`, check access and the database before confirming again. Stop on `failed`, `rejected` or `conflict` (409, same ID with different input). Never resubmit or change the ID to check acceptance. A GET by ID alone cannot verify the month.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.55.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.56.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -41,7 +50,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.55.0)" &&
+' 0.56.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -73,7 +82,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.55.0)" &&
+' 0.56.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs

@@ -47,9 +47,25 @@ export async function checkBills(id: string) {
 - `findApprovedStatement(viewer, id)` returns `{ id: string, owner: string, before: string }` only for an approved statement this viewer may access. Otherwise return `null`. Treat the ID as untrusted. Keep your Server Action origin checks and rate limits.
 - Export `pool` as the app's existing `pg.Pool` with autocommit and default parsers against the same primary as the [worker service](../../postgres-report/README.md#use-your-own-tables). Keep the local demo pool out of the app.
 
+## Check from another tab or device
+
+Use the account’s approved statement page to find the same report. The browser needs the statement ID. It doesn’t need a copy of the original response.
+
+Copy [SavedBills.tsx](SavedBills.tsx) and [saved.ts](saved.ts) beside `actions.ts`. From the page, show the button once the server has confirmed access to the statement.
+
+```tsx
+import { SavedBills } from "./SavedBills";
+
+<SavedBills id={statement.id} viewKey={viewKey} />
+```
+
+Supply a stable, nonempty `viewKey` for this view. Change it when the viewer, account, permissions or statement revision changes, even if the ID stays the same. Use a public identifier for that context. Never pass a session token. Hide the component while access is uncertain, including during sign-out. The action checks current permissions on each request.
+
+Opening the page makes no worker request. **Check overdue bills** calls only `checkBills`. Another click while it’s pending does nothing. A fresh check clears the old count. After 30 seconds without a reply the button lets you check again. Late replies can’t replace that answer. The timeout only affects the display.
+
 ## Try one request
 
-In a Client Component on the approved statement page, import `{ startBills, checkBills }` from `./actions`. Call `await startBills(statement.id)` from an explicit **Start** click only. Remember the attempt in your app before sending. Show only **Check** on return. That click calls `await checkBills(statement.id)` with the saved ID. Clear old results and discard late replies on account, permission or statement changes.
+In a Client Component on the approved statement page, import `{ startBills, checkBills }` from `./actions`. Call `await startBills(statement.id)` from an explicit **Start** click only. Remember the attempt in your app before sending. On return, show only the [check button](#check-from-another-tab-or-device).
 
 For the [sample rows](../../postgres-report/README.md#prepare-a-disposable-database), use a signed-in test account authorized for owner `alice` and statement `due-1` with cutoff `2026-12-01`. If you already submitted it from the demo, skip Start. Otherwise save, close the page and reopen it. Check for `pending` with the worker stopped. If it already succeeded, read the count and stop.
 
@@ -57,4 +73,4 @@ With only this request pending, run `node postgres-worker/server/service.mjs --o
 
 Display the count only on `succeeded`. For `pending` or `unknown`, check again later. For `denied`, `missing`, `conflict` or `failed`, stop and verify access and the original request. Never start a new save just because a reply went missing.
 
-From the examples checkout, run `node --test examples/next-postgres/bills/overdue.test.mjs` on Node 24.24+ or 26.15.1+ within those majors. The test uses the queue source and a synthetic pool. It needs no app, database or install.
+From the examples checkout, run `node --test examples/next-postgres/bills/overdue.test.mjs examples/next-postgres/bills/saved.test.mjs` on Node 24.24+ or 26.15.1+ within those majors. The tests use the queue source, a synthetic pool and delayed replies. They need no app, database or install.

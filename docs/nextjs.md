@@ -6,7 +6,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 | You used | Check the original |
 | --- | --- |
-| PostgreSQL query for a billing statement | [Check the approved statement](../examples/next-postgres/bills/README.md#try-one-request) with `checkBills(id)`. Keep the same cutoff, owner, query and worker. |
+| PostgreSQL query for a billing statement | [Check the saved count from another device](../examples/next-postgres/bills/README.md#check-from-another-tab-or-device) with `checkBills(id)`. Keep the same cutoff, owner, query and worker. |
 | PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |

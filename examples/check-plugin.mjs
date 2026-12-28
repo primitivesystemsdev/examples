@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.22");
+assert.equal(firstCfg.version, "1.0.23");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -194,7 +194,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.58.0";
+const npmPin = "first-worker@0.59.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -276,7 +276,8 @@ assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)]
 assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
-assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], [npmPin]);
+const workerPackages = skillGuide.match(/@primitivesystemsdev\/first-worker[^\s`]*/g);
+assert.deepEqual([...new Set(workerPackages)], ["@primitivesystemsdev/" + npmPin]);
 const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
 for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
   const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
@@ -320,15 +321,24 @@ const savedComparison = skillGuide.split("## Check a saved comparison")[1].split
 assert.deepEqual([...savedComparison.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
   "(cd ./forecast-worker && node first-job/worker.mjs confirm demo-1 < sample.json)",
   "(cd ./forecast-worker && node first-job/worker.mjs result-checked demo-1 < sample.json)",
+  "(cd ./forecast-worker && " + npmWorker + " --check-stage demo-1 measure review < sample.json)",
 ]);
 assert.match(savedComparison, /conflict.*exit with code 0/);
-assert.ok(savedComparison.includes("primitive-compare-forecast"));
+assert.match(savedComparison, /primitive-compare-forecast.*compare-forecast-skill\.md#finish-that-request/);
+assert.match(savedComparison, /### Check the staged copy[\s\S]*Require exit 0 and `Match\. All 5 files`/);
+assert.ok(guide.includes("SKILL.md#check-the-staged-copy"));
 assert.ok(guide.includes("compare-forecast-skill.md#check-for-earlier-work-first"));
 const forecast = skillGuide.split("## Start without a persistent disk")[1].split("## Try a restart in Node")[0];
-assert.ok(forecast.includes("--init --forecast"));
-assert.ok(forecast.includes(npmWorker + " --where --demo forecast"));
-assert.ok(forecast.includes(npmWorker + " --stage-job demo-1 measure review < sample.json"));
-assert.ok(forecast.includes(npmWorker + " --compare-job review < sample.json"));
+assert.deepEqual([...forecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
+  npmWorker + " --where --demo forecast",
+  npmWorker + " --init --forecast &&\n" +
+    "cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json",
+  "(cd ./forecast-worker && node first-job/worker.mjs request demo-1 < sample.json)",
+  "(cd ./forecast-worker && test ! -e review && test ! -L review &&\n  " +
+    npmWorker + " --stage-job demo-1 measure review < sample.json)",
+  "(cd ./forecast-worker && " + npmWorker + " --compare-job review < sample.json)",
+]);
+assert.match(forecast, /#check-the-staged-copy[\s\S]*### Review and compare[\s\S]*Ask before each comparison/);
 assert.ok(forecast.includes("sh examples/check-routes.sh"));
 assert.ok(forecast.includes("routes.md#run-it-offline"));
 assert.ok(forecast.includes("A lost reply stays unresolved"));

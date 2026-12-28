@@ -330,6 +330,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Finish a Typesense import after a lost reply | [Resume a frozen book catalog from the last confirmed ID](examples/drizzle-catalog/README.md) with Drizzle and PostgreSQL. |
 | Run a first worker against live PostgreSQL rows | [Reconcile a month of orders](examples/postgres-worker/README.md) · [Return 202 and recover a lost reply](examples/postgres-worker/route.md) |
 | Find a worker with shadcn MCP | [Browse all five examples](docs/shadcn.md#search-github-without-changing-the-project) or [preview an invoice import](docs/shadcn.md#import-three-invoices) |
+| Reopen a report after the app stops | [Recover the same forecast in assistant-ui](examples/assistant-ui-report/README.md) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Jev routed a ticket to billing. Was the customer charged twice? | [Save a check, close the terminal and match the settled charges](examples/jev-billing/README.md) |
 | Did the job save when the chat closed? | [Try a lost reply across TanStack AI, MCP and the OpenAI Agents SDK](examples/agent-job/README.md#download-the-example) |

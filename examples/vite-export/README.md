@@ -67,14 +67,14 @@ In the original parent folder, start the local preview if stopped. Replace `web`
 NODE_ENV=development LOCAL_EXPORT=1 node web/preview.mjs
 ```
 
-Open [the local app](http://127.0.0.1:4173/) and choose **Check November**. Loading the page makes no API request. Checking sends one GET.
+Open [the local app](http://127.0.0.1:4173/) and choose **Check November**. Loading the page makes no API request. Checking sends one GET to the current folder’s preview.
 
-- **No export found here.** Only on a confirmed first attempt, choose **Save once and ignore the reply**. The app deliberately discards the reply. Reload and choose **Check November**.
+- **No export found here.** An earlier save may be in another folder. If you’re sure this is your first attempt, tick the box and choose **Save once and ignore the reply**. Then choose **Check November** again.
 - **Saved** means `november` is pending. Close the tab and stop the preview with Ctrl+C. If no worker is running and you approve the calculation, run `node finish-november.mjs` once in the same folder. Restart the preview and check again.
 - **Ready** means the worker finished. Stop the preview and [copy the CSV](#copy-the-csv).
-- **Could not confirm November.** Stop the preview and check the original folder printed during setup. Keep the whole `first-export/` directory together. If `first-export.sqlite` is missing, even one remaining `-wal`, `-shm`, `-journal` or `november-attempt` file blocks a new save.
+- **A save may already exist** or **Could not confirm November.** Restart the preview in the original folder printed during setup and check again. Keep the whole `first-export/` directory together. If `first-export.sqlite` is missing, even one remaining `-wal`, `-shm`, `-journal` or `november-attempt` file blocks a new save.
 
-Never delete files to bring back the Save button. If a save may have started, restart the preview in the original folder and choose **Check November**. Continue only on **Saved** or **Ready**.
+After a save attempt or a receipt, the tab hides Save even in another folder. It keeps one yes/no flag in `sessionStorage`. A different tab or a reload with storage blocked can lose this reminder. Never delete files to bring back Save. After any attempt, continue only on **Saved** or **Ready** in the original folder.
 
 ## Copy the CSV
 

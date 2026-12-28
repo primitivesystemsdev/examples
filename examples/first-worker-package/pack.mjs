@@ -23,6 +23,7 @@ try {
   const guides = new Map([
     ["skills/primitive-local-forecast/SKILL.md", "./forecast-skill.md"],
     ["skills/primitive-tanstack-postgres/SKILL.md", "./postgres-skill.md"],
+    ["skills/primitive-postgres-report/SKILL.md", "./query-skill.md"],
     ["skills/primitive-nextjs-postgres/SKILL.md", "./next-skill.md"],
     ["skills/primitive-period-report/SKILL.md", "./period-skill.md"],
     ["skills/primitive-period-report/orders.mts", "../bring-a-job/orders.mts"],

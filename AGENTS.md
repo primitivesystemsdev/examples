@@ -12,7 +12,7 @@ Keep a worker that meets the deadline. Stay inline if the job fits and cancellat
 
 **Only comparing options?** Keep the [workload checklist](skills/primitive-background-jobs/SKILL.md) read-only. Disclose that Primitive Systems charges for hosted jobs. Stop with a recommendation and a proposed test.
 
-**Have a function and no queue?** Choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs) below. Ask before downloads and commands. In the app package, check synthetic input without loading the app.
+**Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs) below. Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --try-function './src/report.ts#buildReport' < sample.json
@@ -196,7 +196,21 @@ Let cleanup finish. Require exit 0 and [all receipt checks](docs/hosted-export.m
 
 ## Python and FastAPI
 
-With Python 3.11+ and SQLite [run a forecast offline](docs/first-worker.md#try-a-python-worker) here or [create an editable project](python/first_worker/README.md#start-from-one-verified-wheel). For a [batch without HTTP](python/first_worker/README.md#run-a-batch-without-http) verify the ZIP before extracting into a new private folder. Review code and input with the developer before approval. Lost reply? Run `python3 -EBS -m first_worker receipt` in the original folder for that revision. Never prepare a replacement to check.
+**Already saved a Python batch?** Run `python3 -EBS -m first_worker receipt` in its original folder. This only reads. Match the saved revision and [check the same batch](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails). Never prepare a replacement to check. Ask before `status`, which can save a finished answer.
+
+**First batch?** Total a timesheet with Python 3.11+ and SQLite on one private, persistent disk. Without a checkout, [download and verify the ZIP](python/first_worker/README.md#run-a-batch-without-http). With permission, build a fresh copy offline from the root of a reviewed checkout. Use Bash or Zsh and a home folder outside synced directories.
+
+```sh
+batch=$(mktemp -d "$HOME/python-batch.XXXXXX") &&
+  python3 -ISB python/first_worker/bundle_batch.py "$batch/batch.zip" &&
+  cd "$batch" &&
+  python3 -ISB -m zipfile -e batch.zip . &&
+  cd ./first-python-batch && pwd -P
+```
+
+Stop on error. Keep the printed path. Review `first_worker/model.py` with the developer or [use your own calculation](python/first_worker/BATCH.md#use-your-own-calculation). [Prepare one batch](python/first_worker/BATCH.md#prepare) and save the revision. Get approval for the exact code and input. Close the terminal after approval and finish in the same folder. Expect one duplicate, 75 minutes and 13,500 cents for the sample.
+
+You can also [run a forecast offline](docs/first-worker.md#try-a-python-worker) or [create an editable project](python/first_worker/README.md#start-from-one-verified-wheel).
 
 [Try the Python examples](WORKER-EXAMPLES.md#python-and-fastapi) for Django, SQLAdmin, Pydantic AI or a hosted forecast.
 

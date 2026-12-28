@@ -405,6 +405,9 @@ or package installation is needed.
 the function, imports, top-level code and environment. Use synthetic input.
 A crash can repeat work. Leave out payments, messages and other side effects.
 
+**No package installed?** [Try two shifts with a local package](#try-a-package-from-your-source-tree)
+and check for a missing helper before saving a request.
+
 If you need installed packages, activate your trusted virtual environment
 and save its Python path. Check the printed path points into that environment.
 Keep the path as printed, even if it's a symlink.
@@ -498,6 +501,77 @@ the interpreter, flags and return values before retrying pending work.
 Keep `calculation.sqlite` with the original files for recovery. Once the
 answer matches, you can [add a router to your app](#add-a-worker-to-an-existing-fastapi-app)
 for repeated requests. The trial stays separate.
+
+#### Try a package from your source tree
+
+The batch commands use `-E`, so setting `PYTHONPATH` to your app's `src/`
+won't make a package available. Total two same-day shifts with a local
+helper and no installation. Start in a [fresh batch folder](#run-a-batch-without-http).
+Use only reviewed, side-effect-free code and synthetic data.
+
+Create `private_totals/` beside `run_batch.py`. Save this helper as
+`private_totals/minutes.py`.
+
+```python
+def minutes(clock):
+    hours, remainder = map(int, clock.split(":"))
+    return 60 * hours + remainder
+```
+
+Import the helper in `private_totals/__init__.py`.
+
+```python
+from .minutes import minutes
+
+
+def total_minutes(shifts):
+    return sum(minutes(end) - minutes(start) for start, end in shifts)
+```
+
+Replace the sample `first_worker/model.py` in this fresh folder.
+
+```python
+from private_totals import total_minutes
+
+INPUT = [("09:00", "10:15"), ("13:00", "14:15")]
+
+
+def calculate(shifts):
+    return {"minutes": total_minutes(shifts)}
+```
+
+Check the three files before preparing the batch. This catches a missing
+helper or syntax error without importing your code. It can't tell whether
+every import will work at runtime. Stop on any error.
+
+```sh
+python3 -ISB - <<'PY' &&
+from pathlib import Path
+
+package = Path("private_totals")
+for path in (package / "__init__.py", package / "minutes.py", Path("first_worker/model.py")):
+    compile(path.read_bytes(), str(path), "exec")
+PY
+  revision=$(python3 -EBS run_batch.py prepare) &&
+  echo "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+Save the folder and revision. Only if you see `ready` and approve those
+files and shifts, run `python3 -EBS run_batch.py approve "$revision"` once.
+Close the terminal, even if you lost the reply. Return to this folder in a
+new shell and run `python3 -EBS -m first_worker receipt`. Stop on a different
+revision. For `unconfirmed`, [check the original acceptance](#prepare-and-approve-one-batch).
+Don't approve again.
+
+For `pending` or `succeeded`, set `revision` to the saved value and run
+`python3 -EBS run_batch.py status "$revision"`. Only if still pending with
+no worker running, use `python3 -EBS run_batch.py work "$revision"`.
+Repeat `status` for the saved result. Expect `{"minutes": 150}`.
+
+For your own package, copy only its reviewed Python sources and adjust the
+file list. Keep the copy unchanged. The worker checks `model.py` and
+`local.py` for changes, but doesn't track imported helpers.
 
 #### Approve a small CSV before it changes
 

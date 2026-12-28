@@ -6,6 +6,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 | You used | Check the original |
 | --- | --- |
+| PostgreSQL query for a billing statement | [Check the approved statement](../examples/next-postgres/bills/README.md#try-one-request) with `checkBills(id)`. Keep the same cutoff, owner, query and worker. |
 | PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
@@ -14,6 +15,8 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | `submitDemo` below | Look up its saved run ID. If you have none, [follow the lost-response rules](#submit-and-recover). |
 
 ## Choose where to start
+
+**Need your own SQL?** For a 90-second report on live rows, [count overdue bills from a Server Action](../examples/next-postgres/bills/README.md). The browser sends a statement ID. The app supplies the approved cutoff and owner. A separate worker runs your query on the same PostgreSQL primary.
 
 First decide when the report should read its orders. Suppose November has orders of 1,050 and 200 cents when a manager approves the report, and a 300-cent November order is added before a worker picks it up. This small simulation prints `{"snapshot":1250,"live":1550}`.
 

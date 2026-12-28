@@ -4,7 +4,7 @@
 
 **Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
-**Using TanStack Intent?** [Compare a forecast locally before picking a host](../examples/workspace-forecast/README.md#choose-one-guide) or [read the local Fetch guide](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Already finished it? [Compare your saved result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
+**Using TanStack Intent?** [Compare a forecast locally before picking a host](../examples/workspace-forecast/README.md#choose-one-guide) or [read the local Fetch guide](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Finished the Fetch sample? [Compare the saved `route-demo-1` result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
 
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
 
@@ -45,15 +45,23 @@ First find the ID and folder. Both stock examples return the same numbers. If yo
 | Local route in `forecast-worker/` | Use GET for `route-demo-1` as shown below. |
 | Hosted terminal trial | [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). |
 
-If you're starting fresh, try asking First Worker 1.0.22 to check where to run a forecast.
+If you're starting fresh, try asking First Worker 1.0.23 to check where to run a forecast.
 
 > My serverless route has ten seconds. I don't have a job queue yet. Show me how to compare a local forecast before choosing a host. Ask before downloading or running anything.
+
+### Did staging finish?
+
+With First Worker 1.0.23, open the original project containing `forecast-worker/`. If staging may have started, [check the existing copy](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#check-the-staged-copy) before trying a comparison. Keep the original files, even if the check fails.
+
+> I lost the reply while staging demo-1 in forecast-worker. Check whether review/ matches the saved forecast. Ask before downloads or commands. Don't recreate files, run the staged code or upload anything.
+
+Expect exit 0 and `Match. All 5 files`. A copy from 0.58.x can match too. This checks the contents only. It doesn't tell you whether the copy ever ran.
 
 ### Check the local route
 
 If you already ran the [Genkit](../examples/genkit-approved-forecast/README.md#check-the-original-job), [TanStack AI](../examples/tanstack-ai-forecast/README.md#check-a-save), [OpenAI Agents SDK](../examples/openai-agents-forecast/README.md#check-the-original-job) or [TanStack Intent Fetch](../examples/first-worker-package/forecast-skill.md#check-with-get) sample, keep that directory. You can [check it without installing a plugin](../examples/first-worker-package/forecast-skill.md#check-with-get).
 
-With First Worker 1.0.22 installed, open the project that contains `forecast-worker/`. In Claude Code the plugin is named `worker-quickstart`. Ask your agent to check just the sample.
+With First Worker 1.0.23 installed, open the project that contains `forecast-worker/`. In Claude Code the plugin is named `worker-quickstart`. Ask your agent to check just the sample.
 
 > I closed the terminal after trying to save the stock forecast. Check route-demo-1 in this project using the local read command. Tell me whether it's pending or finished. Don't install anything, save it again or run the calculation.
 
@@ -132,7 +140,7 @@ Want to start with a synthetic invoice? After checking the extension is v1.22.0,
 
 > I saved november.csv and closed the terminal. Check the original November 2026 export in first-export. Leave pending jobs and files untouched.
 
-First Worker 1.0.22 can [check the original export](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#check-a-saved-csv). The read-only file check ships with npm 0.39.0 and later and [gh-first-worker v1.22.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/6c3d922266c0c3603119afe3514b4b6260fabe4b/README.md#check-a-saved-csv). Upgrading the plugin leaves generated workers unchanged. For a new example, `gh first-worker csv` creates a local worker without starting a job.
+First Worker 1.0.23 can [check the original export](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#check-a-saved-csv). The read-only file check ships with npm 0.39.0 and later and [gh-first-worker v1.22.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/6c3d922266c0c3603119afe3514b4b6260fabe4b/README.md#check-a-saved-csv). Upgrading the plugin leaves generated workers unchanged. For a new example, `gh first-worker csv` creates a local worker without starting a job.
 
 If a function returned a CSV string and `report.csv` is already on disk, [check that file](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#save-a-functions-csv) against the saved request. Keep the original ID and input. If the project has more than one worker, [find the one that saved the request](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#which-worker-saved-the-request) first. Two workers can use the same ID for different calculations.
 
@@ -146,7 +154,7 @@ If a function returned a CSV string and `report.csv` is already on disk, [check 
 
 > My TypeScript app runs on serverless functions. Can a shop approve a forecast on one device and read it on another? Show me an offline example before changing my app.
 
-In First Worker 1.0.22, start with [the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline). Run `sh examples/check-routes.sh` from a reviewed SDK checkout with Node 24.24+ on 24.x on macOS or Linux. Two approvals race, one simulated job starts and the owner gets a forecast of 199 units after the app reopens. If the receipt never arrives, the app leaves the request unresolved.
+In First Worker 1.0.23, start with [the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline). Run `sh examples/check-routes.sh` from a reviewed SDK checkout with Node 24.24+ on 24.x on macOS or Linux. Two approvals race, one simulated job starts and the owner gets a forecast of 199 units after the app reopens. If the receipt never arrives, the app leaves the request unresolved.
 
 If you copied an earlier example, review [the reservation calculation](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/review.md). Each 120-second attempt adds 60 seconds for startup. The sample reserves 360 seconds across two attempts. An older copy expecting 240 can reject a valid quote. Update both handlers together and keep existing requests. If an approval reply went missing, look up its saved ID before doing anything else.
 
@@ -158,7 +166,7 @@ When the app has temporary disk, [save the request in PostgreSQL](https://github
 
 **Did a deployment stop partway through?** Before checking a request, pause writes and pickup and [compare the stopped worker with its approved files](../examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy). Even a saved success can reflect the wrong calculation.
 
-In First Worker 1.0.22, [use your query](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#run-your-own-postgresql-query). The app saves the approved statement ID and cutoff. A separate process reads the rows for that customer. If the first reply disappears, [check the statement](../examples/next-postgres/bills/README.md#check-from-another-tab-or-device) before starting anything else.
+In First Worker 1.0.23, [use your query](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#run-your-own-postgresql-query). The app saves the approved statement ID and cutoff. A separate process reads the rows for that customer. If the first reply disappears, [check the statement](../examples/next-postgres/bills/README.md#check-from-another-tab-or-device) before starting anything else.
 
 To see why the customer matters, [run the Docker example](../examples/postgres-report/compose/README.md). Alice and Bob both use `due-1`. Alice gets two overdue bills and Bob gets one.
 
@@ -166,9 +174,9 @@ To see why the customer matters, [run the Docker example](../examples/postgres-r
 
 > My Next.js app needs a 90-second report on live orders. The request times out after 10 seconds. I have Postgres and no worker. Ask before installing anything.
 
-In First Worker 1.0.22, [start with PostgreSQL](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-existing-postgresql) if a separate Node process can reach the same primary. The app saves the request and returns 202. The worker reads the orders when it runs. [Try the November report](../examples/first-worker-package/README.md#start-a-postgresql-worker) with a disposable database. Two of five orders should need attention.
+In First Worker 1.0.23, [start with PostgreSQL](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-existing-postgresql) if a separate Node process can reach the same primary. The app saves the request and returns 202. The worker reads the orders when it runs. [Try the November report](../examples/first-worker-package/README.md#start-a-postgresql-worker) with a disposable database. Two of five orders should need attention.
 
-Already have a `/reports` page? In a new [Next.js](../examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [TanStack Start](../examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) installation, ask for the inactive templates from npm 0.58.0. Review them and test the handler before connecting the app. Reserve `/api/reports` and its children if free. Set the same path in the client and handler. For a T3 app with NextAuth and Drizzle, [check the signed-in user and their grant](../examples/t3-postgres/README.md).
+Already have a `/reports` page? In a new [Next.js](../examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [TanStack Start](../examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) installation, ask for the inactive templates from npm 0.59.0. Review them and test the handler before connecting the app. Reserve `/api/reports` and its children if free. Set the same path in the client and handler. For a T3 app with NextAuth and Drizzle, [check the signed-in user and their grant](../examples/t3-postgres/README.md).
 
 Can your report wait until the next cron run? [Run one pass](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#run-once-or-keep-polling) and check the saved request. The worker can pick up any eligible report. [Try two runs on a local database](../examples/postgres-service/LOCAL.md) to see what changes when the queue is empty. On Railway, [use a cron job](../examples/postgres-service/RAILWAY.md#run-one-report-per-railway-cron-job).
 
@@ -178,7 +186,7 @@ For a FastAPI report that must use the approved invoice amounts even if the rows
 
 ## Try a worker in VS Code or replay your timings
 
-First Worker 1.0.22 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
+First Worker 1.0.23 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
 
 > Can I start a TypeScript worker before the first request arrives? Show me one invoice. Leave my project alone and ask before installing or running anything.
 
@@ -198,7 +206,7 @@ A single worker makes the second user wait 55 seconds. [Replay the pair](https:/
 
 ## Try a first worker in Codex
 
-To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.58.0. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/6c3d922266c0c3603119afe3514b4b6260fabe4b) without npm on macOS or Linux.
+To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.59.0. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/6c3d922266c0c3603119afe3514b4b6260fabe4b) without npm on macOS or Linux.
 
 For a 90-second TypeScript report with all inputs ready, [save one synthetic request](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-a-function-from-the-app). Skip the temporary trial. Confirm the original ID in a new terminal and check the saved answer before you [connect the generated handler](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app). [Try the same pattern in Hono and React](../examples/hono-forecast/README.md).
 
@@ -211,7 +219,7 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.22`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
+Look for `first-worker@primitive-tools` version `1.0.23`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
 
 The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
@@ -220,7 +228,7 @@ codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.22.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.23.
 
 Codex CLI 0.144.4 can show `local` after installation. In Bash or Zsh, set `installed` to the absolute path printed after `Installed plugin root` by the add command. From the root of the reviewed checkout, compare the three source files with the cached copies.
 
@@ -252,7 +260,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/55687ef7d45bd6a8628a4cfeb3cd9320b7cce23f/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/4f57122d8956830b431c1f3e9243c513699458c4/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -260,9 +268,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=55687ef7d45bd6a8628a4cfeb3cd9320b7cce23f &&
+  rev=4f57122d8956830b431c1f3e9243c513699458c4 &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 4e05b5587a65b07be58e12fca6204eb9efcdc687286b4aa373f688b723f1bbc4 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' 9123a136ea3100fa4a774d709ac7d2af9f9827ad533bacef4fef36aabe408321 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )
@@ -278,7 +286,7 @@ Open a new session in that project. Once OpenCode has loaded its skills, type `@
 
 Keep the agent’s [skill permissions](https://opencode.ai/docs/skills/#permissions) in place. Review downloads, writes and code execution before approving them.
 
-The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.58.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.59.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
 
 For a VS Code project, ask for the five manual invoice tasks instead. If you're still deciding how many workers to run, ask to [replay six report timings](how-many-background-workers.md#run-the-demo) with GitHub CLI and skip the invoice. The replay creates no queue.
 
@@ -334,7 +342,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.22. Your existing app and worker keep their files.
+Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.23. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -1183,7 +1191,7 @@ Already installed it locally in this project? After refreshing the catalog above
 claude plugin update --scope local worker-quickstart@primitive-tools
 ```
 
-Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.22` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
+Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.23` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
 
 Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. Restart Claude Code after updating. In a new session, try
 
@@ -1191,7 +1199,7 @@ Expect one skill, `add-background-job`, and no hooks or servers. Installing the 
 /worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.
 ```
 
-The local Node trial uses first-worker 0.58.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
+The local Node trial uses first-worker 0.59.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
 
 <a id="use-the-four-worker-guides"></a>
 

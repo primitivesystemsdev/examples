@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { preview } from 'vite'
 import { GET, POST } from '../report+api.mjs'
@@ -8,10 +8,13 @@ const port = 4173
 const origin = `http://${host}:${port}`
 const attempt = 'first-export/november-attempt'
 const database = 'first-export/first-export.sqlite'
+// A missing database can still have recovery files. Count broken links too.
+const queuePaths = [database + '-journal', database + '-wal', database + '-shm', database, attempt]
+const canSave = () => queuePaths.every(path => lstatSync(path, { throwIfNoEntry: false }) === undefined)
 
 if (process.cwd() !== resolve(import.meta.dirname, '..') ||
     process.env.NODE_ENV !== 'development' || process.env.LOCAL_EXPORT !== '1' ||
-    !existsSync('first-export/worker.mjs') || !existsSync('web/dist/index.html')) {
+    !existsSync('first-export/worker.mjs') || !existsSync(resolve(import.meta.dirname, 'dist/index.html'))) {
   throw Error('Start the local preview from the original folder after building the app.')
 }
 
@@ -27,15 +30,17 @@ async function november(req, res, next) {
 
   try {
     if (save) {
-      if (existsSync(database)) return res.writeHead(409).end()
+      if (!canSave()) return res.writeHead(409).end()
       // Reserve one attempt before calling the route, even if the process stops.
       writeFileSync(attempt, 'november 2026-11\n', { flag: 'wx', mode: 0o600 })
-    } else if (existsSync(attempt) && !existsSync(database)) {
-      return res.writeHead(503).end()
     }
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers })
     const response = await (save ? POST : GET)(request)
     const body = await response.text()
+    // A save may have started while we waited for the check.
+    if (!save && JSON.parse(body).status === 'empty' && !canSave()) {
+      return res.writeHead(503).end()
+    }
     res.writeHead(response.status, { 'Content-Type': 'application/json' }).end(body)
   } catch {
     res.writeHead(503).end()

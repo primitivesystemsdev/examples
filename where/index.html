@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-9Ol/2A29vovnjZeIV11nASCGM8PHP0XhB2f3FqAvCWc='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-ZOE65UddEAq+bhob4iUqvcWKD/74MPQv9/xel7H/+Jg='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <style>* { box-sizing: border-box }
@@ -229,7 +229,8 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
             <a href="https://primitivesystemsdev.github.io/examples/accepted/">Check a request after a lost 202</a>
             <a id="handoff" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries" hidden>Test SQLite pickup</a>
-            <a id="postgres" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md" hidden>Run a local PostgreSQL report</a>
+            <a id="postgres-query" href="https://github.com/primitivesystemsdev/examples/blob/6d9aeacb665d28afee1244c43684a2f020f50ca2/examples/postgres-report/README.md" hidden>Use your own PostgreSQL query in TypeScript</a>
+            <a id="postgres" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md" hidden>Try PostgreSQL with sample orders</a>
             <a id="trial" href="https://primitivesystems.dev/try" hidden>Review a hosted CSV trial</a>
             <a id="rehearsal" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply" hidden>Rehearse a lost Next.js reply locally</a>
             <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
@@ -245,10 +246,10 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
 
         <details id="postgres-setup" hidden>
           <summary>Try a worker with PostgreSQL</summary>
-          <p><strong>Did the browser lose the reply?</strong> Skip setup. Keep its original path and database. Sign in as the same user and confirm the original ID and month. On the default path, use <code>POST /reports/requests/confirm</code>. This only reads. Stop on 409. On 404 or 503, check access and the database. Never resubmit to find out whether it saved.</p>
+          <p><strong>Already submitted or unsure?</strong> Skip setup. Keep the original worker, path and database. Confirm the original ID and input as the same user. For sample orders, confirm the ID and month on the default path with <code>POST /reports/requests/confirm</code>. This only reads. Stop on 409. On 404 or 503, check access and the database. Never resubmit to find out whether it saved.</p>
           <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
           <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
-          <p><strong>Setting up a new short report?</strong> Choose one installer. Never run two in the same directory. Each creates <code>postgres-worker/</code>. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0">Review the CLI</a> before npm downloads it.</p>
+          <p><strong>Trying the sample orders report?</strong> Choose one installer below. Never run two in the same directory. Each creates <code>postgres-worker/</code>. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0">Review the CLI</a> before npm downloads it.</p>
           <p><strong>Already have a Next.js or TanStack Start app?</strong> Work from the app root, such as <code>apps/web</code>. If the app already declares First Worker 0.49.0, use the installed CLI steps in its framework guide instead of downloading it again. Check that <code>postgres-worker/</code> is free. The default route needs <code>/reports</code> and its children. The templates stay inactive until you copy them into your app.</p>
           <p><strong>Does a page already use <code>/reports</code>?</strong> For a new setup, you can use <code>/api/reports</code> if it and its children are free. Run the installer, then <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/postgres-worker/route.md#keep-an-existing-reports-page">follow these steps to keep your page</a> before copying any templates. They assume no base path, rewrites or trailing slash.</p>
           <p><a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/next-postgres/README.md#add-one-app-router-route">Next.js 16</a> with TypeScript. Use the existing <code>app/</code> or <code>src/app/</code>. Stop if both exist. The CLI prints paths for a root <code>app/</code>. For <code>src/app/</code>, never create a second <code>app/</code>. Keep <code>postgres-worker/</code> at the app root and follow the linked guide for the extra <code>../</code> on the worker import.</p>
@@ -338,7 +339,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <li>
             <div>
               <label for="calculation">What kind of code is it?</label>
-              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies.</p>
+              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies. If your TypeScript reads live rows, choose Something else.</p>
             </div>
             <select id="calculation" aria-describedby="calculation-help" autocomplete="off">
               <option value="standalone_typescript" selected>Standalone TypeScript</option>
@@ -396,6 +397,9 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <dd>A worker can claim requests from your database. For a small, self-contained TypeScript calculation with non-sensitive data, compare that setup with a hosted job. Check limits and cost before approving a run.</dd>
         </div>
       </dl>
+      <noscript>
+        <p><strong>Live PostgreSQL rows?</strong> If a save is uncertain, skip setup and confirm the original ID and input as the same user. For a new 90-second report on separate machines with no suitable queue, <a href="https://github.com/primitivesystemsdev/examples/blob/6d9aeacb665d28afee1244c43684a2f020f50ca2/examples/postgres-report/README.md">use your own TypeScript query</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md">try sample orders</a>.</p>
+      </noscript>
       <p><strong>Next.js report?</strong> If the reply went missing, <a href="https://github.com/primitivesystemsdev/examples/blob/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b/docs/nextjs.md">check the original request</a> before setup. For a new report, <a href="https://github.com/primitivesystemsdev/examples/blob/a9c9ef29ec3b274bd1fabe8119db3b8132813b2b/docs/nextjs.md#choose-where-to-start">compare a frozen snapshot with live orders offline</a>.</p>
       <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read more about where a worker can run</a> · <a href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">Versioned examples by framework (JSON Feed)</a></p>
     </section>
@@ -647,6 +651,8 @@ function refresh() {
   const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
   element("local-function").hidden = !localTypeScript;
   element("workspace-worker").hidden = !localTypeScript;
+  element("postgres-query").hidden =
+    path !== "database_queue" || facts.calculation !== "other" || facts.jobSize === "large";
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";

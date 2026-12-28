@@ -14,10 +14,16 @@ Have a local match for your own calculation? [Keep that stage](#prepare-your-rep
 
 ## Rehearse a lost reply
 
-Use this checkout for the walkthrough. The older offline ZIP runs a different set of tests. From the examples root with Node 24.24+ on 24.x, review the [test](report.test.mjs) and leave `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.3, run
+**One download.** Get the [Next.js rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba). Check its SHA-256 against `d147e5146d24cc6b54a3b9a445da343409d682b9e341f64c7a1548827907a20f`. Extract it outside your app and keep the included `node_modules/`. Open `next-rehearsal/START.md`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, leave `NEXT_REPORT_TEST_SOCKET` unset and run
 
 ```sh
-npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
+node examples/next-hosted-report/report.test.mjs --rehearse
+```
+
+**Already have this checkout?** Skip the ZIP. From the examples root with Node 24.24+ on 24.x, review the [test](report.test.mjs). Leave `NEXT_REPORT_TEST_SOCKET` unset. With permission to download the SDK, run
+
+```sh
+npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.4 &&
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
@@ -37,7 +43,7 @@ The stub controls when the answer is ready. In your app, [check the original rep
 
 ### Optional PostgreSQL rehearsal
 
-Try two approvals at the same time using PostgreSQL 17 on your development machine. The SDK still uses the local stub. After the SQLite test, set `DEMO_PG_SOCKET` to the absolute path of the Unix socket directory for a disposable local instance. Set `PGUSER` and `PGPORT` for that instance if needed. Use a role that can create a database. With permission to install `pg` and create a database, run the whole block. Stop if the database already exists.
+Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two approvals at the same time using PostgreSQL 17 on your development machine. The SDK still uses the local stub. After the SQLite test, set `DEMO_PG_SOCKET` to the absolute path of the Unix socket directory for a disposable local instance. Set `PGUSER` and `PGPORT` for that instance if needed. Use a role that can create a database. With permission to install `pg` and create a database, run the whole block. Stop if the database already exists.
 
 ```sh
 (
@@ -65,7 +71,7 @@ Run your app on Node 24.24+ on 24.x or 26.15.1+ on 26.x. A new app needs **`@pri
 
 Already working on Node 24 with 0.2.3? Keep it and skip the install.
 
-The examples checkout, its rehearsal and the deployment CLI are separate from your app. They still need Node 24.24+ on 24.x. The rehearsal installs its own SDK 0.2.3. The signed CLI release includes a different package, `@primitivesystems/sdk`.
+Keep the examples checkout and deployment CLI on Node 24.24+ on 24.x. The standalone rehearsal ZIP includes SDK 0.2.4 and also works on Node 26.15.1+ on 26.x. The signed CLI release includes a different package, `@primitivesystems/sdk`.
 
 For a new app, run this from the app root with permission.
 

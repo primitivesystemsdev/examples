@@ -14,7 +14,7 @@ const version = "0.49.0";
 // The recipe for a developer's own function pins a later published release.
 const recipeVersion = "0.54.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
-const QUERY = "https://github.com/primitivesystemsdev/examples/blob/6d9aeacb665d28afee1244c43684a2f020f50ca2/examples/postgres-report/README.md";
+const QUERY = "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
 const CONDITIONAL_LINKS = ["handoff", "postgres-query", "postgres", "trial", "rehearsal"];
@@ -333,7 +333,7 @@ test("the built page offers a custom query only for a suitable live report", asy
   const page = await openBuiltPage(t, { hash: "#orders" });
   const link = page.element("postgres-query");
   const prompt = () => page.element("prompt").textContent;
-  assert.match(prompt(), /Never submit.*read-only TypeScript query.*64 KiB.*postgres-report/s);
+  assert.match(prompt(), /Never submit.*read-only TypeScript query.*64 KiB.*#bring-your-own-postgresql-query/s);
   assert.equal(link.href, QUERY);
   assert.equal(link.hidden, false);
   assert.equal(page.element("postgres").href, DEMO);

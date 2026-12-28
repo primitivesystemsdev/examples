@@ -1,0 +1,17 @@
+{
+  "name": "assistant-ui-report",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test report.test.mjs"
+  },
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "dependencies": {
+    "@assistant-ui/core": "0.3.47",
+    "@primitivesystemsdev/first-worker": "0.57.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

@@ -28,9 +28,9 @@ live.push(300); console.log(JSON.stringify({ snapshot: sum(snapshot), live: sum(
 - **Keep the 1,250 cents that were approved.** Save the order rows and date range together at approval. Saving only the dates doesn't freeze the rows. Try the [two-month local check](../examples/bring-a-job/ORDERS.md) with its fixed synthetic orders. It needs no HTTP route or hosted run. Expect `{"cents":1250,"previousCents":1000,"changeCents":250}`.
 - **Include the late order and report 1,550 cents.** Save the request and month, then let the [PostgreSQL worker](#read-live-postgresql-rows) read the orders at pickup. A retry can see newer rows. The sample worker flags orders to review, so adapt its query for monthly totals.
 
-Use the [offline Next.js kit](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) to try the PostgreSQL client or a hosted calculation with simulated services before installing anything. Verify the ZIP against the published SHA-256. Extract it outside your app and keep the included `node_modules/`. From `next-offline/` in Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x, run either test. Leave `NEXT_REPORT_TEST_SOCKET` unset so the database test stays off.
-
 ### Read live PostgreSQL rows
+
+Download the [Next.js PostgreSQL client demo](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Verify the ZIP against the published SHA-256, extract it outside your app and keep `node_modules/`. From `next-offline/` with Node 24.24+ on 24.x, run
 
 ```sh
 unset NEXT_REPORT_TEST_SOCKET
@@ -47,12 +47,14 @@ Keep a live query well under five minutes. For a [15-minute report](../examples/
 
 ### Run a self-contained TypeScript calculation
 
+Download the [Server Action rehearsal](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba). Check the published SHA-256 and extract it outside your app. Keep `node_modules/`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
+
 ```sh
 unset NEXT_REPORT_TEST_SOCKET
-node --test examples/next-hosted-report/report.test.mjs
+node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-The ZIP runs three checks using the bundled SDK with simulated service replies. Two approvals produce one submission. A new Server Action instance checks the same receipt after a restart.
+Expect eight passing tests. Two approvals make one submission to a local stub. A new Server Action instance checks the saved request and sees `pending`, then `matched`. Check the result for São Paulo. Two of the 20 requests were over budget.
 
 [Try the Server Actions](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) when the job can run on a small, non-sensitive snapshot with no database, secrets or network access. Your app still needs durable storage for the receipt. Use the [current Server Action helper](../examples/next-hosted-report/report.mjs) for your own job. The ZIP is a fixed rehearsal. Before a paid development run, [check your own calculation](#check-a-calculation-you-already-have).
 

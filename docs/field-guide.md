@@ -20,10 +20,12 @@ Use the saved run ID if you have it. Otherwise a retry can recover a retained re
 
 For a small JSON report, [the Next.js example](../examples/next-hosted-report/README.md) records the claim before submitting the job. After a refresh, call `check(id)` with the original ID. If the upstream receipt is missing, the app reports `unknown` and stops.
 
-Get the four example files, both helpers and the license in a new folder beside your app. Tested in Bash and Zsh with Git 2.54.0.
+To try the [offline rehearsal](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba), check the ZIP digest and open `next-rehearsal/START.md`. Two approval attempts make one submission to a local stub. No install or account needed.
+
+For the app integration, get the server files, helpers and license in a new folder beside your app. Tested in Bash and Zsh with Git 2.54.0.
 
 ```sh
-git clone --depth=1 --filter=blob:none --no-checkout --revision=631ad6b1c8fc0bcd62bfe5b80c6318453469f30d \
+git clone --depth=1 --filter=blob:none --no-checkout --revision=da4f39ba999940b5801c47e58f20144b4d3177e1 \
   https://github.com/primitivesystemsdev/examples.git next-report &&
 cd next-report &&
 git sparse-checkout set --no-cone /LICENSE /examples/next-hosted-report/ \
@@ -31,16 +33,18 @@ git sparse-checkout set --no-cone /LICENSE /examples/next-hosted-report/ \
 git checkout --detach HEAD
 ```
 
-To [rehearse a lost reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply), fetch the local worker and test inputs first. Run this in `next-report`, then follow the linked SDK and test commands with Node 24.24+ on 24.x.
+To [rehearse a lost reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) from that checkout, add the worker and test inputs. Leave `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.4, run these commands in `next-report` on Node 24.24+ on 24.x.
 
 ```sh
 git sparse-checkout add /examples/{first-worker.mjs,first-job.md} \
-  /examples/function-{worker.mjs,client.mjs,client.d.mts,route.mjs.template,route.d.mts} \
+  /examples/function-{worker.mjs,client.mjs,client.d.mts,route.mjs.template,route.d.mts,save-text.mjs} \
   /examples/own-function/{serve.mjs,sample.json,src/report.ts} \
-  /examples/bring-a-job/{sample,stage,replay}.mjs
+  /examples/bring-a-job/{sample,stage,replay}.mjs &&
+npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.4 &&
+node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect three tests to pass with no account or hosted run. For your app, keep the three [server modules](../examples/next-hosted-report/README.md#prepare-your-report-once) at the same paths and review the schema before applying it.
+Expect eight tests to pass with no account or hosted run. For your app, keep the three [server modules](../examples/next-hosted-report/README.md#prepare-your-report-once) at the same paths and review the schema before applying it.
 
 ## How much does a retry cost?
 

@@ -1252,6 +1252,18 @@ test("check both files in raw approval guides at the selected project paths", t 
   rejectReceiptChanges(project, verifyApproval, { pinned, tagged });
 });
 
+test("the universal GitHub CLI target checks both project files for Zed", t => {
+  const { project, run } = check(t, "universal");
+  const selection = receipt + "@" + ref144;
+  installReceipt(project, githubInstall(receipt, receiptSource, ref144, receiptTree, true));
+  const result = run(selection);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /universal approved-job-receipt matches/);
+  assert.match(run(selection, ["universal", "codex"]).stderr, /one client per directory/);
+  editSameSize(join(project, ".agents", "skills", receipt, "references", "acceptance.md"));
+  assert.notEqual(run(selection).status, 0);
+});
+
 test("check both files in pinned GitHub CLI approval guides", t => {
   const { project, run } = check(t, "codex", "claude-code");
   const { raw, pinned, tagged } = receiptForms();

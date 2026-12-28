@@ -33,6 +33,7 @@ const clientRows = [
   ["windsurf", "Devin Local (Windsurf)", ".windsurf"],
   ["cline", "Cline", ".agents"],
   ["gemini-cli", "Gemini CLI", ".agents"],
+  ["zed", "Zed", ".agents", "universal"],
 ];
 
 const build = () => execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { encoding: "utf8" });
@@ -126,6 +127,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("source").href, expected.source);
   assert.equal(get("postgres-setup").hidden, guide !== "first-postgres-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
+  assert.equal(get("zed-check").hidden, client !== "zed");
   assert.equal(get("copilot-check").hidden, client !== "github-copilot");
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
   const [, , folder] = clientRows.find(([id]) => id === client);
@@ -146,13 +148,13 @@ test("exports the pin and immutable labels in order", () => {
 
 for (const row of guideRows) {
   const [guide, , repository, commit] = row;
-  for (const [client, , folder] of clientRows) {
+  for (const [client, , folder, target = client] of clientRows) {
     test(`${guide} for ${client}`, () => {
       const result = choose(guide, client);
       assert.deepEqual(result, {
         preview: `gh skill preview ${repository} skills/${guide}@${commit}`,
-        install: `gh skill install ${repository} skills/${guide} --pin ${commit} --scope project --agent ${client}`,
-        list: `gh skill list --scope project --agent ${client}`,
+        install: `gh skill install ${repository} skills/${guide} --pin ${commit} --scope project --agent ${target}`,
+        list: `gh skill list --scope project --agent ${target}`,
         file: `${folder}/skills/${guide}/SKILL.md`,
         source: `https://github.com/${repository}/blob/${commit}/skills/${guide}/SKILL.md`,
       });
@@ -161,6 +163,23 @@ for (const row of guideRows) {
     });
   }
 }
+
+test("the picker suggests a Zed invoice and keeps the alternate question", () => {
+  const { get, pickClient, location } = openPage("#first-node-csv-worker/zed");
+  assert.match(get("prompt").textContent, /Zed.*apps\/web.*apps\/docs/);
+  assert.equal(get("example").href, `https://github.com/${examplesRepo}/blob/${pin}/examples/own-function/zed/README.md`);
+  get("other-question").onclick();
+  assert.equal(get("other-question").textContent, "Ask about a Zed invoice");
+  pickClient("codex");
+  assert.equal(get("zed-check").hidden, true);
+  assert.match(get("prompt").textContent, /serverless Node/);
+  get("other-question").onclick();
+  assert.match(get("prompt").textContent, /VS Code/);
+  pickClient("zed");
+  assert.equal(location.hash, "#first-node-csv-worker/zed");
+  assert.equal(get("zed-check").hidden, false);
+  assert.match(get("install").textContent, /--agent universal$/);
+});
 
 test("checks all Copilot project folders before either install and follows the selected guide", async () => {
   const copied = [];

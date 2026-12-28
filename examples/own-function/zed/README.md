@@ -115,10 +115,11 @@ the saved input. Count saved needs 0.9.0 or later.
 ## Find the worker skill in Zed
 
 You can run every task without an agent. To add the Node guide, start at the
-root you opened in Zed, one level above `apps/`. Follow the
-[skills-v1.11.0 ZIP instructions](https://github.com/primitivesystemsdev/examples/blob/e31b22f306c205d4ee3768a3e0f5f58274a8ce9f/docs/offline-skills.md#choose-one-guide)
-for `first-node-csv-worker`. Keep `SKILL.md` and `LICENSE` together in
-`.agents/skills/first-node-csv-worker/`. Zed won't find a copy under
+Git root you opened in Zed, one level above `apps/`.
+[Preview the Node.js guide for Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed).
+Choose the pinned GitHub CLI install or the verified ZIP. For the ZIP,
+keep `SKILL.md` and `LICENSE` together in `.agents/skills/first-node-csv-worker/`.
+Compare an existing copy before changing it. Zed won't find a copy under
 `apps/web/` when you open the whole repo.
 
 In [Zed's Skills settings](https://zed.dev/docs/ai/skills), select your

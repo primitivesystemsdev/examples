@@ -2118,7 +2118,7 @@ if (github) {
   clients.set("kiro-cli", ".kiro");
   clients.set("junie", ".junie");
   clients.set("windsurf", ".windsurf");
-  for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli"]) clients.set(client, ".agents");
+  for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
 }
 if (openclaw) {
   assert(offline && args.length === 1, "From the local agent workspace, use --offline --openclaw-worker");

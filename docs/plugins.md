@@ -1,6 +1,6 @@
 # Use Primitive Systems from a coding agent
 
-[Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
+[Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
 **Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
@@ -405,6 +405,9 @@ GitHub CLI 2.94.0 uses the same folders for the [FastAPI](#try-a-first-fastapi-w
 | [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) | `client=windsurf` | `.windsurf/skills/` |
 | [Cline](https://github.com/cline/cline/pull/9074) | `client=cline` | `.agents/skills/` |
 | [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `client=gemini-cli` | `.agents/skills/` |
+| [Zed](https://zed.dev/docs/ai/skills) | `client=universal` | `.agents/skills/` |
+
+For Zed, use the project scope and open the Git root as a trusted worktree. The offline check verifies the installed files. Open **AI → Skills** in Zed and check the project tab for the guide.
 
 Check what your editor already loads before installing another copy. Junie reads `.agents/skills/` in trusted projects. [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) reads `.devin/skills/`, `.agents/skills/` and the older `.windsurf/skills/`.
 

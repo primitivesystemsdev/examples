@@ -62,4 +62,12 @@ if __name__ == "__main__":
     except MissingForecast:
         raise SystemExit("Check the original project and saved revision.") from None
     except Stopped as error:
+        if isinstance(error.__cause__, ImportError):
+            raise SystemExit(
+                "Could not import the calculation or a dependency. "
+                "Check the original model, receipt and status for the saved revision. "
+                "Do not approve again. Only retry pending work if no worker is running. "
+                "For installed packages, use the reviewed environment's Python with "
+                "-EBs run_batch.py work SAVED_REVISION. Uppercase -S hides packages."
+            ) from None
         raise SystemExit(str(error)) from None

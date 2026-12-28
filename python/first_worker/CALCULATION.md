@@ -34,6 +34,39 @@ pure function with realistic synthetic input before deciding.
   it on restart is acceptable.
 - Use the worker below if you need a saved result after the API stops.
 
+## Run in the terminal without FastAPI
+
+If your fresh `--calculation` project includes `run_batch.py`, you can
+finish here without installing FastAPI. Use one private folder per batch.
+Never mix this path with the API commands. Review the model and helper
+before starting. In Bash or Zsh, from the generated project root, run once.
+
+```sh
+revision=$(python3 -EBS run_batch.py prepare) &&
+  echo "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+Save the folder and revision. Only for `ready` and after reviewing the input
+and code, run `python3 -EBS run_batch.py approve "$revision"` once.
+
+After a restart or a lost reply, return to that directory. Run
+`python3 -EBS -m first_worker receipt` and match the saved revision.
+Never approve again to recover a reply. Stop on a mismatch or any state
+other than `pending` or `succeeded`. Restore `revision` to the saved value
+and run `python3 -EBS run_batch.py status "$revision"`. A saved result
+can be available even if the receipt still says `pending`.
+
+If still pending with no worker running, use **one** command.
+
+- For the timesheet, run `python3 -EBS run_batch.py work "$revision"`.
+- For installed packages, use the original reviewed environment's Python,
+  for example `.venv/bin/python -EBs run_batch.py work "$revision"`.
+  Uppercase `-S` hides installed packages. Keep your imports unchanged.
+
+Repeat the status command to read the result. Expect 75 minutes, 13,500
+cents and one duplicate for the timesheet. Stop here.
+
 ## Set up the API
 
 Create a fresh private project with `primitive-forecast-init my-worker --calculation`

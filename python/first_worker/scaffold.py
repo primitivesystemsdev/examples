@@ -47,6 +47,7 @@ dependencies = {json.dumps(package.requires)}
         for source, destination in (
             ("calculation.py", "first_worker/calculation.py"),
             ("example_model.py", "first_worker/model.py"),
+            ("run_batch.py", "run_batch.py"),
             ("CALCULATION.md", "README.md"),
         ):
             files[destination] = package.locate_file("first_worker/" + source).read_bytes()

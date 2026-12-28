@@ -69,7 +69,9 @@ print(revision)
     def test_run_batch_without_a_server(self):
         project = self.project()
         script = "run_batch.py"
-        (project / script).write_bytes(Path(__file__).with_name(script).read_bytes())
+        self.assertEqual(
+            (project / script).read_bytes(), Path(__file__).with_name(script).read_bytes()
+        )
         self.invoke(project, script, "status", "0" * 32, code=1)
         self.assertFalse((project / "calculation.sqlite").exists())
 
@@ -115,9 +117,19 @@ print(revision)
         script = "run_batch.py"
         revision = self.invoke(project, script, "prepare")
         self.invoke(project, script, "approve", revision)
-        self.invoke(project, script, "work", revision, code=1)  # -S hides the package.
+        # -S hides the package. Explain how to resume without exposing the import.
+        result = subprocess.run(
+            [sys.executable, "-EBS", script, "work", revision],
+            cwd=project, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("-EBs run_batch.py work", result.stderr)
+        self.assertIn("Do not approve again", result.stderr)
+        self.assertNotIn("private_totals", result.stderr)
         self.assertEqual(
-            json.loads(self.invoke(project, script, "status", revision))["state"], "pending"
+            json.loads(self.invoke(project, script, "status", revision)),
+            {"state": "pending", "revision": revision},
         )
         subprocess.run(
             [python, "-EBs", script, "work", revision], cwd=project, check=True,

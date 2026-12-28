@@ -39,11 +39,13 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref147 = "0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae";
-const guide147 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide147 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/" + name + "-1.47.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref146 = "6175c2f24b13a33bfbbb9f87a0e81e3489532afa";
 const guide146 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.46.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide147(name);
 const ref145 = "4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd";
 const guide145 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.45.0.txt", import.meta.url)
@@ -960,6 +962,16 @@ test("check only raw Django guides at the selected project paths", t => {
   rmSync(file);
   writeFileSync(join(dir, "guide.md"), original);
   assert.match(verifyDjango().stderr, /one regular SKILL.md/);
+});
+
+test("an existing Next.js reports page can keep its URL", () => {
+  const name = "first-postgres-worker";
+  const current = readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+  const previous = readFileSync(guide147(name), "utf8");
+  assert.ok(previous.includes("first-worker@0.43.0 --init --postgres --nextjs"));
+  assert.ok(current.includes("first-worker@0.49.0 --init --postgres --nextjs"));
+  assert.ok(current.includes("/api/reports") && current.includes("src/app/"));
+  assert.ok(current.includes("reportPath"));
 });
 
 test("check only raw PostgreSQL guides at the selected project paths", t => {

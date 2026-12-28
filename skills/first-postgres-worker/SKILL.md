@@ -30,7 +30,7 @@ For **approval and a report in one transaction**, check the original draft throu
 
 For the **disposable monthly CLI sample only**, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. It bypasses app authentication and checks only `demo-alice`, `november`, `2026-11`.
 
-If the reply to `POST /reports` never arrived or was 503, the save may still have committed. As the same signed-in user, send the original JSON body to `POST /reports/requests/confirm` with `Content-Type: application/json`. Confirmation only reads. Do not post to `/reports` again or invent a new ID.
+A save can commit before a lost reply or 503. Append `/requests/confirm` to the original path (`/reports` or `/api/reports`). As the same user, POST the original JSON there with `Content-Type: application/json`. This only reads. Never save or change IDs to check.
 
 In **Next.js** or **TanStack Start**, call `await orderReport(id, month).confirm()` with the saved values. In the November demos, return as the same user and leave the box unchecked. Use **Check report** in [Next.js][next-check] or **Check** in [TanStack Start][tanstack-check]. Never click Start to recover. A GET by ID alone cannot verify the month.
 
@@ -147,19 +147,19 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 ## Add the files for a separate report queue
 
-Get permission before downloads, file changes or commands. Start in a private empty directory for the trial or at the trusted app root. If `postgres-worker/` exists, skip generation and inspect it first. Use Node 24.24+ on 24.x. Outside TanStack Start, 26.15.1+ on 26.x also works.
+Get permission before downloads, edits or commands. Use an empty private trial folder or the trusted app root. Inspect any existing `postgres-worker/` and skip generation. Use Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
 
-For either framework, reserve the entire `/reports` subtree. Stop on existing routes, a base path, rewrites or a trailing slash. Use **one command** in the matching row. The last column is an alternative if [gh first-worker v1.16.0][gh] is installed. Never combine `--nextjs` and `--tanstack`.
+Reserve the `/reports` subtree. If a Next.js page uses it, choose npm and reserve `/api/reports`. Stop on conflicts, base paths, rewrites or trailing slashes. Choose **one** command. Never combine `--nextjs` and `--tanstack`.
 
-| Project | npm 11 | GitHub CLI |
+| Project | npm 11 | [gh first-worker v1.16.0][gh] |
 | --- | --- | --- |
-| [Next.js 16 App Router](#connect-nextjs-app-router), TypeScript with root `app/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --nextjs` | `gh first-worker postgres --nextjs` |
+| [Next.js 16 App Router](#connect-nextjs-app-router), TypeScript | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --nextjs` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
 | [TanStack Start](#connect-tanstack-start), React file routes under `src/routes/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --tanstack` | `gh first-worker postgres --tanstack` |
 | Plain Node.js or a disposable CLI trial | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres` | `gh first-worker postgres` |
 
-The templates stay inactive until you copy them. If neither pin is available, stop for framework setup. The ZIP below contains only the plain worker.
+Setup writes the [worker][worker] without installing dependencies or opening a database. Framework templates stay inactive. If neither pin is available, stop for frameworks. The ZIP is plain Node only.
 
-The generators write the [worker][worker] and its support files. They don't install app dependencies or connect to a database. For a manual install, download `postgres-worker.zip` from the [standalone release][release]. Extract it in an empty directory only if its SHA-256 is `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
+For a manual install, download `postgres-worker.zip` from the [standalone release][release]. Extract it in an empty directory only if its SHA-256 is `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
 
 Review the files, then check the routes offline from the parent of `postgres-worker/`. Stop on failure.
 
@@ -167,7 +167,7 @@ Review the files, then check the routes offline from the parent of `postgres-wor
 node --test postgres-worker/server/route.test.mjs
 ```
 
-For a local trial, install the driver with permission as shown under **From the ZIP** in `postgres-worker/server/README.md`. Stop before submission. Use `pg` at runtime in the worker. The example pins 8.23.1. For approval flows, skip the generic submit commands. Use only an approved disposable database. For a short report, choose the CLI exercise or the HTTP trial below. For a longer report, [set up the closed month](#run-a-closed-month-report) before sending any request. Keep the worker stopped until you've confirmed the first request.
+With permission, follow **From the ZIP** in `postgres-worker/server/README.md` for the worker’s runtime driver (`pg` 8.23.1). Use only an approved disposable database. Stop before submission. Skip generic submissions for approval flows. Choose the CLI or HTTP trial for short reports. For longer ones [set up the closed month](#run-a-closed-month-report) first. Keep the worker stopped until you confirm the first request.
 
 ## Connect private app access
 
@@ -190,15 +190,22 @@ export async function reports(request) {
 
 ### Connect Next.js App Router
 
-After the route tests pass, keep `postgres-worker/` at the app root. Skip generation in the [Next.js guide][next]. Choose the Node.js runtime. Use `pg` in the app and `@types/pg` for development. In `lib/report-access.ts`, import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool`.
+Keep `postgres-worker/` at the app root. Use Node.js, `pg` and dev `@types/pg`. In `lib/report-access.ts` import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool`.
 
-Review and copy these inactive templates with permission. Stop if a destination exists. Run the app’s build and type checks. The offline route tests cover only the shared handler.
+Follow [the path edits][next]. Skip generation. Stop if both app roots exist.
 
-| From `postgres-worker/nextjs/` | Destination |
+- For `src/app/`, place all `app/` and `lib/` files under `src/`. Add one `../` to the worker import only.
+- For `/api/reports`, use `app/api/reports/[[...path]]/route.ts`. Also follow `postgres-worker/server/route.md` for both imports and the matching `reportPath` in client and handler. Use that path throughout.
+
+Review and copy with permission. Stop on existing files.
+
+| From `postgres-worker/nextjs/` | Default path |
 | --- | --- |
 | `route.ts.template` | `app/reports/[[...path]]/route.ts` |
 | `client.ts.template` | `lib/order-report.ts` |
 | `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
+
+Build and type-check. Route tests cover only the shared handler.
 
 For an approved demo, follow [disposable setup](#try-the-default-route-on-a-disposable-database) through step 1 only. Skip the CLI submission and `first-report`. Follow the [Next.js panel instructions][next-check]. Bind `viewKey` to live access, clear it on sign-out and restrict `demoStartFor` to the test user’s fixed key. On an empty queue, start once. Keep the worker stopped until **Check report** shows **Pending**. Never use Start to check.
 
@@ -348,8 +355,8 @@ If the worker's reply is lost, confirm the original ID and body before running a
 [release]: https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed
 [worker]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md
 [handler]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/route.mjs
-[next]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/examples/next-postgres/README.md#add-one-app-router-route
-[next-check]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/examples/next-postgres/README.md#lose-the-reply-on-purpose
+[next]: https://github.com/primitivesystemsdev/examples/blob/ade6ee557c8b85df53ae5c99b7c29c8910f79c9a/examples/next-postgres/README.md#add-one-app-router-route
+[next-check]: https://github.com/primitivesystemsdev/examples/blob/ade6ee557c8b85df53ae5c99b7c29c8910f79c9a/examples/next-postgres/README.md#lose-the-reply-on-purpose
 [local]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md#set-up-the-local-database
 [service]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/README.md
 [service-file]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/service.mjs

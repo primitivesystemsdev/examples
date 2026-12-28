@@ -1,6 +1,6 @@
 ---
 name: first-node-csv-worker
-description: Add a first Node.js background worker for a slow report. Verify a saved CSV after a lost reply. Try TypeScript, VS Code or an HTTP 202 route.
+description: Try your own TypeScript report locally before choosing a host. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
@@ -21,9 +21,9 @@ Expect `local_worker`, or `database_queue` without a shared disk. Explain `path`
 - `database_queue` or live orders → [PostgreSQL](https://github.com/primitivesystemsdev/examples/blob/a5c707171dc189ed91200d9091129af3f9a1a26d/skills/first-postgres-worker/SKILL.md) if the app and worker share a primary.
 - Local CSV → [retry](#try-a-csv-retry-before-changing-the-project), then [set up](#create-the-worker-only-when-requested).
 - Local TypeScript → [confirm after exit](#start-with-an-editable-typescript-example).
-- Own function, persistent disk → [test](#use-an-existing-typescript-or-javascript-function) before a [route](#return-202-from-your-own-server).
+- Own function → [try locally](#use-an-existing-typescript-or-javascript-function) on persistent disk before a [route](#return-202-from-your-own-server).
 - Nuxt 4, one persistent disk → [save a CSV](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/nuxt). Authorize in app. Schedule a separate worker.
-- Serverless, all input ready → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
+- Serverless sample → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
 - [VS Code without npm](#run-a-first-typescript-worker-in-vs-code).
 
 ## Recover a saved job
@@ -75,23 +75,23 @@ Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Lost reply? [Co
 
 ### Compare a staged copy offline
 
-Ask to stage locally. Stop if `forecast-worker/review/` exists. Read-only `confirm`, no upload.
+Run beside the original `first-job/`. **Own report? Stay in the app package.** Stock sample only? `cd forecast-worker`. [Named worker?](#recover-or-change-the-function) Use its steps instead.
+
+One pure named export in a standalone `.ts` or `.mts`. Use the completed ID and exact input. Ask to stage privately outside Git. No upload. Default 30s. For 90s add `--timeout-seconds 120` before both `<` signs. Use 120s for preview checks too.
 ```sh
-(cd ./forecast-worker &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure review < sample.json) &&
-cat forecast-worker/review/jobs/*
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/report.XXXXXXXX") &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure "$scratch/review" < sample.json &&
+cat "$scratch/review/jobs/"*
 ```
-Review all three files. Ask to compare from the parent with your privileges (30s limit).
-
+Review all three files. Match `calculation.ts` to your source. Ask to run with your privileges in the same shell.
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --compare-job forecast-worker/review < forecast-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --compare-job "${scratch:?}/review" < sample.json
 ```
 
-Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Keep each new `review/` private and outside Git. Stage beside `first-job/` with completed ID and exact bytes. For `first-job-v2/`, [select it](#recover-or-change-the-function).
-- Use the default worker with one pure named export in a standalone `.ts` or `.mts` file. [Check first](#use-an-existing-typescript-or-javascript-function). Top-level list? [Compare the invoice](#compare-the-invoice-offline).
-- Check [field and list limits](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/bring-a-job/README.md#check-the-input-and-result). Local 256 KiB each way. Hosted UTF-8 JSON allows 64 KiB per staged result, 256 KiB per request including `input` and any `items` wrapper.
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. [Lists](#compare-the-invoice-offline) use `items`.
+- Check [field and list limits](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/bring-a-job/README.md#check-the-input-and-result). UTF-8 JSON up to 64 KiB out, 256 KiB in including `input` and `items` wrappers.
 
-One match covers one sample. Tighten and test parser and schema. [Estimate the hold](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Estimates expire and set no cap. Get separate deployment and spending approvals. Submit once. Check existing runs. New keys can cost money.
+One sample only. Tighten and test parser and schema. [Estimate the hold](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Estimates expire and set no cap. Get separate deployment and spending approvals. Submit once. Check existing runs. New keys can cost money.
 
 ## Run a first TypeScript worker in VS Code
 

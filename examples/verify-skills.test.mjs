@@ -39,15 +39,17 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref144 = "d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2";
-const guide144 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide144 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.44.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref143 = "87eb60ac64c47c136470b936711100a8bfb60eb0";
 const guide143 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.43.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide144(name);
 const ref142 = "6c74ec3aa776451068edd6de74c29592666f22a5";
 const guide142 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.42.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide143(name);
 const ref141 = "df99dfee9984d9e5302bfd8a678ff8b420dc6e8b";
 const guide141 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.41.0.txt", import.meta.url)
@@ -322,6 +324,8 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
+  cpSync(guide144("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide113("first-node-csv-worker"), file);
@@ -482,6 +486,8 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const name = "first-node-csv-worker";
   const shared = join(project, ".agents", "skills", name);
   const file = join(shared, "SKILL.md");
+  // OpenClaw checks the released ZIP, independently of the checkout guide.
+  cpSync(guide144(name), file);
   cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
   const info = {
     name, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1],

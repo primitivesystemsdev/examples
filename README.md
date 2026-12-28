@@ -7,7 +7,7 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
-**Have a report function already?** [Try it with one synthetic input](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). You can check the entry and input without loading your code. Read the function and its imports before running it. If the work fits the request and cancellation is safe, keep it inline.
+**Have a report function already?** Try a [Python batch](AGENTS.md#python-and-fastapi) or [TypeScript export](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with one synthetic input. The TypeScript preview checks the entry and input without loading your code. Read the function and its imports before running it. If the work fits the request and cancellation is safe, keep it inline.
 
 **Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers. [Try it with Docker](examples/postgres-report/compose/README.md) or [download just the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c).
 

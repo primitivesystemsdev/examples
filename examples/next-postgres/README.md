@@ -2,7 +2,7 @@
 
 **Already sent a report?** Use the same account, ID and month. [Check the saved request in your app](#check-an-existing-report-in-your-app). For the November demo, choose **Check report** with the box unchecked or call `await orderReport("next-november", "2026-11").confirm()` with the [existing client](client.ts). Skip setup and keep the original database.
 
-**Using your own query?** The route below expects a month and an orders table. To report on a billing statement, [use two Server Actions with your generated worker](bills/README.md). After a lost reply use only `checkBills(id)`.
+**Using your own query?** The route below expects a month and an orders table. To report on a billing statement, [use two Server Actions with your generated worker](bills/README.md). After a lost reply use only `checkBills(id)`. For a Route Handler, [report on unanswered tickets](backlog/README.md). The custom worker provides `server/queue.mjs`. The monthly `server/route.mjs` below belongs to a different setup.
 
 **Starting fresh?** Preview with the [verified offline ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef), no account needed. Extract it outside your app. To connect an existing app, [add one route](#add-one-app-router-route).
 

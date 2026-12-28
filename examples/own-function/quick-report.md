@@ -157,24 +157,41 @@ Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. 
 
 ## Compare the saved report before deploying
 
-Use the npm example above with its original `first-job/`, `report.mts` and `sample.json`. This path needs a self-contained TypeScript function, synthetic input and a non-null JSON answer up to 64 KiB. A hosted job can't query your app. The sample finishes quickly. To try a report that usually takes 90 seconds, allow 120 seconds and one attempt.
+**Already staged a copy or missed the staging reply?** Skip to [check the copy](#check-the-copy). Keep the original worker and input. If the old shell is still open, run `printf '%s\n' "$scratch"` and keep the path.
 
-After `result-checked` succeeds, stay in the same folder. With Node 24.24+ on 24.x and npm 11, stage the saved `demo-1` without submitting it again. npm may download the CLI.
+**First comparison?** After `result-checked` succeeds, stay in the same folder. Use a self-contained TypeScript calculation, synthetic input and a non-null JSON answer up to 64 KiB. A hosted job can't query your app. Allow 120 seconds and one attempt for a 90-second report.
 
-```sh
-umask 077
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
-stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --stage-job demo-1 measure "$stage" --timeout-seconds 120 < sample.json &&
-cat "$stage/jobs/"*
-```
-
-Stop on errors. Review all three files. The next command runs the calculation again locally with your permissions.
+Use a private, persistent location outside the repo (here, your home directory). Save the printed path. npm 11 may download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.54.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
+(
+  umask 077
+  scratch=$(mktemp -d "${HOME:?}/report-review.XXXXXXXX") &&
+  printf '%s\n' "$scratch" &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --stage-job demo-1 measure "$scratch/review" --timeout-seconds 120 < sample.json
+)
 ```
 
-Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Nothing has been uploaded.
+### Check the copy
+
+In a new shell, reopen **your app’s folder**. The stock forecast in `forecast-worker/` can have its own `demo-1`. [Confirm your report and read its answer](#check-your-report) beside your app’s `first-job/`. Continue only on `succeeded` with the expected answer (`{"overBudget":2}` here). Set `scratch` to the exact parent of your saved `review/`. If either path is uncertain, stop.
+
+```sh
+scratch='/absolute/path/to/report-review.XXXXXXXX'
+stage=
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --check-stage demo-1 measure "$scratch/review" --timeout-seconds 120 < sample.json &&
+cat "$scratch/review/jobs/"* &&
+stage="$scratch/review"
+```
+
+Require exit 0 and `Match. All 5 files`. This read-only check compares contents. It can’t prove which run created them. Stop on errors and keep partial or edited copies. For an incomplete stage, use a fresh directory after confirming the report. Don’t resubmit it.
+
+**Review all three job files.** Check your calculation, input rules, 120 seconds and one attempt. If you trust them, compare in this shell. This runs the staged code locally with your permissions.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --compare-job "${stage:?Check the copy first}" --timeout-seconds 120 < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Nothing has been uploaded. Stop on errors or `hostedTrialIssue`.
 
 For one optional run in a private development project, stay in this shell and resume at “For the build” in the [120-second guide](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep this stage. When saving the local answer, set `local_id=demo-1` instead of `report-1`. You need a verified account and separate approvals to upload code and spend workspace credit. If a submission may already have reached the service, [check the original records](../bring-a-job/TERMINAL.md#read-the-original-records) before taking any other action.

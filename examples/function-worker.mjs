@@ -4,7 +4,7 @@ import { hash } from "node:crypto";
 import {
   closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -283,13 +283,20 @@ async function preview(action, inputFile) {
   }
 }
 
+// Keep the caller's directory even if the calculation changes its working directory.
+// Only print generated names. A bare first-job/ in the parent can hold another queue.
+const launchPath = import.meta.main ? relative(process.cwd(), import.meta.filename).split(sep).join("/") : "";
+const knownWorker = launchPath === "worker.mjs" ||
+  /^(?:(?:forecast|invoice)-worker\/)?first-job(?:-[a-z0-9][a-z0-9-]{0,31})?\/worker\.mjs$/.test(launchPath);
+
 // Name the affected request without repeating its input or a raw thrown error.
 function explain(error, id) {
   const reason = error instanceof Problem ? error.message :
     "Could not calculate the request. Check the entry file, function and input fields.";
-  return new Problem(safeId.test(id)
-    ? `${reason}\nRequest ${id} did not finish. Check the saved status.\nnode ${basename(import.meta.dirname)}/worker.mjs status ${id}`
-    : reason);
+  if (!safeId.test(id)) return new Problem(reason);
+  const check = knownWorker ? `node ${launchPath} status ${id}`
+    : `Use status ${id} with the original worker in its own directory.`;
+  return new Problem(`${reason}\nRequest ${id} did not finish. Check the saved status.\n${check}`);
 }
 
 const requestsSchema = `CREATE TABLE IF NOT EXISTS requests (

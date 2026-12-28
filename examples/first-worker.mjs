@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -122,6 +122,13 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           The saved answer must fit in 64 KiB of UTF-8 JSON.
           Allow 30 seconds by default or specify 30 to 3600 whole seconds.
           Use the same timeout for staging, comparison and both preview checks.
+  --check-stage COMPLETED_ID JOB_NAME DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
+          Returning to an existing review directory? From your trusted app root,
+          check that it holds exactly the files --stage-job would write now.
+          Use the original sample bytes, job name, worker label and timeout.
+          Offline and read-only. Never runs the staged code.
+          A match proves identical contents. It cannot show which request or
+          staging run created the directory.
   --compare-job DIRECTORY [--timeout-seconds N] < sample.json
           Review all staged files first. This executes your calculation locally
           with your permissions. Use only trusted offline code with no side effects.
@@ -824,6 +831,7 @@ function inspectTrial(directory) {
 const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
+  ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],
   ["--check-preview", { file: "check-preview.mjs", count: 3 }],
   ["--trial-settings", { file: "check-preview.mjs", count: 3, keepCommand: true }],
@@ -860,7 +868,7 @@ function trialArguments({ count }) {
     return extra[0] === "--max-credit-micro-usd" &&
       (extra.length === 2 || (extra.length === 3 && extra[2] === "--terminal"));
   }
-  if (command === "--stage-job" && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
+  if (["--stage-job", "--check-stage"].includes(command) && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
     extra.splice(0, 2);
   }
   if (command !== "--check-entry" && extra[0] === "--timeout-seconds" && extra.length >= 2) extra.splice(0, 2);

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -39,8 +41,16 @@ function fixture(t, { separate = false, code = source, input = sample, ext = "ts
       call([join(here, "stage.mjs"), "sample-1", "measure", stage, ...flags], bytes, ok),
     replay: (ok = true, bytes = input, flags = []) =>
       call([join(here, "replay.mjs"), stage, ...flags], bytes, ok),
+    checkStage: (ok = true, bytes = input, flags = [], path = stage) =>
+      call([join(here, "../first-worker.mjs"), "--check-stage", "sample-1", "measure", path, ...flags], bytes, ok),
   };
 }
+
+// Paths, bytes and modification times reveal lasting changes anywhere in the app.
+const snapshot = root => readdirSync(root, { recursive: true, withFileTypes: true }).map(entry => {
+  const path = join(entry.parentPath, entry.name);
+  return entry.isFile() ? [path, readFileSync(path, "hex"), statSync(path).mtimeMs] : [path];
+}).sort(([a], [b]) => a < b ? -1 : 1);
 
 const limit = seconds => ["--timeout-seconds", seconds];
 
@@ -71,6 +81,89 @@ test("replay the saved calculation locally without changing the queue", async t 
   writeFileSync(join(jobs, "measure.ts"), "throw Error();");
   f.replay(false);
   assert.deepEqual(readFileSync(f.database), before);
+});
+
+test("tell an existing stage from other jobs with the same ID, input and answer", t => {
+  const code = 'process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");\n' +
+    "export function buildReport() { return 42; }\nexport function buildCopy() { return 42; }\n";
+  const f = fixture(t, { code });
+  const { sha256 } = JSON.parse(f.finish());
+  f.make();
+  writeFileSync(join(f.cwd, "other.ts"), code + "// Another job\n");
+  for (const [label, spec] of [["v2", "./report.ts#buildCopy"], ["v3", "./other.ts#buildReport"]]) {
+    f.call([join(here, "../first-worker.mjs"), "--init", "--from", spec, "--name", label]);
+    const worker = `first-job-${label}/worker.mjs`;
+    f.call([worker, "request", "sample-1"], sample);
+    assert.equal(JSON.parse(f.call([worker, "work-next", "--id", "sample-1"])).sha256, sha256);
+  }
+
+  const before = snapshot(f.cwd);
+  assert.match(f.checkStage(), /^Match\. All 5 files .* from first-job\/\.\nThis proves matching contents only\./);
+  assert.match(f.checkStage(false, sample, ["--name", "v2"]),
+    /now\.\n- jobs\/measure\.ts\n- comparison\.json\nThe calculation source matches/);
+  assert.match(f.checkStage(false, sample, ["--name", "v3"]),
+    /now\.\n- jobs\/calculation\.ts\n- comparison\.json\nThe calculation source differs/);
+  assert.match(f.checkStage(false, sample, limit("60")),
+    /now\.\n- jobs\/measure\.ts\n- jobs\/measure\.json\n- comparison\.json\n.*--timeout-seconds/);
+  assert.deepEqual(snapshot(f.cwd), before);
+});
+
+test("check a stage only with a successful receipt, the original input and the saved result", t => {
+  const f = fixture(t);
+  assert.match(f.checkStage(false), /^Confirm a completed request/);
+  f.finish();
+  assert.match(f.checkStage(false), /^The review directory is missing/);
+  assert(!existsSync(f.stage));
+  f.make();
+  const record = join(f.stage, "comparison.json");
+  const proof = JSON.parse(readFileSync(record));
+  writeFileSync(record, JSON.stringify({ ...proof, resultSha256: hash("sha256", "another result") }) + "\n");
+  const before = snapshot(f.cwd);
+  assert.match(f.checkStage(false, sample + "\n"), /^Confirm a completed request.*was not checked/);
+  assert.match(f.checkStage(false), /now\.\n- comparison\.json\nThe three job files match/);
+  assert.deepEqual(snapshot(f.cwd), before);
+});
+
+test("check the requested review before collapsing parent components", { skip: process.platform === "win32" }, t => {
+  const f = fixture(t);
+  f.finish();
+  f.make();
+  mkdirSync(join(f.cwd, "sibling", "app"), { recursive: true });
+  mkdirSync(join(f.cwd, "sibling", "review"));
+  symlinkSync("sibling/app", join(f.cwd, "current"));
+  const before = snapshot(f.cwd);
+  // Keep the literal '..' in each argument. join() would remove it before the CLI sees it.
+  assert.match(f.checkStage(false, sample, [], "missing/../review"), /review directory is missing/);
+  assert.match(f.checkStage(false, sample, [], "current/../review"), /different directory/);
+  assert.match(f.checkStage(true, sample, [], "sibling/../review/"), /^Match\./);
+  assert.deepEqual(snapshot(f.cwd), before);
+});
+
+test("refuse linked, partial, extra, non-regular and edited stage files without writing", t => {
+  const f = fixture(t);
+  f.finish();
+  const at = file => join(f.stage, file);
+  const moved = join(f.cwd, "moved");
+  const link = path => { renameSync(path, moved); symlinkSync(moved, path); };
+  for (const [change, reason, path] of [
+    [() => writeFileSync(at("jobs/extra.ts"), ""), /jobs\/ has partial or extra files/],
+    [() => rmSync(at("package.json")), /review directory has partial or extra files/],
+    [() => link(at("jobs/measure.ts")), /jobs\/measure\.ts is a link or not a regular file/],
+    [() => { rmSync(at("comparison.json")); mkdirSync(at("comparison.json")); }, /comparison\.json is a link or not a regular file/],
+    [() => link(at("jobs")), /jobs is a link or not a directory/],
+    [() => link(f.stage), /review directory is missing, a link/, f.stage + "/"],
+    // Keep the size unchanged so only the bytes differ.
+    [() => writeFileSync(at("jobs/calculation.ts"), Buffer.alloc(source.length, " ")),
+      /now\.\n- jobs\/calculation\.ts\ncomparison\.json matches/],
+  ]) {
+    f.make();
+    change();
+    const before = snapshot(f.cwd);
+    assert.match(f.checkStage(false, sample, [], path), reason);
+    assert.deepEqual(snapshot(f.cwd), before);
+    rmSync(f.stage, { recursive: true });
+    rmSync(moved, { recursive: true, force: true });
+  }
 });
 
 test("separate state requires a finished match and the original entry", t => {

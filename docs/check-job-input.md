@@ -80,6 +80,8 @@ With plugin 0.43.0 or later, add `"includeExample": true,` just after the openin
 node forecast-worker/first-job/worker.mjs confirm demo-1 < forecast-worker/sample.json
 ```
 
+If pickup fails, use that same check. A hint like `node first-job/worker.mjs status demo-1` can show a different app’s result from here. If you saved through `route-demo.mjs` instead, read its separate `route-demo-1` request with `(cd ./forecast-worker && node route-demo.mjs read)`.
+
 **New forecast?** Run the command in `example.setup` in an empty private folder. Review the generated files, then run `example.save` once and `example.confirm` from that same folder.
 
 Read the status before continuing. Stop on errors or `conflict`, even with exit code 0.

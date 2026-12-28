@@ -59,17 +59,19 @@ const facts = {
 // Return instructions only. Never interpolate user data or a project path.
 function forecastExample(path) {
   const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1";
-  const worker = action => `node forecast-worker/first-job/worker.mjs ${action} demo-1 < forecast-worker/sample.json`;
+  const worker = (action, options = "") =>
+    `node forecast-worker/first-job/worker.mjs ${action} demo-1${options} < forecast-worker/sample.json`;
   const example = {
-    before: "Simulate 10,000 months with 350 units in stock. Ask before running commands. Each npx step may download the CLI. Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep one private directory for all steps.",
-    recovery: "Already tried saving? Skip setup and save. Confirm demo-1 from the original directory with unchanged files. Stop on errors, missing IDs or conflict, even with exit 0.",
+    before: "Simulate 10,000 months with 350 units in stock. Ask before running commands. Each npx step may download the CLI. Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. For a new forecast, start in an empty private folder. Run each command from there.",
+    recovery: "Already tried saving? Skip setup and save. For demo-1, use example.confirm from the original folder containing forecast-worker/ with unchanged files. A bare first-job/ can be a different queue. Stop on errors, missing IDs or conflict, even with exit 0. For route-demo-1 use (cd ./forecast-worker && node route-demo.mjs read) instead.",
     setup: `${cli} --init --forecast`,
     review: "For a new example, review forecast.ts, sample.json and first-job/job.json in forecast-worker/. Save demo-1 once. Reopen the parent directory and confirm.",
     save: worker("request"),
     confirm: worker("confirm"),
     pending: {
-      before: "Wait if a worker may be active. Otherwise run once and confirm again. After an interruption, confirm first.",
-      run: worker("work-checked"),
+      before: "Wait if a worker may be active. Otherwise run once. Outside macOS or Linux omit --timeout-ms 60000. Use example.confirm again, even after an error or timeout.",
+      // The pinned supervisor avoids a failed calculation's ambiguous first-job/ status hint.
+      run: worker("work-checked", " --timeout-ms 60000"),
     },
     succeeded: worker("result-checked"),
     expected: { trials: 10000, stockouts: 623, totalShortfall: 9774 },
@@ -85,7 +87,7 @@ function forecastExample(path) {
   return example;
 }
 
-const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --postgres";
+const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --init --postgres";
 
 // Fixed instructions only. The route test needs no database, service or pg package.
 const postgresExample = {
@@ -168,7 +170,7 @@ const chooseWorker = {
 };
 
 // The preset CSV has no trial.sqlite. Keep its launch separate from all recovery steps.
-const trialPackage = "--workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1";
+const trialPackage = "--workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
 const trialRuntime = "Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.";
 const trialDocs = "https://github.com/primitivesystemsdev/examples/blob/main/";
 const csvChecks = {

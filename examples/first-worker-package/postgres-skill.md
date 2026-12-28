@@ -1,13 +1,13 @@
 ---
 name: primitive-tanstack-postgres
-description: Use when a TanStack Start React app needs its first PostgreSQL background worker to report on live orders after HTTP 202, or to recover that report after a lost reply. The app and a separate Node process share the database.
+description: Use when a TanStack Start React app needs the monthly sample orders report on a PostgreSQL background worker, or to check an original First Worker report after a lost reply. For a new query on your own tables, use primitive-postgres-report. The app and a separate Node process share the database.
 license: MIT
 metadata:
   purpose: Generate and test First Worker's PostgreSQL queue and connect one authenticated TanStack Start server route.
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.55.0'
+  library_version: '0.56.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -18,11 +18,13 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.55.0 CLI. No other skill is needed. Keep a queue that already works.
+Use the installed First Worker 0.56.0 CLI. Use `--tanstack` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill. Keep a queue that already works.
 
 ## Recover before starting
 
-Lost a reply? Skip setup and submission. Keep the original route. With the default path, as the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
+**Used `--report` with your own tables?** You have `postgres-worker/server/queue.mjs` without `server/route.mjs`. Skip the commands and `/reports` routes in this guide. Keep the original database, module, schema, owner, ID and exact input. In the same account, use the app's existing check. For the overdue bills example, [**Check overdue bills**](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#start-once-and-check-from-a-fresh-tab) sends only GET. If the app has no check, ask before [connecting one to the original queue](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#check-overdue-bills-in-tanstack-start). Skip its worker generation step and adapt the copied code to your module's input and result. Never repeat POST to check.
+
+**Lost the monthly report's reply?** Skip setup and submission. Keep the original route. With the default path, as the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
 
 For the fixed demo only, from the original app root with the same disposable database, run
 
@@ -34,7 +36,7 @@ Return a saved result. On pending, check the same request after the retry delay.
 
 ## Verify a new worker offline
 
-Use Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x at the app root. Stay in that app even if npm hoisted the package or pnpm linked it. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
+For the monthly sample orders only, use Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x at the app root. Stay in that app even if npm hoisted the package or pnpm linked it. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
 
 ```sh
 pwd -P &&
@@ -49,7 +51,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.55.0)" &&
+' 0.56.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --tanstack

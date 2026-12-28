@@ -1,6 +1,6 @@
 ---
 name: primitive-postgres-report
-description: Use the installed First Worker package to move a slow live PostgreSQL report out of a web request with your own TypeScript query, or recover it after a lost reply.
+description: Use the installed First Worker package to move a slow query on your own PostgreSQL tables out of a web request, or check the original report after the tab closes or a reply is lost. Use the Next.js or TanStack Start examples to check a saved request.
 license: MIT
 ---
 
@@ -14,9 +14,14 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.55.0 installed. Read the [package README](../../examples/postgres-report/README.md).
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.56.0 installed. Read the [package README](../../examples/postgres-report/README.md).
 
 Review the module. It needs one self-contained file, a named export, only parameterized `SELECT`s and `job.owner` bound in every query.
+
+With default `pg` parsers, `count(*)` returns a string and a `date` returns a JavaScript `Date`, which fails the JSON check.
+
+- For a numeric count up to 2,147,483,647, select `count(*)::int AS overdue`. For larger counts, keep the string.
+- For a calendar date, select `to_char(min(opened_on), 'YYYY-MM-DD') AS oldest`.
 
 Keep an existing `postgres-worker/`. Otherwise, ask before writing files. This copies the module offline without loading it.
 
@@ -29,8 +34,8 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.55.0" || found !== script) {
-    console.error(`Need ${pkg}@0.55.0. Check ${file}.`)
+  if (name !== pkg || version !== "0.56.0" || found !== script) {
+    console.error(`Need ${pkg}@0.56.0. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&
@@ -49,9 +54,21 @@ Use the README's sample query and synthetic rows in a fresh disposable database 
 
 For app integration, follow **Use your own tables**. Verify access on every call. Bind the owner from the signed-in session, validate input and send 202 only after a confirmed pending save. Use the app’s normal migration and deployment process.
 
+`--report` creates `postgres-worker/server/queue.mjs` without `server/route.mjs`. Import `submit` and `confirm` from `queue.mjs` in server code. Connect the closest [app example](#check-the-original). Don't use `--nextjs` or `--tanstack` here. They set up the monthly sample orders.
+
 ## Check the original
 
-For live reports, use the app's authenticated `confirm` with the original owner, ID and input. For the local trial, restore the exact host, port, user and database in each shell. Stop if unsure. This only reads.
+For live reports, use the app's authenticated `confirm` with the original owner, ID and exact input. Keep the original database, schema and query module. Changing the module or export selects another queue.
+
+If the app has no check, ask before adding one from the closest example. Import the original `queue.mjs`. Keep your module unchanged. Adapt the copied code to its input and result.
+
+- For a **Next.js Server Action**, [connect `app/bills/actions.ts`](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/bills/README.md#connect-an-approved-billing-statement), then [check saved overdue bills](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/bills/README.md#check-from-another-tab-or-device) with only `checkBills(id)`.
+- For a **Next.js Route Handler**, [connect `app/api/backlog/[id]/route.ts`](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/backlog/README.md#connect-the-route) for unanswered tickets. If POST loses its reply, [check the same ID with GET](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/next-postgres/backlog/README.md#check-the-request).
+- In **TanStack Start**, [connect `src/routes/api.bills.$id.ts`](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#check-overdue-bills-in-tanstack-start) and its listed files. After a lost reply, [**Check overdue bills**](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#start-once-and-check-from-a-fresh-tab) sends only GET.
+
+App checks can also return `unknown` or `denied`. On `unknown`, check again later. On `denied`, stop and verify access.
+
+For the local trial, restore the exact host, port, user and database in each shell. Stop if unsure. This only reads.
 
 ```sh
 cd '/absolute/original/parent' &&

@@ -179,8 +179,16 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
+    assert.equal("customQuery" in example, false);
+    const query = await tools.get("primitive_choose_worker").execute({
+      ...facts, calculation: "other", jobSize: "unknown", includeExample: true,
+    }, call);
+    const { customQuery, ...monthly } = JSON.parse(query.content).example;
+    assert.deepEqual(monthly, example);
+    assert.equal(customQuery.setup, example.setup + " --report './bills.mts#buildReport'");
+    assert.equal(customQuery.check, "node postgres-worker/server/report.mjs");
     await dispose();
     assert.equal(tools.size, 0);
   `);

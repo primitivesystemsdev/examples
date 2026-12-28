@@ -290,8 +290,9 @@ test("chooses a path without host access, including for unknown facts", async (t
       if (path === "database_queue") {
         assert.deepEqual(Object.keys(example), [
           "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
+          ...(input.calculation === "other" && input.jobSize !== "large" ? ["customQuery"] : []),
         ]);
-        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres");
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres");
         assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
         assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
         assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);
@@ -317,6 +318,39 @@ test("chooses a path without host access, including for unknown facts", async (t
         assert.match(example.compare.check, /--compare-job forecast-worker\/review /);
         assert.deepEqual(example.compare.expected, { mode: "local", matchesSavedResult: true, job: "measure" });
       }
+    }
+  }
+});
+
+test("offers a separate custom query only for a database worker that could use one", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const example = async (changes) => {
+    const input = { ...facts, includeExample: true, ...changes };
+    return JSON.parse((await chooser.execute(input, call)).content).example;
+  };
+  const monthly = await example({ jobSize: "unknown" });
+  assert.equal("customQuery" in monthly, false);
+  const { customQuery } = await example({ calculation: "other" });
+  assert.equal(customQuery.guide, "https://github.com/primitivesystemsdev/examples/blob/fc77b7ddfd0a6b876c06a232c27e6e62e3fe76eb/examples/postgres-report/README.md#try-a-query");
+  assert.equal(customQuery.setup, monthly.setup + " --report './bills.mts#buildReport'");
+  assert.equal(customQuery.check, "node postgres-worker/server/report.mjs");
+  assert.match(customQuery.recovery, /Skip setup.*confirm\(pool.*same primary.*owner, ID and input/);
+  assert.match(customQuery.pick, /instead of the monthly route.*read-only.*PostgreSQL 17/);
+  assert.match(customQuery.limits, /256 KiB.*120 seconds.*150 seconds.*64 KiB/);
+  assert.match(customQuery.before, /Ask before.*new empty private folder.*bills\.mts.*synthetic/);
+  assert.match(customQuery.review, /job\.json.*query\.mts.*schema\.sql.*top-level code.*owner/);
+  assert.match(customQuery.expected, /loaded.*schema.*no database or driver.*saves no job/);
+  assert.match(customQuery.next, /separate approval.*driver install.*server\/queue\.mjs/);
+
+  for (const jobSize of ["small", "large", "unknown"]) {
+    for (const data of ["non_sensitive", "sensitive", "unknown"]) {
+      const result = await example({ calculation: "other", jobSize, data });
+      assert.deepEqual(result, jobSize === "large" ? monthly : { ...monthly, customQuery });
+      const standalone = await example({ jobSize, data });
+      assert.equal("customQuery" in standalone, false);
     }
   }
 });

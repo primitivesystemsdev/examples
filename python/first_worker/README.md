@@ -368,6 +368,13 @@ To save a run and reopen it after a restart, [continue with the API](#use-the-fa
 disk, keep the saved revision and start at `receipt` below. Don't prepare or
 approve again.
 
+**Already generated `my-worker/` with `--calculation`?** Skip the ZIP.
+If you started FastAPI there, stay with the [API commands](#use-the-fastapi-endpoints).
+For a fresh project, enter `my-worker/`. If `run_batch.py` is missing
+(as in 0.0.6), save [run_batch.py](run_batch.py) beside `first_worker/`.
+Never overwrite an existing helper. Review it and the timesheet, then
+[choose your function](#try-an-existing-function-with-its-python-packages).
+
 For a new batch, [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e) or use the
 commands below. The ZIP includes `run_batch.py`, the timesheet and the
 calculation. Use Bash or Zsh, `curl`, `shasum` and Python 3.11+ with SQLite.
@@ -390,15 +397,10 @@ printed folder. Stay there for the next step.
 [Approve two shifts and add a third before pickup](#approve-a-small-csv-before-it-changes)
 to see which rows the worker totals.
 
-If you already generated `my-worker/` from the wheel, skip the ZIP.
-Save [run_batch.py](run_batch.py) beside `first_worker/` in `my-worker/`,
-review it and the timesheet, and enter `my-worker/`. If you started
-FastAPI there, keep using the [API commands](#use-the-fastapi-endpoints).
-
 #### Try an existing function with its Python packages
 
 For the built-in timesheet, [skip to preparation](#prepare-and-approve-one-batch).
-For your own calculation, use a fresh folder from the [ZIP step](#run-a-batch-without-http).
+For your own calculation, use a fresh `--calculation` project or [ZIP folder](#run-a-batch-without-http).
 Keep it outside your app, source control and synced directories. No server
 or package installation is needed.
 

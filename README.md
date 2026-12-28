@@ -486,6 +486,8 @@ The GET should return `enabled` and `livemode` set to `true`. The script reports
 
 ## Use the public docs in a coding agent
 
+Using Spec Kit? [Plan a 90-second report with a 10-second request limit](https://github.com/primitivesystemsdev/spec-kit-first-worker#plan-one-report). Decide what has to finish after the tab closes, then write a test for a lost reply. The command works in Claude Code, Codex and Copilot skills.
+
 In [VS Code, GitHub Copilot CLI or Gemini CLI](docs/mcp-clients.md), add the public Streamable HTTP endpoint and check a retry estimate. The configuration examples list the five tools by name and require no Primitive key.
 
 In Codex or Claude Code, [connect the read-only documentation server to one project](docs/mcp-clients.md#connect-one-project). Check the price and limits of a twice-monthly simulation, compare with an existing worker and disconnect from the same project. No Primitive login, plugin or API key is required.

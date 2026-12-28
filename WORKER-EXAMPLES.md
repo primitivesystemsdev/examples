@@ -4,6 +4,8 @@ If a request might already be running, [check the original request](AGENTS.md#re
 
 [Preview six guides for your coding agent](README.md#preview-six-worker-guides-without-cloning). For a TypeScript report, choose Node.js for saved input on persistent disk or PostgreSQL for live orders.
 
+In Spec Kit, [check where the report belongs](https://github.com/primitivesystemsdev/spec-kit-first-worker/blob/v1.0.0/references/trial.md#check-a-placement). Change one fact to see when to keep an existing queue. The offline check needs only Node.js.
+
 ## Node.js
 
 ### GitHub CLI and editor setup

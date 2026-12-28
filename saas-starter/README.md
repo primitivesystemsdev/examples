@@ -6,6 +6,8 @@ This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/s
 
 **Choose it for computation on small, non-sensitive inputs.** The job receives three integers and an optional choice of file format. It cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
 
+**No local PostgreSQL server?** [Generate the 100,000-row CSV first](#generate-the-csv-without-postgres) with the actual job and the download validator.
+
 To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client. Before adapting the worker, [check that the CLI can package it](../docs/mcp-clients.md#validate-the-worker-before-deployment).
 
 For a result that goes back into Postgres, the [separate forecast test](../docs/inventory.md#save-a-background-job-result-to-postgres) checks a lost submission reply, concurrent completions, ownership changes and edits during calculation. It uses the JSON job and a disposable table. Use the CSV routes below for a private file.
@@ -15,6 +17,26 @@ To show completed reports when an owner returns, try the [optional completion we
 If you need a row for every day, the [daily report test](../docs/daily-inventory.md) keeps each approved closing balance in a separate table. Run `npm run test:daily` in this directory after installation. It checks recovery and shows how [one callback a day](../docs/daily-inventory.md#can-one-cron-invocation-a-day-keep-up) can collect yesterday’s result and submit today’s approved work. No timer is installed. If you're using Railway, [check a saved report without spending credit](../docs/daily-inventory.md#run-a-scheduled-report-on-railway).
 
 On Next.js, [connect a Vercel schedule](../docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron). The route checks approved days in Postgres before you enable job submissions.
+
+## Generate the CSV without Postgres
+
+From the examples repository root, use Bash or Zsh, Node 24.20+ on 24.x and npm 11. Review [the preview](preview-report.mjs) and the [report job](../jobs/inventory-report.ts). The first command creates a private folder under your home directory and prints its path. It copies the TypeScript files together so the job can find the SDK outside the app.
+
+```sh
+preview=$(node saas-starter/preview-report.mjs --prepare) &&
+printf '%s\n' "$preview"
+```
+
+With permission, install just the SDK and Zod from the [starter lockfile](package-lock.json). Stay in the same shell. Only the install needs network access.
+
+```sh
+npm ci --prefix "${preview:?}" --workspaces=false --ignore-scripts &&
+node "$preview/preview-report.mjs" --run
+```
+
+On success, look for `"mode":"local"`, 100,000 rows and 2,266,683 bytes. Open `inventory.csv` in the printed folder. The script checks every row and the [expected file digest](#verify-the-100000-row-csv) before writing. It refuses to overwrite a file. Stop on any error.
+
+This uses synthetic sales and a local file writer. To test the web route, a lost reply and a restart, continue below from the same checkout.
 
 ## Run the proof locally
 

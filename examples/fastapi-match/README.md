@@ -10,6 +10,9 @@ For the local check you need macOS or Linux, Python 3.11+ with SQLite,
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You can run it offline
 without installing packages or creating an account.
 
+Using the SQLite report worker pack? [Check your saved November report
+or time a 100-invoice match](WORKER.md) from the checkout.
+
 ## Download the March example
 
 Download [`fastapi-match.zip`](https://github.com/primitivesystemsdev/examples/releases/download/fastapi-march-f2190ad4/fastapi-match.zip)

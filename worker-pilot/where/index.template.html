@@ -65,19 +65,23 @@
           </div>
           <details id="compare-local" hidden>
             <summary>Compare your saved report locally</summary>
-            <p>No saved answer? <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/first-worker-package/README.md#run-a-function-from-your-app">Run a standalone .ts or .mts function</a> with synthetic data.</p>
-            <p>In your trusted app root, use the exact synthetic <code>sample.json</code> and replace <code>report-1</code> with the completed ID from <code>first-job/</code>. For <code>first-job-v2/</code>, add <code>--name v2</code> before <code>--timeout-seconds</code> on the staging line only.</p>
-            <p>Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0">Review the CLI</a> before npm downloads it.</p>
+            <p>No saved answer? <a href="https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#run-a-function-from-your-app">Run a standalone .ts or .mts function</a> with synthetic data.</p>
+            <p>In your trusted app root, use the exact synthetic <code>sample.json</code> and replace <code>report-1</code> with the completed ID from <code>first-job/</code>. Keep the job name <code>measure</code>. For <code>first-job-v2/</code>, add <code>--name v2</code> before <code>--timeout-seconds</code> in each staging and check command. Leave the comparison command alone.</p>
+            <p>Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.59.0">Review the CLI</a> before npm downloads it.</p>
             <label for="report-limit">How long does the report take?</label>
             <select id="report-limit" autocomplete="off">
               <option value="120" selected>Up to 90 s · allow 120 s</option>
               <option value="180">91–120 s · allow 180 s</option>
             </select>
-            <p>Both commands override the 30-second default. The Next.js and TanStack Start trials accept a limit of at most 120 seconds. Keep the 180-second example local.</p>
+            <p>Use the same limit throughout. The Next.js and TanStack Start trials accept a limit of at most 120 seconds. Keep the 180-second example local.</p>
+            <p><strong>First comparison?</strong> Create one copy and keep the printed path. If you already have one, use the next block instead.</p>
             <pre id="stage"></pre>
-            <p>Stop on any error. Check the queue name and read all three files. Keep the folder private. Changing the limit requires a fresh stage. If you trust the code, run it again with your permissions in the same shell.</p>
+            <p><strong>Already have a copy?</strong> Return to the original app root with the same worker, function and <code>sample.json</code>. Use the same ID, name and time limit. At the prompt, paste the printed path without quotes. The check reads all five files without running the code.</p>
+            <pre id="return-stage"></pre>
+            <p>A match confirms the contents. It cannot identify the original request.</p>
+            <p>Stop on any error. Check the queue name and read all three job files. Keep the folder private. Changing the limit requires a fresh stage. If you trust the code, run it again with your permissions in the same shell.</p>
             <pre id="compare"></pre>
-            <p>Look for <code>"matchesSavedResult":true</code>. If <code>hostedTrialIssue</code> appears, stop and <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app">check the result format</a> before building or uploading. This checks one input locally. It uploads nothing and approves no hosted run.</p>
+            <p>Look for <code>"matchesSavedResult":true</code>. If <code>hostedTrialIssue</code> appears, stop and <a href="https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app">check the result format</a> before building or uploading. This checks one input locally. It uploads nothing and approves no hosted run.</p>
             <p>Want to try a dropped reply before connecting an app? Download the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508">TanStack Start forecast</a> or the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef">Next.js examples</a>. Both run offline with Node 24.24+ on 24.x and simulate the service.</p>
           </details>
           <details id="local-function" hidden>

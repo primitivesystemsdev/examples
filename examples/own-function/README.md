@@ -10,6 +10,8 @@ report could finish after the caller exits.
 
 **Want to run it without an app?** [Download the report worker](quick-report.md) and finish the sample from a fresh terminal. You only need Node.js to run it.
 
+**Using Worktrunk?** [Test a change in an agent checkout](worktrunk/README.md) with a disposable queue. Check which ignored files will move before copying a cache.
+
 **Using GitHub CLI?** With [extension v1.5.0 through v1.6.0](../../docs/first-worker.md#try-your-function-before-setup), try the report from this directory before creating `first-job/`. This runs [src/report.ts](src/report.ts) with your local permissions, so read the file first.
 
 ```sh

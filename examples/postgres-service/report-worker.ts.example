@@ -1,0 +1,23 @@
+// Inside the existing defineRailway callback. Keep all existing resources
+// and add ...reportWorker. Use the app's reviewed staging branch as source.
+const reportWorker = ctx.isEnvironment("staging")
+  ? [service("report-worker", {
+      source,
+      replicas: 1,
+      build: [
+        "node --version",
+        "node --check postgres-worker/server/pool.mjs",
+        "node --check postgres-worker/server/service.mjs",
+        "node --check postgres-worker/server/report.mjs",
+        "node --test postgres-worker/server/railway-check.mjs",
+      ].join(" && "),
+      start: "exec node postgres-worker/server/service.mjs",
+      deploy: { sleepApplication: false, restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3 },
+      env: {
+        RAILPACK_NODE_VERSION: "24.24.0",
+        RAILWAY_DEPLOYMENT_DRAINING_SECONDS: "210",
+        REPORT_SCHEMA: "replace-with-reviewed-schema",
+        DATABASE_URL: ctx.shared.REPORT_WORKER_DATABASE_URL,
+      },
+    })]
+  : []

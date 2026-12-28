@@ -2,9 +2,11 @@
 
 Your web app returns 202 for a report. A second [persistent service](https://docs.railway.com/services) picks it up and reads the orders. Both services use the same repository and PostgreSQL primary. They need no shared disk.
 
-For occasional reports, [try one pass locally](LOCAL.md) or [run one report on a schedule](#run-one-report-per-railway-cron-job). Skip the always-on setup for a scheduled worker.
+**Have your own SQL?** [Try your query before adding a service](#run-your-own-query-on-railway). Skip the November setup below. It expects an HTTP route test your worker doesn’t have.
 
-Use a Node app with a root `package.json`, lockfile and `pg` runtime dependency. Both setups use [Railpack](https://docs.railway.com/builds/railpack). For continuous pickup, choose an always-on plan. Check [pricing](https://docs.railway.com/pricing/plans) first. Even an empty queue can cost money because [polling keeps services awake](https://docs.railway.com/pricing/free-plan).
+For occasional month-end reports, [try one pass locally](LOCAL.md) or [run one report on a schedule](#run-one-report-per-railway-cron-job). Skip the always-on setup for a scheduled worker.
+
+Use a Node app with a root `package.json`, lockfile and `pg` runtime dependency. These setups use [Railpack](https://docs.railway.com/builds/railpack). For continuous pickup, choose an always-on plan. Check [pricing](https://docs.railway.com/pricing/plans) first. Even an empty queue can cost money because [polling keeps services awake](https://docs.railway.com/pricing/free-plan).
 
 ## Save one request before starting the worker
 
@@ -50,6 +52,26 @@ In Settings, connect the app repository and reviewed branch. [Review staged chan
 If it stays pending, check the deployed revision, logs, database target and permissions. [Interrupted work can repeat](README.md#what-happens-on-a-restart). Keep the calculation read-only. For a one-off test, [remove the worker deployment](https://docs.railway.com/deployments/deployment-actions#remove) when finished.
 
 We tested the build and start commands locally on Node 24.24.0 and 26.15.1. With PostgreSQL 17 over a local socket, the worker finished one active report after SIGTERM and shut down on SIGINT while idle. We haven’t tested a Railway deployment or its TLS setup.
+
+## Run your own query on Railway
+
+**Lost a reply or restarted?** Keep the original worker, primary and schema. [Check a partial deployment](../postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) before pickup. In your app, recheck access and call `confirm(appPool, { owner, id, input })` with the authenticated owner, saved ID and original input. For `succeeded`, read the saved result. For `pending`, check the worker, allow for a five-minute lease and confirm again. Stop on any other outcome. Never submit again to check.
+
+**First report?** Try the [overdue bills query](../postgres-report/README.md#try-a-query) in a fresh local folder. With First Worker 0.61.2, `primitive-first-worker --init --postgres --report './bills.mts#buildReport'` generates the worker without running the query. Follow the local database steps. [Run one pass](../postgres-report/README.md#check-the-request) and confirm `due-1` again. Expect two overdue bills for Alice and no request for Bob. Keep the demo owners local.
+
+For continuous pickup of a read-only query, use an existing [Railway infrastructure project](https://docs.railway.com/infrastructure-as-code) with the app at the repo root, `pg@8.23.1` and Railway CLI 5.42.1 or newer. Skip the November and cron instructions.
+
+1. [Connect your tables](../postgres-report/README.md#use-your-own-tables) in staging. Apply your generated schema once. Replace the demo pool. Grant the worker `USAGE` on that schema, `SELECT` and `UPDATE` on its jobs table and `SELECT` on the source rows. Check [private networking and TLS](#configure-only-the-new-service).
+2. Save [the build test](railway-check.mjs.template) as `postgres-worker/server/railway-check.mjs`. Pin the schema from the approved `postgres-worker/server/job.json` independently in this command and [the staging example](report-worker.ts.example).
+
+   ```sh
+   REPORT_SCHEMA=replace-with-reviewed-schema node --test postgres-worker/server/railway-check.mjs
+   ```
+
+3. Add the example inside your existing `.railway/railway.ts` callback. Keep all resources and use the app’s reviewed staging source. Reference the shared `REPORT_WORKER_DATABASE_URL` for that role on the same primary. Keep secrets out of code. Check that 210 seconds covers a pass and shutdown.
+4. Review [`railway config plan --environment staging`](https://docs.railway.com/cli/config). Stop unless it adds only `report-worker`. Confirm one approved request is pending before deploying the worker. Check that same request afterwards.
+
+We tested the configuration with `railway@3.26.0` locally. The build checks the queue, query bytes and export name without importing your query or pool. The service checks the function before claiming work. Deployment and TLS remain untested.
 
 ## Run one report per Railway cron job
 

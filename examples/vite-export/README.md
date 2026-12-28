@@ -4,6 +4,8 @@ Save one November 2026 export, ignore the reply, close the app and let a separat
 
 **Already tried it?** Skip setup. Return to the original parent folder. Keep the app, both Node helpers and the whole `first-export/` directory together. [Check November](#check-november) before doing anything else. Never save again to find a missing receipt.
 
+**New project?** [Use the Vite and React template](https://github.com/primitivesystemsdev/vite-react-csv-worker) to download November from the browser. The steps below show how to wire the button into your own app and copy the finished CSV from the terminal.
+
 ## Start fresh
 
 Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the button](App.jsx), [the local preview](preview.mjs), [the Node route](../../expo/src/app/report+api.js) and [the worker command](../../expo/finish-november.mjs). Ask before installing, creating files, saving or running work.

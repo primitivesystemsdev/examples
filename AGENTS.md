@@ -12,6 +12,8 @@ Keep a worker that meets the deadline. Stay inline if the job fits and cancellat
 
 **Only comparing options?** Keep the [workload checklist](skills/primitive-background-jobs/SKILL.md) read-only. Disclose that Primitive Systems charges for hosted jobs. Stop with a recommendation and a proposed test.
 
+**Starting from a blank app?** For React and Vite on one machine, the [CSV starter](https://github.com/primitivesystemsdev/vite-react-csv-worker) has a local Node route and a worker. In that starter, `node check.mjs` tests a separate temporary queue. For a prior request, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover). For a Node app without a UI, [try the latency report](docs/first-worker.md#start-a-report-inside-your-app-without-cloning).
+
 **Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs) below. Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh

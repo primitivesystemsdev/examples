@@ -1,0 +1,79 @@
+name: job-receipt
+version: 1
+description: Plan a first durable calculation around a lost reply and a stopped worker.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Decide whether this request needs work to survive it.
+    template: proposal.md
+    requires: []
+    instruction: |
+      Identify one user-visible result. Record the request time limit, the longest
+      expected calculation and the delivery deadline, with sources or estimates.
+      Ask whether closing the connection may cancel the calculation. If the
+      answer is yes and the work fits, stop and recommend the simpler path.
+      Reuse an existing worker when it already meets the need. For a new one,
+      compare a separate process on one persistent private disk with a database
+      queue when processes cannot share that disk. Do not select a provider,
+      upload data or provision anything.
+      Read the relevant existing specs. Identify the exact capability path
+      being added or modified, and scope the change to this one job.
+  - id: receipt
+    generates: receipt.md
+    description: State what survives the reply and how a caller finds it again.
+    template: receipt.md
+    requires: [proposal]
+    instruction: |
+      Stop for missing decisions. Who authenticates the owner? How does the
+      caller know the request ID before a reply arrives? What immutable input
+      and revision did the user approve? Describe one atomic acceptance point
+      and a lookup that cannot create work. A missing reply never authorizes
+      another submission. Distinguish an unknown outcome from a known failure.
+      Fill in each recovery case with the expected result and how to test it.
+      For an optional illustration, ask before running the reviewed local
+      drill in openspec/schemas/job-receipt/drill. It uses only synthetic
+      data. Keep its output separate from application evidence.
+  - id: specs
+    generates: "specs/**/spec.md"
+    description: Specify the externally observable behavior for each recovery case.
+    template: spec.md
+    requires: [proposal, receipt]
+    instruction: |
+      Write an OpenSpec delta under specs/<capability>/spec.md. Use the exact
+      capability path from the proposal. For a changed requirement include its full
+      replacement under MODIFIED Requirements, preserving scenarios still in
+      force. Use ADDED Requirements for new requirements. Include SHALL or
+      MUST and at least one four-hash Scenario per requirement. Cover all
+      receipt cases with observable WHEN and THEN outcomes.
+  - id: design
+    generates: design.md
+    description: Locate the durable commit, worker restart and verification boundaries.
+    template: design.md
+    requires: [receipt, specs]
+    instruction: |
+      Explain how a stopped worker is replaced and how a stale worker is kept
+      from overwriting a result. Give the retry owner, limit and terminal state.
+      Two calculations can produce one saved answer. If an external effect
+      could happen twice, pause until its own deduplication and reconciliation
+      rules are decided. Plan a test on a disposable store with synthetic data.
+  - id: tasks
+    generates: tasks.md
+    description: Pair each recovery case with an implementation task and a test.
+    template: tasks.md
+    requires: [proposal, receipt, specs, design]
+    instruction: |
+      Use numbered unchecked tasks. For each receipt case include the actual
+      application test to run, the expected observation and where to record it.
+      Require permission before executing code. Keep a task open if no safe
+      application test is available. Sample output cannot complete a task.
+apply:
+  requires: [proposal, receipt, specs, design, tasks]
+  tracks: tasks.md
+  instruction: |
+    Read receipt.md first. Confirm the user authorized the selected work and
+    local tests. Use synthetic owners and a disposable isolated store only.
+    Never interrupt an existing process, use production inputs or resubmit a
+    request to discover its state. For each case record the application test,
+    observed outcome and remaining gaps in receipt.md. Keep the corresponding
+    task open until the observation matches. A reference drill is only an
+    illustration. Do not release, deploy or spend money.

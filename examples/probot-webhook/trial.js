@@ -109,6 +109,31 @@ async function inspect({ requireFinished = false } = {}) {
   return confirmed;
 }
 
+// Only this private trial has two known deliveries and no other writers.
+// Exercise the same serve loop as the app, then exit after this batch.
+async function work() {
+  if (!(await inspect())) return;
+  const { pending, completed } = summary();
+  if (pending + completed !== reports.length) {
+    console.error('Unexpected jobs in this queue. No worker started.');
+    process.exitCode = 1;
+    return;
+  }
+  if (pending === 0) return;
+
+  try {
+    execFileSync(process.execPath, [
+      'first-job/worker.mjs', 'serve', '--timeout-ms', '120000',
+      '--max-jobs', String(pending), '--idle-timeout-ms', '2000',
+    ], { cwd: import.meta.dirname, stdio: 'inherit' });
+  } catch {
+    console.error('Worker stopped. Run node trial.js inspect before continuing.');
+    process.exitCode = 1;
+    return;
+  }
+  await inspect({ requireFinished: true });
+}
+
 async function check() {
   if (!(await inspect({ requireFinished: true }))) return;
   const done = { pending: 0, completed: 2 };
@@ -129,11 +154,11 @@ async function check() {
   console.log('Results are 3600 and 7200 seconds. Completed count is still 2.');
 }
 
-const phases = { save, inspect, check };
+const phases = { save, inspect, work, check };
 const [phase] = process.argv.slice(2);
 if (process.argv.length === 3 && Object.hasOwn(phases, phase)) {
   await phases[phase]();
 } else {
-  console.error('Usage: node trial.js save|inspect|check');
+  console.error('Usage: node trial.js save|inspect|work|check');
   process.exitCode = 1;
 }

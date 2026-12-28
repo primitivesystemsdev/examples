@@ -26,12 +26,19 @@ node trial.js save &&
 
 Expect two `pending` IDs. If the save process exited without a reply or either status is unexpected, [inspect the same queue](#if-save-gives-no-reply) before continuing.
 
-Run one worker command per pending job. The two IDs represent separate closes of the same issue.
+On macOS or Linux, open another terminal in the printed directory. Keep the
+trial private with no other worker or writer. Run the same worker loop you'll
+use for Probot.
 
 ```sh
-node first-job/worker.mjs work-next --id 11111111-1111-4111-8111-111111111111 &&
-node first-job/worker.mjs work-next --id 22222222-2222-4222-8222-222222222222
+node trial.js work
 ```
+
+The trial checks both deliveries and refuses a queue with extra jobs. It runs
+`serve` with a two-minute limit per report, stops after the pending jobs or two
+idle seconds, then checks both job statuses. Expect two `succeeded` IDs. If your
+trial predates `work` or you want to select each ID, use the
+[manual commands](#process-one-delivery-at-a-time) instead.
 
 From a new process, deliberately redeliver the events and read both results.
 
@@ -51,8 +58,19 @@ node trial.js inspect
 
 It checks each ID and the exact input bytes without saving, running or redelivering anything. Before the first save, both IDs show `unknown` and no queue is created.
 
-- **Exit 0** means both jobs match. Run only the `work-next` command for each ID still marked `pending`. When both show `succeeded`, use `node trial.js check` to test redelivery.
+- **Exit 0** means both jobs match. If either is still `pending`, run `node trial.js work` or select just the pending ID [by hand](#process-one-delivery-at-a-time). When both show `succeeded`, use `node trial.js check` to test redelivery.
 - **Exit 1** means at least one job could not be confirmed. Stop and keep the directory. A `conflict` means different input or a different job definition. An `unknown` result can mean a missing ID, an unreadable queue or a timeout. Don't repeat `save` or assume the job never arrived.
+
+### Process one delivery at a time
+
+For the two small sample reports, run only the lines for IDs that
+`node trial.js inspect` confirmed as `pending`. The IDs represent separate
+closes of the same issue.
+
+```sh
+node first-job/worker.mjs work-next --id 11111111-1111-4111-8111-111111111111
+node first-job/worker.mjs work-next --id 22222222-2222-4222-8222-222222222222
+```
 
 ## Replay through Octokit
 
@@ -100,11 +118,21 @@ export default (app) => {
 };
 ```
 
-Run one worker from `issue-age/`, separately from Probot, on macOS or Linux:
+### Run a 90-second report
+
+Run one worker from `issue-age/`, separately from Probot, on macOS or Linux.
+By default, `serve` allows **30 seconds per job**. If the first report
+needs 90 seconds, the worker exits before it can pick up the second delivery.
+Give each job enough time to load the module, calculate and save the answer.
 
 ```sh
-node first-job/worker.mjs serve
+node first-job/worker.mjs serve --timeout-ms 120000
 ```
+
+This keeps listening between deliveries. Adjust the limit in milliseconds
+for your report, up to 3,600,000. If the worker stops at the limit, check
+`node first-job/worker.mjs status DELIVERY_ID` before restarting. The result
+might already be saved. Keep the calculation safe to repeat.
 
 From the same folder, read a finished report with `node first-job/worker.mjs result DELIVERY_ID`. Use the ID of a confirmed save. Keep `first-job/` between deploys and its `*.sqlite*` files out of version control. Finish pending jobs before editing `age.mjs`, then [create a named worker](../first-worker-package/README.md#when-you-edit-your-function) and update the import in `report.js`.
 

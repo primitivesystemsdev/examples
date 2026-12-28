@@ -16,7 +16,11 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Look for `"mode":"review"`, the entry digest and input size. This checks the path and JSON without loading your app. **Changing an imported helper leaves the entry digest unchanged.** Read the export and imports yourself. Use relative paths with extensions that plain Node can resolve.
 
-For a pure calculation you trust, [run one temporary job with a two-minute limit](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). It runs with your permissions. Compare the result with a known answer. A clean run removes the temporary queue. [Save a request](#save-and-finish-one-request) if you need to reopen it.
+For a pure calculation you trust, [run one temporary job with a two-minute limit](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). It runs with your permissions. Compare the result with a known answer. A clean run removes the temporary queue.
+
+**Comparing the answer before you choose a host?** Don’t stage the temporary `try-1`. That ID can belong to a different job in `first-job/`. If you already tried saving a request, [check the original](#did-my-request-save).
+
+For a fresh comparison, [check that the TypeScript file stands alone](#can-the-function-run-on-its-own), then [save and finish one request](#save-and-finish-one-request) with the same export and input bytes. This runs your calculation again. Check that `result-checked` matches the trial’s `result` before [staging the saved ID](#take-the-finished-calculation-to-a-serverless-app).
 
 ## Where should a 90-second report run?
 
@@ -555,20 +559,22 @@ For the 30-second path, stage the job in Bash or Zsh with npm 11. The review cop
 
 The hosted limit of 256 KiB includes the `{"input":…}` wrapper and the `items` field added for a top-level array. Starting in 0.15.1, `--stage-job` checks the serialized request before writing any files. If it is too large, save a smaller sample under a new ID. Keep the original bytes for the original request.
 
-Already have gh-first-worker v1.6.0 or later? [Use its stage and compare commands](#stage-and-compare-with-github-cli) in place of the next two npm blocks.
+**Passing a date range?** An object field can hold a flat record, as in `{"period":{"from":"2026-11-01","to":"2026-12-01"}}`. First Worker 0.47.0 can save this input but can’t stage it. Keep your original worker. Use the npm commands below with the saved ID and unchanged file. Skip setup and submission.
+
+If your installed gh-first-worker supports your input, [stage and compare with GitHub CLI](#stage-and-compare-with-github-cli) instead.
 
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
@@ -891,14 +897,14 @@ Use the label from setup. **Without `--name v2`, staging reads `first-job/`**, w
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Look for `from first-job-v2/` in the first line of output. Stop on any error or another directory name. **Read all three files.** Check that `jobs/calculation.ts` in the new folder matches the function you meant to use. Staging copies the code without running the calculation. The next command runs it with your permissions. Continue in the same terminal only if you trust it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). `--compare-job` rejects `--name`. It checks the result digest that staging saved from `first-job-v2/`, so it can't switch queues.

@@ -7,7 +7,7 @@ description: Compare FastAPI BackgroundTasks with a first background worker for 
 
 **Lost a POST or GET reply, or got a 500?** Skip setup. Keep code, queue, journal and approval. [Restore disk access](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#check-a-saved-report-after-a-500) if needed. As the same owner, GET the original URL on the original store (`/api/reports/march` for standalone PostgreSQL, `/api/v1/reports/march` for Full Stack). Verify ID, revision and input digest. Stop on missing or mismatched receipts. Never resubmit or reapprove to recover.
 
-**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.7.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
+**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.7.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
 
 For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
@@ -34,7 +34,7 @@ Use Python 3.11+ with SQLite and, where indicated, uv. Wheel steps assume macOS 
 
 ### Compare BackgroundTasks locally
 
-With trusted `python3`, FastAPI, Pydantic 2 and [extension v1.1.0–1.7.0](#check-the-extension), run in an empty folder.
+With trusted `python3`, FastAPI, Pydantic 2 and [extension v1.1.0–1.7.1](#check-the-extension), run in an empty folder.
 
 ```sh
 gh fastapi-worker compare
@@ -79,7 +79,7 @@ It waits indefinitely. After `Ready for approved jobs.` send one approved reques
 
 Choose one router. Keep the [template’s sign-in](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/python/postgres_reports/full_stack/README.md) and synced Python 3.14 backend.
 
-**PostgreSQL.** [Verify v1.7.0](#check-the-extension) and find `init-full-stack` in `gh fastapi-worker --help`. Otherwise use the template guide’s manual ZIP steps. With permission, run outside the app in an empty private folder.
+**PostgreSQL.** [Verify v1.7.0 or v1.7.1](#check-the-extension) and find `init-full-stack` in `gh fastapi-worker --help`. Otherwise use the template guide’s manual ZIP steps. With permission, run outside the app in an empty private folder.
 
 ```sh
 gh release download fastapi-template-reports-691756d6 \
@@ -101,37 +101,39 @@ Expect `pending`, then `succeeded` with two invoices. User two gets 404 twice. S
 
 ### Add a worker to an existing FastAPI app
 
-For existing `report_jobs/`, keep files, absolute queue path and IDs. Skip setup. New demos use `march` and return two invoices.
+Already have `report_jobs/`? Skip setup. Keep the files, absolute queue path and IDs.
 
-**No extension?** With Git, uv and permission to download and run the project, Python and build dependencies, use an empty private folder.
+**Trial without GitHub CLI.** Ask to download and run code, Python and dependencies. Use Git and uv in an empty private folder. Expect two invoices, then stop.
 
 ```sh
-uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@ce1f8237f4f20b9d967a53ceccde3744e8114e75' primitive-fastapi-worker demo
+uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@6f191e4610bb060353eecd8ae3aa384805eccc94' primitive-fastapi-worker demo
 ```
 
 #### Check the extension
 
-On macOS or Linux use `env -S`, `python3` 3.11–3.14 and SQLite. With permission check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.7.0 (`ce1f8237`). Keep older installs. Verify them against the linked guide. Stop if unsure.
+Use macOS or Linux, `env -S`, `python3` 3.11–3.14 and SQLite. Ask to check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.7.1 (`6f191e46`) or v1.7.0 (`ce1f8237`). Keep and verify older installs. Stop if unsure.
 
-Only if absent, [review v1.7.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#install), ask permission to install and verify the pin afterward.
+Only if absent, [review v1.7.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#install), ask before installing and verify the pin.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.7.0
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.7.1
 ```
 
-For the template or callback, return there now. Otherwise run `gh fastapi-worker demo` offline or, with v1.4.0–1.7.0, FastAPI and Pydantic 2, `gh fastapi-worker recover` to simulate a lost 202. Only owner 1 finishes. Stop here.
+Return to the template or callback if chosen. **Trial only?** Run `gh fastapi-worker demo` offline or `gh fastapi-worker recover` (v1.4.0–1.7.1, FastAPI and Pydantic 2). After a lost 202 only owner 1 finishes. Stop there.
 
-**Keep a worker?** With permission, [use the wheel](#generate-the-router-from-a-wheel) or use v1.7.0 in an empty private folder outside the app.
+**Keep a router?** Skip demos. With permission, [use the wheel](#generate-the-router-from-a-wheel) or run v1.7.0 or v1.7.1 in an empty private folder outside the app.
 
 ```sh
 gh fastapi-worker init && gh fastapi-worker check
 ```
 
-For a waiting worker, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. No queue opens. The [operator](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/ce1f8237f4f20b9d967a53ceccde3744e8114e75/README.md#try-it-in-two-terminals) runs one worker per queue for all owners. [Test the router](#test-the-router).
+For a waiting worker, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. No queue opens. The [operator](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#try-it-in-two-terminals) runs one worker per queue for all owners. [Test the router](#test-the-router).
 
 #### Generate the router from a wheel
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python). Save the [0.0.5 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl) in a fresh private folder, or in `backend/` for the Full Stack Template. Expect 43,688 bytes. Check the SHA-256 against a trusted copy. Use the same CPython 3.11+ with SQLite for setup, `init` and `work`. This creates `report_jobs/` without installing the wheel.
+Stop if creating or copying `report_jobs/` could hide `report_jobs.py` or another module.
+
+Review [source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python). Save [wheel 0.0.5](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl) in a fresh private folder (Full Stack uses `backend/`). Verify 43,688 bytes and the trusted SHA-256. Use the same CPython 3.11+ with SQLite for setup, `init` and `work`.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl

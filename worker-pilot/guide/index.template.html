@@ -84,6 +84,25 @@
         <summary>Plan your first worker with a coding agent</summary>
         <p id="plan-warning">Job counts, slots and deadlines can be sensitive. This plan includes them but leaves out your timings. The page doesn’t copy or send it. Select the text, paste it into a local editor and remove anything you can’t share. Then give it to your agent.</p>
         <pre id="plan-text" tabindex="0" role="region" aria-label="Plan to review" aria-describedby="plan-warning"></pre>
+        <h3>Try one job before adding slots</h3>
+        <p id="trial-note">Keep a queue that already meets the deadline. For a first worker, choose a local check or <a href="https://primitivesystemsdev.github.io/examples/where/#report">compare other setups</a>. Your choice stays out of the plan.</p>
+        <label for="trial">What can your app and worker share?</label>
+        <select id="trial" autocomplete="off" aria-describedby="trial-note">
+          <option value="">Choose a check</option>
+          <option value="disk">One host, private durable disk</option>
+          <option value="postgres">Existing PostgreSQL database</option>
+        </select>
+        <div aria-live="polite">
+          <p id="trial-help" hidden>Run this from the root of a reviewed <a href="https://github.com/primitivesystemsdev/examples">examples checkout</a> with Node 24.24+ on 24.x or 26.15.1+ on 26.x. It uses made-up data offline and needs no packages.</p>
+          <div id="disk-trial" hidden>
+            <pre tabindex="0" role="region" aria-label="SQLite test">node --test examples/function-route.test.mjs</pre>
+            <p>Both tests should pass. After a lost POST reply, a fresh app checks the job with GET. The test verifies 202 while it waits, then 200 with the result 42. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#let-a-web-request-start-work">Connect the SQLite handler</a>. Keep one worker on this queue even if the replay needs more slots.</p>
+          </div>
+          <div id="postgres-trial" hidden>
+            <pre tabindex="0" role="region" aria-label="PostgreSQL worker tests">node --test examples/postgres-worker/route.test.mjs examples/postgres-worker/long.test.mjs</pre>
+            <p>The tests check that the route returns 401 without a signed-in user and the worker discards a result after losing its claim. They simulate database replies. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/route.md">Connect the PostgreSQL routes</a> and test concurrent claims separately in a disposable database.</p>
+          </div>
+        </div>
       </details>
     </div>
     <section class="limits">

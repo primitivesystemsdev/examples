@@ -85,7 +85,7 @@ function forecastExample(path) {
   return example;
 }
 
-const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres";
+const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --postgres";
 
 // Fixed instructions only. The route test needs no database, service or pg package.
 const postgresExample = {
@@ -168,7 +168,7 @@ const chooseWorker = {
 };
 
 // The preset CSV has no trial.sqlite. Keep its launch separate from all recovery steps.
-const trialPackage = "--workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0";
+const trialPackage = "--workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1";
 const trialRuntime = "Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.";
 const trialDocs = "https://github.com/primitivesystemsdev/examples/blob/main/";
 const csvChecks = {

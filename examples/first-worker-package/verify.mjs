@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -191,7 +193,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -282,6 +284,19 @@ try {
   `));
   const read = 'readFirstExport("november", "2026-11")';
   const requestExport = 'requestFirstExport("november", "2026-11")';
+  // The installed command could still create a queue in an incomplete restore.
+  const pickup = join(csv, "worker.mjs");
+  const backup = pickup + ".backup";
+  renameSync(pickup, backup);
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "unknown" });
+  writeFileSync(pickup, "");
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "unknown" });
+  rmSync(pickup);
+  symlinkSync(backup, pickup);
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "unknown" });
+  rmSync(pickup);
+  assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "Nuxt created an unusable queue");
+  renameSync(backup, pickup);
   assert.deepEqual(nuxtReceipt(read), { status: "unknown" });
   assert.deepEqual(nuxtReceipt('requestFirstExport("../bad", "2026-11")'), { status: "invalid" });
   assert.throws(() => summary(csv, "worker.mjs"), noCounts);
@@ -289,7 +304,11 @@ try {
   assert.deepEqual(nuxtReceipt(requestExport), { status: "pending" });
   assert.deepEqual(nuxtReceipt('readFirstExport("november", "2026-12")'), { status: "unknown" });
   assert.deepEqual(nuxtReceipt('requestFirstExport("november", "2026-12")'), { status: "unknown" });
+  // Read the original receipt during repair, but refuse a second job.
+  renameSync(pickup, backup);
   assert.deepEqual(nuxtReceipt(read), { status: "pending" });
+  assert.deepEqual(nuxtReceipt('requestFirstExport("other", "2026-11")'), { status: "unknown" });
+  renameSync(backup, pickup);
   runIn(csv, "worker.mjs", "request", "november", "2026-11");
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
   const save = () => runIn(csv, "save-csv.mjs", "november", "2026-11", "november.csv");

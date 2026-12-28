@@ -44,7 +44,7 @@ outcome. Keep the files, including any SQLite sidecars. Whitespace counts.
 
 Run this block from the same app before setup or staging and in each
 new shell that needs `cli`. Check the printed directory against the one
-you kept. Use the reviewed First Worker 0.58.0. Do not install missing tools.
+you kept. Use the reviewed First Worker 0.58.1. Do not install missing tools.
 
 ```sh
 unset cli && pwd -P &&
@@ -58,7 +58,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.58.0)" &&
+' 0.58.1)" &&
 test -x "${manifest%/*}/examples/first-worker.mjs" &&
 cli="${manifest%/*}/examples/first-worker.mjs"
 ```

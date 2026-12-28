@@ -16,16 +16,22 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9",
+    withRepoId: "3eb6c39da1fc661c8decc86865f70525b44b6096c45f5ecbae727a48ee6e9c72",
     pinned: "221cacc3141263510a91c40b7f72dcca9948346c6ebdcc0674bac5be15e77cba" }],
   ["first-postgres-worker", { ...examplesZip, sha: "e8c5e747d75af316f91489fcded8b82fdd63921fd0271b1caafad58448d92606",
+    withRepoId: "54f1f248061e92f4b006ca2d43695d424b0cc7797652750701c5ffec4a530218",
     pinned: "b22b4a8cba61e09cad1cbc86cbaa185c9cde3b1a2d69b5b94411dfd283d3e7b7" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "17d25573d73a404571f1af6da9abd81368f1d5e935b4ce966db230c53f031a57",
+    withRepoId: "941d0872d38f67e31c68fd43e404cbb2be19398b34a63bd66bec177d83a318a6",
     pinned: "b7bf414c6f3ec4f1a90e5247c3b9c0649d5a8609fd33c081d6ecb703c99909f1" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
+    withRepoId: "36b943d864d7bff41fd39599e6104a1dbfaa08aa47a4ea9178f4c8e4ef3af8f1",
     pinned: "2b01aaa4765744ce37da69b2196eec19783a0cf4845c9368948478013b604733" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
+    withRepoId: "c9936e46473f43ec602b36046c2058aa31551277a6d767d97ad4384b7a33e400",
     pinned: "1dc30ddc2f327c2205aabffd978215e6003363cda0ad45077faf1ae9e8abdc8c" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
+    withRepoId: "3a698777d9ab31288b7b8883b4b721bcc4cacd24d0b7683934cb5c27450be2cd",
     pinned: "142c3c58c29575cb9c40d0458365c18e040386b9ead838a9c9cf4efc11b161ca",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
@@ -124,7 +130,17 @@ function resetCheck() {
 }
 function exampleFor(guide) {
   const example = examples[guide];
-  if (agent.value !== "zed" || guide !== "first-node-csv-worker") return example;
+  if (guide !== "first-node-csv-worker") return example;
+  if (agent.value === "windsurf") return {
+    ...example,
+    summary: "Try an invoice in a terminal. If you might have saved it already, confirm the request in the original folder before doing anything else.",
+    question: "How can I save a sample invoice once, close the terminal and check the total in a new session? What should I check if I missed the save reply? Show me the steps before downloading, running commands or editing files.",
+    text: "Try the invoice in a terminal",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-node-csv-worker/SKILL.md#start-with-an-editable-typescript-example",
+    ask: "Ask about a terminal invoice",
+    topic: "terminal invoice",
+  };
+  if (agent.value !== "zed") return example;
   return {
     ...example,
     summary: "Try an invoice in Zed. Use the guide installed here and skip the older ZIP in the task instructions. Keep the worker in the app. If you might have saved the invoice, keep the original folder and check the request first.",
@@ -140,8 +156,8 @@ let shownGuide;
 let askOther = false;
 function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
-  // A Copilot slash command must also work when the user copies it by hand.
-  byId("prompt").textContent = agent.value === "github-copilot"
+  // Slash commands must also work when the user copies them by hand.
+  byId("prompt").textContent = agent.value === "github-copilot" || agent.value === "windsurf"
     ? "/" + shownGuide + " " + question
     : "“" + question + "”";
   byId("example").href = link;
@@ -197,12 +213,22 @@ function render(event) {
   byId("browse").textContent = direct ? command + " --list" : "";
   byId("add").textContent = direct ? command + " --skill " + guide + " --agent " + agent.value + " --copy" : "";
   // GitHub CLI writes installation metadata. A ZIP or raw guide has different bytes.
-  const files = zip?.pinned ? [zip.pinned, selected.file] : [];
-  if (zip?.acceptance) files.push(zip.acceptance, selected.file.replace("SKILL.md", "references/acceptance.md"));
-  byId("check-pin").hidden = !files.length;
-  byId("verify").textContent = files.length ? "printf '%s  %s\\n' " + files.join(" ") + " | shasum -a 256 -c -" : "";
+  function verifyCommand(digest) {
+    if (!digest) return "";
+    const files = [digest, selected.file];
+    if (zip.acceptance) files.push(zip.acceptance, selected.file.replace("SKILL.md", "references/acceptance.md"));
+    return "printf '%s  %s\\n' " + files.join(" ") + " | shasum -a 256 -c -";
+  }
+  byId("check-pin").hidden = !zip?.pinned;
+  byId("verify").textContent = verifyCommand(zip?.pinned);
+  byId("verify-current").textContent = verifyCommand(zip?.withRepoId);
   activeZip = zip;
   const zipLink = byId("zip-url");
+  const devin = agent.value === "windsurf";
+  // Open the download on Devin and close it when leaving that editor.
+  if (devin || byId("devin-check").hidden === false) byId("zip").open = devin && !!zip;
+  byId("devin-check").hidden = !devin;
+  byId("devin-legacy").hidden = !devin || !zip;
   byId("zip").hidden = !zip;
   const filename = zip ? guide + "-" + zip.version + ".zip" : "";
   if (zip) zipLink.href = "https://github.com/" + zip.repo + "/releases/download/" + zip.tag + "/" + filename;
@@ -217,7 +243,8 @@ function render(event) {
 }
 
 function fromLink() {
-  const [guide, client] = location.hash.slice(1).split("/");
+  const [guide, id] = location.hash.slice(1).split("/");
+  const client = id === "devin" ? "windsurf" : id;
   const known = guides.some(g => g.id === guide);
   agent.value = known && clients.some(c => c.id === client) ? client : clients[0].id;
   for (const input of document.querySelectorAll('input[name="guide"]')) {

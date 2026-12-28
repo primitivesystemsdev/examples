@@ -49,7 +49,7 @@ const folders = new Map([
   ["amp", ".agents"],
   ["kiro-cli", ".kiro"],
   ["junie", ".junie"],
-  ["windsurf", ".windsurf"],
+  ["windsurf", ".agents"],
   ["cline", ".agents"],
   ["gemini-cli", ".agents"],
   ["zed", ".agents"],
@@ -59,8 +59,8 @@ export function choose(guideId, clientId) {
   if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
   const { repository, commit } = sources.get(guideId);
-  // GitHub CLI 2.94 has no Zed target. Universal writes to the project skills directory Zed reads.
-  const target = clientId === "zed" ? "universal" : clientId;
+  // Both editors read .agents/skills. Newer GitHub CLI versions dropped --agent windsurf.
+  const target = clientId === "zed" || clientId === "windsurf" ? "universal" : clientId;
   const skill = `skills/${guideId}`;
   return {
     preview: `gh skill preview ${repository} ${skill}@${commit}`,

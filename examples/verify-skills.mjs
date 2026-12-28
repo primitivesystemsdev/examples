@@ -15,7 +15,8 @@ const args = process.argv.slice(2);
 const offline = args[0] === "--offline";
 if (offline) args.shift();
 const [mode, project, ...targets] = args;
-// Exact bytes from the GitHub CLI 2.94.0 project installs in docs/plugins.md.
+// Exact project installs from GitHub CLI 2.94.0. For 1.48.0, withRepoId
+// also pins the entire file written by 2.108.0, including the repository ID.
 // This includes all generated metadata. Do not ignore or strip unknown fields.
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
@@ -107,72 +108,84 @@ const githubCopies = new Map([
     source: "5682bf13842d6446ff3cebcb6f6efa86e6a6246326a0021a2c0a96e5463dfd82",
     installed: "221cacc3141263510a91c40b7f72dcca9948346c6ebdcc0674bac5be15e77cba",
     size: 32360,
+    withRepoId: { installed: "3eb6c39da1fc661c8decc86865f70525b44b6096c45f5ecbae727a48ee6e9c72", size: 32393 },
   }],
   [implementation + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "5682bf13842d6446ff3cebcb6f6efa86e6a6246326a0021a2c0a96e5463dfd82",
     installed: "43507af6b0d0eded5df42919791aae97f41335ea8f43501a0b10d15de993fa4e",
     size: 32284,
+    withRepoId: { installed: "2f235e07bc4448dfac14906b686d9238c9b723b992d89e96993bababb0bf9aa1", size: 32317 },
   }],
   [forecast + "@" + guides148, {
     ref: guides148,
     source: "37f4de9dfec265da4223e95bceb4bbdb8654090848e3392f3655e0dae3874a2f",
     installed: "b7bf414c6f3ec4f1a90e5247c3b9c0649d5a8609fd33c081d6ecb703c99909f1",
     size: 32717,
+    withRepoId: { installed: "941d0872d38f67e31c68fd43e404cbb2be19398b34a63bd66bec177d83a318a6", size: 32750 },
   }],
   [forecast + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "37f4de9dfec265da4223e95bceb4bbdb8654090848e3392f3655e0dae3874a2f",
     installed: "50eb122894528673a6e0a5f54a05cc4d201d09cd8cd9dab6db47cfd41b1546a9",
     size: 32641,
+    withRepoId: { installed: "c30570eb18e8549d6a2102ed5f8e4d44e4730a5a841ba5d56d520cd21838b359", size: 32674 },
   }],
   [django + "@" + guides148, {
     ref: guides148,
     source: "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
     installed: "2b01aaa4765744ce37da69b2196eec19783a0cf4845c9368948478013b604733",
     size: 10933,
+    withRepoId: { installed: "36b943d864d7bff41fd39599e6104a1dbfaa08aa47a4ea9178f4c8e4ef3af8f1", size: 10966 },
   }],
   [django + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
     installed: "40452135d2afdbf0dbbcbd76a0dc5d5a9c38d087c6e18bb00123ee18d7b0be60",
     size: 10857,
+    withRepoId: { installed: "510a7864d6bf5e4c033b1652e0d1792e302b06e014e4a06d02023714345ffec8", size: 10890 },
   }],
   [approval + "@" + guides148, {
     ref: guides148,
     source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
     installed: "142c3c58c29575cb9c40d0458365c18e040386b9ead838a9c9cf4efc11b161ca",
     size: 6130,
+    withRepoId: { installed: "3a698777d9ab31288b7b8883b4b721bcc4cacd24d0b7683934cb5c27450be2cd", size: 6163 },
   }],
   [approval + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
     installed: "33c793988bb1d4e3e541b91a1019a5c144fbe9b87bbac7e90f4e1994414f7dc4",
     size: 6054,
+    withRepoId: { installed: "72c8ab02c2bad85224ccf9dfa96cbf003fb757ea0844771cc76641a514f29d31", size: 6087 },
   }],
   [pydantic + "@" + guides148, {
     ref: guides148,
     source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
     installed: "1dc30ddc2f327c2205aabffd978215e6003363cda0ad45077faf1ae9e8abdc8c",
     size: 4752,
+    withRepoId: { installed: "c9936e46473f43ec602b36046c2058aa31551277a6d767d97ad4384b7a33e400", size: 4785 },
   }],
   [pydantic + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
     installed: "a7e03348b168eb3f61326090d3c7875107f597e5f7f34545e22a973c75035734",
     size: 4676,
+    withRepoId: { installed: "f49124e598f812424efcff4ca411f8fe6cbbd87c363d226c3e380d5cf68d5b48", size: 4709 },
   }],
   [postgres + "@" + guides148, {
     ref: guides148,
     source: "d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929",
     installed: "b22b4a8cba61e09cad1cbc86cbaa185c9cde3b1a2d69b5b94411dfd283d3e7b7",
     size: 32608,
+    withRepoId: { installed: "54f1f248061e92f4b006ca2d43695d424b0cc7797652750701c5ffec4a530218", size: 32641 },
   }],
   [postgres + "@skills-v1.48.0", {
     ref: "refs/tags/skills-v1.48.0",
     source: "d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929",
     installed: "39058f288140f4bb0063456c5cd805230e509357efbde1143822e71bf60eea97",
     size: 32532,
+    withRepoId: { installed: "ebc9f358f2aefc2cd5edfe8e2989c60f4eae42dfbf9ca3ea80b5abb6a571f846", size: 32565 },
   }],
   [implementation + "@" + guides147, {
     ref: guides147,
@@ -2420,6 +2433,7 @@ if (github) {
   clients.set("kiro-cli", ".kiro");
   clients.set("junie", ".junie");
   clients.set("windsurf", ".windsurf");
+  clients.set("devin", ".devin");
   for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
 }
 if (openclaw) {
@@ -2550,18 +2564,27 @@ if (siteRelease === "prior") {
   console.log("Website still serves the prior workload checklist (1c8d8c0). The GitHub disclosure is absent there.");
 }
 
+function githubInstallForSize(pin, size) {
+  if (size === pin.size) return pin;
+  if (size === pin.withRepoId?.size) return pin.withRepoId;
+}
+
 async function checkCopies(name, bytes, digest) {
+  const verified = new Set();
   if (copy) assert.equal(digest, "sha256:" + copy.source, "Source changed since the pinned GitHub CLI install");
   for (const target of targets) {
     const { file } = await skillFile(project, clients.get(target), name, target);
-    assert.equal((await lstat(file)).size, copy?.size ?? bytes.length, target + " " + name + " changed size");
+    const { size } = await lstat(file);
+    const expected = copy && githubInstallForSize(copy, size);
+    assert(copy ? expected : size === bytes.length, target + " " + name + " changed size");
     const saved = await readFile(file);
-    assert(copy ? hash("sha256", saved) === copy.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
+    assert(copy ? hash("sha256", saved) === expected.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
+    if (copy) verified.add(expected.installed);
     if (target === "opencode") await checkOpenCodeProject(project, name, file);
     console.log(target, name, "matches");
   }
-  if (github) console.log(name, "GitHub CLI", copy.ref ?? githubRef, "sha256:" + copy.installed);
-  else console.log(name, digest, offline ? "local" : "live");
+  if (!github) console.log(name, digest, offline ? "local" : "live");
+  for (const value of verified) console.log(name, "GitHub CLI", copy.ref ?? githubRef, "sha256:" + value);
 }
 
 // OpenCode V2 resolves skills by path ID. The project's .opencode source
@@ -2733,10 +2756,12 @@ async function checkCopilotWorker(pin, tagged) {
   });
   assert(folder, "Check which project and skill directory Copilot is using");
   const { file, archive } = await skillFile(".", folder, implementation, "Copilot CLI", folder === ".agents");
-  assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
+  const { size } = await lstat(file);
+  const expected = !archive && folder === ".agents" && githubInstallForSize(pin, size);
+  assert(expected || size <= pin.size, "Worker guide exceeds the reviewed size");
   const digest = hash("sha256", await readFile(file));
   // A release tag selects the exact automatic install, including GitHub's metadata.
-  const installed = !archive && folder === ".agents" && digest === pin.installed;
+  const installed = expected && digest === expected.installed;
   assert(installed || (!tagged && digest === pin.source),
     "Copilot lists a different worker guide in " + folder + "/skills. Review it before using it.");
   console.log("Copilot CLI lists the enabled, verified guide at", file);

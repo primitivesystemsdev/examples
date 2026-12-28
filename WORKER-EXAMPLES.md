@@ -12,14 +12,32 @@ In Spec Kit, [check where the report belongs](https://github.com/primitivesystem
 
 For a 90-second report, [compare live orders with a saved snapshot](examples/worker-planner/README.md#does-the-worker-need-the-database). In OpenCode V2, [connect the local planner](examples/worker-planner/README.md#connect-a-coding-agent) first. Ask before downloading files or starting a server.
 
-For new installs, [review v1.21.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/52b63e6a3205832690f0e60883c06ae78c8bf522) and ask before using `--pin v1.21.0`. Keep an older version if it has the command you need. For existing work, skip demos and trials. [Confirm the saved request](docs/first-worker.md#did-my-request-save).
+For a function that imports helpers, [try it in the app](#try-a-report-with-imports). For the original editor example, [review v1.21.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/52b63e6a3205832690f0e60883c06ae78c8bf522) and ask before using `--pin v1.21.0`. Keep an older version if it has the command you need. If a request may already be saved, skip demos and trials. [Confirm the saved request](docs/first-worker.md#did-my-request-save).
 
 - With permission, `gh first-worker postgres` in v1.10.0 or later writes the [PostgreSQL sample](skills/first-postgres-worker/SKILL.md) to a fresh directory and leaves the database alone. [v1.11.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/4ad8d59f1f00db432577c884b87f098dc5e77db7) added the closed-month report.
 - On v1.4.0 or later [run `gh first-worker demo`](docs/first-worker.md#recover-a-lost-reply-with-github-cli) to simulate a lost reply. To have a worker waiting before submission, offer [`gh first-worker demo --wait`](docs/first-worker.md#start-a-worker-before-the-first-request) on v1.7.0 or later. Ask before running. It removes the temporary queue after one invoice.
-- `gh first-worker check './src/report.ts#buildReport'` links an existing TypeScript export without execution. On v1.5.0 or later, [try it with synthetic input](docs/first-worker.md#try-your-function-before-setup) only after whole-file review and permission to run locally.
+- `gh first-worker check './src/report.ts#buildReport'` links a self-contained TypeScript export without execution. Static runtime imports fail this check. On v1.5.0 or later, [try it with synthetic input](docs/first-worker.md#try-your-function-before-setup) only after whole-file review and permission to run locally.
 - Editor action without standard input? In v1.21.0, `gh first-worker try './report.mts#slowRequests' --input-file sample.json` reads a local file. The command runs your function with your permissions. For a new trial, copy the sample from [the v1.21.0 skill](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.21.0/skills/typescript-background-worker/SKILL.md#save-a-csv-from-a-function) after review.
-- Considering serverless? With v1.6.0 or later [compare a local copy](docs/first-worker.md#stage-and-compare-with-github-cli) of a completed synthetic TypeScript job in development. Review code and ask before staging or execution. Keep the queue and exact input. For `first-job-v2/`, stage with `--name v2` on v1.8.0 or later. Never guess the original worker. Temporary trials leave no job. Validation and cost previews are separate.
+- Considering serverless for a self-contained function? With v1.6.0 or later [compare a local copy](docs/first-worker.md#stage-and-compare-with-github-cli) of a completed synthetic TypeScript job in development. Review code and ask before staging or execution. Keep the queue and exact input. For `first-job-v2/`, stage with `--name v2` on v1.8.0 or later. Never guess the original worker. Temporary trials leave no job. Validation and cost previews are separate.
 - Choose one setup method. Skip existing directories. `gh first-worker init './src/report.ts#buildReport'` creates `first-job/`. For a fresh [VS Code demo](examples/own-function/editor/README.md#use-github-cli), `gh first-worker invoice --vscode` adds manual tasks for `editor-demo`. Keep it separate from `demo-1`.
+
+#### Try a report with imports
+
+Already tried to save? [Check the original](AGENTS.md#recover-a-request) first. For a new trial, look in `gh first-worker --help` for [`try-app` with `--timing`](https://github.com/primitivesystemsdev/gh-first-worker/blob/325436a37ca8515488e36d4fcd9451aa6340b09f/README.md#try-a-report-with-local-imports) (v1.27.1). If unavailable, [use npm instead](AGENTS.md#choose-a-first-worker).
+
+In the app package, use a synthetic `sample.json` with a known answer. Include extensions like `./totals.ts` in imports. In a CommonJS package use `.mts` for the ESM entry and helpers. Ask before checking the entry and input.
+
+```sh
+gh first-worker try-app './src/report.ts#buildReport' < sample.json
+```
+
+Expect `"mode":"review"`. No app code ran. Only the entry was hashed. Read it and its imports. Ask separately before running a pure function with local permissions and printing its result.
+
+```sh
+gh first-worker try-app './src/report.ts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+```
+
+Require `succeeded` and the expected answer. `calculationMs` measures one call including waits. If it’s quick, time the rest of the route. The trial discards its queue. An unrelated saved job can also have ID `try-1`. With approval and shared persistent disk, [save a new request](AGENTS.md#run-one-90-second-report) to survive restarts.
 
 ### Frameworks and tools
 

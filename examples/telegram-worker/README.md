@@ -4,6 +4,39 @@ Send `/staff 3` in a private chat. The bot saves a request and replies right awa
 Close the chat, come back and send the same command to download `staff-3.csv`.
 Try `/staff 4` to see how another counter changes the wait.
 
+## Try one report without Docker
+
+With Node 24.20+ on 24.x and npm 11, try two staffing levels without a bot
+or a token. From the repository root in Bash or Zsh on macOS or Linux,
+copy the example into a new private folder and install the locked packages.
+
+```sh
+lab=$(mktemp -d "$HOME/staff-report.XXXXXX") &&
+  cp examples/telegram-worker/{package.json,package-lock.json,staff.mjs,report.mjs,try.mjs} "$lab/" &&
+  cd "$lab" &&
+  npm ci --include=dev --ignore-scripts --no-audit --no-fund
+```
+
+Stop if any setup step fails. Once it finishes, both runs work offline.
+
+```sh
+node try.mjs 3
+node try.mjs 4
+```
+
+How many customers wait at least two minutes? In this simulation the share
+falls from **72.0%** with three counters to **63.8%** with four. Try 2 or 5
+to compare.
+
+[Each run](try.mjs) calls the bot’s [report function](report.mjs) with
+synthetic IDs. The requester exits before a separate worker calculates the
+report. A new client checks all six CSV rows against the direct calculation.
+After a worker restart the same request returns the same file and leaves
+no job pending. The trial removes its own temporary queue on exit.
+
+Return to the repository root before trying Docker. Once you're done with
+the trial you can delete the new folder named by `$lab`.
+
 ## Try it without Telegram
 
 Use a recent Docker Compose with Linux containers and no project overrides.

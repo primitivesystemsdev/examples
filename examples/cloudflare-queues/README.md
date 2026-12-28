@@ -2,7 +2,21 @@
 
 A store has 300 units on hand. How often does demand exceed stock across 100,000 simulated months? Each delivery computes at most 25,000 months. If the consumer saves the first chunk but fails to send the next message, the retry starts at month 25,001.
 
-For just this example, [download the ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/cloudflare-queues-a1619713). Verify the ZIP, extract it into a fresh directory and follow `START.md` in the extracted folder.
+## Do you need a queue?
+
+Try one stock count before provisioning anything. From the root of a [full checkout](../../) with Node 24.20+ on 24.x or Node 26, run
+
+```sh
+node examples/cloudflare-queues/compare.mjs 300
+```
+
+Expect **49,415 stockouts** and **1,319,085 units short** in both results. Try 353 and 354 units to see stockouts fall from 5,287 to 4,965 across the same 100,000 months.
+
+[The comparison](compare.mjs) runs the producer and consumer with in-memory SQLite and four simulated deliveries. It reads the finished row and checks its JSON against [one local forecast](../bring-a-job/forecast.ts) with seed 41. A mismatch exits with status 1. This checks the numbers only. It needs no install, account or network. It makes no hosted request.
+
+Measure one full calculation in your target runtime. If it fits the request budget and the caller can wait, keep it inline. If the caller needs a quick reply, try one delivery on an existing queue. [Save checkpoints](#choose-a-work-budget) when the full run exceeds the consumer budget or repeating it would cost too much.
+
+Run `node --test examples/cloudflare-queues/compare.test.mjs` to check the comparison.
 
 ## Did the first message arrive?
 
@@ -15,6 +29,8 @@ node --test examples/cloudflare-queues/producer.test.mjs
 These seven checks use Node SQLite and a simulated queue. No install or Cloudflare account is needed. In the first case, the report saves but no message arrives. Looking up the report leaves it at zero trials. Only an explicit requeue starts delivery. Another case delivers the same message twice. Both finish with one result and **49,415 stockouts**.
 
 ## Try the Worker with local D1 and Queues
+
+For the standalone Miniflare test, [download the ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/cloudflare-queues-a1619713). Verify the ZIP, extract it into a fresh directory and follow `START.md` in the extracted folder.
 
 Use Node 24.20+ on 24.x and npm 11. In a fresh checkout, run
 

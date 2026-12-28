@@ -26,7 +26,7 @@ After review, generate the worker once. Setup can download the CLI. Changing the
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './backlog.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './backlog.mts#buildReport'
 ```
 
 Stop on failure. Review the generated files, then run `node postgres-worker/server/report.mjs`. It imports the module. Expect `loaded` and the schema in `postgres-worker/server/job.json`.

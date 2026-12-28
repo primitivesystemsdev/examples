@@ -14,7 +14,7 @@ After reviewing the code, generate a worker once. Setup can download a package. 
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './backlog.mts#buildReport' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './backlog.mts#buildReport' &&
   node postgres-worker/server/report.mjs
 ```
 

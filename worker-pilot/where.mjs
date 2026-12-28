@@ -39,13 +39,15 @@ function forecastDemo() {
     reason: "This sample assumes a 90-second standalone TypeScript forecast with small synthetic data. " +
       "It can't run inside a request or a browser. The app has no queue or shared disk. " + plan.reason,
     nextCheck: "If you saved this forecast before or lost a reply, skip setup. " +
-      "Return to the original folder and confirm the same ID and input there first. Do not resubmit. " +
-      "Otherwise, start in an empty private folder. " +
-      "Rerun the same First Worker command with --init --forecast in place of --where --demo forecast. " +
-      "Review the files, then follow the guide to finish demo-1 and compare a standalone copy with the saved answer. " +
-      "Expect 623 stockouts in 10,000 simulated months and a match. The comparison runs only on your machine. " +
+      "Do not resubmit or restage. In the original forecast-worker/ folder, " +
+      "check HTTP route-demo-1 with node route-demo.mjs read. " +
+      "For terminal demo-1, use the original input with node first-job/worker.mjs confirm demo-1 < sample.json. " +
+      "Stop on conflict or missing state. If demo-1 succeeded, check any existing copy with " +
+      "--check-stage demo-1 measure review < sample.json. " +
+      "For a new trial in an empty private folder, rerun First Worker with --init --forecast. " +
+      "Review the files. Expect 623 stockouts in 10,000 simulated months and a match. Compare only on your machine. " +
       "Stop before deployment. Uploading code or data needs separate approval.",
-    guide: "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app",
+    guide: "https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app",
   };
 }
 

@@ -9,9 +9,10 @@ import { workerRuntimeError } from "../check-job-input.mjs";
 import { describeJob } from "../function-worker.mjs";
 
 const usage = `From the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x:
-  node --experimental-vm-modules /path/to/check-entry.mjs [./src/report.ts#buildReport]
+  node --experimental-vm-modules /path/to/check-entry.mjs [./src/report.ts#buildReport | --name LABEL]
 
 Omit the argument to check the entry recorded in first-job/job.json.
+For first-job-v2/job.json, use --name v2 instead of an entry path.
 Use the experimental flag for this optional check only. In a CommonJS app,
 use .mts for a new TypeScript module with ESM exports.
 This links the selected export as ESM without running it or resolving imports.
@@ -24,14 +25,16 @@ function kind({ specifier }) {
   return "package or alias";
 }
 
-function check(spec) {
-  let message = "Check the original first-job/job.json or pass ./file.ts#exportName explicitly.";
+function check(spec, directory = "first-job") {
+  const config = `${directory}/job.json`;
+  let message = `Check the original ${config} in this app. Keep the worker directory and label unchanged.`;
   try {
     let binding;
     if (spec === undefined) {
-      if (!lstatSync("first-job").isDirectory() || !lstatSync("first-job/job.json").isFile()) throw Error();
-      binding = JSON.parse(readFileSync("first-job/job.json", "utf8"));
+      if (!lstatSync(directory).isDirectory() || !lstatSync(config).isFile()) throw Error();
+      binding = JSON.parse(readFileSync(config, "utf8"));
       if (typeof binding?.spec !== "string" || typeof binding.sha256 !== "string") throw Error();
+      if (binding.state !== undefined && (binding.state !== "separate" || binding.queue !== directory)) throw Error();
       spec = binding.spec;
     }
 
@@ -40,7 +43,7 @@ function check(spec) {
     const [file, name] = spec.split("#");
     message = "Staging copies one .ts or .mts file. Keep this .mjs worker local.";
     if (!/\.m?ts$/.test(file)) throw Error();
-    message = "The entry differs from first-job/job.json. Keep the original queue and check a new trial separately.";
+    message = `The entry differs from ${config}. Keep the original queue and check a new trial separately.`;
     const bytes = readFileSync(file);
     if ((binding && binding.sha256 !== sha256) || hash("sha256", bytes) !== sha256) throw Error();
 
@@ -61,6 +64,7 @@ function check(spec) {
     adapter.linkRequests([entry]);
     adapter.instantiate();
     console.log("Static ESM link passed. Source SHA-256 " + sha256);
+    if (binding) console.log(`Checked ${config} without opening the queue.`);
     console.log("Confirm the export is callable. Review dynamic import(), require() and side effects before running anything.");
   } catch {
     console.error(message);
@@ -69,15 +73,17 @@ function check(spec) {
 }
 
 const args = process.argv.slice(2);
+const named = args.length === 2 && args[0] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[1]);
 const runtimeError = workerRuntimeError();
 if (args.length === 1 && args[0] === "--help") {
   console.log(usage);
-} else if (args.length > 1 || args[0]?.startsWith("-") || args[0] === "") {
+} else if (!named && (args.length > 1 || args[0]?.startsWith("-") || args[0] === "")) {
   console.error(usage);
   process.exitCode = 2;
 } else if (runtimeError || typeof vm.SourceTextModule !== "function") {
   console.error(runtimeError ?? "Add --experimental-vm-modules before the check-entry.mjs path.");
   process.exitCode = 2;
 } else {
-  check(args[0]);
+  if (named) check(undefined, "first-job-" + args[1]);
+  else check(args[0]);
 }

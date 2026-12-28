@@ -234,6 +234,40 @@ test("a failed exercise reports no finding", (t) => {
   }
 });
 
+test("--try-function waits for approval and leaves an existing worker alone", (t) => {
+  const cwd = tempDir(t);
+  const entry = join(cwd, "report.ts");
+  const args = ["--try-function", "./report.ts#report"];
+  const input = '{"units":13}';
+  function attempt(extra, sample = input) {
+    const result = spawnSync(process.execPath, [command, ...args, ...extra], {
+      cwd, env: { FIRST_WORKER_CANARY: canary }, input: sample, encoding: "utf8", timeout: 15_000,
+    });
+    assert.ifError(result.error);
+    assert.ok(!(result.stdout + result.stderr).includes(canary));
+    return result;
+  }
+  writeFileSync(entry, 'throw new Error("Do not import during review");');
+  const preview = attempt([]);
+  assert.equal(preview.status, 0);
+  assert.equal(JSON.parse(preview.stdout).mode, "review");
+  assert.deepEqual(readdirSync(cwd), ["report.ts"]);
+  assert.equal(attempt(["--run-trusted"], "{").status, 1);
+  assert.equal(attempt(["--timeout-ms", "120000"]).status, 2);
+  assert.equal(attempt(["--run-trusted", "--timeout-ms", "0"]).status, 2);
+  writeFileSync(join(cwd, "package.json"), '{"private":true}');
+  mkdirSync(join(cwd, "first-job"));
+  writeFileSync(join(cwd, "first-job", "job.json"), "keep");
+  writeFileSync(join(cwd, "rate.mts"), "export const rate = 7;");
+  writeFileSync(entry, `import { rate } from "./rate.mts";
+    export function report({ units }) { return process.env.FIRST_WORKER_CANARY || units * rate; }`);
+  const run = attempt(["--run-trusted"]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).result, 91);
+  assert.equal(readFileSync(join(cwd, "first-job", "job.json"), "utf8"), "keep");
+  assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "package.json", "rate.mts", "report.ts"]);
+});
+
 test("--init and trial commands refuse a workspace redirect without writing to either directory", (t) => {
   const cwd = tempDir(t);
   const chosen = join(cwd, "reports");
@@ -242,7 +276,9 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
     ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
-    ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--inspect-trial", "records"],
+    ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
+    ["--inspect-trial", "records"], ["--try-function", "./report.mts#report"],
+    ["--try-function", "./report.mts#report", "--run-trusted"],
   ]) {
     const result = spawnSync(process.execPath, [command, ...args], {
       cwd, encoding: "utf8", timeout: 10_000,
@@ -262,7 +298,8 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--inspect-trial RECORDS_DIRECTORY\n[\s\S]*unverified[\s\S]*Never submit again/);
-  assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName\]\n +Optional/);
+  assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName \| --name LABEL\]\n +Optional/);
+  assert.match(help, /--try-function \.\/src\/report\.ts#buildReport \[--run-trusted \[--timeout-ms N\]\]/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],
@@ -278,6 +315,11 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     ["--compare-job", "out", "--timeout-seconds", "60", "--timeout-seconds", "70"],
     ["--check-preview", "out", "a", "b", "--max-credit-micro-usd", "10000", "--timeout-seconds", "60"],
     ["--check-entry", "./report.ts#report", "--timeout-seconds", "60"],
+    ["--try-function"], ["--try-function", "--run-trusted"], ["--try-function", canary, "--separate-state"],
+    ["--try-function", canary, "--run-trusted", "--timeout-ms", "3600001"],
+    ["--try-function", canary, "--run-trusted", "--name", "v2"],
+    ["--check-entry", "--name"], ["--check-entry", "--name", "v/2"],
+    ["--check-entry", "./report.ts#report", "--name", "v2"], ["--check-entry", "--name", "v2", "--separate-state"],
     ["--check-entry", ""], ["--check-entry", "--help"], ["--check-entry", canary, canary],
     ["--check-entry", "--separate-state"], ["--check-entry", canary, "--separate-state"],
     ["--inspect-trial"], ["--inspect-trial", ""], ["--inspect-trial", "--help"],
@@ -443,7 +485,7 @@ process.exitCode = 7;
   writeFileSync(join(dir, "check-entry.mjs"), `if (process.env.FIRST_WORKER_CANARY) throw new Error("unexpected setting");
 console.log(JSON.stringify([process.execArgv, process.argv.slice(2)]));
 `);
-  for (const operands of [[], ["./report.mts#report"]]) {
+  for (const operands of [[], ["./report.mts#report"], ["--name", "v2"]]) {
     const entry = run(t, ["--check-entry", ...operands], script);
     assert.equal(entry.status, 0, entry.stderr);
     assert.deepEqual(JSON.parse(entry.stdout), [["--experimental-vm-modules"], operands]);
@@ -501,7 +543,15 @@ test("--stage-job uses only the named queue for a shared ID and input", t => {
     const worker = label ? "first-job-v2/worker.mjs" : "first-job/worker.mjs";
     const file = label ? "./updated.ts" : "./initial.ts";
     writeFileSync(join(cwd, file), `export const price = ({units}: {units: number}) => units * ${factor};`);
-    run([command, "--init", "--from", file + "#price", ...name]);
+    const setup = run([command, "--init", "--from", file + "#price", ...name]);
+    const selector = label ? " --name " + label : "";
+    assert.ok(setup.includes("primitive-first-worker --check-entry" + selector + "\n"));
+    for (const flag of ["--stage-job", "--check-stage"]) {
+      const line = setup.split("\n").find(line => line.includes("primitive-first-worker " + flag));
+      assert.ok(line.includes('demo-1 measure "') && line.includes('/review"' + selector + " --timeout-seconds 120"));
+    }
+    const checked = run([command, "--check-entry", ...name.slice(0, 2)]);
+    assert.ok(checked.includes(hash("sha256", readFileSync(join(cwd, file)))));
     if (label) run([worker, "prepare-state"]);
     run([worker, "request", "order-1"]);
     return JSON.parse(run([worker, "work-checked", "order-1"])).sha256;
@@ -720,9 +770,10 @@ for (const separate of [false, true]) {
     assert.equal(existsSync(db), false);
 
     const guide = readFileSync(join(app, "first-job", "README.md"), "utf8");
-    const path = /request demo-1 < sample\.json[\s\S]*(?:work-next --id|work-checked) demo-1[\s\S]*--stage-job demo-1 measure review < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job review < sample\.json/;
+    const path = /request demo-1 < sample\.json[\s\S]*(?:work-next --id|work-checked) demo-1[\s\S]*--stage-job demo-1 measure review < sample\.json[\s\S]*--check-stage demo-1 measure review < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job review < sample\.json/;
     for (const text of [setup, guide]) {
       assert.match(text, path);
+      assert.match(text, /route-demo-1.*node route-demo\.mjs read[\s\S]*skip setup and saving[\s\S]*worker\.mjs request demo-1/);
       assert.match(text, /work-checked demo-1(?: --timeout-ms \d+)? < sample\.json[\s\S]*result-checked demo-1 < sample\.json/);
       assert.doesNotMatch(text, /first-worker@/);
       const prepare = text.indexOf("worker.mjs prepare-state");
@@ -731,7 +782,7 @@ for (const separate of [false, true]) {
     }
     assert.match(guide, /import\("\.\/forecast\.ts"\)/);
     assert.match(guide, /typeof job\?\.forecast !== "function"/);
-    assert.doesNotMatch(guide, /buildReport|src\/report|app package that owns|From the parent directory/);
+    assert.doesNotMatch(guide, /buildReport|src\/report|app package that owns|From the parent directory|same parent directory|Repeat the request/);
     assert.equal(guide.includes("--name v2 --separate-state"), separate);
 
     const worker = "first-job/worker.mjs";
@@ -802,7 +853,8 @@ writeFileSync(new URL("./ran", import.meta.url), "");
         ["request", "confirm", "work-checked", "result-checked"]);
       assert.doesNotMatch(setup, /work-next --id demo-1|worker\.mjs result demo-1/);
       const offset = separate ? 1 : 0;
-      assert.equal(outputs.length, (flag === "--example" ? 4 : 6) + offset);
+      assert.equal(outputs.length, (flag === "--example" ? 4 : 7) + offset);
+      if (flag === "--forecast") assert.match(outputs[offset + 5], /^Match\. All 5 files/);
       const reply = index => JSON.parse(outputs[offset + index].split("\n")[0]);
       assert.deepEqual(reply(1), { id: "demo-1", status: "pending" });
       assert.equal(reply(2).status, "succeeded");

@@ -110,6 +110,28 @@ test("compare the saved entry bytes without a worker or queue", t => {
   assert.match(check(1), /job.json/);
 });
 
+test("check a named worker's own source without falling back to a portable default", t => {
+  const { cwd, check } = fixture(t);
+  const file = join(cwd, "src/revised.mts");
+  const selected = ["--name", "v2"];
+  const changed = 'import "./dependency.ts";\n' + source;
+  const config = join(cwd, "first-job-v2/job.json");
+  mkdirSync(join(cwd, "first-job"));
+  writeFileSync(join(cwd, "first-job/job.json"), JSON.stringify({ spec, sha256: hash("sha256", source) }));
+  assert.match(check(0), /first-job\/job\.json/);
+  assert.match(check(1, selected), /first-job-v2\/job\.json/);
+  mkdirSync(join(cwd, "first-job-v2"));
+  writeFileSync(file, changed);
+  writeFileSync(config, JSON.stringify({
+    spec: "./src/revised.mts#report", sha256: hash("sha256", changed), state: "separate", queue: "first-job-v2",
+  }));
+  assert.match(check(1, selected), /relative file/);
+  writeFileSync(file, source);
+  assert.match(check(1, selected), /differs from first-job-v2\/job\.json/);
+  assert.match(check(2, ["--name", "../other"]), /From the app root/);
+  assert.deepEqual(readdirSync(join(cwd, "first-job-v2")), ["job.json"]);
+});
+
 test("keep optional VM support and file selection explicit", t => {
   const { cwd, file, check } = fixture(t);
   assert.match(check(0, ["--help"], []), /without running/);

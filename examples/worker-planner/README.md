@@ -13,9 +13,9 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
-[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+[Plan a 90-second report in Cursor](../../docs/cursor-planner.md) · [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
-Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.2.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
+Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.3.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
 
 ## Use the desktop bundle
 
@@ -68,7 +68,15 @@ Start in a private directory where you can leave the new folder in place. Stop i
 
 ### Try a 90-second report before connecting
 
-For 1.3.0, [use MCPorter](#call-worker-planner-with-mcporter) if you already have it, or run the [source demo](#build-from-source). Both check the report without a model or an account.
+For the [unpacked 1.3.0 desktop bundle](#get-the-files), [download and verify `smoke-1.3.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline). Save it next to the `worker-planner-1.3.0` folder. From that parent directory, run this with Node 22.24 or later.
+
+```sh
+node smoke-1.3.mjs "$PWD/worker-planner-1.3.0" --report mcpb
+```
+
+Look for `database_queue` under `choices.liveOrders`. The query needs access to live PostgreSQL tables after the request ends. Compare that with `choices.fixedSnapshot` and read each `nextCheck` before deciding where to run the job. No job starts.
+
+For the [Gemini ZIP](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline), pass its extracted folder and use `--report gemini`. You can also [use MCPorter](#call-worker-planner-with-mcporter) or run the [source demo](#build-from-source). These checks need no model or account.
 
 #### Keep an older bundle
 

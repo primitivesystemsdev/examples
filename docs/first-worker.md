@@ -383,7 +383,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Expect `Static ESM link passed` and the source digest. The check uses Node's experimental VM modules. It never runs the file, opens SQLite or uploads the source.
 
 - **CommonJS app?** Put the calculation in a new `.mts` file. Use its path, for example `./src/report.mts#buildReport`, in both `--check-entry` and `--init --from`. Leave any file used by a pending job in place.
-- **Runtime import or re-export?** Keep the function in [a local worker](#save-and-finish-one-request) beside its dependencies or move just the calculation into a separate file.
+- **Runtime import or re-export?** The [npm trial](#try-the-report-in-your-app) and [local worker](#save-and-finish-one-request) can load `./helper.ts` from your app. Keep the report local if it needs those imports. To compare it for hosting, use a fresh folder. Put both functions in one TypeScript file, check it and save a new synthetic result. Leave the original worker intact.
 - **Passed?** Review the source for side effects, subprocesses, environment variables, `import()` and `require()`. Linking can't tell you whether the export is callable. Finish a request locally before you [stage a copy](#take-the-finished-calculation-to-a-serverless-app).
 
 ### Save and finish one request
@@ -653,7 +653,9 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 **Tried to submit?** [Read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. Lost the upload reply? Check deployment history and the active version. Already matched locally with a 120-second limit? [Keep that stage](#compare-one-hosted-answer).
 
-Use a standalone TypeScript function that needs no network, database or files. Keep the [wrapped synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) within 256 KiB and the non-null inline JSON answer within 64 KiB. The queue stays on your development machine. Your web host needs no shared disk.
+**Before staging**, [check the TypeScript entry for runtime imports](#can-the-function-run-on-its-own). First Worker 0.57.0 can stage a report that imports `./helper.ts` without copying the helper. The comparison then fails.
+
+Use one `.ts` or `.mts` file that needs no network, database or file access. Keep the [wrapped synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) within 256 KiB and the non-null inline JSON answer within 64 KiB. The queue stays on your development machine. Your web host needs no shared disk.
 
 **First local run?** [Save one answer](../examples/first-worker-package/README.md#run-a-function-from-your-app) through `result-checked` for `report-1`. If you already tried saving, [confirm the original request](#did-my-request-save) first. Substitute the original ID and input file throughout, including `local_id` and `input_file` in the terminal guide.
 
@@ -1024,7 +1026,7 @@ Both processes need the same writable directory. The example uses synthetic data
 
 If the export finished but Nx still says `pending`, check whether the status target is cached. The database changes even when every source file stays the same.
 
-[Install the four Nx targets](https://github.com/primitivesystemsdev/node-background-worker/blob/9b40acb6a9d32ce93259fdbb5ad2f448a1e483fc/nx/README.md) from a trusted workspace root. The guide checks for an existing project and directory first. Run `csv-request`, `csv-status`, `csv-finish` and `csv-status` in that order. The last status changes to `succeeded`. [Each target runs with caching off](https://github.com/primitivesystemsdev/node-background-worker/blob/9b40acb6a9d32ce93259fdbb5ad2f448a1e483fc/nx/first-export.json) so the result reflects the local SQLite file.
+[Install the four Nx targets](https://github.com/primitivesystemsdev/node-background-worker/blob/6f9cca447b60e1b676f5c4e626ceb58ef790f10a/nx/README.md) from a trusted workspace root. Check for an existing project, directory or SQLite queue before installing. Run `csv-request`, `csv-status`, `csv-finish` and `csv-status` in that order. The last status changes to `succeeded`. [Each target runs with caching off](https://github.com/primitivesystemsdev/node-background-worker/blob/6f9cca447b60e1b676f5c4e626ceb58ef790f10a/nx/first-export.json) so the result reflects the local SQLite file.
 
 ## Keep a worker you can edit
 

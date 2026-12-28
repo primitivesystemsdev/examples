@@ -30,7 +30,19 @@ Look for **one request goes from 202 pending to 200 matched**. The test checks t
 
 [Compare the local calculation first](SERVERLESS.md). A live trial needs a separately approved upload and budget. If a run already exists, keep its receipt. [Save the trial](../bring-a-job/FORECAST.md#save-the-trial) describes the PostgreSQL table, the approved target and the separate server task that can submit one run.
 
-For the read path, keep the same server-only file layout as above. Also copy [hosted.d.mts](../bring-a-job/hosted.d.mts) beside `hosted.mjs` for TypeScript. Use Node with TypeScript support or a build that resolves the source extensions. Install the same Hono and SDK versions in your app. Mount this on a separate path from the local worker.
+For the read path, keep the same server-only file layout as above. Also copy [hosted.d.mts](../bring-a-job/hosted.d.mts) beside `hosted.mjs` for TypeScript. Use Node with TypeScript support or a build that resolves the source extensions. Install the same Hono and SDK versions in your app.
+
+**Running the files directly in a CommonJS project?** The rehearsal sets `"type":"module"`. If the nearest `package.json` says `"type":"commonjs"`, Node loads [forecast-route.ts](../bring-a-job/forecast-route.ts) as CommonJS and can report a missing `forecastGET` export. Leave the app’s root manifest alone. In a fresh `examples/bring-a-job/` containing only this adapter, add a `package.json` with `{"private":true,"type":"module"}`. Never overwrite an existing file.
+
+From the app root on Node 24.24+ (24.x), check the import before connecting a database or supplying a key. Expect `function`.
+
+```sh
+node --input-type=commonjs -e '
+  const { hostedForecastRoutes } = require("./examples/hono-forecast/hosted.mts");
+  console.log(typeof hostedForecastRoutes)'
+```
+
+Mount this on a separate path from the local worker. In a CommonJS entry point, replace the import with the `require` line above.
 
 ```ts
 import { hostedForecastRoutes } from "./examples/hono-forecast/hosted.mts";

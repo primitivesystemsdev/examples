@@ -183,6 +183,7 @@ export async function check(id) {
 
 Show the reviewed terms to the operator. Only on an explicit **spend credit** click, call `approve(id, reviewSha256)` with that exact digest. Whether you see `accepted`, `check`, `blocked`, a timeout or no reply, call only `check(id)` afterward. Keep the page private and uncached.
 
+- If approval returned `blocked` or `check`, keep the row. Check the original input and saved answer against the review. The action checks both again when claiming the request. Never approve again to check.
 - `pending` means check again later. Only `matched` returns the saved answer, after comparing the hosted result and checking evidence.
 - `unknown` means the app claimed the request but lacks a confirmed receipt. Keep the row, reconcile in Runs and never resend or infer a match from timing.
 - `missing`, `prepared` or `unverified` means check access and the original records. Read again if appropriate. Stop on `failed` or `different`.

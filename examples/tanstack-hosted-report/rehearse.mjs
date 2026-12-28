@@ -10,8 +10,9 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 const checking = process.connected === true && process.argv[2] === "check";
-if (!import.meta.main || process.argv.length !== (checking ? 3 : 2)) {
-  throw Error("Run node examples/tanstack-hosted-report/rehearse.mjs with no arguments.");
+const changedAnswer = !checking && process.argv[2] === "--changed-answer";
+if (!import.meta.main || process.argv.length !== (checking || changedAnswer ? 3 : 2)) {
+  throw Error("Run node examples/tanstack-hosted-report/rehearse.mjs with no arguments or only --changed-answer.");
 }
 const here = import.meta.dirname;
 const id = "report-1", owner = "demo-alice", name = "forecast";
@@ -28,8 +29,9 @@ const done = { status: "succeeded", costMicroUsd: 6000, artifacts: [],
   attempts: [{ id: "attempt-1", launched: true, status: "succeeded", exitCode: 0 }] };
 
 // Replace fetch before loading the SDK in either process. No network fallback.
-let submissions = 0, reads = 0;
+let submissions = 0, reads = 0, sdkRequests = 0;
 globalThis.fetch = async (url, init) => {
+  sdkRequests++; // Count even a failed preflight. The handler catches SDK errors.
   const req = new Request(url, init);
   assert.equal(new URL(url).origin, target.baseUrl);
   assert.equal(req.headers.get("authorization"), checking ? "Bearer mock-read" : "Bearer mock-run");
@@ -54,11 +56,14 @@ globalThis.fetch = async (url, init) => {
   }
 };
 const fromHelper = createRequire(join(here, "../bring-a-job/hosted.mjs"));
-const sdk = join(here, "../../node_modules/@primitivesystemsdev/sdk");
-if (!existsSync(join(sdk, "index.mjs")) || !existsSync(join(sdk, "package.json")) ||
-    JSON.parse(readFileSync(join(sdk, "package.json"))).version !== "0.2.3" ||
+// Use only a reviewed SDK in this checkout. The helper-local install wins.
+const sdk = ["../bring-a-job", "../.."].map(dir => join(here, dir, "node_modules/@primitivesystemsdev/sdk"))
+  .find(dir => existsSync(join(dir, "package.json")));
+const version = sdk && JSON.parse(readFileSync(join(sdk, "package.json"))).version;
+if (!(version === "0.2.4" || (version === "0.2.3" && process.versions.node.startsWith("24."))) ||
+    !existsSync(join(sdk, "index.mjs")) ||
     fromHelper.resolve("@primitivesystemsdev/sdk") !== join(sdk, "index.mjs")) {
-  throw Error("Use the complete offline kit with its bundled SDK 0.2.3.");
+  throw Error("Check the rehearsal SDK. Use SDK 0.2.4 under examples/bring-a-job, or the original kit on Node 24.");
 }
 const { handleTrial } = await import("./trials.server.mjs");
 const { prepareReport } = await import("../next-hosted-report/report.mjs");
@@ -120,6 +125,26 @@ async function exercise(root) {
     }
     db.exec(readFileSync(join(here, "../next-hosted-report/schema.sql"), "utf8"));
     const { reviewSha256 } = await prepareReport(query, forecast(root));
+    if (changedAnswer) {
+      const rows = () => db.prepare("SELECT original, answer, receipt FROM report_trials").all();
+      const [before] = rows();
+      const answer = JSON.parse(before.answer);
+      const altered = JSON.stringify({ ...answer, stockouts: answer.stockouts + 1 });
+      db.prepare("UPDATE report_trials SET answer=? WHERE owner_id=? AND request_id=?").run(altered, owner, id);
+      console.log("Local forecast saved and compared. Saved answer changed before approving report-1.");
+
+      const response = await visit(owner, { action: "approve", reviewSha256 });
+      const body = JSON.stringify(await response.json());
+      const after = rows();
+      // Fixed messages only. Never print the row or reply.
+      assert.ok(sdkRequests === 0, "Changed answer reached the SDK. Check the saved answer hash in report.mjs.");
+      assert.ok(response.status === 200 && body === '{"status":"blocked"}', "Expected a blocked approval.");
+      assert.ok(after.length === 1 && altered !== before.answer && after[0].answer === altered, "The changed row was replaced.");
+      assert.ok(after[0].receipt === before.receipt, "The recorded receipt changed.");
+      assert.ok(Buffer.from(before.original).equals(after[0].original), "The original input changed.");
+      console.log("Approval returned blocked. No SDK requests. Receipt and original input unchanged.");
+      return; // Nothing was submitted, so there is no reply to recover.
+    }
     console.log("Local forecast saved and compared. Simulating one approval for report-1.");
     await visit(owner, { action: "approve", reviewSha256 }); // Deliberately discard the reply.
     assert.equal(submissions, 1);

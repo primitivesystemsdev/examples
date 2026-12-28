@@ -237,7 +237,7 @@ test("a missing upstream receipt stays unknown, even after another click", async
   if (rehearse) t.diagnostic(`Separate simulation, no run receipt. Check returned ${checked.status}. Stop without resubmitting.`);
 });
 
-test("wrong project, changed approval, other owner and revoked access cannot submit", async t => {
+test("wrong project, changed approval, revoked access or changed comparison data cannot submit", async t => {
   const { actions, state, query } = fixture(t);
   await assert.rejects(prepareReport(query, { ...sample, projectId: "prj_" + "7".repeat(32) }));
   const { reviewSha256 } = await prepareReport(query, sample);
@@ -250,6 +250,23 @@ test("wrong project, changed approval, other owner and revoked access cannot sub
   state.revoke = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.equal(state.posts.length, 0);
+
+  // The saved answer may already differ, or either value can change during preflight.
+  for (const change of ["answer before", "answer during", "input during"]) {
+    const trial = fixture(t);
+    const review = await prepareReport(trial.query, sample);
+    const editAnswer = () => trial.query("UPDATE report_trials SET answer=$1", ['{"different":true}']);
+    if (change === "answer before") editAnswer();
+    if (change === "answer during") trial.state.beforeClaim = editAnswer;
+    if (change === "input during") {
+      trial.state.beforeClaim = () => trial.query("UPDATE report_trials SET original=$1", [Buffer.from("{}")]);
+    }
+    const result = await trial.actions().approve(id, review.reviewSha256);
+    assert.deepEqual(result, { status: change === "answer before" ? "blocked" : "check" });
+    if (change === "answer before") assert.deepEqual(trial.state.calls, []);
+    assert.equal(trial.state.posts.length, 0);
+    assert.equal(trial.receipt().status, "prepared");
+  }
 });
 
 const refused = { message: "No review recovered. Check the original arguments and database access. If approval was attempted, only check the request." };

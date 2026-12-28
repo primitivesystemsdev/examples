@@ -17,9 +17,9 @@ Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison.
 
 ## What if the approval reply never comes back?
 
-Try it with a sample report before connecting your app. Use macOS or Linux with Node 24.24+ on 24.x. Pick one path.
+Try it with a sample report before connecting your app. Use macOS or Linux. Pick one path.
 
-**Without npm.** Download [`start-offline-222ee508.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508) and verify the SHA-256 below. Extract it outside your app, keep `node_modules` in place and review `START.md` and the script. From the extracted `start-offline/` folder run
+**Without npm on Node 24.24+ (24.x).** Download [`start-offline-222ee508.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508) and verify the SHA-256 below. Extract it outside your app, keep `node_modules` in place and review `START.md` and the script. From the extracted `start-offline/` folder run
 
 ```sh
 node examples/tanstack-hosted-report/rehearse.mjs
@@ -27,10 +27,12 @@ node examples/tanstack-hosted-report/rehearse.mjs
 
 ZIP SHA-256 `053e2c5c554b96010eb17e4ac171188363012593220ffbb7519ca28781729dcf`
 
-**From source.** In a fresh examples checkout, review [the rehearsal](rehearse.mjs). With npm 11 and permission to download the pinned SDK, run from the repository root
+This ZIP contains only the lost-reply exercise. For the [changed-answer exercise](#what-if-the-saved-answer-changes-before-approval), use the source below.
+
+**From source.** Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. In a fresh examples checkout, review [the rehearsal](rehearse.mjs). From the repository root, install the SDK for the helper only, then run the exercise. If you already have SDK 0.2.3 in the checkout on Node 24, you can skip the install.
 
 ```sh
-npm install --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
+npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.4 &&
 node examples/tanstack-hosted-report/rehearse.mjs
 ```
 
@@ -38,11 +40,29 @@ The forecast runs locally. The handler records one simulated submission and the 
 
 The exercise uses temporary SQLite, a simulated session and simulated service replies. It needs no key or credit. To check a real approval, [open the original request](#check-after-a-lost-reply).
 
+### What if the saved answer changes before approval?
+
+What if you reviewed 623 stockouts but the stored answer now says 624? After the source setup above, try approving that changed answer with the original review. This creates a separate temporary database.
+
+```sh
+node examples/tanstack-hosted-report/rehearse.mjs --changed-answer
+```
+
+Expect exit 0 and this last line.
+
+```text
+Approval returned blocked. No SDK requests. Receipt and original input unchanged.
+```
+
+The Start handler receives the simulated approval but stops before contacting Primitive. If the changed answer reaches the SDK, check that you copied the matching [receipt operations](../next-hosted-report/report.mjs).
+
+In a real app, a blocked approval alone cannot rule out an earlier submission. Keep the row and [check the original request](#check-after-a-lost-reply). Don't reset it or approve again.
+
 ## Add the Start route
 
 Use a TanStack Start React app with **Node 24.24+ on 24.x or 26.15.1+ on 26.x**, file routing under `src/routes`, and an unused `/api/report-trials` path at the site root. The example uses React 19 and TanStack Start 1.170.1. Use your existing server-side `pg` pool on the primary.
 
-A new app needs SDK 0.2.4. An app already working on Node 24 with 0.2.3 can keep it. The examples checkout, its rehearsal and the deployment CLI are separate. They still need Node 24.24+ on 24.x, even if your app uses Node 26.
+A new app needs SDK 0.2.4. An app already working on Node 24 with 0.2.3 can keep it. Keep root package installs in the examples checkout and the deployment CLI on Node 24.24+ on 24.x. The source rehearsal above installs only under `examples/bring-a-job`.
 
 Copy only the files below into the app, by name. Leave every `node_modules` folder behind, since a copied rehearsal SDK can override the app's. Check for conflicts first. Keep the relative paths, including the shared files under `next-hosted-report`. They don't import Next.js.
 

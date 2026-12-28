@@ -6,7 +6,7 @@ Start with a finished TypeScript calculation. Use the result you already saved a
 
 ## Start with the local match
 
-Already matched your own job? Keep that stage. You can [check the saved answer with Node alone](README.md#check-the-input-and-result) before installing the builder. If you need the offline build and preview check, use the [30-second default](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Use your staged entry in place of `jobs/measure.ts` and keep the original timeout. This example uses `measure` at 120 seconds with one attempt.
+Already matched your own job? Keep that stage. Before installing the builder, [check the saved answer with Node alone](README.md#check-the-input-and-result) or [rehearse a lost reply offline](README.md#rehearse-a-lost-reply-offline) with the same sample. If you need the offline build and preview check, use the [30-second default](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Use your staged entry in place of `jobs/measure.ts` and keep the original timeout. This example uses `measure` at 120 seconds with one attempt.
 
 Continue only after `matchesSavedResult` is `true` for your job and the offline previews match the three staged files. Keep the same app, saved request, input bytes, `validate.json` and verified [CLI 0.2.0](https://primitivesystems.dev/docs/install). Keep `stage` at `$scratch/review` through deployment.
 
@@ -46,7 +46,7 @@ Stay in this folder. The original `demo-1` result has 623 stockouts in 10,000 si
 
 **Using the [Next.js actions](../next-hosted-report/README.md#prepare-your-report-once)?** For a matched stage of 30 to 120 seconds, skip this download. [Save the answer](#save-the-answer) with `trial=''`. After an approved deployment, return to the app guide. Never submit from both places.
 
-With permission, download the [eight-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-8677745f). It includes SDK 0.2.3. Expect `OK` before extraction. Keep the folder intact. Stop on any error.
+With permission, download the [ten-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-68df1997). It includes SDK 0.2.3, the lost-reply rehearsal and the answer recovery script. Expect `OK` before extraction. Stop on any error. If the directory exists, use a fresh path for `tools` and the same path wherever you see `$HOME/hosted-trial-tools` below. Keep each folder intact.
 
 ```sh
 (
@@ -54,8 +54,8 @@ With permission, download the [eight-file archive](https://github.com/primitives
   tools="$HOME/hosted-trial-tools"
   zip="$tools/hosted-trial-runtime.zip"
   mkdir -m 700 "$tools" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-8677745f/hosted-trial-runtime.zip' &&
-  printf '%s  %s\n' 4f7cdac63a63ebe33b4854b50d8d02bf3bb2f454bbe7c56736035d59c218c046 "$zip" | shasum -a 256 -c - &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-68df1997/hosted-trial-runtime.zip' &&
+  printf '%s  %s\n' 38368c4b43e9cb089573c947d4a3ef0ec1aeae2c1128308ee7cfcaf75fe8b3e9 "$zip" | shasum -a 256 -c - &&
   unzip -q "$zip" -d "$tools"
 )
 ```
@@ -290,7 +290,15 @@ If the helper reports `"reason":"saved-result"`, it couldn't verify the local an
 
 Use this only after the [offline check](#read-the-original-records) found an **accepted** run in the original terminal records and `result.json` is missing. Stop all writers first. If the file exists, keep it and investigate the mismatch. If you lost the worker or its saved result, you can still check the run and charge above.
 
-The [recovery script](restore-answer.mjs) is separate from the ZIP. If you have the checkout, set `restore` to its absolute path. Otherwise, with permission, download just this file before opening your app. Stop on a failed download or checksum.
+The [verified ZIP](#get-the-terminal-helper) includes the [recovery script](restore-answer.mjs). Use the copy you already have.
+
+```sh
+set +x
+unset JOBS_API_KEY
+restore="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/restore-answer.mjs"
+```
+
+**Only for older copies without that file.** Set `restore` to the absolute path in a reviewed checkout or, with permission, download just the script before opening your app. Stop on a failed download or checksum.
 
 ```sh
 set +x

@@ -4,7 +4,7 @@ If your web host discards local files between requests, keep the SQLite queue of
 
 Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal.
 
-Already matched your function? [Check the saved answer offline](#check-the-input-and-result) before installing the builder or signing up.
+Already matched your function? [Check the saved answer](#check-the-input-and-result) or [rehearse a lost reply offline](#rehearse-a-lost-reply-offline) before installing the builder or signing up.
 
 Starting with Django instead? [Compare an invoice match with the saved Django task](../django-match/README.md)
 using the same local replay and bundle checks.
@@ -146,6 +146,8 @@ Run the build with Node 24.24+ on 24.x and npm 11, even if you staged on Node 26
 Using a repository checkout? [Check your own stage](#check-your-own-stage). For a function you staged directly with npx, use the [npm build commands](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app).
 
 ### Check the npm forecast
+
+**No shared disk?** [Rehearse a lost reply offline](#rehearse-a-lost-reply-offline) with the saved forecast before installing build tools or choosing a host.
 
 Using Next.js? [Read the saved answer in your local app](FORECAST.md#try-the-route-locally-before-deploying) before installing build tools or connecting a hosted job.
 
@@ -298,6 +300,32 @@ Expect a single JSON line with the job name, byte count, timeout and `nextjsTime
 Keep jobs that need live data or persistent disk with your app. For a self-contained calculation, check the [30-second estimate](../first-worker-package/README.md#check-a-30-second-job-locally) or use just the [longer job build step](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) if you haven't already. Use the printed job name in place of `measure` and the same timeout.
 
 **Choose one path.** With `nextjsTimeoutSupported: true` (30–120 seconds), you can [use the Next.js actions](../next-hosted-report/README.md#prepare-your-report-once). The [terminal](TERMINAL.md) supports 30–3,600 seconds. A local match cannot guarantee completion within that limit. A hosted run needs workspace credit and separate approvals for deployment and submission.
+
+#### Rehearse a lost reply offline
+
+After `matchesSavedResult: true`, try both outcomes with your own **synthetic** sample before installing the builder. If you already tried a real submission, [read the original records](TERMINAL.md#read-the-original-records) instead.
+
+Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [terminal helper ZIP](TERMINAL.md#get-the-terminal-helper) includes [check-answer.mjs](check-answer.mjs). Download and verify it once, outside the app and stage. If your copy has no `check-answer.mjs`, get the new ZIP in a fresh directory and update `check` below. Keep your old files.
+
+For the npm CLI's `demo-1`, run this from `forecast-worker/` or `invoice-worker/`. For your own report, start in its app root and set the worker, ID, original input and compared stage inside the block.
+
+```sh
+(
+  set -o pipefail
+  unset JOBS_API_KEY
+  check="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/check-answer.mjs"
+  worker=first-job/worker.mjs
+  local_id=demo-1
+  input_file=sample.json
+  stage=review
+  node "$worker" result-checked "$local_id" < "$input_file" |
+    node "$check" "$stage" "$input_file" --rehearse
+)
+```
+
+Look for `simulationOnly: true` and one simulated run in each disposable ledger. With a saved receipt, reopening shows `unverified` until you check the hosted answer. With a lost reply, it shows `unknown`. For a real lost reply, [read the original records](TERMINAL.md#read-the-original-records) and reconcile that request. Never resubmit to find out.
+
+This checks the original files and saved answer, then substitutes a local fixture for the SDK. It doesn't run your calculation, contact a service, read real trial records or approve anything. To continue, [check the forecast bundle](#check-the-npm-forecast) or [start with your own local match](TERMINAL.md#start-with-the-local-match). The terminal trial needs a private disk for the operator’s records, a verified account, workspace credit and separate approvals for uploading code and spending credit.
 
 #### Input and result limits
 

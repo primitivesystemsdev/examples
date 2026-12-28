@@ -2,7 +2,7 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
-**Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package.
+**Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
 **Using TanStack Intent?** [Read the packaged forecast skill](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Already finished it? [Compare your saved result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
 

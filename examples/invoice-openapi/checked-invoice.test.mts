@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -23,6 +23,9 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   const options = { env: {}, timeout: 30000, encoding: "utf8" } as const;
   execFileSync(process.execPath, [cli, "--init", "--example"], { ...options, cwd: root });
   const cwd = join(root, "invoice-worker");
+  const input = readFileSync(join(import.meta.dirname, "openapi.json"));
+  assert(input.equals(readFileSync(join(cwd, "openapi.json"))),
+    "openapi.json differs from the installed package. No job was saved.");
   const { handleInvoiceRequest } = await import(pathToFileURL(join(cwd, "route.mjs")).href);
   const summary = () => JSON.parse(execFileSync(process.execPath,
     ["first-job/worker.mjs", "summary"], { ...options, cwd }));

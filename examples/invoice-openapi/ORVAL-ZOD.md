@@ -7,6 +7,8 @@ Generate [Zod schemas](https://orval.dev/docs/guides/zod/) for each HTTP
 status alongside the [fetch client](ORVAL.md). The
 [adapter](checked-invoice.mts) checks the reply before returning a result.
 
+Already generated the [npm example](ORVAL.md#without-a-checkout)? [Keep using that folder](#without-a-checkout).
+
 ## Try it locally
 
 From the repository root, use Bash or Zsh on macOS or Linux, npm 11 and Node
@@ -20,7 +22,7 @@ demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice-zod.XXXXXXXX") &&
   cd "$demo" &&
   printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
   npm install --workspaces=false --ignore-scripts --no-audit --no-fund --save-exact \
-    orval@8.55.0 zod@4.6.7 typescript@7.1.2 @types/node@24.19.5 @primitivesystemsdev/first-worker@0.61.5 &&
+    orval@8.55.0 zod@4.6.7 typescript@7.1.2 @types/node@24.19.5 @primitivesystemsdev/first-worker@0.61.6 &&
   ./node_modules/.bin/orval --config ./orval-zod.config.mjs &&
   ./node_modules/.bin/tsc --noEmit --strict --target es2023 --module nodenext \
     --types node --allowImportingTsExtensions checked-invoice.test.mts &&
@@ -34,6 +36,25 @@ ordered amounts. The owner recovers 250 cents. Even after an intentional
 repeat, another owner's older invoice with the same ID and amounts stays
 pending. The test checks that only those two jobs exist before cleanup.
 The other tests inject bad replies. No server or account is needed.
+
+## Without a checkout
+
+Start in the directory where you ran [the Orval demo with `--local`](ORVAL.md#without-a-checkout).
+Keep its `openapi.json`, `orval.config.mjs` and dependencies. Save the raw
+[validator config](orval-zod.config.mjs), [adapter](checked-invoice.mts) and
+[tests](checked-invoice.test.mts) alongside them. Review those files first.
+The generator replaces `invoice.ts` and writes `invoice.zod.ts`.
+
+```sh
+npm install --workspaces=false --ignore-scripts --no-audit --no-fund --save-exact zod@4.6.7 &&
+  ./node_modules/.bin/orval --config ./orval-zod.config.mjs &&
+  ./node_modules/.bin/tsc --noEmit --strict --target es2023 --module nodenext \
+    --types node --allowImportingTsExtensions checked-invoice.test.mts &&
+  node --test checked-invoice.test.mts
+```
+
+Expect the same four passing tests. The first checks the local contract
+against the installed worker before it saves an invoice.
 
 ## In your app
 

@@ -1,26 +1,32 @@
 # How do I add a first background worker to a web app?
 
-A customer clicks **Export**, closes the tab and returns after a deploy. Their file should be there. Save the request and its owner before returning HTTP 202. Keep the same request ID on every retry.
+A customer asks for an export and closes the tab. Save the request with its owner and a stable ID before returning HTTP 202. Let a worker build the file. When the customer returns, check the owner before showing the result.
 
-**Already sent a request?** Skip setup and don't submit again. [Check the saved ID and original file](#did-my-request-save), [confirm the invoice POST](#recover-a-lost-http-reply), [check a node-cron task](#did-my-node-cron-task-save-the-request) or [recover an older CSV](#save-a-csv-from-an-older-starter). For a hosted TypeScript job, [read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records).
+**Already sent a request?** Skip setup. [Check the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a scheduled or hosted job, [check node-cron](#did-my-node-cron-task-save-the-request) or [read the hosted trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). [Recover an older CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
 
-**Restoring a local queue?** Stop the app and workers first. If a `-journal`, `-wal` or `-shm` file remains without its `requests.sqlite` or `first-export.sqlite`, keep the files together and find the original queue or a consistent backup. New workers from first-worker 0.42.1 on npm or gh-first-worker v1.15.0 stop in this case. Older copies stay unchanged. An empty folder can still start a new queue.
+**Starting from scratch?** From the root of this checkout, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+```sh
+node examples/invoice-job/first-report.mjs
+```
+
+Bob loses the reply and checks the same request. He gets 7 cents, Alice gets 250 and changing Bob’s input gets HTTP 409. The example uses synthetic owners and deletes its temporary queues. [Keep an invoice worker without cloning this repo](#start-without-a-function) or [try a Python worker](#try-a-python-worker).
 
 ## Try the report in your app
 
-If the function already exists, use one small synthetic `sample.json`. Start in the package that owns `src/report.ts`. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. For a CommonJS app use an ESM `.mts` entry and adjust the path. Allow npm to download the CLI.
+Use the same Node versions, npm 11 and Bash or Zsh. Start in the package that owns `src/report.ts` with one small, synthetic `sample.json`. For a CommonJS app, use an ESM `.mts` entry and adjust the path. Allow npm to download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.ts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.4 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
-Look for `"mode":"review"`, the entry digest and input size. This checks the path and JSON without loading your app. **Changing an imported helper leaves the entry digest unchanged.** Read the export and imports yourself. Use relative paths with extensions that plain Node can resolve.
+Look for `"mode":"review"`, the entry digest and input size. This checks the path and JSON without loading your app. An imported helper can change while the entry digest stays the same. Read the export and its imports. Use explicit extensions in relative paths.
 
 For a pure calculation you trust, [run one temporary job with a two-minute limit](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). It runs with your permissions. Compare the result with a known answer. A clean run removes the temporary queue.
 
-**Comparing the answer before you choose a host?** Don’t stage the temporary `try-1`. That ID can belong to a different job in `first-job/`. If you already tried saving a request, [check the original](#did-my-request-save).
+**Want to keep the answer?** [Create a worker and save `report-1`](../examples/first-worker-package/README.md#create-the-worker) on persistent disk. This runs the calculation again. Never look up the trial ID `try-1` in another queue. It could be someone else’s job.
 
-For a fresh comparison, [check that the TypeScript file stands alone](#can-the-function-run-on-its-own), then [save and finish one request](#save-and-finish-one-request) with the same export and input bytes. This runs your calculation again. Check that `result-checked` matches the trial’s `result` before [staging the saved ID](#take-the-finished-calculation-to-a-serverless-app).
+Local workers can load helpers. For a [standalone comparison](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app), [check for runtime imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own) before saving. Use the same `report-1` and original input bytes.
 
 ## Where should a 90-second report run?
 
@@ -714,6 +720,8 @@ The local match and [cost check](#check-the-cost-before-uploading-a-job) need no
 To write the adapter yourself, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
 
 ### Did my request save?
+
+**Restoring a local queue?** Stop the app and workers first. If a `-journal`, `-wal` or `-shm` file remains without its `requests.sqlite` or `first-export.sqlite`, keep the files together and find the original queue or a consistent backup. New workers from first-worker 0.42.1 on npm or gh-first-worker v1.15.0 stop in this case. Older copies stay unchanged. An empty folder can still start a new queue.
 
 To check only, use `confirm` on a function or invoice worker generated by 0.11.0 or later. It never submits a request or runs your function. Check the original path with `pwd -P` and verify the original disk. Two queues can have the same ID and input.
 

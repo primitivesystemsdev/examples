@@ -13,7 +13,9 @@
 | [AI SDK](https://primitivesystemsdev.github.io/examples/skills/#approved-job-receipt) | I said yes and closed the chat. Did the paid job start? |
 | [Next.js CSV](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) | How do I check an export after losing the HTTP reply? |
 
-**Trying your own TypeScript report?** If you may have saved it, [confirm the original ID and input](../../skills/first-node-csv-worker/SKILL.md#did-the-request-save) beside your app’s `first-job/`. Once it succeeds, [compare the result offline](../../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app) there. The stock forecast uses a separate queue. For a new trial, [review your function before timing one call in a temporary queue](../../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue).
+**Trying your own TypeScript report?** If you may have saved it, [confirm the original ID and input](../../skills/first-node-csv-worker/SKILL.md#did-the-request-save) beside your app’s `first-job/`. After success, [compare the saved result offline](../../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app) only for a self-contained `.ts` or `.mts` export. Keep runtime imports with your app. The stock forecast uses a different queue.
+
+Starting fresh? [Review your function before timing one call in a temporary queue](../../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) or [save a report on private, persistent disk](../../skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function). For the guide’s `sum.mts` example, put `[50,75,125]` in a new `sample.json` before saving.
 
 **Can the job stop when the tab closes?** [Try a forecast in a Web Worker](https://primitive-stockroom.vercel.app/). It runs in this tab and saves one sample in browser storage. To run the same calculation in another process, download the replay and [queue it on one machine](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md).
 

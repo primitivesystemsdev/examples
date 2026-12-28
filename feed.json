@@ -13,6 +13,58 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a1e28e47e81c2ed725bb45c7f183b2f37acf68db",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a1e28e47e81c2ed725bb45c7f183b2f37acf68db/examples/openai-agents-forecast/README.md",
+      "title": "What if permission changes while an OpenAI agent is waiting for approval?",
+      "content_text": "Use the local Agents SDK example to pause two tool calls. Recheck permission when each one resumes. A job saved before access changed stays pending. The other save is refused. Read the original job from a fresh agent and check that the queue has just one request.",
+      "date_published": "2026-12-28T20:48:07Z",
+      "tags": [
+        "openai-agents",
+        "typescript",
+        "tool-approval",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/977cec7f6c4d74b66d5e3358f27a5639d3846ba1",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/977cec7f6c4d74b66d5e3358f27a5639d3846ba1/README.md",
+      "title": "Can I try a CSV worker in VS Code without installing Node or Git?",
+      "content_text": "Download the project ZIP and checksum from the linked release. Review the files before opening the Dev Container. Save November, close the terminal and check that same request after reopening the folder. The example produces 100,000 rows. Keep the SQLite file if you need to check the job again.",
+      "date_published": "2026-12-28T20:34:32Z",
+      "tags": [
+        "vscode",
+        "devcontainers",
+        "csv",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9a84d494dfd241a8f66632060df6c1e928c99caa",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9a84d494dfd241a8f66632060df6c1e928c99caa/examples/fastapi-match/WORKER.md",
+      "title": "Would a TypeScript worker match my saved Python invoice result?",
+      "content_text": "Read the original November receipt from the SQLite sample. Review the three staged files before trying the TypeScript calculation offline. Both should find two invoices. If your machine can finish the work in time, keep the local worker.",
+      "date_published": "2026-12-28T20:27:17Z",
+      "tags": [
+        "python",
+        "typescript",
+        "invoice-matching",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3c4af7ac84fa16bc77b94f89ac09731ee9a074a2",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3c4af7ac84fa16bc77b94f89ac09731ee9a074a2/examples/first-worker-package/README.md",
+      "title": "Where can a coding agent find the PostgreSQL worker for my own query?",
+      "content_text": "First Worker 0.61.5 includes `skills/primitive-postgres-report/SKILL.md`. Start with the overdue bills query and a disposable PostgreSQL database. The worker reads live rows after pickup. Submit the same ID for two owners and check that each sees only their own result.",
+      "date_published": "2026-12-28T20:00:06Z",
+      "tags": [
+        "postgresql",
+        "typescript",
+        "agent-skills",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/076cbea2f85ff01a7fb386c0a19d0423aeaf9522",
       "url": "https://github.com/primitivesystemsdev/examples/blob/076cbea2f85ff01a7fb386c0a19d0423aeaf9522/examples/vite-export/README.md",
       "title": "How do I add my first worker to a Vite React app for a CSV report?",

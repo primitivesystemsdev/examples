@@ -426,7 +426,7 @@ The source checks compare your copy byte for byte with the guide in the checkout
 
 Use the directory to choose the last argument. For a project copy made by `skills@1.12.2`, use `codex` for `.agents/skills/` even if you chose Cursor, GitHub Copilot, OpenCode or [Windsurf](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/src/agents/definitions.ts#L810-L815). Use `claude-code` for `.claude/skills/`. The check reads files without starting an agent.
 
-GitHub CLI adds metadata to the file, so its copies fail the source checks. `--gh-installed` checks the whole file, including that metadata, against the revision you name.
+For the six **1.48.0** guides from this repository, run `gh --version` and use `--gh-installed` below. GitHub CLI 2.108.0 adds the repository ID to the file. The check recognizes the full files from 2.94.0 and 2.108.0 and prints each matching digest. Use the exact commit for a pinned install or the release tag for an automatic install. Keep the file intact if the check fails. The source check is for copies without GitHub metadata.
 
 ### Check which worker guide Amp sees
 
@@ -436,12 +436,12 @@ From your project, run `amp skills list` to check discovery. [Amp uses the first
 
 ## Find the guide in your editor
 
-GitHub CLI 2.94.0 uses the same folders for the [FastAPI](#try-a-first-fastapi-worker), [Django](#try-a-first-django-worker), [Pydantic AI](#try-a-first-pydantic-ai-worker) and [Node.js](#build-a-first-csv-export-worker) guides. Set `client` in the example you choose.
+Use these project folders for the [FastAPI](#try-a-first-fastapi-worker), [Django](#try-a-first-django-worker), [Pydantic AI](#try-a-first-pydantic-ai-worker) and [Node.js](#build-a-first-csv-export-worker) guides. Set `client` in the example you choose.
 
 | Coding agent | Set this value | Where GitHub CLI installs the guide |
 | --- | --- | --- |
 | [JetBrains Junie](https://junie.jetbrains.com/docs/agent-skills.html) | `client=junie` | `.junie/skills/` |
-| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) | `client=windsurf` | `.windsurf/skills/` |
+| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) | `client=universal` | `.agents/skills/` |
 | [Cline](https://github.com/cline/cline/pull/9074) | `client=cline` | `.agents/skills/` |
 | [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `client=gemini-cli` | `.agents/skills/` |
 | [Zed](https://zed.dev/docs/ai/skills) | `client=universal` | `.agents/skills/` |
@@ -450,7 +450,7 @@ For Zed, use the project scope and open the Git root as a trusted worktree. The 
 
 Check what your editor already loads before installing another copy. Junie reads `.agents/skills/` in trusted projects. [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) reads `.devin/skills/`, `.agents/skills/` and the older `.windsurf/skills/`.
 
-If `gh` rejects `--agent windsurf`, [GitHub CLI 2.108.0](https://github.com/cli/cli/blob/v2.108.0/internal/skills/registry/registry.go#L175-L178) uses `devin` for `.devin/skills/`. For a fresh PostgreSQL guide, use the [shared project copy](../README.md#install-the-first-nodejs-worker-skill-in-your-project). Choose `skill=first-postgres-worker` and `--agent windsurf` with `skills@1.12.2`. [Verify that copy](#choose-the-check-for-your-copy) with `--postgres-source ../my-app codex`.
+For a new [Devin Local project](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/devin), use `client=universal` with either GitHub CLI version. Already have a guide? Check it in place. Use `devin` as the last argument of `--gh-installed` for a [2.108.0 install](https://github.com/cli/cli/blob/v2.108.0/internal/skills/registry/registry.go#L175-L178) under `.devin/skills/`, or `windsurf` for a 2.94.0 copy under `.windsurf/skills/`.
 
 After installation, start a fresh session and ask the agent to show the guide’s path before it runs anything. If you see two copies, compare their contents and keep the one you reviewed. For GitHub CLI copies, `--gh-installed` checks the path in the table above. It can’t tell you which file the editor chose.
 
@@ -461,7 +461,7 @@ Django's `ImmediateBackend` runs inline. If the project already has a worker,
 use it. For a new queue on one private machine, [review the Django guide](../skills/first-django-worker/SKILL.md).
 [Follow four requests](../skills/first-django-worker/SKILL.md#if-the-view-still-waits) to see which one returns before the worker finishes. The example uses Django 6.1.4 and synthetic invoices.
 
-In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
+In a trusted project, preview the guide with GitHub CLI 2.94.0 or 2.108.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
 
 ```sh
 rev=fc52429e6555ad75d935feee54ed264aa3e76416
@@ -604,7 +604,7 @@ Expect `codex approved-job-receipt matches`. The check includes the contents of 
 
 ### Install the approval guide with GitHub CLI
 
-Already copied the guide? Skip this install. For a fresh project, start in the examples checkout and use GitHub CLI 2.94.0. Review the pinned guide and the [separate checks](https://github.com/primitivesystemsdev/examples/blob/fc52429e6555ad75d935feee54ed264aa3e76416/skills/approved-job-receipt/references/acceptance.md) before installing.
+Already copied the guide? Skip this install. For a fresh project, start in the examples checkout and use GitHub CLI 2.94.0 or 2.108.0. Review the pinned guide and the [separate checks](https://github.com/primitivesystemsdev/examples/blob/fc52429e6555ad75d935feee54ed264aa3e76416/skills/approved-job-receipt/references/acceptance.md) before installing.
 
 ```sh
 project=../my-app
@@ -675,7 +675,7 @@ To let an approved forecast finish after the chat closes, [review the Pydantic A
 
 The guide is one Markdown file that helps your agent plan the change in your app. The [forecast demo](../python/CHAT.md) is a separate download with Python code you can run locally on synthetic data.
 
-In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
+In a trusted project, preview the guide with GitHub CLI 2.94.0 or 2.108.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
 
 ```sh
 rev=fc52429e6555ad75d935feee54ed264aa3e76416
@@ -776,7 +776,7 @@ If your team already uses uv, [share the worker in a dependency group](../python
 
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
-In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code`, [`kiro-cli`](#use-a-worker-in-kiro-cli) or the [value for your editor](#find-the-guide-in-your-editor).
+In a trusted project, preview the skill using GitHub CLI 2.94.0 or 2.108.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code`, [`kiro-cli`](#use-a-worker-in-kiro-cli) or the [value for your editor](#find-the-guide-in-your-editor).
 
 ```sh
 rev=fc52429e6555ad75d935feee54ed264aa3e76416
@@ -931,7 +931,7 @@ Using Factory Droid? [Pin the guide in your project manifest](#pin-the-node-guid
 
 Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
 
-From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
+From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use 2.94.0 or 2.108.0 for the metadata check. Set `client` to match your editor.
 
 - [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), [Amp](#check-which-worker-guide-amp-sees) (`amp`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
@@ -1182,7 +1182,7 @@ To check an older commit, replace the commit after `--copilot-worker` with its o
 
 Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
 Use the pinned guide, the matching [offline ZIP](offline-skills.md) with its
-license under `.agents/`, or the verified GitHub CLI 2.94.0 copy. GitHub CLI’s
+license under `.agents/`, or a verified GitHub CLI 2.94.0 or 2.108.0 copy. GitHub CLI’s
 `--from-local` adds a machine-specific path, so that copy will fail this check.
 If the check fails, inspect `/skills info first-node-csv-worker` in Copilot
 and review any duplicate, disabled or changed copy before proceeding.

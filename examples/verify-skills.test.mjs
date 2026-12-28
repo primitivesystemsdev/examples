@@ -1556,6 +1556,34 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   checkPickerGuide(name, tree146, "1.46.0", ref146, ref145, guide146(name));
   checkPickerGuide(name, tree147, "1.47.0", ref147, ref146, guide147(name));
   checkPickerGuide(name, tree148, "1.48.0", ref148, ref147, guide148(name));
+  test("GitHub CLI 2.108.0 checks the repository ID and all bytes for " + name, t => {
+    const { project, run } = check(t, "codex", "claude-code");
+    const codex = join(project, ".agents", "skills", name, "SKILL.md");
+    const claude = join(project, ".claude", "skills", name, "SKILL.md");
+    const digest = text => createHash("sha256").update(text).digest("hex");
+    for (const pin of [true, false]) {
+      const ref = pin ? ref148 : "refs/tags/skills-v1.48.0";
+      const version = pin ? ref148 : "skills-v1.48.0";
+      const legacy = githubInstall(name, guide148(name), ref, tree148, pin);
+      const current = legacy.replace("    github-tree-sha:", '    github-repo-id: "1502382555"\n    github-tree-sha:');
+      const verify = () => run(name + "@" + version);
+      writeFileSync(codex, current);
+      writeFileSync(claude, legacy);
+      const result = verify();
+      assert.equal(result.status, 0, result.stderr);
+      for (const text of [current, legacy]) assert.ok(result.stdout.includes("sha256:" + digest(text)));
+      if (name === "first-node-csv-worker") {
+        const row = { name, path: join(".agents", "skills", name), enabled: true, source: "project" };
+        assert.equal(copilotList(project, [row], version).status, 0);
+        assert.notEqual(copilotList(project, [row], pin ? "skills-v1.48.0" : ref148).status, 0);
+      }
+      writeFileSync(codex, current.replace("1502382555", "1502382556"));
+      assert.match(verify().stderr, /differs from the reviewed file/);
+      writeFileSync(codex, current);
+      editSameSize(codex);
+      assert.match(verify().stderr, /differs from the reviewed file/);
+    }
+  });
 
   if (frozen137.includes(name)) {
     test("verify the archived 1.37.0 source independently of the current " + name, t => {

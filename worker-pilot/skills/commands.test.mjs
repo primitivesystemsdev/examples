@@ -30,7 +30,7 @@ const clientRows = [
   ["amp", "Amp", ".agents"],
   ["kiro-cli", "Kiro CLI", ".kiro"],
   ["junie", "JetBrains Junie", ".junie"],
-  ["windsurf", "Devin Local (Windsurf)", ".windsurf"],
+  ["windsurf", "Devin Local (Windsurf)", ".agents", "universal"],
   ["cline", "Cline", ".agents"],
   ["gemini-cli", "Gemini CLI", ".agents"],
   ["zed", "Zed", ".agents", "universal"],
@@ -129,6 +129,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("own-report").hidden, guide !== "first-node-csv-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
   assert.equal(get("zed-check").hidden, client !== "zed");
+  for (const id of ["devin-check", "devin-legacy"]) assert.equal(get(id).hidden, client !== "windsurf");
   assert.equal(get("copilot-check").hidden, client !== "github-copilot");
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
   const [, , folder] = clientRows.find(([id]) => id === client);
@@ -164,6 +165,31 @@ for (const row of guideRows) {
     });
   }
 }
+
+test("Devin Local opens the verified ZIP and invokes the selected guide by name", async () => {
+  const copied = [];
+  const { get, pickGuide, pickClient, copyButton } = openPage("#first-node-csv-worker/devin", {
+    writeText: text => copied.push(text),
+  });
+  assert.equal(get("agent").value, "windsurf");
+  const stale = openPage("#first-node-csv-worker/windsurf", { source: script.replace(pin, "0".repeat(40)) });
+  assert.equal(stale.get("zip").open, false);
+  assert.equal(stale.get("devin-legacy").hidden, true);
+  assert.equal(get("zip").open, true);
+  assert.equal(get("zip-file").textContent, ".agents/skills/first-node-csv-worker/SKILL.md");
+  assert.equal(get("example").href, get("source").href + "#start-with-an-editable-typescript-example");
+  await copyButton("prompt").onclick();
+  assert.match(copied.at(-1), /^\/first-node-csv-worker .*terminal.*save reply/);
+  get("other-question").onclick();
+  assert.match(get("prompt").textContent, /^\/first-node-csv-worker .*serverless/);
+  pickGuide(approval);
+  assert(get("prompt").textContent.startsWith("/" + approval + " "));
+  assert.equal(get("zip-checks").textContent, `.agents/skills/${approval}/references/acceptance.md`);
+  pickClient("cursor");
+  assert.equal(get("devin-legacy").hidden, true);
+  assert.equal(get("zip").open, false);
+  assert(!get("prompt").textContent.startsWith("/"));
+});
 
 test("the picker suggests a Zed invoice and keeps the alternate question", () => {
   const { get, pickClient, location } = openPage("#first-node-csv-worker/zed");
@@ -661,6 +687,14 @@ test("keeps the acceptance checks with the approved job through editor and guide
 
 test("checks only the pinned GitHub CLI files for the selected guide and agent", async () => {
   assert.ok(page.includes('<details id="check-pin" class="path" hidden>'));
+  const withRepoId = {
+    "first-node-csv-worker": "3eb6c39da1fc661c8decc86865f70525b44b6096c45f5ecbae727a48ee6e9c72",
+    "first-postgres-worker": "54f1f248061e92f4b006ca2d43695d424b0cc7797652750701c5ffec4a530218",
+    "first-fastapi-worker": "941d0872d38f67e31c68fd43e404cbb2be19398b34a63bd66bec177d83a318a6",
+    "first-django-worker": "36b943d864d7bff41fd39599e6104a1dbfaa08aa47a4ea9178f4c8e4ef3af8f1",
+    "first-pydantic-ai-worker": "c9936e46473f43ec602b36046c2058aa31551277a6d767d97ad4384b7a33e400",
+    "approved-job-receipt": "3a698777d9ab31288b7b8883b4b721bcc4cacd24d0b7683934cb5c27450be2cd",
+  };
   const hashes = {
     "first-node-csv-worker": "221cacc3141263510a91c40b7f72dcca9948346c6ebdcc0674bac5be15e77cba",
     "first-fastapi-worker": "b7bf414c6f3ec4f1a90e5247c3b9c0649d5a8609fd33c081d6ecb703c99909f1",
@@ -682,8 +716,12 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
       const base = folder + "/skills/" + guide;
       const extra = guide === approval ? " " + acceptance + " " + base + "/references/acceptance.md" : "";
       const expected = "printf '%s  %s\\n' " + hashes[guide] + " " + base + "/SKILL.md" + extra + " | shasum -a 256 -c -";
+      const current = visible ? expected.replace(hashes[guide], withRepoId[guide]) : "";
+      assert.equal(ui.get("verify-current").textContent, current);
       assert.equal(ui.get("verify").textContent, visible ? expected : "");
       if (visible) {
+        await ui.copyButton("verify-current").onclick();
+        assert.equal(copied, current);
         await ui.copyButton("verify").onclick();
         assert.equal(copied, expected);
       }

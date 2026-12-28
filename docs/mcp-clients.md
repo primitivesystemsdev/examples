@@ -14,7 +14,7 @@ You can look up the example without cloning this repository. If your editor alre
 
 [Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522primitiveDocs%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fprimitivesystems.dev%252Fmcp%2522%252C%2522headers%2522%253A%257B%2522X-Primitive-Telemetry%2522%253A%2522off%2522%257D%257D) · [Review in Cursor](https://cursor.com/install-mcp?name=primitiveDocs&config=eyJ1cmwiOiJodHRwczovL3ByaW1pdGl2ZXN5c3RlbXMuZGV2L21jcCIsImhlYWRlcnMiOnsiWC1QcmltaXRpdmUtVGVsZW1ldHJ5Ijoib2ZmIn19)
 
-The link may open your editor. Before adding the server, check the name `primitiveDocs`, HTTP URL `https://primitivesystems.dev/mcp` and one header, `X-Primitive-Telemetry: off`. It opts out of aggregate measurement. Stop if prompted for a Primitive key or local command.
+The link may open your editor. Before adding the server, check the name `primitiveDocs`, HTTP URL `https://primitivesystems.dev/mcp` and one header, `X-Primitive-Telemetry: off`. It opts out of aggregate measurement. For these direct HTTP links, stop if prompted for a Primitive key or local command.
 
 In a new chat, ask one question.
 
@@ -154,7 +154,19 @@ Look for **Primitive Systems Docs** (`primitive-systems`). Skip the install if y
 mcpm install primitive-systems
 ```
 
-MCPM 2.15.0 asks before saving `https://primitivesystems.dev/mcp` to its global configuration. That entry has no headers. It needs no Primitive key. Check that your client lists the server before asking the [read-only worker question](#find-the-csv-worker-in-vs-code-or-cursor). Use the name your client shows in place of `primitiveDocs`.
+MCPM 2.15.0 asks before saving `https://primitivesystems.dev/mcp` in its global configuration. The entry has no headers and needs no Primitive key. Check your editor separately.
+
+**Using Cursor?** If there’s no existing connection, this command adds one to `.cursor/mcp.json`. Run it from a trusted project root only after approving that file change. The file may be shared with teammates.
+
+```sh
+mcpm client edit cursor --file .cursor/mcp.json --add-server primitive-systems
+```
+
+Review `mcpm_primitive-systems` before enabling it. Expect just the local proxy command `mcpm run primitive-systems`. Restart Cursor. If it can’t find `mcpm`, remove this entry and use the [direct HTTP setup](#find-the-csv-worker-in-vs-code-or-cursor).
+
+Check that your client lists `get_example`, then ask the [read-only worker question](#find-the-csv-worker-in-vs-code-or-cursor) using the name your client shows in place of `primitiveDocs`.
+
+To remove just this project's connection, run `mcpm client edit cursor --file .cursor/mcp.json --remove-server primitive-systems` and restart Cursor. The global entry stays available.
 
 ### Check the answer
 

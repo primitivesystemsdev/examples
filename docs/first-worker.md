@@ -535,6 +535,12 @@ If your host discards files between requests, keep the SQLite queue on your deve
 - **Have a function but no queue?** Get approval for any download and local execution. [Save your first result](../examples/first-worker-package/README.md#run-a-function-from-your-app) using a synthetic `sample.json`. Use the same TypeScript path and export for `--check-entry` and `--init --from`. Stop at the first `report-1` result.
 - **Ready to compare?** Keep the same ID and input. For a 90-second report, [allow 120 seconds and check the cost of one attempt](#try-your-90-second-report-on-primitive). For a short calculation, [use 30 seconds](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Review all three staged files before comparing. Stop after the local check. Even a match can carry a [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue).
 
+**Check the price without running a job.** If you use MCPM, `mcpm search 'background worker' --table` finds [Primitive Systems Docs](mcp-clients.md). If your client is connected, ask with sample numbers only.
+
+> Can the job fetch data over HTTPS? Check `job_limits`, then call `estimate_job` with `{"timeoutSeconds":120,"maxAttempts":1,"attemptSeconds":[90]}`.
+
+The job can’t call external APIs. Pass a snapshot or choose a worker with network access. For 90 seconds including launch, expect to use $0.009 of a $0.018 hold before credits and tax. The lookup itself reserves and charges nothing.
+
 **Already matched with a 120-second timeout?** Keep the original stage and input. Skip the 30-second commands below and [continue from the match](#compare-one-hosted-answer).
 
 **Does the calculation take 30 seconds or more?** For a 45-second report, [stage it with a longer timeout](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh folder. Use that guide through the preview. If you saved `sample-1`, replace `report-1` with `sample-1` in the staging command and set `local_id=sample-1` in the [terminal guide](../examples/bring-a-job/TERMINAL.md#save-the-answer). If the calculation finishes comfortably within 30 seconds, follow the commands below.

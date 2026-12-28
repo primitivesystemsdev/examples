@@ -27,7 +27,25 @@ function queryDemo() {
       "For a new trial, review and save the guide's bills.mts in an empty private folder. " +
       "Run First Worker with --init --postgres --report './bills.mts#buildReport'. " +
       "Setup doesn't run your code or connect to PostgreSQL. Each attempt reads current rows. Check the result fits 64 KiB.",
-    guide: "https://github.com/primitivesystemsdev/examples/blob/627ad9df65ac22636bb6ee0549ea66b991304963/examples/postgres-report/README.md",
+    guide: "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md",
+  };
+}
+
+// Only this preset promises the packaged forecast and its known answer.
+function forecastDemo() {
+  const plan = choose({ ...DEMO, sharedPrivateDisk: false });
+  return {
+    ...plan,
+    reason: "This sample assumes a 90-second standalone TypeScript forecast with small synthetic data. " +
+      "It can't run inside a request or a browser. The app has no queue or shared disk. " + plan.reason,
+    nextCheck: "If you saved this forecast before or lost a reply, skip setup. " +
+      "Return to the original folder and confirm the same ID and input there first. Do not resubmit. " +
+      "Otherwise, start in an empty private folder. " +
+      "Rerun the same First Worker command with --init --forecast in place of --where --demo forecast. " +
+      "Review the files, then follow the guide to finish demo-1 and compare a standalone copy with the saved answer. " +
+      "Expect 623 stockouts in 10,000 simulated months and a match. The comparison runs only on your machine. " +
+      "Stop before deployment. Uploading code or data needs separate approval.",
+    guide: "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app",
   };
 }
 
@@ -64,6 +82,7 @@ export async function runPlacement(args, input = process.stdin) {
     if (args.length === 0) return choose(await readFacts(input));
     if (args.length === 1 && args[0] === "--demo") return choose(DEMO);
     if (args.length === 2 && args[0] === "--demo" && args[1] === "query") return queryDemo();
+    if (args.length === 2 && args[0] === "--demo" && args[1] === "forecast") return forecastDemo();
   }
-  throw new Error("Pipe one JSON object with no other options, or use --demo or --demo query.");
+  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query or --demo forecast.");
 }

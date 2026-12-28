@@ -22,6 +22,7 @@ try {
   // Keep npm guides separate from the repository's independently released skills.
   const guides = new Map([
     ["skills/primitive-local-forecast/SKILL.md", "./forecast-skill.md"],
+    ["skills/primitive-compare-forecast/SKILL.md", "./compare-forecast-skill.md"],
     ["skills/primitive-tanstack-postgres/SKILL.md", "./postgres-skill.md"],
     ["skills/primitive-postgres-report/SKILL.md", "./query-skill.md"],
     ["skills/primitive-nextjs-postgres/SKILL.md", "./next-skill.md"],

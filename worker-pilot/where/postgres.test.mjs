@@ -21,7 +21,8 @@ const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625
 const QUERY = "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
-const CONDITIONAL_LINKS = ["handoff", "postgres-query", "postgres", "trial", "rehearsal"];
+const TERMINAL_GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md";
+const CONDITIONAL_LINKS = ["handoff", "postgres-query", "postgres", "trial-receipt", "trial-cost", "trial", "rehearsal"];
 const PRESETS = {
   report: "local_worker",
   stateless: "compare_hosted",
@@ -34,7 +35,7 @@ const PRESETS = {
 // Each path has a heading, then any conditional links in page order.
 const CHOICES = {
   local_worker: ["Run a local worker", "handoff"],
-  compare_hosted: ["Compare two worker options", "trial", "rehearsal"],
+  compare_hosted: ["Compare two worker options", "trial-receipt", "trial-cost", "trial", "rehearsal"],
   existing_queue: ["Reuse the queue"],
   browser: ["Use a Web Worker"],
   inline: ["Keep it in the request"],
@@ -456,12 +457,28 @@ ${review}`);
   expectPage(page, "custom", "compare_hosted");
 });
 
-test("the Next.js rehearsal follows the CSV trial only when comparing hosted work", async (t) => {
+test("the original receipt stays available when a longer timeout rules out a new trial", async (t) => {
+  const details = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details.includes(`href="${TERMINAL_GUIDE}#start-with-the-local-match"`));
+  assert.equal(buildElements().get("trial-review").hidden, true);
+  assert.equal(buildElements().get("trial-receipt").hidden, true);
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  for (const limit of ["120", "180", "120"]) {
+    page.select("report-limit", limit);
+    assert.equal(page.element("trial-review").hidden, limit !== "120");
+    assert.equal(page.element("trial-receipt").hidden, false);
+    assert.equal(page.element("trial-receipt").href, `${TERMINAL_GUIDE}#read-the-original-records`);
+  }
+});
+
+test("the terminal receipt comes before the CSV trial and Next.js rehearsal", async (t) => {
   assert.equal(buildElements().get("rehearsal").hidden, true);
   const next = html.match(/<p class="next">(.*?)<\/p>/s)?.[1];
   assert.ok(next);
   const links = [...next.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(([, href, label]) => [label, href]);
-  assert.deepEqual(links.slice(-3), [
+  assert.deepEqual(links.slice(-5), [
+    ["Check a terminal receipt and charge without resubmitting", `${TERMINAL_GUIDE}#read-the-original-records`],
+    ["Estimate a month from one finished job", "https://primitivesystemsdev.github.io/examples/cost/"],
     ["Review a hosted CSV trial", "https://primitivesystems.dev/try"],
     ["Rehearse a lost Next.js reply locally", REHEARSAL],
     ["Compare worker counts", "https://primitivesystemsdev.github.io/examples/"],

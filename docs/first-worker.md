@@ -21,7 +21,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.47.0 --where
 ```
 
-- **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. With a saved synthetic result, [compare locally with a 120-second limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Reports comfortably under 30 seconds can [use the default](#take-the-finished-calculation-to-a-serverless-app). Stop after the comparison and choose a host.
+- **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#try-your-90-second-report-on-primitive) takes a JSON snapshot and runs without network access. Try the same report with a 120-second limit. Reports comfortably under 30 seconds can [use the default](#take-the-finished-calculation-to-a-serverless-app). Stop after the comparison and choose a host.
 - **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. Keep the whole report well under five minutes and run a separate worker on the same primary.
   - **Your tables.** [Preview a live query](#preview-a-live-query) or [queue a TypeScript query](../examples/postgres-report/README.md) that counts overdue bills. Give Alice and Bob the same request ID. Check that each sees only their own count. [Download the Docker example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c) to try it without your own database. Already have the checkout? [Run the same check](../examples/postgres-report/compose/README.md) or [see the Linux run](https://github.com/primitivesystemsdev/examples/actions/runs/52218363142).
   - **Sample orders.** [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account. If the month is final, [try a longer report on fixed rows](../examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) in a separate queue.
@@ -517,9 +517,9 @@ If your host discards files between requests, keep the SQLite queue on your deve
 
 - **Already tried saving?** [Check the original request](#did-my-request-save) first. Use your saved ID and exact file. The npm example uses `report-1` in place of `sample-1`.
 - **Have a function but no queue?** Get approval for any download and local execution. [Save your first result](../examples/first-worker-package/README.md#run-a-function-from-your-app) using a synthetic `sample.json`. Use the same TypeScript path and export for `--check-entry` and `--init --from`. Stop at the first `report-1` result.
-- **Ready to compare?** Keep the same ID and input. For a 90-second report, [allow 120 seconds](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). For a short calculation, [use 30 seconds](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Review all three staged files before comparing. Stop after the local check. Even a match can carry a [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue).
+- **Ready to compare?** Keep the same ID and input. For a 90-second report, [allow 120 seconds and check the cost of one attempt](#try-your-90-second-report-on-primitive). For a short calculation, [use 30 seconds](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Review all three staged files before comparing. Stop after the local check. Even a match can carry a [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue).
 
-**Already matched with a 120-second timeout?** Keep the original stage and input. Skip the 30-second commands below and [check the destination before you upload](#decide-whether-to-move-this-calculation).
+**Already matched with a 120-second timeout?** Keep the original stage and input. Skip the 30-second commands below and [continue from the match](#compare-one-hosted-answer).
 
 **Does the calculation take 30 seconds or more?** For a 45-second report, [stage it with a longer timeout](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh folder. Use that guide through the preview. If you saved `sample-1`, replace `report-1` with `sample-1` in the staging command and set `local_id=sample-1` in the [terminal guide](../examples/bring-a-job/TERMINAL.md#save-the-answer). If the calculation finishes comfortably within 30 seconds, follow the commands below.
 
@@ -630,6 +630,40 @@ gh first-worker check-preview "$stage" "$scratch/validate.json" "$scratch/previe
 In our [stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) test the preview reserved 9,000 microdollars. A limit of `9000` passed. Changing just the limit to `8999` stopped the check. Use the estimate from your files. A failed check can also mean a changed file, price revision or reservation. Read the message before changing the limit.
 
 The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects the original 30-second job with one attempt. The two saved estimates must agree on a 90-second reservation and show no added cost to deploy. The check reads local records. It cannot check a live balance, enforce a spending limit on the service or authorize an upload.
+
+### Try your 90-second report on Primitive
+
+**Tried to submit?** [Read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. Lost the upload reply? Check deployment history and the active version. Already matched locally with a 120-second limit? [Keep that stage](#compare-one-hosted-answer).
+
+Use a standalone TypeScript function that needs no network, database or files. Keep the [wrapped synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) within 256 KiB and the non-null inline JSON answer within 64 KiB. The queue stays on your development machine. Your web host needs no shared disk.
+
+**First local run?** [Save one answer](../examples/first-worker-package/README.md#run-a-function-from-your-app) through `result-checked` for `report-1`. If you already tried saving, [confirm the original request](#did-my-request-save) first. Substitute the original ID and input file throughout, including `local_id` and `input_file` in the terminal guide.
+
+Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x and npm 11. Get permission for downloads. Start in the app root with the original `first-job/` and `sample.json`. Keep the printed path private. Choose a persistent directory outside Git and synced storage in place of `$HOME` if needed.
+
+```sh
+umask 077
+scratch=$(mktemp -d "$HOME/measure.XXXXXXXX") &&
+stage="$scratch/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --stage-job report-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+printf 'Keep this scratch directory: %s\n' "$scratch" &&
+cat "$stage/jobs/"*
+```
+
+**Stop on any error.** Review all three files. Check for 120 seconds and one attempt. The next block runs the calculation again with your permissions. Continue only after approval. In a new shell, return to the same app root and set `scratch` to the exact path printed above.
+
+```sh
+stage="${scratch:?}/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
+```
+
+#### Compare one hosted answer
+
+Require `matchesSavedResult: true` and no [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Keep the same shell, stage and input. If you still need the offline estimate, run only the **build** block in the [120-second guide](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). At `usage-usd-1`, one attempt reserves 180 seconds, or $0.018. This sets no spending cap.
+
+Stop here unless you want a paid run. [Get the terminal helper and save the answer](../examples/bring-a-job/TERMINAL.md#get-the-terminal-helper) before signing in. Use a [development project with TypeScript deployments enabled](#check-a-development-project-before-uploading) and workspace credit. Get approval to deploy, then separate approval to send the input and spend credit.
+
+After any submission attempt, [read the same run](../examples/bring-a-job/TERMINAL.md#read-the-original-records). Only `matched` confirms the answer. Never resubmit to check.
 
 ### Decide whether to move this calculation
 
@@ -1193,4 +1227,4 @@ Expect exit 1. If your schema accepts string IDs, quote the digits and try again
 
 [Check the earliest delivery deadline](plugins.md#can-one-worker-finish-in-time) before choosing a worker. If you lost a submission reply, look up the saved request first. Repeat the same target, input and key only when starting the job late would still be safe.
 
-To see a real hosted run without deploying a job, review the [optional `--run-free-sample` command and its cleanup steps](hosted-export.md#try-the-export-without-cloning-the-repo). It sends fixed synthetic data and uses shared trial capacity. Get approval before running it. To use your own job, start with the [offline TypeScript preview](validate-typescript.md) and [check the cost](nextjs.md#check-cost-before-deployment) before deployment.
+To see a real hosted run without deploying a job, review the [optional `--run-free-sample` command and its cleanup steps](hosted-export.md#try-the-export-without-cloning-the-repo). It sends fixed synthetic data and uses shared trial capacity. Get approval before running it. For your own report, [compare the same TypeScript calculation and check its estimate](#try-your-90-second-report-on-primitive).

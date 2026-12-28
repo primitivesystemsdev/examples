@@ -852,7 +852,8 @@ test("offers the installed guides in a closed disclosure without scripts", () =>
   assert(manifest.files.includes(file));
   const packaged = manifest.files.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path));
   const alternatives = [...body.matchAll(/<li><code>([^<]+)<\/code>/g)].map(match => match[1]);
-  assert.equal(packaged.length, 4);
+  assert.equal(packaged.length, 5);
+  assert.match(body, /<code>primitive-postgres-report<\/code>[^<]*your own TypeScript query[^<]*0\.55\.0/);
   assert.deepEqual([slug, ...alternatives].map(s => `skills/${s}/SKILL.md`).toSorted(), packaged.toSorted());
   assert.match(body, /in both <code>package\.json<\/code> and the load command/);
   assert(body.includes(`<code>package.json</code> lists <code>${name}</code>`));

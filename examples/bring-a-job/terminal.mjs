@@ -9,7 +9,7 @@ import { readSample } from "./sample.mjs";
 
 // Each swap is one committed statement. A second process cannot claim the
 // same review. Never create a missing ledger during submit or recovery.
-function ledger(file) {
+function ledger(file, savedAnswer) {
   function query(sql, ...args) {
     const db = new DatabaseSync(file, { readOnly: sql.startsWith("SELECT") });
     try { return db.prepare(sql).get(...args); } finally { db.close(); }
@@ -22,6 +22,9 @@ function ledger(file) {
         query("CREATE TABLE trial (slot INTEGER PRIMARY KEY CHECK(slot=1), body TEXT NOT NULL) STRICT");
         return !!query("INSERT INTO trial VALUES (1, ?) RETURNING slot", after);
       }
+      // The preflight can take time. Recheck just before claiming the review.
+      const prior = JSON.parse(before);
+      if (prior.status === "prepared") ok(savedAnswer(prior.plan.resultSha256) !== undefined);
       return !!query("UPDATE trial SET body=? WHERE slot=1 AND body=? RETURNING slot", after, before);
     },
   };
@@ -33,13 +36,25 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
   ok(folder.isDirectory() && folder.uid === uid && !(folder.mode & 0o077) && !extra.length);
   const owner = "uid-" + uid;
   const file = join(dir, "trial.sqlite");
-  const store = ledger(file);
-  const read = name => {
+  const readBytes = name => {
     const path = join(dir, name + ".json");
     const stat = lstatSync(path);
     ok(stat.isFile() && stat.size <= 512 * 1024);
-    return JSON.parse(readFileSync(path));
+    return readFileSync(path);
   };
+  const read = name => JSON.parse(readBytes(name));
+  // result-checked writes the exact saved JSON plus a single newline.
+  // Parsing first would hide duplicate properties and rounded numbers.
+  function savedAnswer(expected) {
+    try {
+      const bytes = readBytes("result");
+      const json = bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes;
+      if (json.length <= 65536 && hash("sha256", json) === expected) return JSON.parse(json);
+    } catch {
+      // Keep read-only access to an existing receipt even without the file.
+    }
+  }
+  const store = ledger(file, savedAnswer);
   const { JOBS_PROJECT_ID: projectId, JOBS_WORKSPACE_ID: workspaceId, JOBS_API_KEY: key } = env;
   ok((env.JOBS_API_URL ?? "https://primitivesystems.dev") === "https://primitivesystems.dev" &&
     (env.JOBS_ENVIRONMENT ?? "development") === "development");
@@ -61,8 +76,9 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
     const trial = stagedRun(store, owner, arg, {
       workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd,
     });
-    const review = await trial.prepare({ comparison: read("comparison"), preview,
-      originalBytes: bytes, savedResult: read("result") });
+    const comparison = read("comparison");
+    const review = await trial.prepare({ comparison, preview,
+      originalBytes: bytes, savedResult: savedAnswer(comparison.resultSha256) });
     return { status: "prepared", id: arg, ...review };
   }
 
@@ -74,6 +90,9 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
   const trial = stagedRun(store, owner, id, scope);
   if (action === "submit") {
     ok(arg === "--use-credit" && key?.trim() && /^[a-f0-9]{64}$/.test(approval));
+    if (row.status === "prepared" && savedAnswer(resultSha256) === undefined) {
+      return { status: "blocked", reason: "saved-result" };
+    }
     return trial.submit(key, approval, bytes);
   }
   ok(action === "read" && arg === undefined);
@@ -86,8 +105,10 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
       row.reviewSha256 === digest(row.plan) &&
       row.binding === digest([row.reviewSha256, row.runId, row.createdAt]));
   }
+  const answer = accepted || row.status === "prepared" ? savedAnswer(resultSha256) : undefined;
   const result = accepted && !key?.trim() ? { status: "unverified" } :
-    await trial.check(key, accepted ? read("result") : undefined);
+    accepted && answer === undefined ? await trial.checkUsage(key) : await trial.check(key, answer);
+  if ((accepted || result.status === "prepared") && answer === undefined) result.reason = "saved-result";
   if (result.status === "prepared") {
     if (inputEnvelope) result.inputEnvelope = inputEnvelope;
     return { ...result, id, ...scope, inputSha256, resultSha256, reviewSha256: row.reviewSha256 };

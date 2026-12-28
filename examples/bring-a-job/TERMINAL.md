@@ -220,10 +220,15 @@ Prepare the local record without sending input.
 
 Expect `prepared`. Check the IDs, version, digest, input and result hashes and estimate. Keep `trial.sqlite` with the original records. It holds the idempotency key. The helper checks price, available credit and the active version before submitting. Price and version can still change after those checks. Stop if you need a hard cap or version guarantee.
 
+Stay in the same shell. The block below checks the files against the hashes saved before upload. This matters for older downloads that can submit even when the local answer has gone missing. If the paths, hashes or answer are unavailable, stop.
+
 **Ask separately before sending this input and spending credit on one run.** After approval, use a development **Read and run** key from this project’s Settings. Inject it as `JOBS_API_KEY` through your secret manager in a private shell with tracing off. Replace `REVIEW_SHA256` with the exact approved `reviewSha256`. Submit once.
 
 ```sh
-node "${trial:?}" submit "$records" --use-credit 'REVIEW_SHA256' < "${input_file:?}"
+test -f "${records:?}/result.json" && test ! -L "$records/result.json" &&
+current_files=$(unset JOBS_API_KEY && shasum -a 256 "${input_file:?}" "${stage:?}/comparison.json" "$records/result.json") &&
+test "$current_files" = "${reviewed_files:?}" &&
+node "${trial:?}" submit "$records" --use-credit 'REVIEW_SHA256' < "$input_file"
 ```
 
 Clear the write key immediately with `unset JOBS_API_KEY`. Keep the `runId` private if you see `accepted`. The answer may still be pending. After any attempt, including an error or lost reply, use only the read steps below.
@@ -278,5 +283,7 @@ To verify an accepted run, inject a development **Read** key for this project as
 | `prepared` | The ledger holds a review. If a submit might still be running, wait and read again. If you may have tried to submit, check Runs before making any decision. |
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
+
+If a checkout reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt and look for the original `result.json` matching the reviewed `resultSha256`. The original worker's `result-checked` reads that answer using the same ID and input bytes without rerunning the calculation. Never submit again to recover a file.
 
 Keep the original records until you have reconciled the request in Runs.

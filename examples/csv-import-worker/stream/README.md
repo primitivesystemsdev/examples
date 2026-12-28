@@ -4,7 +4,7 @@ Use this when a file is too large for [one request](../README.md) or includes qu
 
 ## Stop after 500 invoices
 
-Use Node 24.20+ on 24.x, npm 11 and a private checkout. From the repository root, install [csv-parse](https://csv.js.org/parse/) only in this optional directory. The other commands run locally.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private checkout. From the repository root, install [csv-parse](https://csv.js.org/parse/) only in this optional directory. The other commands run locally.
 
 ```sh
 cd examples/csv-import-worker &&
@@ -47,6 +47,8 @@ Expect `imported`, 1,001 rows and offset 171990. Try `node --test stream/import.
 Keep the original file, `stream/progress.sqlite`, `billing.sqlite` and `first-job/` together on private, persistent local disk. The [importer](import.mjs) streams the entire file to verify its SHA-256 on each request and worker start. Parsing resumes at the saved byte offset. A changed file stops the worker. Restore the exact bytes before restarting.
 
 Only the invoice ID and amount go to the local [app](../app.mjs). A batch ID is derived from the file digest and starting offset. After the app confirms the batch, the importer saves the last record’s own [byte count](https://csv.js.org/parse/options/info/) plus the stream’s starting offset. The parser may already have read further.
+
+A checkpoint alone cannot confirm that the invoices are in this copy of `billing.sqlite`. Before reporting or continuing saved progress, the importer checks each recorded batch for a billing receipt. After the first 500 rows it rereads the committed CSV prefix to find the batch boundaries. Processing resumes at the checkpoint. If a receipt is missing, stop and restore matching files before trying again. The receipts confirm the original imports. Later edits to invoices are outside this check.
 
 If progress lags a commit, rerun `work` for the same upload. The same batch recovers its application receipt. On a bad record or invoice conflict, stop and reconcile earlier commits before preparing a corrected file. A changed file produces new batch IDs.
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -33,6 +33,19 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   assert.equal(first.status, "partial");
   assert.deepEqual(job("status"), first);
 
+  const billing = join(cwd, "billing.sqlite");
+  const backup = join(cwd, "first.sqlite");
+  function unconfirmed() {
+    for (const command of ["status", "request", "work"]) {
+      assert.match(run(["stream/import.mjs", command, "demo"], 1), /Cannot confirm earlier imports/);
+    }
+  }
+  renameSync(billing, backup);
+  unconfirmed();
+  assert.equal(existsSync(billing), false);
+  copyFileSync(backup, billing);
+  assert.deepEqual(job("status"), first);
+
   const fd = openSync(file, "r+");
   try {
     const next = Buffer.alloc(9);
@@ -56,10 +69,22 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   } finally {
     progress.close();
   }
-  const db = new DatabaseSync(join(cwd, "billing.sqlite"), { readOnly: true });
+  const interrupted = new DatabaseSync(billing, { readOnly: true });
+  try {
+    assert.equal(interrupted.prepare("SELECT count(*) n FROM invoices").get().n, 1000);
+  } finally {
+    interrupted.close();
+  }
+  assert.equal(job("work", "--once").rows, 1000);
+  // A stale backup has this upload's first receipt but not the second.
+  const current = join(cwd, "current.sqlite");
+  renameSync(billing, current);
+  copyFileSync(backup, billing);
+  unconfirmed();
+  renameSync(current, billing);
+  const db = new DatabaseSync(billing, { readOnly: true });
   try {
     assert.equal(db.prepare("SELECT count(*) n FROM invoices").get().n, 1000);
-    assert.equal(job("work", "--once").rows, 1000);
     const done = { id: "demo", status: "imported", rows: 1001, offset: size, size };
     assert.deepEqual(job("work"), done);
     assert.deepEqual(job("status"), done);
@@ -78,4 +103,7 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   } finally {
     db.close();
   }
+  renameSync(billing, current);
+  unconfirmed();
+  assert.equal(existsSync(billing), false);
 });

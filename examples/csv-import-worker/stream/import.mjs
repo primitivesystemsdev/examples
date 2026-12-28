@@ -1,6 +1,7 @@
 // One trusted local importer and an immutable, app-staged ID.csv beside this file.
 import { execFileSync } from "node:child_process";
 import { createHash, hash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { open } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
@@ -9,6 +10,8 @@ import { parse } from "csv-parse";
 import { applyImport, requestImport } from "../app.mjs";
 
 const worker = fileURLToPath(new URL("../first-job/worker.mjs", import.meta.url));
+const batchSize = 500;
+const batchId = (digest, start) => hash("sha256", `invoices-v1:${digest}:${start}`);
 const header = ["invoice_id", "amount_cents", "note"];
 class Problem extends Error {}
 
@@ -33,9 +36,44 @@ async function fingerprint(file) {
   return { size, digest: digest.digest("hex"), check };
 }
 
+// The checkpoint can outlive billing.sqlite. Check every committed batch before
+// reporting progress or letting the next batch create a replacement database.
+async function confirmReceipts(state) {
+  if (!state.rows) return;
+  let billing;
+  try {
+    billing = new DatabaseSync(new URL("../billing.sqlite", import.meta.url), { readOnly: true });
+    const receipt = billing.prepare("SELECT 1 FROM imports WHERE id = ?");
+    function confirm(start) {
+      if (!receipt.get(batchId(state.digest, start))) throw new Problem();
+    }
+    confirm(0);
+    if (state.rows <= batchSize) return;
+
+    // Later IDs use byte offsets after complete CSV records, including quoted newlines.
+    const csv = new URL(`./${state.id}.csv`, import.meta.url);
+    let rows = -1; // Skip the header.
+    await pipeline(
+      createReadStream(csv, { end: state.offset - 1 }),
+      parse({ info: true, max_record_size: 8192 }),
+      async records => {
+        for await (const { info } of records) {
+          rows++;
+          if (rows > 0 && rows % batchSize === 0 && rows < state.rows) confirm(info.bytes);
+        }
+      },
+    );
+    if (rows !== state.rows) throw new Problem();
+  } catch {
+    throw new Problem("Cannot confirm earlier imports. Check the original CSV, progress.sqlite and billing.sqlite together.");
+  } finally {
+    billing?.close();
+  }
+}
+
 async function saveBatch(state, lines) {
   // A crash after apply but before checkpointing must find the same batch.
-  const batch = hash("sha256", `invoices-v1:${state.digest}:${state.offset}`);
+  const batch = batchId(state.digest, state.offset);
   const input = Buffer.from("invoice_id,amount_cents\n" + lines.join("\n") + "\n");
   const saved = await requestImport(batch, input);
   if (saved.status === "pending") {
@@ -89,7 +127,7 @@ async function work(file, db, state, once, check) {
           lines.push(`${id},${cents}`);
           // The parser can read ahead. Keep the position of this complete record.
           offset = start + info.bytes;
-          if (lines.length === 500) {
+          if (lines.length === batchSize) {
             await commit(offset);
             if (once) throw pause;
           }
@@ -118,22 +156,23 @@ async function main([command, id, flag, ...extra]) {
       id TEXT PRIMARY KEY, digest TEXT NOT NULL, size INTEGER NOT NULL,
       offset INTEGER DEFAULT 0, rows INTEGER DEFAULT 0, width INTEGER DEFAULT 0
     ) STRICT`);
+    let snapshot;
     if (command !== "status") {
       file = await open(new URL(`./${id}.csv`, import.meta.url), "r");
-      const { digest, size, check } = await fingerprint(file);
+      snapshot = await fingerprint(file);
       if (command === "request") {
         db.prepare("INSERT INTO uploads(id,digest,size) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING")
-          .run(id, digest, size);
+          .run(id, snapshot.digest, snapshot.size);
       }
-      const state = db.prepare("SELECT * FROM uploads WHERE id = ?").get(id);
-      if (!state) throw new Problem("Unknown upload.");
-      if (state.digest !== digest) throw new Problem("Snapshot changed. Restore the original file.");
-      if (command === "work" && state.offset < size) await work(file, db, state, once, check);
     }
-    const row = db.prepare("SELECT rows, offset, size FROM uploads WHERE id = ?").get(id);
-    if (!row) throw new Problem("Unknown upload.");
-    const status = row.offset === row.size ? "imported" : row.offset ? "partial" : "pending";
-    return { id, status, ...row };
+    const state = db.prepare("SELECT * FROM uploads WHERE id = ?").get(id);
+    if (!state) throw new Problem("Unknown upload.");
+    if (snapshot && state.digest !== snapshot.digest) throw new Problem("Snapshot changed. Restore the original file.");
+    await confirmReceipts(state);
+    if (command === "work" && state.offset < state.size) await work(file, db, state, once, snapshot.check);
+    const { rows, offset, size } = state;
+    const status = offset === size ? "imported" : offset ? "partial" : "pending";
+    return { id, status, rows, offset, size };
   } finally {
     db.close();
     await file?.close();

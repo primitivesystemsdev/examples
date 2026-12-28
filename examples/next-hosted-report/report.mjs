@@ -1,5 +1,6 @@
 // Server only. query(sql, values) must commit each write before resolving.
 import { ok } from "node:assert/strict";
+import { hash } from "node:crypto";
 import { stagedRun } from "../bring-a-job/hosted.mjs";
 
 const valid = id => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id);
@@ -70,21 +71,29 @@ export function reportActions(query, authorize) {
       if (typeof access?.owner !== "string" || !access.owner || !access.apiKey) return { status: "missing" };
       const { owner, apiKey } = access;
       const approving = action === "approve";
-      const fields = approving ? "receipt, original" : "receipt, answer";
+      const fields = approving ? "receipt, original, answer" : "receipt, answer";
       const { rows: [row] } = await query("SELECT " + fields + " FROM report_trials WHERE " + where, [owner, id]);
       if (!row) return { status: "missing" };
+      const receipt = JSON.parse(row.receipt);
+      if (approving && receipt.status === "prepared" && hash("sha256", row.answer) !== receipt.plan.resultSha256) {
+        return { status: "blocked" };
+      }
       const sameOwner = async () => (await authorize(id, action))?.owner === owner;
       const trial = stagedRun({
         get: () => row.receipt,
         async swap(_owner, _id, before, after) {
           ok(approving && before !== null);
+          // Check the reviewed input and answer again when claiming. Once a run
+          // has a reply, preserve the receipt even if the comparison data changed.
+          const claiming = before === row.receipt;
           const save = async () => {
             const { rows } = await query("UPDATE report_trials SET receipt=$3 WHERE " + where +
-              " AND receipt=$4 RETURNING request_id", [owner, id, after, before]);
+              " AND receipt=$4" + (claiming ? " AND original=$5 AND answer=$6" : "") + " RETURNING request_id",
+              [owner, id, after, before, ...(claiming ? [row.original, row.answer] : [])]);
             return rows.length === 1;
           };
           // Recheck permission after the estimate. Never retry the claim.
-          if (before === row.receipt) {
+          if (claiming) {
             if (!await sameOwner()) return false;
             return save();
           }
@@ -99,7 +108,7 @@ export function reportActions(query, authorize) {
             return current?.receipt === after;
           }
         },
-      }, owner, id, JSON.parse(row.receipt).plan.scope);
+      }, owner, id, receipt.plan.scope);
 
       if (approving) {
         const { status } = await trial.submit(apiKey, approval, Buffer.from(row.original));

@@ -193,7 +193,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.2 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.3 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -568,6 +568,7 @@ try {
   assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "review"], original)), {
     mode: "local", matchesSavedResult: true, job: "measure",
   });
+  refused(["--compare-job", "missing/../review"], original, "Missing or ambiguous review directory");
   // Only dispatch is checked here. Real CLI previews need a separate build.
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
     "VALIDATE_JSON is missing or unreadable.");

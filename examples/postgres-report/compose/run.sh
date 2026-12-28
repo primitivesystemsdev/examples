@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
+CDPATH="" cd "$(dirname "$0")"
 
 # DOCKER_CONTEXT takes precedence even when DOCKER_HOST points at a local socket.
 if [ -n "${DOCKER_CONTEXT:-}" ]; then
@@ -22,35 +22,71 @@ project="bills-$(random_hex)"
 BILLS_IMAGE="$project:check"
 BILLS_ADMIN=$(random_hex)
 BILLS_PASSWORD=$(random_hex)
-export BILLS_IMAGE BILLS_ADMIN BILLS_PASSWORD
+BILLS_RUN="$project-$(random_hex)"
+export BILLS_IMAGE BILLS_ADMIN BILLS_PASSWORD BILLS_RUN
+owner="label=dev.primitivesystems.bills-run=$BILLS_RUN"
 compose() { docker compose --progress quiet --env-file /dev/null -f compose.yaml -p "$project" "$@"; }
 
-# Never adopt an existing project or remove a shared image.
-existing=$(compose ps --all --quiet)
-if [ -n "$existing" ] || docker image inspect "$BILLS_IMAGE" >/dev/null 2>&1; then
-  echo "Project or image already exists. Stop here." >&2
-  exit 1
-fi
+# An empty listing means absent. An inspection error means stop.
+empty_project() {
+  existing=$(compose ps --all --quiet)
+  if [ -n "$existing" ]; then echo "Project already exists. Stop here." >&2; exit 1; fi
+}
+own_image() { docker image ls --no-trunc --quiet --filter "$owner" "$BILLS_IMAGE"; }
+empty_project
+existing=$(docker image ls --quiet "$BILLS_IMAGE")
+if [ -n "$existing" ]; then echo "Image already exists. Stop here." >&2; exit 1; fi
+
+# Even a failed or interrupted build can have published its tag. Only remove
+# this run's IDs, never a whole project or whatever now holds the same tag.
 cleanup() {
   status=$?
   trap - EXIT
-  compose down --timeout 5 --volumes >&2 || status=1
-  if [ "$built" = yes ]; then docker image rm "$BILLS_IMAGE" >&2 || status=1; fi
+  trap '' HUP INT TERM
+  if containers=$(docker container ls --all --no-trunc --quiet --filter "$owner"); then
+    for id in $containers; do
+      docker container rm --force --volumes "$id" >&2 || status=1
+    done
+  else
+    status=1
+  fi
+  if image=$(own_image); then
+    if [ -n "$image" ]; then
+      docker image rm --no-prune "$image" >&2 || status=1
+    elif [ "$status" -eq 0 ]; then
+      echo "Could not confirm the trial image." >&2
+      status=1
+    fi
+  else
+    status=1
+  fi
   if [ "$status" -eq 0 ]; then printf '%s\n' "$result"; fi
   exit "$status"
 }
-built=no
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 compose build --quiet check >&2
-built=yes
+image=$(own_image)
+[ -n "$image" ] || { echo "Could not confirm the trial image." >&2; exit 1; }
+empty_project
 compose up -d --wait db >&2
-compose exec -T -e BILLS_PASSWORD db psql -qX -v ON_ERROR_STOP=1 -U postgres >&2 <<'SQL'
+# Only db has started. Pass the exact owned ID to exec.
+db=$(docker container ls --no-trunc --quiet --filter "$owner")
+if [ -z "$db" ]; then
+  echo "Could not confirm the trial database." >&2
+  exit 1
+fi
+docker exec -i -e BILLS_PASSWORD "$db" psql -qX -v ON_ERROR_STOP=1 -U postgres >&2 <<'SQL'
 \getenv pass BILLS_PASSWORD
 CREATE ROLE bills_demo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'pass';
 CREATE DATABASE primitive_worker_demo OWNER bills_demo;
 SQL
-result=$(compose run --rm -T check)
+current=$(own_image)
+if [ "$current" != "$image" ]; then
+  echo "Trial image changed. Stop here." >&2
+  exit 1
+fi
+result=$(compose run --rm --no-deps -T check)
 if [ "$result" != '{"status":"verified","id":"due-1","alice":2,"bob":1}' ]; then
   echo "Expected a verified result for each owner." >&2
   exit 1

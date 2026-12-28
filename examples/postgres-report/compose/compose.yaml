@@ -1,5 +1,7 @@
 services:
   db:
+    labels:
+      dev.primitivesystems.bills-run: ${BILLS_RUN:?use sh run.sh}
     image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     network_mode: none
     command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
@@ -13,7 +15,12 @@ services:
       retries: 30
 
   check:
-    build: .
+    build:
+      context: .
+      labels:
+        dev.primitivesystems.bills-run: ${BILLS_RUN:?use sh run.sh}
+    labels:
+      dev.primitivesystems.bills-run: ${BILLS_RUN:?use sh run.sh}
     image: ${BILLS_IMAGE:?use sh run.sh}
     pull_policy: never
     network_mode: service:db

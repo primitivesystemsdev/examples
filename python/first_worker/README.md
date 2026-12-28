@@ -341,18 +341,18 @@ instead of generating another project.
 Use this path for a single trusted batch that returns named integer totals.
 You can edit the input and the calculation in one Python file. If your app
 already has a worker that can finish this job, start there.
-For a terminal-only batch, [skip the wheel](#run-a-batch-without-http).
+The wheel includes a terminal helper. You can also [start from a ZIP](#run-a-batch-without-http).
 
-Download [the 0.0.6 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl)
+Download [the 0.0.7 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-291a5c5d/primitive_fastapi_forecast_demo-0.0.7-py3-none-any.whl)
 into an empty private directory outside your app. Use Bash or Zsh, CPython
 3.11+ with SQLite, and `shasum`. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python).
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/291a5c5d5aceb4790ec8917c1a2502a06e5547bc/python).
 Check the digest against a trusted copy before running the generator.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.7-py3-none-any.whl
 check_calculation_wheel() {
-  printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' '46b0fd82196ce5c0eac1732c27d4fc8b443d64657001b99865ec4a3412e69955' "$wheel" | shasum -a 256 -c -
 }
 check_calculation_wheel &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
@@ -360,7 +360,8 @@ check_calculation_wheel &&
 
 Open `my-worker/README.md` and try **Does this need a worker?** before
 installing FastAPI. It times the synthetic timesheet without saving a job.
-To save a run and reopen it after a restart, [continue with the API](#use-the-fastapi-endpoints).
+To save a batch, choose **Run in the terminal without FastAPI** in that
+file or [use the API](#use-the-fastapi-endpoints). Keep one path per project.
 
 ### Run a batch without HTTP
 

@@ -154,3 +154,21 @@ Continue only if you approved this exact stock count, the printed revision equal
 ```
 
 If the reply goes missing again, repeat the read-only check. For `pending`, [check the saved forecast](#check-the-saved-forecast) again before starting the worker. On any error, stop and inspect the original files. Never resubmit to check a save.
+
+## Compare your saved count before uploading code
+
+The [development guide](../README.md#compare-the-forecast-before-uploading-anything) checks 300 units and gets 49,415 stockouts. With 335 units you should see **14,135**. To compare your own count, first [check the saved forecast](#check-the-saved-forecast). Continue only for `succeeded` with one `ready` result.
+
+Keep the original shop intact. In a separate [examples checkout](../..), follow the guide’s SDK and CLI setup with Node 24.24+ on 24.x. Review [the check](compare.mjs) and [the inventory job](../../jobs/inventory.ts).
+
+In your original shop folder in Nu, set the path to the check in that checkout. If you restarted Nu, replace `$approved.revision` and `$approved.stock` with the revision in quotes and the count you originally approved.
+
+```nu
+let check = '/absolute/path/to/examples/python/nushell_receipts/compare.mjs'
+let compared = ^node $check $approved.revision $approved.stock | from json --strict
+$compared | to json
+```
+
+The check opens SQLite read-only, matches the shop’s answer to the worker’s copy and runs the TypeScript calculation once locally. Expect `matchesSavedResult: true` and your original `input.stock`. Stop on error. This checks one input. You can finish here without an account.
+
+For a development run, get approval to [upload the reviewed job](../README.md#deploy-the-reviewed-job-in-development). Once active, [check the hold](../README.md#check-the-hold-without-submitting-work) and get separate approval to spend credit. Use `$compared.input` in place of the 300-unit sample in [Submit one calculation](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation). Save a new stable key for this input before the first attempt. Never resubmit to recover a lost reply.

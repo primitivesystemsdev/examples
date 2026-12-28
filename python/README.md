@@ -540,6 +540,7 @@ If the command stopped, keep what you have and don't run it again. A broken pipe
 > and [start at `let batch`](nushell_receipts/README.md#compare-the-exports).
 > The missing result becomes `ready` with 26,785 stockouts without another worker run.
 >
+> Saved your own count? [Check that exact forecast](nushell_receipts/README.md#compare-your-saved-count-before-uploading-code). The comparison below uses 300 units.
 > For a hosted job, follow the setup below through [the budget check](#check-the-hold-without-submitting-work).
 > Then [return to Nushell](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation)
 > instead of adding a Python router. Save real receipts outside both checkouts.

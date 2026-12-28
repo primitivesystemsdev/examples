@@ -16,20 +16,23 @@ No install or account needed. The exercise uses a simulated query response and r
 
 ## Keep a plan across restarts
 
-**Already saved a plan?** Keep your original worker, code and input files. [Reopen it here](#reopen-a-saved-plan).
+**Already saved a plan?** Keep your original worker, code and input files. Don’t regenerate the worker or edit a saved snapshot. [Reopen it here](#reopen-a-saved-plan).
 
 Use a private, persistent disk. Keep SQLPage’s PostgreSQL queue and Python worker for the upload. This optional second calculation uses Primitive’s local First Worker. It can run later without a connection to SQLPage.
 
-Want to simulate demand across different delivery schedules? Before generating the worker, put that calculation inside `planRestock` after `validateSnapshot`. The save step imports this module, so keep its top level free of work and side effects.
-
-From the examples repository root, run once for a new workspace. Stop if the folder already exists.
+From the examples repository root, copy the files once. Stop if the folder already exists.
 
 ```sh
 repo=$(pwd -P) &&
 mkdir -m 700 "$HOME/restock-plan" &&
 cp examples/sqlpage-restock/restock.mts examples/sqlpage-restock/save-plan.mjs "$HOME/restock-plan/" &&
-cd "$HOME/restock-plan" &&
-node "$repo/examples/first-worker.mjs" --init --from './restock.mts#planRestock'
+cd "$HOME/restock-plan"
+```
+
+Review the private copy of `restock.mts`. To try your own delivery simulation, put it in `planRestock` after `validateSnapshot`. The save step imports this module, so keep its top level free of work and side effects. In the same terminal, generate the worker once.
+
+```sh
+node "${repo:?}/examples/first-worker.mjs" --init --from './restock.mts#planRestock'
 ```
 
 ### Choose one snapshot
@@ -54,7 +57,7 @@ cp -n "$repo/examples/sqlpage-restock/snapshot.json" snapshot.json
 
 ### Save the plan
 
-Review the file and save once. This checks the six fields and submits those exact bytes without running the calculation.
+Review the file and save once. The save step accepts only the six fields in [the sample](snapshot.json). It submits the exact bytes locally without running the calculation.
 
 ```sh
 node save-plan.mjs restock-1 snapshot.json
@@ -78,3 +81,37 @@ node first-job/worker.mjs confirm restock-1 --input-file snapshot.json
 Already saved just the four query fields? Stop. Picking up that ID again cannot supply the missing stock and case size. Keep its files and use a fresh workspace and ID for the corrected plan.
 
 The SQLPage report ID identifies an upload. The local ID identifies one plan including the stock count and case size. For a deliberately revised plan, keep the old file and use a separate input file and a new local ID.
+
+## Compare a longer plan before choosing a host
+
+Keep the two-case formula inline. If your own `planRestock` takes 90 seconds, try a standalone copy. Use deterministic code with no imports or side effects. Fix any random seed. Need demand history? [The weekend example](../bring-a-job/WEEKENDS.md) uses paired daily totals.
+
+**Already attempted a hosted run?** [Read the original records](../bring-a-job/TERMINAL.md#read-the-original-records). Don’t submit again.
+
+For a disposable test, review [staging](../bring-a-job/stage.mjs) and [replay](../bring-a-job/replay.mjs). From the checkout root, run `node examples/sqlpage-restock/check.mjs --compare`. This adds one local replay to the exercise and removes the temporary files.
+
+For a saved `restock-1`, first [confirm it succeeded](#reopen-a-saved-plan). Keep the original worker and exact synthetic input. Staging limits `on_hand` and `case_size` to 1,000,000,000 each. From the same checkout root in Bash or Zsh, stage once. Stop on errors or if `review/` already exists.
+
+```sh
+first="$(pwd -P)/examples/first-worker.mjs" &&
+cd "$HOME/restock-plan" &&
+scratch=$(pwd -P) &&
+stage="$scratch/review" &&
+node "$first" --stage-job restock-1 measure "$stage" --timeout-seconds 120 < snapshot.json &&
+cat snapshot.json "$stage/jobs/"*
+```
+
+**Stop and review the input and all three job files.** Expect only the six snapshot fields, `top_units` as text, a 120-second limit and one attempt. Staging doesn’t run the calculation. If you approve running this copy once with your permissions, continue in the same shell.
+
+```sh
+node "${first:?}" --check-stage restock-1 measure "${stage:?}" --timeout-seconds 120 < snapshot.json &&
+time node "$first" --compare-job "$stage" --timeout-seconds 120 < snapshot.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. The replay checks the serialized result against the SHA-256 on the receipt. Timing includes startup. Stop on an error or `hostedTrialIssue`. If local execution works for you, finish here.
+
+**Check the cost before any upload.** For a Primitive development project, keep this shell, `scratch` and `stage`. Use Node 24.24+ on 24.x. With permission to install the builder, follow just “For the build” in [the 120-second guide](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Replace the First Worker `npx` prefix with `node "$first"` and `18000` with your limit in whole micro-USD.
+
+At `usage-usd-1`, CLI 0.2.0 estimates a hold of 18,000 micro-USD ($0.018) for one run. Require both previews to match. This check sets no spending cap.
+
+If the estimate fits, [compare one development run](../bring-a-job/TERMINAL.md#start-with-the-local-match). Under “Save the answer”, set `local_id=restock-1`, `input_file="$app/snapshot.json"` and `max_credit` to your chosen limit. Check the destination and current estimate. Get separate approvals to upload code and spend credit.

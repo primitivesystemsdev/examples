@@ -531,6 +531,29 @@ test("explain a matched answer the trial cannot compare, without printing it", t
   }
 });
 
+test("terminal preflight accepts only the saved answer bytes with at most one final newline", t => {
+  const answer = { city: "São Paulo", items: 7 };
+  const { records, check } = trial(t, 30, 9000, answer);
+  const path = join(records, "result.json");
+  const json = JSON.stringify(answer);
+  const inspect = () => check(flag, "9000", "--terminal");
+  for (const text of [json, json + "\n"]) {
+    writeFileSync(path, text);
+    assert.equal(inspect().stdout, "my-job 30 9000\n");
+  }
+  for (const text of [
+    json + "\n\n", JSON.stringify(answer, null, 2), json.replace("7", "7.0000000000000001"),
+    '{"city":"' + secret + '",' + json.slice(1),
+  ]) {
+    assert.deepEqual(JSON.parse(text), answer);
+    writeFileSync(path, text);
+    fails(inspect(), /result\.json/, /result-checked/);
+  }
+  // The Next.js preparation step reads a JSON value.
+  writeFileSync(path, JSON.stringify(answer, null, 2));
+  assert.equal(check(flag, "9000").stdout, "my-job 30 9000\n");
+});
+
 test("trial settings refuse a linked answer", { skip: process.platform === "win32" }, t => {
   const { records, check } = trial(t);
   const file = join(records, "result.json");

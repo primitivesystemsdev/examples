@@ -419,7 +419,7 @@ for (const name of workerSkills) {
   }
   if (name === "first-node-csv-worker") {
     const starter = await readFile(new URL("examples/first-export/worker.mjs", repo), "utf8");
-    const edit = text.match(/Change `(\w+)` in `first-export\/worker\.mjs`/);
+    const edit = text.match(/(?:Change|Edit) `(\w+)` in `first-export\/worker\.mjs`/);
     assert.ok(edit, "Point to the calculation in the generated starter");
     assert.ok(starter.includes("const { csv, rows } = " + edit[1] + "(saved.month)"),
       "The worker must use the calculation named in the skill");

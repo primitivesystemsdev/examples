@@ -4,7 +4,8 @@ Your webhook receiver saves a job and exits before the sender sees its
 status. The sender retries. This exercise uses a real local SQLite queue and
 synthetic deliveries. A quick check for mixed payment methods stands in
 for a slower report. The default exercise runs without a server. To see
-the connection break, [try it over HTTP](#try-it-over-http).
+the connection break, [try it over HTTP](#try-it-over-http). To send a retry before the
+first receiver responds, [start two deliveries together](#try-two-deliveries-together).
 
 Already sent a delivery? [Inspect the original](#inspect-your-own-delivery)
 in the same directory before retrying or starting a worker.
@@ -28,7 +29,7 @@ and [try.mjs](try.mjs) in a new private directory. From there, if you
 approve downloading the CLI with npm 11, use this instead.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --from './review.mjs#review' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --init --from './review.mjs#review' &&
 node try.mjs
 ```
 
@@ -55,9 +56,35 @@ Expect this summary.
 {"lostReply":true,"retry":202,"changedBody":409,"completed":1,"report":{"orderId":"o17","tenders":["CARD","CASH"],"mixed":true}}
 ```
 
+## Try two deliveries together
+
+For a fresh run only, use the setup above and replace the final `node try.mjs`
+with `node overlap.mjs`. If you’re copying the files by hand, include
+[overlap.mjs](overlap.mjs) and keep `try.mjs` for recovery. No server is needed.
+
+Two Node processes load the same delivery ID and bytes. Neither can save
+until both are ready. The script then releases both, with no worker running.
+Either process can reach SQLite first. They may still write one after
+the other. When both receivers acknowledge the save, expect this output.
+
+```text
+{"replies":[202,202]}
+{"pending":0,"completed":1,"report":{"orderId":"o17","tenders":["CARD","CASH"],"mixed":true}}
+```
+
+Either reply can be 503, which means uncertain. The script never resends.
+After both processes exit, it reads the queue with the original ID and bytes.
+It continues only if that delivery is `pending` and is the only job. It then
+runs `work-checked` once for that ID and checks the report and counts.
+Otherwise it stops with an error. In production, a sender that gets a 503
+may retry. It must use the same ID and bytes.
+
+One completed job means one saved result. Keep the calculation safe
+to repeat. The script refuses to start over an existing queue.
+
 ## Recover after a restart
 
-Use this for either exercise. If you restored only SQLite journal or WAL files
+Use this for any of these exercises. If you restored only SQLite journal or WAL files
 without their database, stop and find a consistent backup first.
 In the same directory run `node try.mjs check`. This only reads. Expect
 `{"status":"succeeded","report":{"orderId":"o17","tenders":["CARD","CASH"],"mixed":true}}`.

@@ -51,9 +51,18 @@ Use an existing same-origin session cookie. Native [EventSource](https://html.sp
 <script>
   const output = document.getElementById("forecast")
   let active
+  let selected
+
+  function pauseForecast() {
+    active?.close()
+    active = undefined
+    output.textContent = ""
+  }
 
   function watch(revision) {
-    active?.close()
+    pauseForecast()
+    selected = revision
+    if (!selected) return
     output.textContent = "Checking forecast…"
     const stream = new EventSource("/forecasts/" + encodeURIComponent(revision) + "/events")
     active = stream
@@ -73,19 +82,41 @@ Use an existing same-origin session cookie. Native [EventSource](https://html.sp
     }
     stream.onerror = () => {
       if (active !== stream) return
-      output.textContent = stream.readyState === EventSource.CLOSED
+      const closed = stream.readyState === EventSource.CLOSED
+      if (closed) watch(null)
+      output.textContent = closed
         ? "Stream closed. Check the saved forecast."
         : "Reconnecting…"
     }
   }
 
-  window.addEventListener("pagehide", () => active?.close())
+  window.addEventListener("pagehide", pauseForecast)
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted && selected && !active) watch(selected)
+  })
 </script>
 ```
 
-Call `watch(revision)` after approval returns 202 or when opening an already approved order. Close the stream when the view unmounts. If approval was interrupted, check the original status before deciding whether to retry.
+Call `watch(revision)` after a 202 or when reopening an approved order.
+If approval was interrupted, check the original status before deciding
+whether to retry.
 
-[The route](events.py) checks the session on each connection and ownership on each read. A stock edit or transfer invalidates the old revision. After opening, the stream samples up to 12 times before closing. The browser reconnects with `Last-Event-ID` and skips unchanged state. A matching terminal ID returns 204 to stop retries. A fresh tab has no cursor and gets the latest state.
+Call `watch(null)` **before switching accounts**, on sign-out and when the
+order view unmounts. It closes the stream and clears the selection and
+display. The [route](events.py) checks the session when a connection opens.
+Each read checks the order against that owner. Changing a session cookie
+doesn’t update an open stream. If sign-out can happen in another tab,
+have your app notify this view too.
+
+The Back button can restore a page after `pagehide` closed its connection.
+On a [restored page](https://html.spec.whatwg.org/multipage/nav-history-apis.html#dom-pagetransitionevent-persisted),
+the sample opens a fresh GET for the selected order. It reads the latest
+saved state even if the worker finished while you were away.
+
+A stock edit or transfer invalidates the old revision. The stream samples
+up to 12 times before closing. The browser reconnects with `Last-Event-ID`
+and skips unchanged state. A matching terminal ID returns 204 to stop
+retries. A fresh tab has no cursor and gets the latest state.
 
 A cursor from another revision returns 409. Check the original order and saved status before reopening the stream without a cursor. Never POST to reconnect.
 

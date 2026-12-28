@@ -14,6 +14,7 @@ const version = "0.49.0";
 // The recipe for a developer's own function pins a later published release.
 const recipeVersion = "0.54.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
+const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
 const QUERY = "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
@@ -150,9 +151,13 @@ function expectPage(page, preset, path) {
   assert.equal(Object.keys(facts).length, 7);
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
   assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
-  for (const id of ["local-function", "workspace-worker"]) {
-    assert.equal(page.element(id).hidden, path !== "local_worker" || facts.calculation !== "standalone_typescript", id);
-  }
+  const local = path === "local_worker" && facts.calculation === "standalone_typescript";
+  const compare = path === "compare_hosted";
+  assert.equal(page.element("local-function").hidden, !local);
+  assert.equal(page.element("workspace-worker").hidden, !local && !compare);
+  assert.equal(page.element("workspace-compare").hidden, !compare);
+  assert.equal(page.element("workspace-route").hidden, !local);
+  assert.equal(prompt.includes(WORKSPACE), compare);
   if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
     links.unshift("postgres-query");
   }
@@ -196,11 +201,13 @@ test("the built page gives each path its own plan, check and guide", async (t) =
     const { reason, nextCheck, guide } = choose(JSON.parse(json));
     assert.ok(prompt.includes(`suggests ${path}. ${reason}`), path);
     assert.ok(prompt.includes(nextCheck), path);
-    const guides = preset === "orders" ? [guide, QUERY] : [guide];
+    const guides = [guide];
+    if (preset === "orders") guides.push(QUERY);
+    if (preset === "stateless") guides.push(WORKSPACE);
     assert.deepEqual(prompt.match(/https?:\/\/\S+/g), guides, path);
     assert.match(prompt, /Use synthetic input only/);
     assert.match(prompt, /Ask before making changes, installing anything or sending data elsewhere\./);
-    assert.doesNotMatch(prompt.replace(json, "").replace(guide, "").replace(QUERY, ""), /[:;]/, path);
+    assert.doesNotMatch(prompt.replace(json, "").replace(guide, "").replace(QUERY, "").replace(WORKSPACE, ""), /[:;]/, path);
     for (const [other, patterns] of Object.entries(plans)) {
       for (const pattern of patterns) assert.equal(pattern.test(prompt), other === path, `${path} ${pattern}`);
     }
@@ -453,28 +460,32 @@ test("the Next.js rehearsal follows the CSV trial only when comparing hosted wor
   expectPage(page, "report", "local_worker");
 });
 
-test("only local TypeScript offers the workspace kit, with recovery before setup", async (t) => {
+test("workspace recovery follows the original ID even when the placement changes", async (t) => {
   assert.equal(buildElements().get("workspace-worker").hidden, true);
-  const details = html.match(/<details id="workspace-worker" hidden>(.*?)<\/details>/s)?.[1];
-  assert.ok(details);
-  const guide = "https://github.com/primitivesystemsdev/examples/blob/5fd8d520fb80743dc192e486f6487325d0182f85/examples/workspace-forecast/README.md#";
+  const details = html.match(/<details id="workspace-worker" hidden>(.*?)<\/details>/s)[1];
   assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [
-    `${guide}read-the-original-request`,
-    "https://github.com/primitivesystemsdev/examples/releases/tag/workspace-forecast-5fd8d520",
-    `${guide}set-up-once`,
+    `${WORKSPACE}#read-the-original-request`, WORKSPACE,
   ]);
-  assert.match(details, /original <code>apps\/web<\/code>.*node demo\.mjs read.*This GET/);
+  const [recovery, setup] = details.split("First attempt?");
+  assert.match(recovery, /original <code>apps\/web<\/code>.*unchanged input/);
+  assert.match(recovery, /<code>demo-1<\/code>.*<code>node demo\.mjs read compare<\/code>/);
+  assert.match(recovery, /<code>route-demo-1<\/code>.*<code>node demo\.mjs read<\/code> \(GET only\)/);
+  assert.match(setup, /First Worker 0\.58\.0 and Intent 0\.5\.7/);
+  assert.match(setup, /id="workspace-compare".*node demo\.mjs guide compare.*623 stockouts.*"matchesSavedResult":true/);
+  assert.match(setup, /id="workspace-route".*node demo\.mjs guide route/);
   assert.doesNotMatch(details, /node demo\.mjs (save|setup|work)/);
   assert.ok(!html.replace(details, () => "").includes("workspace-forecast"));
 
-  const page = await openPage(t);
-  expectPage(page, "report", "local_worker");
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  expectPage(page, "stateless", "compare_hosted");
+  assert.equal(page.element("workspace-title").textContent, "Compare a stock forecast offline");
+  assert.match(page.element("prompt").textContent, /Never submit.*demo-1 with node demo\.mjs read compare.*Only route-demo-1 uses GET/s);
+  page.select("sharedPrivateDisk", "true");
+  expectPage(page, "custom", "local_worker");
+  assert.equal(page.element("workspace-title").textContent, "Try a Fetch route in a workspace");
+  assert.doesNotMatch(page.element("prompt").textContent, /demo-1/);
   page.select("calculation", "other");
   expectPage(page, "custom", "local_worker");
-  page.select("calculation", "standalone_typescript");
-  expectPage(page, "custom", "local_worker");
-  page.select("sharedPrivateDisk", "false");
-  expectPage(page, "custom", "compare_hosted");
 });
 
 test("the local function recipe saves once and confirms before pickup", () => {
@@ -612,7 +623,7 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
   }
 });
 
-test("only the local function recipe uses the later CLI release", () => {
+test("the terminal and setup commands retain their reviewed CLI versions", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);

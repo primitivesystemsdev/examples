@@ -5,7 +5,7 @@ A report takes 90 seconds. The request times out after 10, and the report has to
 Change one answer at a time.
 
 - [Already have a queue that meets the deadline?](https://primitivesystemsdev.github.io/examples/where/#queue) Keep it.
-- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) Open **Compare your saved report locally** to check one synthetic input with a longer timeout before choosing a database worker or hosted execution.
+- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) Open **Compare a stock forecast offline** to try one synthetic input before choosing a host. Already saved your own report? Open **Compare your saved report locally** to allow a longer timeout.
 - [Sensitive report on separate machines?](https://primitivesystemsdev.github.io/examples/where/#private) If you have PostgreSQL, [try a month-end report](../../examples/postgres-worker/README.md) in a disposable database. Check that the right account sees the result. Open **Try a worker with PostgreSQL** on the page for the commands.
 - [Live orders in a 90-second CSV?](https://primitivesystemsdev.github.io/examples/where/#orders) With separate machines and no suitable queue, [use your own TypeScript query on PostgreSQL](../../examples/postgres-report/README.md) for a report that returns up to 64 KiB of JSON. For sample orders, open **Try a worker with PostgreSQL** for the Next.js and TanStack Start commands.
 - [Can the work stop with the tab?](https://primitivesystemsdev.github.io/examples/where/#browser) Consider a Web Worker if the browser can run the calculation and the user can see the code and data.
@@ -31,6 +31,8 @@ Expect `path` to be `local_worker`. Change `sharedPrivateDisk` to `false` and ex
 You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0) before npm downloads it. The check runs locally and starts no job.
 
 ## Can the report survive a restart?
+
+Already tried the [workspace forecast](https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast#read-the-original-request)? Check the original ID in `apps/web` first. The comparison saves `demo-1`. Only the Fetch route saves `route-demo-1`. The steps below start a separate route example.
 
 Start at the root of a trusted checkout on macOS or Linux. Use Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x. The commands below run offline. Keep the same shell open and stop on any error.
 

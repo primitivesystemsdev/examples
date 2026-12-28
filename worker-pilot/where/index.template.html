@@ -101,6 +101,15 @@
             <pre>node first-job/worker.mjs result-checked report-1 &lt; sample.json</pre>
             <p>Stop if the answer isn’t the one you expected. If it matches, follow <code>first-job/README.md</code> to connect your app. Keep the SQLite files private and out of Git.</p>
           </details>
+          <details id="workspace-worker" hidden>
+            <summary id="workspace-title">Try a stock forecast in a workspace</summary>
+            <p><strong>Lost a reply?</strong> Skip setup. In the original <code>apps/web</code>, <a href="https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast#read-the-original-request">check the ID you saved</a> with the unchanged input. Stop on uncertainty, conflict or error. Never save again to check.</p>
+            <p>Comparison (<code>demo-1</code>) — <code>node demo.mjs read compare</code></p>
+            <p>Fetch route (<code>route-demo-1</code>) — <code>node demo.mjs read</code> (GET only). Stop on 200. On 202 check for an active worker before pickup.</p>
+            <p><strong>First attempt?</strong> Review the <a id="workspace-guide" href="https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast">workspace example</a>. With permission, set up First Worker 0.58.0 and Intent 0.5.7 on a private development machine. Choose one exercise per fresh copy. From <code>apps/web</code>, read the guide.</p>
+            <p id="workspace-compare" hidden><code>node demo.mjs guide compare</code> opens the offline comparison guide. Compare a saved forecast with a standalone copy. Expect 623 stockouts in 10,000 simulated months and <code>"matchesSavedResult":true</code>. Stop there. Nothing gets uploaded.</p>
+            <p id="workspace-route" hidden><code>node demo.mjs guide route</code> explains the route. Use only the workspace steps to see a pending request (202) become a saved answer (200) after the worker exits.</p>
+          </details>
           <p class="next">
             <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
             <a href="https://primitivesystemsdev.github.io/examples/accepted/">Check a request after a lost 202</a>
@@ -112,13 +121,6 @@
             <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
           </p>
         </section>
-
-        <details id="workspace-worker" hidden>
-          <summary>Try a worker in a monorepo</summary>
-          <p><strong>Already tried to save this forecast?</strong> Skip setup. In the original <code>apps/web</code>, run <a href="https://github.com/primitivesystemsdev/examples/blob/5fd8d520fb80743dc192e486f6487325d0182f85/examples/workspace-forecast/README.md#read-the-original-request"><code>node demo.mjs read</code></a>. This GET never submits or starts a job. On 200, stop. On 202, check for a running worker before pickup. Never save again to check a reply.</p>
-          <p><strong>Starting fresh?</strong> Verify the <a href="https://github.com/primitivesystemsdev/examples/releases/tag/workspace-forecast-5fd8d520">workspace forecast ZIP</a> against its checksum and extract it outside any project. Get permission to download dependencies. Follow <a href="https://github.com/primitivesystemsdev/examples/blob/5fd8d520fb80743dc192e486f6487325d0182f85/examples/workspace-forecast/README.md#set-up-once">one setup</a> for a fresh npm 11 workspace or an existing pnpm app.</p>
-          <p>Install from the workspace root. Run the demo in <code>apps/web</code>. That app must declare First Worker and allow the forecast guide, even if npm hoists it or pnpm links it. Respect the workspace’s permissions.</p>
-        </details>
 
         <details id="postgres-setup" hidden>
           <summary>Try a worker with PostgreSQL</summary>

@@ -100,19 +100,36 @@ Read the saved answer without running the calculation again. On a failed read, c
 )
 ```
 
-Keep both hashes. Stay in your app root. With permission, npm 11 can download First Worker 0.42.0. If you already have 0.42.0 or 0.50.0 installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0` with the quoted absolute path to its `node_modules/.bin/primitive-first-worker` in both checks below.
+Keep both hashes. From your app root, use First Worker 0.61.1 for both checks. Keep your original worker. With permission, npm 11 can download 0.61.1. If it’s already installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1` with the quoted absolute path to its `node_modules/.bin/primitive-first-worker`.
 
 Check the original input, saved answer, stage and both offline previews. The last flag applies only when `trial` names the terminal helper. Stop unless the job, timeout and estimate match your review. This reads local files and grants no approval.
 
 ```sh
 unset job_name job_seconds job_cost reviewed_files
-matched=$(npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0 --trial-settings \
+matched=$(npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --trial-settings \
   "${scratch:?}" "${records:?}" "${input_file:?}" \
   --max-credit-micro-usd "${max_credit:?}" ${trial:+--terminal}) &&
 reviewed_files=$(shasum -a 256 "${input_file:?}" "${stage:?}/comparison.json" "${records:?}/result.json") &&
 IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
 printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
 ```
+
+**Did the terminal check reject `result.json`?** Keep the file. The helper needs the saved bytes with at most one final newline. Even pretty-printing changes them. After any possible submission, [read the original records](#read-the-original-records) only.
+
+Before any upload, use the verified ZIP in the same shell to check the worker’s answer against the stage. This stays offline and doesn't print the answer or run the calculation again.
+
+```sh
+(
+  set +x
+  unset JOBS_API_KEY
+  set -o pipefail
+  helper="${trial:?}"
+  node "${worker:?}" result-checked "${local_id:?}" < "${input_file:?}" |
+    node "${helper%/*}/check-answer.mjs" "${stage:?}" "${input_file:?}"
+)
+```
+
+Stop on error. Exit 0 with `"mode":"local"` confirms the saved answer matches the stage. It leaves `result.json` unchanged. To continue before any upload attempt, change only `records` to an unused path and repeat from “Read the saved answer” through the estimate.
 
 ## Check the destination before you deploy
 
@@ -165,7 +182,7 @@ Or use the same npm command as before, from the app root.
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.0 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
 Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.

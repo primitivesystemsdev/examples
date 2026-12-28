@@ -2,10 +2,13 @@
   "name": "web",
   "private": true,
   "devDependencies": {
-    "@primitivesystemsdev/first-worker": "0.49.0",
+    "@primitivesystemsdev/first-worker": "0.58.0",
     "@tanstack/intent": "0.5.7"
   },
   "intent": {
-    "skills": ["@primitivesystemsdev/first-worker#primitive-local-forecast"]
+    "skills": [
+      "@primitivesystemsdev/first-worker#primitive-local-forecast",
+      "@primitivesystemsdev/first-worker#primitive-compare-forecast"
+    ]
   }
 }

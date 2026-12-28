@@ -74,7 +74,7 @@ Verify the authenticated owner and original revision. Status checks must never s
 
 ### Missing HTTP or tool reply
 
-- **Node.** [Mount the generated function route](docs/first-worker.md#return-202-from-a-node-route) on the same machine. Verify the user and approved revision on the server. Lost POST reply? GET only that revision. Preserve folder and input. For the [workspace forecast](examples/workspace-forecast/README.md#read-the-original-request), `node demo.mjs read` in the original `apps/web` only sends a GET.
+- **Node.** [Mount the generated function route](docs/first-worker.md#return-202-from-a-node-route) on the same machine. Verify the user and approved revision on the server. Lost POST reply? GET only that revision. Preserve folder and input. For `route-demo-1` in the [workspace forecast](examples/workspace-forecast/README.md#read-the-original-request), `node demo.mjs read` in the original `apps/web` only sends a GET.
 - **Your own PostgreSQL query.** Keep the original worker and primary. Recheck access. [Confirm the request](examples/postgres-report/README.md#check-the-request) with the original owner, ID and input. Changing the module or export can select a different queue.
 - **[PostgreSQL orders](skills/first-postgres-worker/SKILL.md).** Lost the 202 from `POST /reports`? Skip setup. Confirm the original account, database, ID and month. With permission, send the original body to `POST /reports/requests/confirm` as the same signed-in owner. This only reads. A missing request may still be in flight. Never resubmit to check.
   - In the Next.js sample leave the box unchecked and choose **Check report** for `next-november`. The standalone `confirm` and `status` commands read a different job, `november`.
@@ -146,7 +146,15 @@ A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) dep
 
 ### Serverless forecast
 
-For approval POST and status GET [test offline](docs/plugins.md#can-a-forecast-finish-after-the-tab-closes) with a durable app database and a calculation that needs no network. If local `demo-1` succeeded offer the [invoice comparison](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Invoice queues need persistent disk. In a workspace, a hoisted CLI can run while Intent misses its guide. Compare the app's dependencies and `intent.skills` with [this manifest](examples/workspace-forecast/apps/web/package.json).
+For approval POST and status GET [test offline](docs/plugins.md#can-a-forecast-finish-after-the-tab-closes) with a durable app database and a calculation that needs no network.
+
+Keep the original folder and ID together. If either is unknown, stop before running a command.
+
+- For `forecast-worker/`, [check the approved workspace request](examples/workspace-forecast/README.md#read-the-original-request). Use `node demo.mjs read` for `route-demo-1` and `node demo.mjs read compare` for `demo-1` in the new workspace demo.
+- Outside the workspace, [read the original Fetch route](examples/first-worker-package/forecast-skill.md#check-with-get) for `route-demo-1` or [confirm the original forecast](examples/first-worker-package/compare-forecast-skill.md#check-for-earlier-work-first) for `demo-1`.
+- Only suggest the [invoice comparison](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) after `demo-1` succeeded in `invoice-worker/`. Keep the queue on persistent disk.
+
+In a workspace, a hoisted CLI can run while Intent misses its guide. Compare the app's dependencies and `intent.skills` with [this manifest](examples/workspace-forecast/apps/web/package.json).
 
 Ask to download and write in an empty private folder outside the app.
 

@@ -1,0 +1,9 @@
+# Merge into .config/wt.toml at the worktree root after review.
+# This alias has no setup, switch or other automatic hook.
+[aliases]
+check-worker = "node worktrunk/check-worker.mjs {{ args }}"
+
+# Reserve these root folders for generated workers. Exclude the whole
+# ignored subtree, including SQLite sidecars and separate state folders.
+[step.copy-ignored]
+exclude = ["/first-job/", "/first-job-*/"]

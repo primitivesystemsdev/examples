@@ -85,7 +85,7 @@ function forecastExample(path) {
   return example;
 }
 
-const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres";
+const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres";
 
 // Fixed instructions only. The route test needs no database, service or pg package.
 const postgresExample = {
@@ -167,6 +167,81 @@ const chooseWorker = {
   },
 };
 
+// The preset CSV has no trial.sqlite. Keep its launch separate from all recovery steps.
+const trialPackage = "--workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0";
+const trialRuntime = "Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.";
+const trialDocs = "https://github.com/primitivesystemsdev/examples/blob/main/";
+const csvChecks = {
+  rows: 200, attempts: [42, 0], replayMatched: true, writes: 1, bytes: 1593,
+  costMicroUsd: 0, deletionRequested: true, tokenRevoked: true,
+};
+const trialSteps = {
+  unsure: {
+    stop: "Do not submit. A missing reply cannot rule out a launch. Ask which client was used. Keep records private.",
+    next: "Use check_csv for the preset or inspect_terminal for the TypeScript terminal helper. Otherwise stop.",
+  },
+  fresh_csv: {
+    before: `Use a fresh empty private folder. Ask before creating it, downloading or running commands. ${trialRuntime}`,
+    local: `npx ${trialPackage} --json`,
+    expect: "Require exit 0, exercise first-worker and one record for same, two for changed. This checks SQLite locally.",
+    next: "Stop here. Only if the user still wants the hosted CSV and no launch was attempted, show review_csv_launch.",
+  },
+  review_csv_launch: {
+    before: "Show only after the local check passed and no launch was attempted. If unsure, stop and use check_csv.",
+    approval: "Wait for the owner’s separate explicit approval for one real job on limited shared capacity. Disable automatic retries. npm may download the CLI. --yes only accepts npm installation. The job starts immediately.",
+    scope: "This fixed export runs on Primitive with 200 synthetic rows. It needs no account, project key or payment and never tests your code. The client submits twice with one key to verify replay.",
+    save: "No CSV saved by default. To keep the CSV, get separate write approval before launch. Append --save-csv report.csv once in an empty private folder on macOS or Linux with local hard links.",
+    forReview: `npx ${trialPackage} --run-free-sample`,
+    next: "Keep the terminal open through cleanup. Use check_csv for the receipt. Stop on HTTP 429, interruption or error. Never relaunch to check.",
+    guide: trialDocs + "docs/hosted-export.md#try-the-export-without-cloning-the-repo",
+  },
+  check_csv: {
+    stop: "Do not relaunch. Let cleanup finish. A missing receipt leaves the outcome unknown. “No request was sent” only rules out a send by that invocation.",
+    cli: "Ask before reading the original receipt locally. Compare these CLI fields and reject fixtures. Require exit 0 for full success. Physical deletion is asynchronous.",
+    expected: csvChecks,
+    saved: "The receipt alone cannot confirm a local file. Require exit 0 and this stderr line before opening it.",
+    stderr: "Saved the verified CSV in the current directory.",
+    browser: "Use the original Try tab and check the same run. Stop if ambiguous. Never retry to check.",
+    guide: trialDocs + "docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply",
+  },
+  inspect_terminal: {
+    before: `Only for the TypeScript terminal helper. Wait for the writer to stop. On macOS or Linux use the same machine and user. Set records locally to the original private directory without links or backups. ${trialRuntime}`,
+    approval: "Ask before the local read. Use a trusted directory and cached CLI outside chat. Disable tracing and unset JOBS_API_KEY. Keep paths, IDs and records private.",
+    local: `npx --offline ${trialPackage} --inspect-trial "$records"`,
+    expect: "Exit 0 and recordedStatus accepted recover a local runId. hostedResult remains unverified. On error, prepared or unknown, stop. Never submit again to check.",
+    next: "Only for accepted, get separate approval for the guide’s read step on the same run.",
+    guide: trialDocs + "examples/bring-a-job/TERMINAL.md#read-the-original-records",
+  },
+};
+
+const trialGuide = {
+  name: "primitive_trial_guide",
+  description: "Only when asked to try the free hosted Primitive CSV or check a trial. Returns instructions only. Reads no records, runs nothing and grants no permission. Never send data or secrets.",
+  input: {
+    type: "object",
+    properties: {
+      step: label(Object.keys(trialSteps), "Default to unsure. For a confirmed new CSV use fresh_csv, then review_csv_launch only after its local check passes. For a prior CSV use check_csv. For a TypeScript terminal trial use inspect_terminal."),
+    },
+    required: ["step"],
+    additionalProperties: false,
+  },
+  options: { codemode: false },
+  async execute(input, call) {
+    call.signal.throwIfAborted();
+    try {
+      if (input && typeof input === "object" && !Array.isArray(input) &&
+          [Object.prototype, null].includes(Object.getPrototypeOf(input)) && Reflect.ownKeys(input).length === 1) {
+        const field = Object.getOwnPropertyDescriptor(input, "step");
+        if (field?.enumerable && typeof field.value === "string" && Object.hasOwn(trialSteps, field.value))
+          return { content: JSON.stringify(trialSteps[field.value]) };
+      }
+    } catch {
+      // Never echo invalid fields or accessor errors.
+    }
+    return { content: "Invalid input. Provide only a listed step. If unsure, stop and do not submit." };
+  },
+};
+
 // OpenCode V2 server plugin. Registration does not open the sample.
 export default {
   id: "primitive-job-input",
@@ -211,6 +286,7 @@ export default {
         },
       });
       editor.add(chooseWorker);
+      editor.add(trialGuide);
     });
     return () => registration.dispose();
   },

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 
 import { choose } from "../examples/worker-planner/placement.mjs";
@@ -19,7 +21,7 @@ const FACTS = {
 };
 const JSON_FACTS = JSON.stringify(FACTS);
 
-const USAGE = "Pipe one JSON object with no other options, or use --demo or --demo query.";
+const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query or --demo forecast.";
 const READ = "Could not read JSON bytes from stdin. Check the source and try again.";
 const TOO_LARGE = "Input exceeds 4 KiB. Provide only the placement facts.";
 const SYNTAX = "Use one JSON value without a byte order mark or trailing commas.";
@@ -57,8 +59,52 @@ test("the query demo uses the live table facts and keeps the original receipt fi
   assert.equal(result.path, "database_queue");
   assert(result.reason.includes("no queue or shared disk"));
   assert(result.reason.endsWith(plain.reason));
-  assert.match(result.guide, /\/examples\/postgres-report\/README\.md$/);
+  assert.equal(result.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md");
   assert.match(result.nextCheck, /confirm the original owner, ID and input.*--init --postgres --report '\.\/bills\.mts#buildReport'/);
+});
+
+test("the forecast demo checks the original first and stops at a local match", async () => {
+  const result = await runPlacement(["--demo", "forecast"], untouchable);
+  const facts = { ...FACTS, sharedPrivateDisk: false };
+  const plain = await runPlacement([], pipe(JSON.stringify(facts)));
+  assert.deepEqual(plain, choose(facts));
+  assert.deepEqual(Object.keys(result), ["path", "reason", "nextCheck", "guide"]);
+  assert.equal(result.path, "compare_hosted");
+  assert.match(result.reason, /90-second standalone TypeScript forecast.*no queue or shared disk/);
+  assert(result.reason.endsWith(plain.reason));
+  assert.match(result.nextCheck, /^If you saved this forecast before or lost a reply, skip setup\./);
+  assert.match(result.nextCheck, /confirm the same ID and input.*Do not resubmit.*Otherwise.*--init --forecast/);
+  assert.match(result.nextCheck, /623 stockouts in 10,000 simulated months.*only on your machine/);
+  assert.match(result.nextCheck, /Stop before deployment\. Uploading code or data needs separate approval\.$/);
+});
+
+test("the forecast demo links to the README section with the same answer", async () => {
+  const { guide } = await runPlacement(["--demo", "forecast"], untouchable);
+  assert.equal(guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
+  const readme = await readFile(new URL("../examples/first-worker-package/README.md", import.meta.url), "utf8");
+  const section = readme.split("\n## Forecast stock for a serverless app\n")[1]?.split("\n## ")[0];
+  assert(section);
+  assert(section.includes("--init --forecast"));
+  assert(section.includes('{"trials":10000,"stockouts":623,"totalShortfall":9774}'));
+});
+
+test("the CLI lists and runs the forecast demo and rejects a bad suffix", async () => {
+  const cli = fileURLToPath(new URL("../examples/first-worker.mjs", import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], {
+    encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000,
+  });
+  const help = run("--help");
+  assert.equal(help.status, 0);
+  assert(help.stdout.includes("--where [--demo [query | forecast]]"));
+
+  const demo = run("--where", "--demo", "forecast");
+  assert.equal(demo.status, 0, demo.stderr);
+  assert.deepEqual(JSON.parse(demo.stdout), await runPlacement(["--demo", "forecast"], untouchable));
+
+  const bad = run("--where", "--demo", "forecasts");
+  assert.equal(bad.status, 2);
+  assert.equal(bad.stdout, "");
+  assert.equal(bad.stderr, USAGE + "\n");
 });
 
 test("reads process.stdin by default", async (t) => {
@@ -115,6 +161,9 @@ test("rejects other arguments before touching stdin", async () => {
     undefined, "--demo", [""], ["--DEMO"], ["--demo=true"], ["private-value"],
     ["--demo", "--demo"], ["--demo", "private-value"],
     ["query"], ["--demo", "QUERY"], ["--demo", "query", "private-value"],
+    ["forecast"], ["forecast", "--demo"], ["--demo=forecast"], ["--demo", "--forecast"],
+    ["--demo", ""], ["--demo", "FORECAST"], ["--demo", "forecasts"], ["--demo", "forecast "],
+    ["--demo", "forecast", "query"], ["--demo", "forecast", "private-value"],
   ];
   // Pass null for undefined so the helper's default does not apply.
   for (const args of cases) await refuses(untouchable, USAGE, args ?? null);

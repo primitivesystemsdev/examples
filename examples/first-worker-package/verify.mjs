@@ -34,6 +34,7 @@ const postgresPackage = {
   dependencies: { pg: "8.23.1" },
 };
 const guide = "skills/primitive-local-forecast/SKILL.md";
+const comparisonGuide = "skills/primitive-compare-forecast/SKILL.md";
 const postgresGuide = "skills/primitive-tanstack-postgres/SKILL.md";
 const nextGuide = "skills/primitive-nextjs-postgres/SKILL.md";
 const period = "skills/primitive-period-report";
@@ -73,7 +74,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys()].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys()].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
@@ -113,6 +114,7 @@ try {
     ["README.md", new URL("./README.md", import.meta.url)],
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
+    [comparisonGuide, new URL("./compare-forecast-skill.md", import.meta.url)],
     [postgresGuide, new URL("./postgres-skill.md", import.meta.url)],
     [queryGuide, new URL("./query-skill.md", import.meta.url)],
     [nextGuide, new URL("./next-skill.md", import.meta.url)],
@@ -157,7 +159,17 @@ try {
       register({ add: tool => tools.set(tool.name, tool) });
       return { dispose: async () => tools.clear() };
     } } });
-    assert.deepEqual([...tools.keys()].sort(), ["primitive_check_job_input", "primitive_choose_worker"]);
+    assert.deepEqual([...tools.keys()].sort(), [
+      "primitive_check_job_input", "primitive_choose_worker", "primitive_trial_guide",
+    ]);
+    const trialGuide = tools.get("primitive_trial_guide");
+    const inspect = async step => JSON.parse((await trialGuide.execute({ step }, {
+      signal: new AbortController().signal,
+    })).content);
+    assert.match((await inspect("unsure")).stop, /Do not submit/);
+    assert.doesNotMatch(JSON.stringify(await inspect("check_csv")), /--run-free-sample/);
+    assert.match((await inspect("fresh_csv")).local, /--json$/);
+    assert.match((await inspect("inspect_terminal")).local, /--inspect-trial/);
     const facts = {
       mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
       sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data: "unknown",
@@ -179,7 +191,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -207,10 +219,15 @@ try {
   const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
   assert.equal(placementDemo.path, "local_worker");
   assert.deepEqual(Object.keys(placementDemo).sort(), ["guide", "nextCheck", "path", "reason"]);
+  const forecastDemo = JSON.parse(run(bin, "--where", "--demo", "forecast"));
+  assert.equal(forecastDemo.path, "compare_hosted");
+  assert.deepEqual(Object.keys(forecastDemo).sort(), Object.keys(placementDemo).sort());
+  assert.equal(forecastDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app");
+  assert.match(forecastDemo.nextCheck, /--init --forecast.*623 stockouts/);
   const queryDemo = JSON.parse(run(bin, "--where", "--demo", "query"));
   assert.equal(queryDemo.path, "database_queue");
   assert.deepEqual(Object.keys(queryDemo).sort(), Object.keys(placementDemo).sort());
-  assert(queryDemo.guide.endsWith("/examples/postgres-report/README.md"));
+  assert.equal(queryDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md");
   assert(queryDemo.nextCheck.includes("--init --postgres --report './bills.mts#buildReport'"));
   const placement = (data) => JSON.parse(execFileSync(bin, ["--where"], {
     cwd: dir, env, timeout: 10000, input: JSON.stringify({
@@ -606,7 +623,11 @@ try {
   assert.deepEqual(confirmed("demo-1", sample), built);
   assert.equal(checkedResult("demo-1", sample).toString(), report + "\n");
   assert.deepEqual(summary(app, job), { pending: 0, completed: 1 });
-  // A new npm user can compare the installed sample without a checkout or account.
+  // The standalone comparison guide uses the saved request after a missed reply.
+  const comparison = readFileSync(join(dir, "node_modules", pkg.name, comparisonGuide), "utf8");
+  assert.match(comparison, /^---\nname: primitive-compare-forecast\n/);
+  assert(comparison.includes("First Worker " + pkg.version));
+  assert(Buffer.byteLength(comparison) <= 32768);
   run(bin, "--init", "--forecast");
   const project = join(dir, "forecast-worker");
   const forecastInput = readFileSync(join(project, "sample.json"));
@@ -616,8 +637,11 @@ try {
   assert.deepEqual(JSON.parse(forecastRun(process.execPath, job, "request", "demo-1")), {
     id: "demo-1", status: "pending",
   });
-  forecastRun(process.execPath, job, "work-next", "--id", "demo-1");
-  assert.deepEqual(JSON.parse(forecastRun(process.execPath, job, "result", "demo-1")), {
+  const savedForecast = action => JSON.parse(forecastRun(process.execPath, job, action, "demo-1"));
+  assert.equal(savedForecast("confirm").status, "pending");
+  forecastRun(process.execPath, job, "work-checked", "demo-1", "--timeout-ms", "60000");
+  assert.equal(savedForecast("confirm").status, "succeeded");
+  assert.deepEqual(savedForecast("result-checked"), {
     trials: 10000, stockouts: 623, totalShortfall: 9774,
   });
   forecastRun(bin, "--stage-job", "demo-1", "measure", "review");

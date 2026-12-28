@@ -92,6 +92,7 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   // Only npm exposes Intent guides, Nuxt module and Svelte CLI add-on.
   const npmOnly = [
     "skills/primitive-local-forecast/SKILL.md",
+    "skills/primitive-compare-forecast/SKILL.md",
     "skills/primitive-tanstack-postgres/SKILL.md",
     "skills/primitive-postgres-report/SKILL.md",
     "skills/primitive-nextjs-postgres/SKILL.md",
@@ -137,7 +138,7 @@ async function fixture(t) {
   t.after(() => rm(directory, { recursive: true, force: true }));
   const file = join(directory, sample);
   const permissions = [];
-  let tool, chooser;
+  let tool, chooser, guide;
   const ctx = {
     location: { directory },
     session: { get: async () => ({ location: { directory } }) },
@@ -146,9 +147,10 @@ async function fixture(t) {
       async transform(register) {
         register({ add: (definition) => {
           if (definition.name === "primitive_choose_worker") chooser = definition;
+          else if (definition.name === "primitive_trial_guide") guide = definition;
           else tool = definition;
         } });
-        return { dispose: async () => { tool = chooser = undefined; } };
+        return { dispose: async () => { tool = chooser = guide = undefined; } };
       },
     },
   };
@@ -165,7 +167,7 @@ async function fixture(t) {
     signal: new AbortController().signal,
   };
   const run = async (args = {}) => (await tool.execute(args, call)).content;
-  return { file, ctx, permissions, run, call, chooser };
+  return { file, ctx, permissions, run, call, chooser, guide };
 }
 
 test("checks the original bytes and never echoes keys, values or paths", async (t) => {
@@ -292,7 +294,7 @@ test("chooses a path without host access, including for unknown facts", async (t
           "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
           ...(input.calculation === "other" && input.jobSize !== "large" ? ["customQuery"] : []),
         ]);
-        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres");
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres");
         assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
         assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
         assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);
@@ -375,4 +377,64 @@ test("the worker chooser hides invalid input and respects cancellation", async (
 
   const signal = AbortSignal.abort(new Error("stopped"));
   await assert.rejects(chooser.execute(facts, { ...call, signal }), /stopped/);
+});
+
+test("the trial guide needs only a step and shows a launch only for explicit review", async () => {
+  const tools = new Map();
+  const dispose = await plugin.setup({
+    tool: { async transform(register) {
+      register({ add: tool => tools.set(tool.name, tool) });
+      return { dispose: () => tools.clear() };
+    } },
+  });
+  const guide = tools.get("primitive_trial_guide");
+  const call = { signal: new AbortController().signal };
+  const read = async step => JSON.parse((await guide.execute({ step }, call)).content);
+  assert.deepEqual(guide.options, { codemode: false });
+  assert.deepEqual(guide.input.required, ["step"]);
+  assert.equal(guide.input.additionalProperties, false);
+  assert.deepEqual(Object.keys(guide.input.properties), ["step"]);
+  const steps = ["unsure", "fresh_csv", "review_csv_launch", "check_csv", "inspect_terminal"];
+  assert.deepEqual(guide.input.properties.step.enum, steps);
+  for (const step of steps) {
+    const text = JSON.stringify(await read(step));
+    assert.equal(text.includes("--run-free-sample"), step === "review_csv_launch");
+    assert.equal(text.includes("--inspect-trial"), step === "inspect_terminal");
+    if (["unsure", "check_csv"].includes(step)) assert.doesNotMatch(text, /npx|--save-csv/);
+  }
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0";
+  assert.equal((await read("fresh_csv")).local, cli + " --json");
+  const review = await read("review_csv_launch");
+  assert.equal(review.forReview, cli + " --run-free-sample");
+  assert.match(review.approval, /explicit approval.*automatic retries/);
+  assert.match(review.save, /separate write approval/);
+  const recovery = await read("check_csv");
+  assert.match(recovery.stop, /missing receipt.*unknown/);
+  assert.deepEqual(recovery.expected, {
+    rows: 200, attempts: [42, 0], replayMatched: true, writes: 1, bytes: 1593,
+    costMicroUsd: 0, deletionRequested: true, tokenRevoked: true,
+  });
+  assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
+  const trial = await read("inspect_terminal");
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --inspect-trial "$records"');
+  assert.match(trial.expect, /accepted.*unverified.*Never submit/);
+  await dispose();
+  assert.equal(tools.size, 0);
+});
+
+test("the trial guide rejects extra data, accessors and unsupported steps without echoing input", async (t) => {
+  const { guide, call } = await fixture(t);
+  let accessed = false;
+  const step = "review_csv_launch";
+  for (const input of [
+    undefined, null, [], {}, "private", { step: "private" }, { step: "constructor" },
+    { step, records: "private" }, { step, [Symbol()]: "private" }, Object.create({ step }),
+    { get step() { accessed = true; return step; } },
+  ]) {
+    const { content } = await guide.execute(input, call);
+    assert.equal(content, "Invalid input. Provide only a listed step. If unsure, stop and do not submit.");
+  }
+  assert.equal(accessed, false);
+  const signal = AbortSignal.abort(new Error("stopped"));
+  await assert.rejects(guide.execute({ step }, { signal }), /stopped/);
 });

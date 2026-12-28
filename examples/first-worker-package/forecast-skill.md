@@ -18,7 +18,7 @@ use the GET below. Never resubmit to check whether a request was saved.
 
 Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and the same
 app directory for every block, even if npm hoisted the package or pnpm linked it.
-Review First Worker 0.57.0 and get permission
+Review First Worker 0.58.0 and get permission
 to write in this private project. Stop on any error. Do not install missing
 tools or replace a worker.
 
@@ -35,7 +35,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.57.0)" &&
+' 0.58.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --forecast

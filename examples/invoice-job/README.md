@@ -1,5 +1,20 @@
 # Can my TypeScript job return the same invoice total?
 
+**Can two customers use the same report ID?** From the root of this checkout,
+run the [first-report-worker exercise](https://github.com/sickn33/agentic-awesome-skills/blob/a7ce4d1d33db9e6556fba56d4c4f9d9a033b4719/skills/first-report-worker/SKILL.md#examples)
+with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No install or account required.
+
+```sh
+node examples/invoice-job/first-report.mjs
+```
+
+[The demo](first-report.mjs) runs the generated Fetch handler and worker in separate
+processes with synthetic owners and temporary SQLite queues. Bob loses the reply for
+`november` and confirms the original input without submitting it again. Changing 7 cents
+to 8 gets a 409. Look for 7 cents for Bob, 250 for Alice and zero jobs after a forced
+rollback in a second queue. In your app, get the owner from the authenticated session.
+This checks one worker at a time on one disk. It doesn't test competing workers or leases.
+
 Already running a web app on Render? [Try the private service example](render/README.md)
 to keep the local queue on its own disk. Render charges for the service and disk.
 

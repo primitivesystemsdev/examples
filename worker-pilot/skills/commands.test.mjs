@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "87eb60ac64c47c136470b936711100a8bfb60eb0";
+const pin = "d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -614,12 +614,12 @@ test("keeps the acceptance checks with the approved job through editor and guide
 test("checks only the pinned GitHub CLI files for the selected guide and agent", async () => {
   assert.ok(page.includes('<details id="check-pin" class="path" hidden>'));
   const hashes = {
-    "first-node-csv-worker": "4d468203f66b19c205dd524e540e5599b883b882541bf8a0c3a7df8c64b10c8e",
-    "first-fastapi-worker": "aa89bdcfa45e4f9edb2d25356d9e7811b7b452d208dc6cce8ad9b1b59f6baf20",
-    "first-django-worker": "c76d9589998fc704ed53035f50735fcc2dcba2d43d07649e0bf11932804e2ba2",
-    "approved-job-receipt": "910588cdfab4fb815cab9174fa35c8f4b83bbb41385399c2b856e109dd29e6b6",
-    "first-pydantic-ai-worker": "b3132d93c4f06fc34ebcd6d77476867e9c740868b76c032ac0f0ec5589f88045",
-    "first-postgres-worker": "e13d993092af1cb38d1911a79989a154e372278b7dbe9e1400d9ef5dc60bd11d",
+    "first-node-csv-worker": "732746bca90c739cf9aff4a651fe1ad3e5170bc17942ea0b7c529b7c75f53be2",
+    "first-fastapi-worker": "0a27b2165927d2cba0df7aa4c5daeecb5d21fdae92d85d03922ba03cd910513f",
+    "first-django-worker": "8aa15b146be61f0b8fe5633a3d57edf091221fb2d67b97fc67c8510da13a22d1",
+    "approved-job-receipt": "9603678330526a5d75556b30bfefcc0b02b5b366b7005b51b335424f188e1648",
+    "first-pydantic-ai-worker": "e07ac069bbb43aa01a452f732fbb7946d10fc4f72a4051fd8689b8a982fc6559",
+    "first-postgres-worker": "c1967c35a31d56b2bedf5ce2c906a571c67997b7f57122221f7357fedf7c30af",
   };
   const reference = readFileSync(new URL("../../skills/approved-job-receipt/references/acceptance.md", import.meta.url));
   const acceptance = createHash("sha256").update(reference).digest("hex");
@@ -644,12 +644,12 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.43.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.44.0/";
   const digests = {
     [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "8081f2d4b972531b135105ab3091a6c915f810d03855b1516dab7bf0b9c53b68",
-    "first-postgres-worker": "57067137562aceeae05e345d72f8e299456d22c271ca95398f16ef5c5f29c5a0",
+    "first-postgres-worker": "27e25861101de297c1d0e7c507767b2c4a27c61ce9f9210625ae088b32587091",
     "first-fastapi-worker": "8b1d6afe0b9a7be76fc8cf7310578fe5c6cd62caeba5aa03884fc4a283c2e58e",
     "first-django-worker": "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
@@ -658,7 +658,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.43.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.44.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -719,7 +719,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.43.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.44.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");
@@ -864,7 +864,7 @@ test("offers the installed guides in a closed disclosure without scripts", () =>
   const packaged = manifest.files.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path));
   const alternatives = [...body.matchAll(/<li><code>([^<]+)<\/code>/g)].map(match => match[1]);
   assert.equal(packaged.length, 5);
-  assert.match(body, /<code>primitive-postgres-report<\/code>[^<]*your own TypeScript query[^<]*0\.55\.0/);
+  assert.match(body, /<code>primitive-postgres-report<\/code>[^<]*your own TypeScript query[^<]*0\.57\.0/);
   assert.deepEqual([slug, ...alternatives].map(s => `skills/${s}/SKILL.md`).toSorted(), packaged.toSorted());
   assert.match(body, /in both <code>package\.json<\/code> and the load command/);
   assert(body.includes(`<code>package.json</code> lists <code>${name}</code>`));

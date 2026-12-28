@@ -2,7 +2,7 @@
 
 Use **Streamable HTTP** at `https://primitivesystems.dev/mcp` to look up TypeScript job limits, find a Next.js example or estimate the cost of retries. The endpoint is public. It needs no Primitive account, credentials, local command or SDK. It cannot read your project, submit a job or buy credit.
 
-Paste the URL into your MCP client. Opening it in a browser sends a GET request and returns HTTP 405 by design. For a connection check, [try all five tools with Node](mcp.md#try-all-five-tools-without-an-account).
+Paste the URL into your MCP client or [find it with MCPM](#mcpm). Opening it in a browser sends a GET request and returns HTTP 405 by design. For a connection check, [try all five tools with Node](mcp.md#try-all-five-tools-without-an-account).
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
 
@@ -139,6 +139,22 @@ tuff check --json
 ```
 
 Look for `primitive-systems` with status `ok` and review the URL in `.cursor/mcp.json`. This checks local configuration only. To disconnect, run `tuff delete primitive-systems -a cursor`.
+
+### MCPM
+
+If you use MCPM, try this search. It may cache the public registry. It leaves your server list alone.
+
+```sh
+mcpm search 'background worker' --table
+```
+
+Look for **Primitive Systems Docs** (`primitive-systems`). Skip the install if you already have a connection. To disable aggregate measurement, use the [direct setup with the opt-out header](#find-the-csv-worker-in-vs-code-or-cursor).
+
+```sh
+mcpm install primitive-systems
+```
+
+MCPM 2.15.0 asks before saving `https://primitivesystems.dev/mcp` to its global configuration. That entry has no headers. It needs no Primitive key. Check that your client lists the server before asking the [read-only worker question](#find-the-csv-worker-in-vs-code-or-cursor). Use the name your client shows in place of `primitiveDocs`.
 
 ### Check the answer
 
@@ -338,7 +354,7 @@ Check `/mcp list` for `primitiveDocs`, then ask Copilot.
 
 > Use only `primitiveDocs`. Call `get_example` with `{"example":"worker"}`. Which command finishes the saved CSV request after the first process exits? Don’t read my files or run any commands.
 
-Look for **Run a first Node.js worker locally**. For the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker), use Node 24.24+ on 24.x. Exit the session to disconnect.
+Look for **Run a first Node.js worker locally** and `node worker.mjs work-next`. That command takes the next job in the queue, which could belong to another request. Only try it in the [isolated sample queue](../README.md#close-the-terminal-before-your-csv-is-ready). For the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker), use Node 24.24+ on 24.x. Exit the session to disconnect.
 
 ### Keep a connection for later
 

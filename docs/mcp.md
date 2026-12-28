@@ -76,10 +76,12 @@ Check `oneProject` in the output above. The example verifies the hosted figures 
 | How do I move a 30-minute private CSV export out of Next.js? | Keep authentication, database reads and [download authorization](https://primitivesystems.dev/examples/nextjs-csv) in the app. | `search` and `fetch` |
 | Can a job run for 90 minutes, launch a native binary and call Shopify? | All three conflict with the [runtime limits](https://primitivesystems.dev/limits). | `job_limits` |
 | How do I estimate 270 single attempts and 30 retries? | Estimate the groups separately, then add their costs. | `estimate_job` twice |
-| My submit response disappeared. How can I recover it? | [Replay the same request](https://primitivesystems.dev/guides/idempotency) against the same target with the original key. | `get_example` |
+| My submit response disappeared. How can I recover it? | Check ownership in your app. With a saved run ID, use `jobs.runs.get(runId)`. Replaying a completed run creates a separate run and reserves compute. | `get_example` with `{"example":"recovery"}` |
 | How can I serve a private CSV? | Check ownership on every request and [verify size and digest](https://primitivesystems.dev/guides/private-downloads) before returning bytes. | `get_example` |
 | Can the documentation plugin buy credit? | It can explain a [separate owner-approved refill](https://primitivesystems.dev/docs/machine-payments). It cannot spend. | `search` |
 | Can it inspect my last production job? | It cannot read private runs or logs. Keep credentials out of the conversation. | None |
 | Can it publish a worker? | It can explain the [CLI](https://primitivesystems.dev/docs/cli). It cannot upload or deploy. | `search` |
+
+**No run ID?** If the original submission was accepted, an [exact retry](https://primitivesystems.dev/guides/idempotency) returns its run ID. Otherwise the retry could start the first billable run. Use the same owner’s saved request key, exact input, job, project and environment. Retry only with the complete record and approval to launch on the active version. Stop if approval covers only a specific version. [Test a lost reply locally](accept-prices.md#reproduce-it-locally).
 
 To see a worker actually crash and retry, start with the [offline experiment](retry-report.md). For a hosted result with synthetic data, follow the [free guest trial](hosted-export.md).

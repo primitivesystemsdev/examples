@@ -76,17 +76,32 @@ const canCopy = supportsCopy();
 let copying = false;
 
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
+// The local comparison pins a later release for --check-stage.
+const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
   const input = `--timeout-seconds ${seconds} < sample.json`;
+  // Set stage last so a failure can't leave an earlier path for the comparison.
+  const review = [
+    `${compareCli} --check-stage report-1 measure "$review" ${input} &&`,
+    'printf "%s\\n" "$review" && cat "$review/jobs/"* &&',
+    "stage=$review",
+  ];
   element("stage").textContent = [
+    "unset stage &&",
     'scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&',
-    'stage="$scratch/review" &&',
-    `${cli} --stage-job report-1 measure "$stage" ${input} &&`,
-    'printf "%s\\n" "$stage" && cat "$stage/jobs/"*',
+    'review="$scratch/review" &&',
+    `${compareCli} --stage-job report-1 measure "$review" ${input} &&`,
+    ...review,
   ].join("\n");
-  element("compare").textContent = `${cli} --compare-job "\${stage:?}" ${input}`;
+  element("return-stage").textContent = [
+    "unset stage &&",
+    'printf "Original review folder? " &&',
+    'IFS= read -r review && test -n "$review" &&',
+    ...review,
+  ].join("\n");
+  element("compare").textContent = `${compareCli} --compare-job "\${stage:?}" ${input}`;
 }
 
 function promptFor(facts, { path, reason, nextCheck, guide }) {

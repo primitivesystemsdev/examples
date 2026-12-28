@@ -5,7 +5,7 @@ A report takes 90 seconds. The request times out after 10, and the report has to
 Change one answer at a time.
 
 - [Already have a queue that meets the deadline?](https://primitivesystemsdev.github.io/examples/where/#queue) Keep it.
-- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) Open **Compare a stock forecast offline** to try one synthetic input before choosing a host. Already saved your own report? Open **Compare your saved report locally** to allow a longer timeout.
+- [Separate machines with no shared local disk?](https://primitivesystemsdev.github.io/examples/where/#stateless) Open **Compare a stock forecast offline** to try one synthetic input before choosing a host. Already saved your own report? Open **Compare your saved report locally** to allow a longer timeout or [return to a staged copy](#compare-your-saved-report-locally).
 - [Sensitive report on separate machines?](https://primitivesystemsdev.github.io/examples/where/#private) If you have PostgreSQL, [try a month-end report](../../examples/postgres-worker/README.md) in a disposable database. Check that the right account sees the result. Open **Try a worker with PostgreSQL** on the page for the commands.
 - [Live orders in a 90-second CSV?](https://primitivesystemsdev.github.io/examples/where/#orders) With separate machines and no suitable queue, [use your own TypeScript query on PostgreSQL](../../examples/postgres-report/README.md) for a report that returns up to 64 KiB of JSON. For sample orders, open **Try a worker with PostgreSQL** for the Next.js and TanStack Start commands.
 - [Can the work stop with the tab?](https://primitivesystemsdev.github.io/examples/where/#browser) Consider a Web Worker if the browser can run the calculation and the user can see the code and data.
@@ -79,6 +79,45 @@ node "$cli" --compare-job review --timeout-seconds 120 < sample.json
 ```
 
 Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. If you see `hostedTrialIssue`, stop before building or uploading. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#check-the-bundle) before deciding whether to host it. No upload or deployment has taken place.
+
+## Compare your saved report locally
+
+In your trusted app root, use the exact synthetic `sample.json` and replace `report-1` with the completed ID from `first-job/`. Keep the job name `measure`. For `first-job-v2/`, add `--name v2` before `--timeout-seconds` in each staging and check command. Leave the comparison command alone.
+
+Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. [Review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.59.0) before npm downloads it. For a report that takes 91–120 seconds, change `120` to `180` on every `--timeout-seconds` line you use and keep the example local.
+
+**First comparison?** Create one copy and keep the printed path. If you already have one, use the next block instead.
+
+```sh
+unset stage &&
+  scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+  review="$scratch/review" &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --stage-job report-1 measure "$review" --timeout-seconds 120 < sample.json &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --check-stage report-1 measure "$review" --timeout-seconds 120 < sample.json &&
+  printf "%s\n" "$review" && cat "$review/jobs/"* &&
+  stage=$review
+```
+
+**Already have a copy?** Return to the original app root with the same worker, function and `sample.json`. Use the same ID, name and time limit. At the prompt, paste the printed path without quotes. The check reads all five files without running the code.
+
+```sh
+unset stage &&
+  printf "Original review folder? " &&
+  IFS= read -r review && test -n "$review" &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --check-stage report-1 measure "$review" --timeout-seconds 120 < sample.json &&
+  printf "%s\n" "$review" && cat "$review/jobs/"* &&
+  stage=$review
+```
+
+A match confirms the contents. It cannot identify the original request.
+
+Stop on any error. Check the queue name, read all three job files and keep the folder private. Changing the limit requires a fresh stage. If you trust the code, run it again with your permissions in the same shell.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --compare-job "${stage:?}" --timeout-seconds 120 < sample.json
+```
+
+Look for `"matchesSavedResult":true`. If `hostedTrialIssue` appears, stop before building or uploading. This checks one input locally. It uploads nothing and approves no hosted run.
 
 ## Use it offline
 

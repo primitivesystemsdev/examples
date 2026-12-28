@@ -13,7 +13,10 @@ const html = read("index.template.html");
 const version = "0.49.0";
 // The recipe for a developer's own function pins a later published release.
 const recipeVersion = "0.54.0";
+// The local comparison needs --check-stage.
+const compareVersion = "0.59.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
+const COMPARE_CLI = CLI.replace(version, compareVersion);
 const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
 const QUERY = "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
@@ -414,6 +417,7 @@ test("the local comparison follows the stateless choice and keeps both limits to
   assert.equal(buildElements().get("compare-local").hidden, true);
   const details = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
   assert.match(details, /Next.js and TanStack Start trials accept a limit of at most 120 seconds/);
+  assert.match(details, /First comparison\?.*id="stage".*Already have a copy\?.*id="return-stage".*cannot identify the original request.*If you trust the code.*id="compare"/s);
   for (const tag of ["start-offline-222ee508", "next-offline-c1dea2ef"]) {
     assert.ok(details.includes(`href="https://github.com/primitivesystemsdev/examples/releases/tag/${tag}"`));
   }
@@ -424,12 +428,27 @@ test("the local comparison follows the stateless choice and keeps both limits to
   for (const seconds of [180, 120]) {
     page.select("report-limit", String(seconds));
     const input = `--timeout-seconds ${seconds} < sample.json`;
-    const stage = page.element("stage").textContent;
-    assert.ok(stage.includes(`${CLI} --stage-job report-1 measure "$stage" ${input} &&`));
-    assert.ok(stage.endsWith('cat "$stage/jobs/"*'));
-    assert.equal(page.element("compare").textContent, `${CLI} --compare-job "\${stage:?}" ${input}`);
+    // Clear any earlier path first. Set the new one only after every step succeeds.
+    const review = 'printf "%s\\n" "$review" && cat "$review/jobs/"* &&\nstage=$review';
+    assert.equal(page.element("stage").textContent, `unset stage &&
+scratch=$(mktemp -d "\${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+review="$scratch/review" &&
+${COMPARE_CLI} --stage-job report-1 measure "$review" ${input} &&
+${COMPARE_CLI} --check-stage report-1 measure "$review" ${input} &&
+${review}`);
+    assert.equal(page.element("return-stage").textContent, `unset stage &&
+printf "Original review folder? " &&
+IFS= read -r review && test -n "$review" &&
+${COMPARE_CLI} --check-stage report-1 measure "$review" ${input} &&
+${review}`);
+    assert.equal(page.element("compare").textContent, `${COMPARE_CLI} --compare-job "\${stage:?}" ${input}`);
     assert.equal(page.location.hash, "#stateless");
     assert.equal(page.element("terminal").textContent, terminal);
+  }
+  // The guide shows the same commands with the default limit.
+  const readme = read("README.md").replace(/^ {2}/gm, "");
+  for (const id of ["stage", "return-stage", "compare"]) {
+    assert.ok(readme.includes(`\n${page.element(id).textContent}\n\`\`\``), id);
   }
   page.select("jobSize", "unknown");
   expectPage(page, "custom", "database_queue");
@@ -626,16 +645,19 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 test("the terminal and setup commands retain their reviewed CLI versions", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
+  const compare = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.ok(recipe);
-  for (const [name, text, expected] of [
+  assert.ok(compare);
+  for (const [name, text, ...expected] of [
     ["PostgreSQL setup", setup, version],
     ["local function recipe", recipe, recipeVersion],
-    ["rest of the page", html.replace(setup, () => "").replace(recipe, () => ""), version],
-    ["viewer.mjs", read("viewer.mjs"), version],
-    ["README.md", read("README.md"), version],
+    ["local comparison", compare, compareVersion],
+    ["rest of the page", html.replace(setup, () => "").replace(recipe, () => "").replace(compare, () => ""), version],
+    ["viewer.mjs", read("viewer.mjs"), version, compareVersion],
+    ["README.md", read("README.md"), version, compareVersion],
   ]) {
     const pins = [...text.matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);
-    assert.deepEqual([...new Set(pins)], [expected], name);
+    assert.deepEqual([...new Set(pins)], expected, name);
   }
 });

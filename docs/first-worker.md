@@ -4,7 +4,9 @@ A customer asks for an export and closes the tab. Save the request with its owne
 
 **Already sent a request?** Skip setup. [Check the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a scheduled or hosted job, [check node-cron](#did-my-node-cron-task-save-the-request) or [read the hosted trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). [Recover an older CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
 
-**Starting from scratch?** From the root of this checkout, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+**Want a smaller starting point?** [Download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning). Both use one machine and a private disk that survives restarts.
+
+**Have the examples checkout?** From its root, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
 node examples/invoice-job/first-report.mjs
@@ -273,6 +275,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | A Node app on Fly.io with PostgreSQL | [Run the worker from the web image](../examples/postgres-service/fly/README.md). Only the web process needs an HTTP port. |
 | A Node app on Render with a PostgreSQL endpoint that passes TLS verification | [Confirm the pending job before starting a paid worker](../examples/postgres-service/RENDER.md#verify-the-pending-request-before-paying-for-a-worker). This pool can't use Render's internal Postgres URL. |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
+| A new React app with Vite | [Finish a CSV after closing the tab](https://github.com/primitivesystemsdev/vite-react-csv-worker). In an existing app, [add just the button and route](../examples/vite-export/README.md#start-fresh). |
 | A new SvelteKit app | [Include the worker with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app), save a report and stop Vite before finishing it |
 | A new Expo Web app | [Close the tab before the worker starts](#finish-a-csv-after-closing-an-expo-web-tab) and reopen the same export |
 | Nuxt 4 | [Finish a CSV export after Nuxt stops](../examples/first-worker-package/nuxt/README.md#try-one-export-locally). Without a shared disk, [practice recovering a lost receipt offline](../nuxt/README.md#recover-a-csv-receipt-without-a-shared-disk) before you [choose where the job runs](#choose-where-the-job-runs). |
@@ -336,11 +339,57 @@ To keep the result, [run each step yourself](../python/async-stock.md#try-a-loca
 
 ## Move a TypeScript function out of the request
 
-The [example function](../examples/own-function/README.md) summarizes 20 request durations. A report this small can stay in the request. Finish it once to learn the steps, then use your own function. If yours takes minutes, [add a deadline](#run-a-15-minute-calculation).
+**Already sent a request?** [Check the original](#did-my-request-save) before setup. For a new report, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and private local storage that survives restarts. If yours takes minutes, [add a deadline](#run-a-15-minute-calculation).
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From a checkout on Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary local test.
+- **Have a function?** [Save a request in its own app](#save-and-finish-one-request). Substitute your path, named export and synthetic input. You can [try a function with local imports](#try-the-report-in-your-app) first.
+- **Have the examples checkout?** Open `examples/own-function` in a fresh copy. Review the [worker](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts), then [try the function](#try-your-function-before-setup) or [save a request](#save-and-finish-one-request). On Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary test from the repository root.
 
-For this example, open `examples/own-function` in a fresh checkout. If a request may already exist, [check the original](#did-my-request-save) before doing any work. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts). Run every command below from that directory, which holds `src/report.ts`, `sample.json` and, after setup, `first-job/`.
+### Start a report inside your app without cloning
+
+How many requests took longer than 200 ms? Try the [example report](../examples/own-function/README.md) with 20 synthetic timings and check what survives a restart. A report this small can stay inline in production.
+
+From your app package in Bash or Zsh, create a new directory. Stop on any error, including an existing directory. The `.mts` entry also works in CommonJS apps.
+
+```sh
+mkdir -m 700 ./latency-report &&
+cd ./latency-report &&
+printf '%s\n' '{
+  "region": "São Paulo",
+  "budgetMs": 200,
+  "durationsMs": [260, 84, 120, 200, 58, 147, 45, 107, 2140, 65, 121, 193, 77, 169, 103, 60, 100, 135, 174, 112]
+}' > sample.json &&
+cat > report.mts <<'TS'
+type Samples = {
+  region: string;
+  budgetMs: number;
+  durationsMs: readonly number[];
+};
+
+export function buildReport({ region, budgetMs, durationsMs }: Samples) {
+  const validMs = (ms: number) => Number.isFinite(ms) && ms >= 0;
+  if (typeof region !== "string" || !region.trim() || !validMs(budgetMs) ||
+      !Array.isArray(durationsMs) || !durationsMs.length || !durationsMs.every(validMs)) {
+    throw new Error("Expected a region, a latency budget and at least one nonnegative duration.");
+  }
+
+  const sorted = durationsMs.toSorted((a, b) => a - b);
+  return {
+    region,
+    requests: sorted.length,
+    p95Ms: sorted[Math.ceil(95 * sorted.length / 100) - 1],
+    overBudget: sorted.filter(ms => ms > budgetMs).length,
+  };
+}
+TS
+```
+
+Stay in `latency-report/`. Record `pwd -P` so you can reopen the same folder. Use npm 11 to download First Worker and generate the worker once.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.6 --init --from './report.mts#buildReport'
+```
+
+After setup succeeds, skip the printed `demo-1` exercise. [Check the module and save `sample-1`](#check-the-module-and-save-a-request). Expect a p95 of 260 ms and two requests over budget.
 
 ### Try your function before setup
 
@@ -431,6 +480,8 @@ Change to the package containing `src/report.ts` and `sample.json`, for example 
 ```sh
 pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.47.0 --init --from './src/report.ts#buildReport'
 ```
+
+### Check the module and save a request
 
 After setup succeeds, check the entry and export in `first-job/job.json`. Review the code and dependencies. Get permission to run their top-level code in the worker environment. For a worker created before 0.15.0, [check the import manually](../examples/first-job.md#check-the-module-before-saving-a-request).
 

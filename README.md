@@ -7,15 +7,15 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
-**Have a report function already?** Try a [Python batch](AGENTS.md#python-and-fastapi) or [TypeScript export](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with one synthetic input. The TypeScript preview checks the entry and input without loading your code. Read the function and its imports before running it. If the work fits the request and cancellation is safe, keep it inline.
+**Building your first CSV export?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Ignore the save reply and close the tab. Finish the export in a separate Node process, then reopen the app to download 100,000 rows. It uses synthetic data and SQLite on one machine. Run `node check.mjs` in the starter to try the same restart without installing anything.
 
-**Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers. [Try it with Docker](examples/postgres-report/compose/README.md) or [download just the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c).
-
-**Can you save all the input up front?** If your app and worker share a private, persistent disk, [run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
-
-**Choosing a host for a serverless app?** [Compare a saved forecast with a standalone copy](examples/workspace-forecast/README.md#compare-before-choosing-a-host) on your machine. You can check the answer before you pick a provider or upload anything.
-
-**Need a hosted worker?** If a small snapshot is enough and your code needs no network access, [try your TypeScript report on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Check the answer, runtime and cost locally before choosing a paid development run.
+| What does your app have today? | Where to start |
+| --- | --- |
+| A report function | Try one synthetic input with [TypeScript](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) or [Python](AGENTS.md#python-and-fastapi). If the request can finish on time and it’s safe to cancel, keep it inline. |
+| A Node app with a private, persistent disk | [Run a latency report inside your app](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) or [save your own function’s input](AGENTS.md#run-one-90-second-report). For a terminal-only CSV, [start here](#close-the-terminal-before-your-csv-is-ready). |
+| A report that needs live database rows | [Run a PostgreSQL query at pickup](examples/postgres-report/README.md). Try it with [Docker](examples/postgres-report/compose/README.md) or [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c). |
+| A serverless app with no worker yet | [Compare a saved forecast locally](examples/workspace-forecast/README.md#compare-before-choosing-a-host) before you upload anything. |
+| A standalone TypeScript calculation on a small snapshot | If it needs no network access, [try it on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Compare the answer and check the estimated cost before a paid development run. |
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
@@ -29,6 +29,7 @@ Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The
 
 Keep the original ID, input and queue. If you signed in, use the same account.
 
+- For the Vite starter, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover).
 - [Reopen the November export](#reopen-the-november-export) and check the month.
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
 - Confirm [your own PostgreSQL query](examples/postgres-report/README.md#check-the-request) or [the Next.js orders report](docs/nextjs.md)

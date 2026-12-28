@@ -6,7 +6,7 @@ import { serve } from "./serve.mjs";
 import job from "./jobs/link-review.ts";
 import manifest from "./jobs/link-review.json" with { type: "json" };
 import { input, suggestion } from "./src/lib/notes.mjs";
-import { read } from "./src/lib/report.mjs";
+import { prepare, read, submit } from "./src/lib/report.mjs";
 
 const signal = new AbortController().signal;
 for (const field of ["name", "timeoutSeconds", "maxAttempts"]) assert.equal(job[field], manifest[field]);
@@ -18,6 +18,37 @@ assert.throws(() => job.input.parse({ pages: Array(1001).fill(input.pages[0]) })
 assert.throws(() => job.input.parse({ pages: [{ links: [2], topics: [] }, input.pages[0]] }));
 assert.equal((await read({ revision: "old" }, {})).state, "stale");
 console.log("Job checks passed. The strongest existing link was skipped.");
+
+// A new volume may be initialized for the same job. Recovery must never enqueue there.
+async function checkSqliteRecovery() {
+  const session = new Map();
+  const target = "sqlite/test/edition";
+  const row = await prepare(session, target);
+  const id = "run_" + row.key.replaceAll("-", "");
+  let creates = 0;
+  let saved;
+  const runs = {
+    async create() { creates++; throw new Error("Reply lost"); },
+    async get(requested) {
+      if (!saved) throw Object.assign(new Error("Different input"), { status: 409 });
+      return requested === id ? saved : undefined;
+    },
+  };
+  const jobs = { client: { runs }, target, version: "edition" };
+  await submit(session, jobs);
+  const receipt = { job: job.name, versionId: jobs.version, id, status: "queued" };
+  for (const other of [undefined, { ...receipt, id: "run_" + "a".repeat(32) }, { ...receipt, versionId: "old" }]) {
+    saved = other;
+    await submit(session, jobs);
+    assert.equal(session.get("review").state, "uncertain");
+    assert.equal(session.get("review").run, undefined);
+  }
+  saved = receipt;
+  await submit(session, jobs);
+  assert.equal(session.get("review").run, id);
+  assert.equal(creates, 1);
+}
+await checkSqliteRecovery();
 
 async function close(server) {
   server.close();

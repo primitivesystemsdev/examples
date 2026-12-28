@@ -20,6 +20,22 @@ export async function submit(session, { client, target, version }) {
   const row = await session.get("review");
   if (!row || row.revision !== revision || row.target !== target ||
       !["ready", "uncertain"].includes(row.state)) return;
+  // A replacement disk can have the same worker and edition but no saved request.
+  // queued.mjs derives the local run ID from this session key and checks the input on get.
+  if (row.state === "uncertain" && target.startsWith("sqlite/")) {
+    if (typeof row.key !== "string") return;
+    const id = "run_" + row.key.replaceAll("-", "");
+    let run;
+    try {
+      run = await client.runs.get(id);
+    } catch {
+      return; // Missing, unreadable or conflicting. Keep the original key for another lookup.
+    }
+    if (matches(run, version) && run.id === id) {
+      session.set("review", { ...row, state: "accepted", run: id });
+    }
+    return;
+  }
   try {
     const receipt = await client.runs.create(job.name, { input, idempotencyKey: row.key });
     if (matches(receipt, version)) {

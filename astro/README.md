@@ -105,8 +105,14 @@ node first-job-links/worker.mjs prepare-state &&
 
 Keep the same installation, source, queue and cookies. The local session
 lasts up to an hour and reinstalling dependencies can remove it. If the
-receipt is missing, keep the original session and use **Recover this request**
-after checking the disk. Never rerun setup or prepare the queue on restart.
+receipt is missing, keep the original session and check the disk. If the form
+says recovery sends the input again, stop. That older build can submit a
+second job on a replacement disk.
+
+When the form says “without starting another”, **Recover this request**
+looks up the original SQLite ID and checks the saved input. If the receipt
+is still missing, locate the original queue before checking again. Never
+rerun setup or prepare the queue on restart.
 
 ## Add the form to an existing Astro site
 

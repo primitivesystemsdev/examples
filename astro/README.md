@@ -99,9 +99,12 @@ node first-job-links/worker.mjs prepare-state &&
   node queued.mjs
 ```
 
-1. Open the printed URL in a fresh browser session. Click **Start link review**. Once you see **Review in progress**, stop Astro with Ctrl+C.
-2. Run `node first-job-links/worker.mjs work-next`. Expect `succeeded`, then `idle` on a second pickup if no other requests are pending.
-3. Run `node queued.mjs` again. Open the new URL in the same session. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
+1. Open the printed URL in a fresh browser session. Click **Start link review**. Under **Review in progress**, copy the `node finish-review.mjs …` command. Stop Astro with Ctrl+C.
+2. With no other worker running, run the copied command in the original app directory. It checks the pending request and runs only that review with the saved input. Avoid `work-next`, which can pick up an older request.
+3. Run `node queued.mjs` again, even if the command’s reply was lost. Open the new URL in the same session and check status. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
+
+If no pickup command appears for a pending SQLite review, check that
+you built the current template. Keep the original queue and avoid a blind pickup.
 
 Keep the same installation, source, queue and cookies. The local session
 lasts up to an hour and reinstalling dependencies can remove it. If a tab

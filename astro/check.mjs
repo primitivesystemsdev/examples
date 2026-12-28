@@ -47,6 +47,9 @@ async function checkSqliteRecovery() {
   saved = receipt;
   await submit(session, jobs, recover);
   assert.equal(session.get("review").run, id);
+  const pending = await read(session.get("review"), jobs);
+  assert.match(pending.command, /^node finish-review\.mjs [a-f0-9]{64}$/);
+  assert.ok(!pending.command.includes(id.slice(4)));
   assert.equal(creates, 1);
 }
 await checkSqliteRecovery();

@@ -56,6 +56,11 @@ export async function submit(session, { client, target, version }, submittedId) 
   return true;
 }
 
+// The SQLite ID contains the request key. Only show a check for this edition and run.
+export function pickupCode(target, id) {
+  return hash("sha256", `link-review-pickup/${target}/${revision}/${id}`);
+}
+
 export async function read(row, { client, target, version }) {
   if (!row || row.revision !== revision || row.target !== target) return { state: "stale" };
   if (!row.run) return { state: row.state };
@@ -63,6 +68,8 @@ export async function read(row, { client, target, version }) {
     const run = await client.runs.get(row.run);
     if (!matches(run, version) || run.id !== row.run) return { state: "review" };
     if (run.status === "succeeded") return { state: "done", pair: suggestion(run.output) };
+    if (run.status === "queued" && target.startsWith("sqlite/"))
+      return { state: "pending", command: `node finish-review.mjs ${pickupCode(target, run.id)}` };
     if (["queued", "starting", "running", "retry_wait", "cancel_requested"].includes(run.status))
       return { state: "pending" };
     return { state: "stopped" };

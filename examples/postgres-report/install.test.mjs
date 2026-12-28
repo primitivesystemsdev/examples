@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -93,6 +93,25 @@ test("the SQL and queue share a schema specific to both source and export", t =>
   const renamed = installSchema(source, "./src/bills.mts#secondReport");
   const edited = installSchema(source.replace("125", "126"), entry);
   assert.equal(new Set([original, renamed, edited]).size, 3);
+});
+
+test("a restart with a different report's queue must stop before loading code or opening a pool", t => {
+  const root = project(t);
+  const other = project(t);
+  run(root, 0, ...init, entry);
+  run(other, 0, ...init, "./src/bills.mts#secondReport");
+  const server = join(root, "postgres-worker/server");
+  const file = join(server, "queue.mjs");
+  const original = readFileSync(file);
+  writeFileSync(join(server, "pool.mjs"), 'import { writeFileSync } from "node:fs"; writeFileSync("opened", "yes");');
+  writeFileSync(file, read(other, "postgres-worker/server/queue.mjs"));
+  run(root, 1, loader);
+  run(root, 1, join(server, "service.mjs"), "--once");
+  run(root, 2, join(server, "demo.mjs"), "status", "due-1", "alice");
+  assert.equal(existsSync(join(server, "events")), false);
+  assert.equal(existsSync(join(root, "opened")), false);
+  writeFileSync(file, original);
+  assert.equal(JSON.parse(run(root, 0, loader)).status, "loaded");
 });
 
 test("invalid arguments and unsupported files leave no worker behind", t => {

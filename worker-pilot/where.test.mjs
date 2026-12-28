@@ -19,7 +19,7 @@ const FACTS = {
 };
 const JSON_FACTS = JSON.stringify(FACTS);
 
-const USAGE = "Pipe one JSON object with no other options, or use only --demo.";
+const USAGE = "Pipe one JSON object with no other options, or use --demo or --demo query.";
 const READ = "Could not read JSON bytes from stdin. Check the source and try again.";
 const TOO_LARGE = "Input exceeds 4 KiB. Provide only the placement facts.";
 const SYNTAX = "Use one JSON value without a byte order mark or trailing commas.";
@@ -47,6 +47,18 @@ test("demo returns only the placement without touching stdin", async () => {
   const result = await runPlacement(["--demo"], untouchable);
   assert.equal(result.path, "local_worker");
   assert.deepEqual(result, choose(FACTS));
+});
+
+test("the query demo uses the live table facts and keeps the original receipt first", async () => {
+  const result = await runPlacement(["--demo", "query"], untouchable);
+  const facts = { ...FACTS, sharedPrivateDisk: false, calculation: "other", data: "sensitive" };
+  const plain = await runPlacement([], pipe(JSON.stringify(facts)));
+  assert.deepEqual(plain, choose(facts));
+  assert.equal(result.path, "database_queue");
+  assert(result.reason.includes("no queue or shared disk"));
+  assert(result.reason.endsWith(plain.reason));
+  assert.match(result.guide, /\/examples\/postgres-report\/README\.md$/);
+  assert.match(result.nextCheck, /confirm the original owner, ID and input.*--init --postgres --report '\.\/bills\.mts#buildReport'/);
 });
 
 test("reads process.stdin by default", async (t) => {
@@ -102,6 +114,7 @@ test("rejects other arguments before touching stdin", async () => {
   const cases = [
     undefined, "--demo", [""], ["--DEMO"], ["--demo=true"], ["private-value"],
     ["--demo", "--demo"], ["--demo", "private-value"],
+    ["query"], ["--demo", "QUERY"], ["--demo", "query", "private-value"],
   ];
   // Pass null for undefined so the helper's default does not apply.
   for (const args of cases) await refuses(untouchable, USAGE, args ?? null);

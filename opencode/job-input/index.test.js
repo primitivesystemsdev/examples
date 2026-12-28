@@ -292,7 +292,7 @@ test("chooses a path without host access, including for unknown facts", async (t
           "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
           ...(input.calculation === "other" && input.jobSize !== "large" ? ["customQuery"] : []),
         ]);
-        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres");
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres");
         assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
         assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
         assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);

@@ -85,7 +85,7 @@ function forecastExample(path) {
   return example;
 }
 
-const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres";
+const postgresSetup = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres";
 
 // Fixed instructions only. The route test needs no database, service or pg package.
 const postgresExample = {

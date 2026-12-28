@@ -14,7 +14,7 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.56.0 installed. Read the [package README](../../examples/postgres-report/README.md).
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.57.0 installed. Read the [package README](../../examples/postgres-report/README.md).
 
 Review the module. It needs one self-contained file, a named export, only parameterized `SELECT`s and `job.owner` bound in every query.
 
@@ -34,8 +34,8 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.56.0" || found !== script) {
-    console.error(`Need ${pkg}@0.56.0. Check ${file}.`)
+  if (name !== pkg || version !== "0.57.0" || found !== script) {
+    console.error(`Need ${pkg}@0.57.0. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&

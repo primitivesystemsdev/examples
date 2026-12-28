@@ -168,6 +168,55 @@ node prepare.mjs recover "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "
 
 This reads the saved row and checks the original bytes, answer and terms. It returns the same review and digest without writing, generating another key, calling Primitive or approving a run. It does not refresh the estimate. Verify the terms again. If recovery fails, stop and check the original records. Never prepare a replacement to recover a review.
 
+### Show the terms before approval
+
+Use this only for the test operator, before anyone tries to approve. If a click
+or reply is uncertain, [check the original report](#check-after-a-lost-approval-reply).
+A prepared row can still have an approval in progress.
+
+In a private staging copy of your app, put [Review.jsx](Review.jsx) beside
+[report.mjs](report.mjs). Call the helper from an existing protected, uncached
+Server Component on the Node.js runtime. It reads the original row and files.
+It never submits, requests a fresh price or shows the input or answer.
+
+Use the recovery shell's original owner, request ID, file paths, workspace and
+project. Supply them only from trusted server configuration. Use a SELECT-only
+pool on the primary. Adapt the imports and implement `authorizeReview(id)` first.
+On each call, check the current signed-in test operator, membership and permission
+to review that request. Return the stable owner ID only if no approval was
+attempted. Return `null` if unsure. Check again after the database read.
+Never use a URL parameter or environment value as proof of identity.
+
+```jsx
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pool } from "@/server/db.mjs";
+import { authorizeReview } from "@/server/access.mjs";
+import { reviewTerms } from "@/examples/next-hosted-report/Review.jsx";
+
+export default async function OperatorReview() {
+  const { TEST_OWNER_ID: owner, REVIEW_ID: id, REVIEW_RECORDS: dir, REVIEW_INPUT: input } = process.env;
+  return reviewTerms({
+    owner, id, authorize: authorizeReview, query: pool.query.bind(pool),
+    loadSample() {
+      const read = name => JSON.parse(readFileSync(join(dir, name + ".json"), "utf8"));
+      return {
+        workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
+        originalBytes: readFileSync(input), savedResult: read("result"),
+        comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
+      };
+    },
+  });
+}
+```
+
+Set `REVIEW_ID` to `local_id`, `REVIEW_RECORDS` to the absolute `records`
+directory and `REVIEW_INPUT` to the absolute `input_file` path. Keep the files
+outside the served tree. Keep the view out of client components and logs.
+Remove it on sign-out or account change. If recovery or authorization fails,
+stop. The [terminal command](#recover-a-review-before-approval) remains available
+to an authorized operator without a web view.
+
 ## Wire the two actions
 
 Use the Node.js runtime. In `app/actions.js`, adapt the imports and implement `authorizeReport(id, action)` on your server. Check the current session, membership and permission for this request every time. Restrict approval to the test operator. Return `null` on denial or `{ owner, apiKey }` from server records. Under **Key permissions** in the same development project, choose **Read and run** for the `approve` key and **Read only** for the `check` key. Keep the keys, records, database and helper out of client code and logs.
@@ -190,7 +239,7 @@ export async function check(id) {
 }
 ```
 
-Show the reviewed terms to the operator. Only on an explicit **spend credit** click, call `approve(id, reviewSha256)` with that exact digest. Whether you see `accepted`, `check`, `blocked`, a timeout or no reply, call only `check(id)` afterward. Keep the page private and uncached.
+[Show the reviewed terms](#show-the-terms-before-approval) to the operator. Only on an explicit **spend credit** click, call `approve(id, reviewSha256)` with that exact digest. Whether you see `accepted`, `check`, `blocked`, a timeout or no reply, call only `check(id)` afterward. Keep the page private and uncached.
 
 - If approval returned `blocked` or `check`, keep the row. Check the original input and saved answer against the review. The action checks both again when claiming the request. Never approve again to check.
 - `pending` means check again later. Only `matched` returns the saved answer, after comparing the hosted result and checking evidence.

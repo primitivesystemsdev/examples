@@ -671,7 +671,9 @@ Use one `.ts` or `.mts` file that needs no network, database or file access. Kee
 
 **First local run?** [Save one answer](../examples/first-worker-package/README.md#run-a-function-from-your-app) through `result-checked` for `report-1`. If you already tried saving, [confirm the original request](#did-my-request-save) first. Substitute the original ID and input file throughout, including `local_id` and `input_file` in the terminal guide.
 
-Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x and npm 11. Get permission for downloads. Start in the app root with the original `first-job/` and `sample.json`. Keep the printed path private. Choose a persistent directory outside Git and synced storage in place of `$HOME` if needed.
+Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x and npm 11. Get permission for downloads. Start in the app root with the original queue and `sample.json`. Keep the printed path private. Choose a persistent directory outside Git and synced storage in place of `$HOME` if needed.
+
+**Which worker saved the answer?** Staging reads `first-job/` by default. For `first-job-v2/`, insert `--name v2` before `--timeout-seconds` on the staging line only. Check the folder printed after `from` and use that worker when you [save the answer](../examples/bring-a-job/TERMINAL.md#save-the-answer). Stop if the folder differs. Two workers can give the same answer for `report-1` using different code.
 
 ```sh
 umask 077
@@ -691,7 +693,18 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 #### Compare one hosted answer
 
-Require `matchesSavedResult: true` and no [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Keep the same shell, stage and input. If you still need the offline estimate, run only the **build** block in the [120-second guide](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). At `usage-usd-1`, one attempt reserves 180 seconds, or $0.018. This sets no spending cap.
+Require `matchesSavedResult: true` and no [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Keep the same shell, stage and input.
+
+**Returning before the build?** From the original app root, set `scratch` to the path you saved. Check the five files against the saved request without running the calculation. Use First Worker 0.61.5 here. The 0.57.0 CLI lacks this check. For a named worker, insert `--name v2` with your label before `--timeout-seconds` here too.
+
+```sh
+stage="${scratch:?}/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --check-stage report-1 measure "$stage" --timeout-seconds 120 < sample.json
+```
+
+Stop unless all five files match the intended worker. This checks contents only. It cannot identify which request created the copy. Skip this check after the build adds files.
+
+If you still need the offline estimate, run only the **build** block in the [120-second guide](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). At `usage-usd-1`, one attempt reserves 180 seconds, or $0.018. This sets no spending cap.
 
 Stop here unless you want a paid run. [Get the terminal helper and save the answer](../examples/bring-a-job/TERMINAL.md#get-the-terminal-helper) before signing in. Use a [development project with TypeScript deployments enabled](#check-a-development-project-before-uploading) and workspace credit. Get approval to deploy, then separate approval to send the input and spend credit.
 

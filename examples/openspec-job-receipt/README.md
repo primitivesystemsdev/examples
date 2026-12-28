@@ -14,6 +14,10 @@ inline. Keep a queue you already run if it meets the deadline.
 
 ## Try the two failures offline
 
+**No checkout?** [Download the project ZIP and check its SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/openspec-receipt-9ca65a1b).
+Extract it into a new folder and open `examples/openspec-job-receipt`.
+Keep the hidden `.openspec.yaml` file if you move the project.
+
 From this directory, review [the drill](openspec/schemas/job-receipt/drill/rehearse.py)
 and the [worker](openspec/schemas/job-receipt/drill/app_jobs/jobs.py).
 Use Python 3.11+ with SQLite. No package install, OpenSpec, account,
@@ -107,6 +111,10 @@ Record observations from your application in the receipt. Leave untested
 cases open even if the reference drill passed.
 
 ## Build the worker
+
+With a checkout, [test the FastAPI route](../../python/first_worker/README.md#test-a-lost-202)
+against the same five cases. The app exits before the client receives
+the 202. A new app checks the original ID before any worker runs.
 
 For one machine with persistent storage, [connect this worker to FastAPI](../../python/first_worker/app_jobs/README.md).
 On separate machines with an existing database, [use the PostgreSQL example](../../python/postgres_reports/README.md).

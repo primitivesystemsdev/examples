@@ -49,6 +49,28 @@ this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
 
+### Test a lost 202
+
+Try the [five recovery cases](../../examples/openspec-job-receipt/openspec/changes/add-invoice-match/receipt.md#recovery-cases) before setup. From the root
+of a reviewed examples checkout, use Python 3.11+ with SQLite, FastAPI,
+Pydantic 2 and HTTPX already installed. This [offline test](check_receipt.py)
+starts three disposable processes in turn and removes its temporary queue.
+It opens no port. The wheel and generated app omit this test.
+
+```sh
+(cd python && python3 -EsB -m unittest -v first_worker.check_receipt)
+```
+
+Expect one passing test. FastAPI exits before delivering the 202. A new
+app reads the same pending receipt without another POST. The first worker
+exits after calculating and the next saves one answer, two invoices for
+125 cents. Another owner gets 404 before and after completion. A separate
+test of the same ID with a 100-cent payment gets 409 and leaves the answer
+intact. The example uses synthetic identities and approvals. Test sign-in,
+retry limits and delivery time separately.
+
+### Set up the worker
+
 Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
 Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.

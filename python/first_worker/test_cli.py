@@ -7,8 +7,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler
+from importlib.machinery import EXTENSION_SUFFIXES
 from io import StringIO
 from pathlib import Path
 from socketserver import TCPServer
@@ -94,6 +95,39 @@ class LocalCallerTest(unittest.TestCase):
 
 
 class ScaffoldTest(unittest.TestCase):
+    def test_app_jobs_preserves_sibling_modules_and_allows_a_free_name(self):
+        from . import scaffold
+
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(chdir(folder))
+        files = {"__init__.py": b"# router"}
+        self.enterContext(patch.object(scaffold, "app_files", return_value=files))
+        for suffix in (".py", ".pyc", *EXTENSION_SUFFIXES):
+            with self.subTest(suffix=suffix):
+                sibling = Path("report_jobs" + suffix)
+                sibling.write_bytes(b"original")
+                error = StringIO()
+                with (
+                    patch.object(sys, "argv", ["init", "report_jobs", "--app-jobs"]),
+                    redirect_stderr(error),
+                    self.assertRaises(SystemExit) as stopped,
+                ):
+                    scaffold.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn("hide an existing report_jobs module", error.getvalue())
+                self.assertFalse(Path("report_jobs").exists())
+                self.assertEqual(sibling.read_bytes(), b"original")
+                sibling.unlink()
+
+        Path("report_jobs.py").write_bytes(b"original")
+        with (
+            patch.object(sys, "argv", ["init", "settlement_jobs", "--app-jobs"]),
+            redirect_stdout(StringIO()),
+        ):
+            scaffold.main()
+        self.assertEqual(Path("settlement_jobs/__init__.py").read_bytes(), files["__init__.py"])
+        self.assertEqual(Path("report_jobs.py").read_bytes(), b"original")
+
     def test_pdf_is_opt_in_and_keeps_the_same_app_dependencies(self):
         from . import scaffold
 

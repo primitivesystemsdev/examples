@@ -25,6 +25,10 @@ and save the [0.0.5 wheel](https://github.com/primitivesystemsdev/examples/relea
 in that directory. Check the digest against a trusted copy. The command
 creates a new `report_jobs/` package without installing the wheel.
 
+Stop if the backend already has `report_jobs.py` or uses that module name.
+The 0.0.5 wheel can hide the existing module. The template check requires
+the package name `report_jobs`.
+
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
 printf '%s  %s\n' 'b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4' "$wheel" |

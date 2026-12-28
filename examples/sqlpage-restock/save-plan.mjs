@@ -21,9 +21,12 @@ try {
   } finally {
     await file.close()
   }
-  validateSnapshot(parseJobInput(bytes))
+  const snapshot = parseJobInput(bytes)
+  validateSnapshot(snapshot)
+  // All six fields are required. Staging would carry any extra fields into the job input.
+  if (Object.keys(snapshot).length !== 6) throw new Error()
 } catch {
-  console.error('Nothing submitted. Check the JSON file, completed report, top_units as text, on_hand and case_size.')
+  console.error('Nothing submitted. Use exactly report_id, status (done), top_sku, top_units as text, on_hand and case_size.')
   process.exit(1)
 }
 

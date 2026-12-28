@@ -16,7 +16,7 @@ function fixture(t, { separate = false, code = source, input = sample, ext = "ts
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const call = (args, bytes, ok = true) => {
     const result = spawnSync(process.execPath, args, {
-      cwd, env: {}, input: bytes ?? "", encoding: "utf8", timeout: 15000,
+      cwd, env: { TMPDIR: cwd }, input: bytes ?? "", encoding: "utf8", timeout: 15000,
     });
     assert.equal(result.status, ok ? 0 : 1, result.stderr);
     return ok ? result.stdout : result.stderr;
@@ -310,6 +310,31 @@ test("check the saved answer before a hosted comparison without changing the que
     }
     assert.deepEqual(readFileSync(f.database), before);
   }
+});
+
+test("rehearse receipt recovery and a lost reply offline with the original sample", t => {
+  if (!process.getuid) return t.skip("Needs a private POSIX directory");
+  const f = fixture(t);
+  f.finish();
+  f.make(true, sample, limit("120"));
+  assert.equal(JSON.parse(f.replay(true, sample, limit("120"))).matchesSavedResult, true);
+  const saved = f.call([f.worker, "result-checked", "sample-1"], sample);
+  const input = join(f.cwd, "sample.json");
+  writeFileSync(input, sample);
+  const check = [join(here, "check-answer.mjs"), f.stage, input, "--rehearse"];
+  const before = readFileSync(f.database);
+  const originalFiles = readdirSync(f.cwd).sort();
+  assert.deepEqual(JSON.parse(f.call(check, saved)).rehearsal, {
+    simulationOnly: true,
+    receiptSaved: { simulatedRuns: 1, reopened: "unverified" },
+    replyLost: { simulatedRuns: 1, reopened: "unknown" },
+  });
+  assert.deepEqual(readdirSync(f.cwd).sort(), originalFiles);
+  assert.match(f.call(check, "0", false), /saved result/);
+  writeFileSync(input, sample + "\n");
+  assert.match(f.call(check, saved, false), /input bytes/);
+  assert.deepEqual(readFileSync(f.database), before);
+  assert.deepEqual(readdirSync(f.stage).sort(), ["comparison.json", "jobs", "package.json"]);
 });
 
 test("check the serialized hosted request size before confirming or staging", t => {

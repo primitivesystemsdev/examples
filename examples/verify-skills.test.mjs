@@ -38,6 +38,8 @@ const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
 const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
+const ref147 = "0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae";
+const guide147 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref146 = "6175c2f24b13a33bfbbb9f87a0e81e3489532afa";
 const guide146 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.46.0.txt", import.meta.url)
@@ -437,7 +439,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref146));
+    assert.ok(docs.includes(mode + " " + ref147));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -505,7 +507,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref146);
+  assert.equal(pkg.skills[0].ref, ref147);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -569,7 +571,7 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const shared = join(project, ".agents", "skills", name);
   const file = join(shared, "SKILL.md");
   // OpenClaw checks the released ZIP, independently of the checkout guide.
-  cpSync(guide146(name), file);
+  cpSync(guide147(name), file);
   cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
   const info = {
     name, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1],
@@ -604,12 +606,14 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const baseDir = join(project, "skills", name);
   const filePath = join(baseDir, "SKILL.md");
   const native = { ...info, source: "openclaw-workspace", baseDir, filePath };
-  // These earlier guides exceed the smaller 1.46.0 size limit.
+  // These earlier guides exceed the 1.47.0 size limit.
   for (const previous of [guide141, guide144, guide145]) {
     cpSync(previous(name), filePath);
     assert.match(inspect(native).stderr, /exceeds the reviewed size/);
   }
   cpSync(guide146(name), filePath);
+  assert.match(inspect(native).stderr, /different worker guide/);
+  cpSync(guide147(name), filePath);
   assert.equal(inspect(native).status, 0);
   editSameSize(filePath);
   assert.match(inspect(native).stderr, /different worker guide/);
@@ -747,6 +751,11 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   cpSync(guide146(name), join(project, path, "SKILL.md"));
   assert.notEqual(listed(ref145).status, 0);
   assert.equal(listed(ref146).status, 0);
+  assert.notEqual(listed(ref147).status, 0);
+  cpSync(guide147(name), join(project, path, "SKILL.md"));
+  assert.notEqual(listed(ref146).status, 0);
+  assert.equal(listed(ref147).status, 0);
+  assert.notEqual(listed("skills-v1.47.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.46.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.45.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.44.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
@@ -1507,9 +1516,9 @@ test("both approval files also verify at 1.34.0 with the original acceptance che
 });
 
 // A new release changes GitHub CLI metadata even when the guide tree stays the same.
-for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree137, tree139 = tree138, tree140 = tree139, tree141 = tree140, tree142 = tree141, tree143 = tree142, tree144 = tree143, tree145 = tree144, tree146 = tree145] of [
-  ["first-node-csv-worker", "806517d6811c817bdf7ca86b1a1e4363df645f07", "f063c66b4159262cba79d6d48ffb94f38723c0ac", undefined, undefined, undefined, "bc67ecbcb953598d72f6b0ae9a3ab16ab95936e3", "8c7dd4625175334cea44f2a778eb53d8b04d02d5", "2551213da6a64cc054dab70a15050f4c62a16840", undefined, undefined, "1e6d80d1fff60c918ecbc9bccc0e064f81619d02", "a10271913eeeefbeab8143fa8689ea454e8f826e"],
-  ["first-fastapi-worker", "cfc19fa2cb972760c28cd0a7fecb5852abd6751a", "5cd0c31e885c2470fe21b5bbeb55dc33b0221baf", undefined, "3fe447b6307cfe5c81ad8f8abdbc05ddd2ef8140", undefined, undefined, "ee726aa721118be0cd4e7b81fdee2556cb20b8b2", "ea546e911549f6fb349be7447f1465bf42b3371d"],
+for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree137, tree139 = tree138, tree140 = tree139, tree141 = tree140, tree142 = tree141, tree143 = tree142, tree144 = tree143, tree145 = tree144, tree146 = tree145, tree147 = tree146] of [
+  ["first-node-csv-worker", "806517d6811c817bdf7ca86b1a1e4363df645f07", "f063c66b4159262cba79d6d48ffb94f38723c0ac", undefined, undefined, undefined, "bc67ecbcb953598d72f6b0ae9a3ab16ab95936e3", "8c7dd4625175334cea44f2a778eb53d8b04d02d5", "2551213da6a64cc054dab70a15050f4c62a16840", undefined, undefined, "1e6d80d1fff60c918ecbc9bccc0e064f81619d02", "a10271913eeeefbeab8143fa8689ea454e8f826e", "3a59147c22e6988e1a8076d9c858a766ff9100de"],
+  ["first-fastapi-worker", "cfc19fa2cb972760c28cd0a7fecb5852abd6751a", "5cd0c31e885c2470fe21b5bbeb55dc33b0221baf", undefined, "3fe447b6307cfe5c81ad8f8abdbc05ddd2ef8140", undefined, undefined, "ee726aa721118be0cd4e7b81fdee2556cb20b8b2", "ea546e911549f6fb349be7447f1465bf42b3371d", undefined, undefined, undefined, undefined, "c43864ae0f6882d95bba2e22abcfbbed7fda82b9"],
   ["first-django-worker", "ec18050a4a379b1accade0b05fce6098b0ca99b0", undefined, undefined, "7d263eddbe73072785e6c47a9a1f53f0dbac0577"],
   ["approved-job-receipt", "9b5f54dbedb20269c19f07a2c6769bef74b2f74a"],
   ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
@@ -1527,6 +1536,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   checkPickerGuide(name, tree144, "1.44.0", ref144, ref143, guide144(name));
   checkPickerGuide(name, tree145, "1.45.0", ref145, ref144, guide145(name));
   checkPickerGuide(name, tree146, "1.46.0", ref146, ref145, guide146(name));
+  checkPickerGuide(name, tree147, "1.47.0", ref147, ref146, guide147(name));
 
   if (frozen137.includes(name)) {
     test("verify the archived 1.37.0 source independently of the current " + name, t => {
@@ -1553,9 +1563,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref146 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref147 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref146 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref147 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -1568,6 +1578,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref143));
     assert.ok(guide.includes(ref144));
     assert.ok(guide.includes(ref145));
+    assert.ok(guide.includes(ref146));
+    assert.ok(guide.includes(name + "@skills-v1.47.0"));
     assert.ok(guide.includes(name + "@skills-v1.46.0"));
     assert.ok(guide.includes(name + "@skills-v1.45.0"));
     assert.ok(guide.includes(name + "@skills-v1.44.0"));
@@ -1707,6 +1719,10 @@ test("verify the 1.45.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.46.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref146, guide146, guide145, "d38a13c3b204a4561e4800066060ba65b77fd49912d9fbdf44583de2d119139c");
+});
+
+test("verify the 1.47.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref147, guide147, guide146, "1ce9c6dbaafc4cc3d4570b6226582cb7e1a207b53c465d7705c7ecc57b14cf06");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

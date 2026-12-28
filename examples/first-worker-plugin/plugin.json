@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",

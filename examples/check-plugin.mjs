@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.21");
+assert.equal(firstCfg.version, "1.0.22");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -194,7 +194,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.57.0";
+const npmPin = "first-worker@0.58.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -309,15 +309,26 @@ assert.ok(comparison.includes('--max-credit-micro-usd 18000 --development-projec
 assert.ok(comparison.includes("--scopes read,deploy"));
 assert.match(comparison, /matchesSavedResult[\s\S]*Get approval to upload[\s\S]*Ask separately before sending/);
 assert.match(comparison, /\[terminal\]: https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/[a-f0-9]{40}\/examples\/bring-a-job\/TERMINAL\.md/);
-const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Start without a persistent disk")[0];
+const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Check a saved comparison")[0];
 const commands = Array.from(savedForecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g), match => match[1]);
 assert.equal(commands.length, 2);
 assert.equal(commands[0], "(cd ./forecast-worker && node route-demo.mjs read)");
 assert.match(commands[1], /work-checked route-demo-1 --timeout-ms 60000 < sample\.json/);
 assert.doesNotMatch(commands.join("\n"), /--init|route-demo\.mjs save|work-next|npx/);
 assert.ok(guide.includes("Check route-demo-1"));
+const savedComparison = skillGuide.split("## Check a saved comparison")[1].split("## Start without a persistent disk")[0];
+assert.deepEqual([...savedComparison.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), [
+  "(cd ./forecast-worker && node first-job/worker.mjs confirm demo-1 < sample.json)",
+  "(cd ./forecast-worker && node first-job/worker.mjs result-checked demo-1 < sample.json)",
+]);
+assert.match(savedComparison, /conflict.*exit with code 0/);
+assert.ok(savedComparison.includes("primitive-compare-forecast"));
+assert.ok(guide.includes("compare-forecast-skill.md#check-for-earlier-work-first"));
 const forecast = skillGuide.split("## Start without a persistent disk")[1].split("## Try a restart in Node")[0];
 assert.ok(forecast.includes("--init --forecast"));
+assert.ok(forecast.includes(npmWorker + " --where --demo forecast"));
+assert.ok(forecast.includes(npmWorker + " --stage-job demo-1 measure review < sample.json"));
+assert.ok(forecast.includes(npmWorker + " --compare-job review < sample.json"));
 assert.ok(forecast.includes("sh examples/check-routes.sh"));
 assert.ok(forecast.includes("routes.md#run-it-offline"));
 assert.ok(forecast.includes("A lost reply stays unresolved"));

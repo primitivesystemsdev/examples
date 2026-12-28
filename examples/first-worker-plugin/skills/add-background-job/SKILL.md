@@ -5,7 +5,13 @@ description: Add a first background worker for a TypeScript calculation, CSV exp
 
 # Add a first background worker
 
-**Did you try to save the sample forecast from chat or TanStack Intent?** Skip setup and [read `route-demo-1`](#check-a-saved-forecast).
+**Did you try to save a sample forecast?** Skip setup, submission and pickup. Match the original ID and where it came from before running a check.
+
+- For `route-demo-1` from chat, the local Fetch handler or the Intent skill `primitive-local-forecast`, [read it with GET](#check-a-saved-forecast).
+- For `demo-1` in `forecast-worker/` from the Intent skill `primitive-compare-forecast` or the local forecast exercise, [confirm the comparison request](#check-a-saved-comparison).
+- For `demo-1` in `invoice-worker/`, [use the invoice's confirm command](#try-a-restart-in-node).
+- For a hosted run submitted from the terminal, [read its original records](#recover-a-terminal-trial), even if the local ID was `demo-1`.
+- If you can't tell which one it was, stop and ask. Never submit or run a worker to find out.
 
 **Lost the reply?** Stop before setup, submission or pickup. For `first-export/`, including a saved export that now fails, [check the saved CSV](#check-a-saved-csv). For a hosted TypeScript run from the terminal, [read the original records](#recover-a-terminal-trial). For an uncertain upload, ask before checking the active version and deployment history. Don’t upload again. For any other hosted job, get permission to read its status and use the saved ID only. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For `editor-demo` in VS Code, [confirm the saved bytes](#lost-the-save-reply). For `wait-1`, [confirm it in its original folder](#start-the-worker-before-the-first-job). For a PostgreSQL report in Node, Next.js or TanStack Start, [confirm the original request](#use-existing-postgresql). For a FastAPI invoice in PostgreSQL, [read the saved report](#fastapi-or-django). For another CLI job, [identify the worker](#which-worker-saved-the-request) before you [check the original request](#did-the-request-save).
 
@@ -59,7 +65,7 @@ Only `verified` confirms an exact copy of the saved bytes. On error or older cop
 For a new trial only, ask before downloading the npm CLI and creating files in a fresh private directory on a local disk that supports hard links.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init
 ```
 
 If npm isn't available, use `gh first-worker csv` with [v1.22.0](#check-the-extension) instead. Review `first-export/README.md`. Inside `first-export/`, ask before testing, saving and running the sample. Stop at any error. If a reply is lost, [check the original export](#check-a-saved-csv).
@@ -91,7 +97,7 @@ gh first-worker inspect-trial "$records"
 Without gh, ask before using npm in a trusted directory. It may download the package. The command itself only reads local files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --inspect-trial "$records"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --inspect-trial "$records"
 ```
 
 Exit 0 means the ledger records `accepted`. Keep the `runId` private. The answer is still `unverified`. On `prepared`, `unknown`, missing records or an error, stop and ask before checking Runs. Never submit again to check.
@@ -142,7 +148,7 @@ Keep older extensions. Versions v1.7.0 through v1.22.0 support `--wait`. Without
 
 **To keep the files**, use two terminals on macOS or Linux. Already tried to save `wait-1`? Skip to `confirm` in its original folder.
 
-Otherwise, choose a fresh private folder outside the project. **Never serve an existing or nonempty queue here.** With permission, run only the [npm setup block](#try-a-restart-in-node) for 0.57.0. Stop on failure. Review the files and skip `demo-1`. If `invoice-worker/` existed before setup, stop.
+Otherwise, choose a fresh private folder outside the project. **Never serve an existing or nonempty queue here.** With permission, run only the [npm setup block](#try-a-restart-in-node) for 0.58.0. Stop on failure. Review the files and skip `demo-1`. If `invoice-worker/` existed before setup, stop.
 
 Ask before running the code. In terminal A, start a worker that stops after one job or a minute without work.
 
@@ -269,7 +275,7 @@ If the reply from `primitive-run-saved` is lost, confirm first too. The result m
 
 ## Check a saved forecast
 
-Use this only for `route-demo-1`, the sample from [TanStack AI](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/tanstack-ai-forecast/README.md#check-a-save), the [OpenAI Agents SDK](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/openai-agents-forecast/README.md#check-the-original-job) or the [TanStack Intent exercise](https://github.com/primitivesystemsdev/examples/blob/ea19487a93ff49d1274226fb2b259f86128733c7/examples/first-worker-package/forecast-skill.md#check-with-get). For `demo-1`, the separate CLI exercise, [confirm the CLI request](#did-the-request-save). For your app's own jobs, [use its signed-in GET route](#connect-the-app).
+Use this only for `route-demo-1`, the sample from [TanStack AI](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/tanstack-ai-forecast/README.md#check-a-save), the [OpenAI Agents SDK](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/openai-agents-forecast/README.md#check-the-original-job) or the Intent skill [`primitive-local-forecast`](https://github.com/primitivesystemsdev/examples/blob/ea19487a93ff49d1274226fb2b259f86128733c7/examples/first-worker-package/forecast-skill.md#check-with-get). For `demo-1` in the same kind of folder, [confirm the comparison request](#check-a-saved-comparison). For your app's own jobs, [use its signed-in GET route](#connect-the-app).
 
 Wait for the save process to exit. In the new shell, `cd` to the original project root, the folder that **contains** `forecast-worker/`. Use the path printed during setup. If it is missing, ask for it. The worker needs its original `route-demo.mjs`, `sample.json` and `first-job/`. Confirm this is the trusted sample, review the files and check permission to run them. If any are missing, stop. Don't reinstall or regenerate them.
 
@@ -298,20 +304,76 @@ Knowing a job key never grants permission to read or run it. After `202 pending`
 
 Expect `200 succeeded` with 623 stockouts in 10,000 trials. After a timeout, wait for the worker to stop, then run only the read command. Ask again before another pickup.
 
+## Check a saved comparison
+
+Use this only for `demo-1` in the original `forecast-worker/`, saved from its `sample.json`. It follows the [`primitive-compare-forecast` guide](https://github.com/primitivesystemsdev/examples/blob/a2b91354acbd566e43735751bb2909d629e069fb/examples/first-worker-package/compare-forecast-skill.md). Keep invoice and hosted receipts separate.
+
+Wait for any earlier process to stop. Return to the original app directory that **contains** `forecast-worker/`. Review the worker and ask before running it. If files are missing, stop. Don't reinstall or regenerate them. This only checks the saved request.
+
+```sh
+(cd ./forecast-worker && node first-job/worker.mjs confirm demo-1 < sample.json)
+```
+
+| Status | Next step |
+| --- | --- |
+| `succeeded` | The request matches and its answer is saved. Read it below. |
+| `pending` | The request matches with no saved answer. A worker may still be running. Report this and stop unless pickup is approved. |
+| `conflict` | The input bytes or job definition differ. **This can exit with code 0.** Stop. |
+| Missing state or anything else | The outcome is unknown. Stop. |
+
+On any stop, keep the folder, the exact input bytes and any SQLite sidecars. Only after `succeeded`, read the answer.
+
+```sh
+(cd ./forecast-worker && node first-job/worker.mjs result-checked demo-1 < sample.json)
+```
+
+Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Stop if any field differs.
+
+To finish a `pending` request, make sure no worker is active and get separate approval. Then follow **Finish that request** in the guide. Never use `request` or `work-checked` to check.
+
 ## Start without a persistent disk
 
-If `forecast-worker/` exists, keep it. For a known `route-demo-1` save, [check that forecast](#check-a-saved-forecast). Otherwise identify the existing worker and request before running anything.
+If `forecast-worker/` exists, keep it. For a known `route-demo-1` save, [check that forecast](#check-a-saved-forecast). For a known `demo-1` save in that folder, [confirm the comparison request](#check-a-saved-comparison). Otherwise identify the existing worker and request before running anything.
 
 For bounded, offline calculations on serverless, [try the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline). Ask before downloading the SDK. In a reviewed checkout on macOS or Linux with Node 24.24+ on 24.x, run `sh examples/check-routes.sh`. Two approvals start one simulated job. A lost reply stays unresolved. The sample reserves 360 seconds including startup. Use app auth and durable storage. Get separate approval for edits, hosted reads, deployment and paid runs.
 
-For a local comparison before choosing a host, offer a stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
+**No sample yet?** On a fresh setup, ask before npm downloads the CLI, then get a recommendation. It uses sample answers offline and starts no job.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --where --demo forecast
+```
+
+Expect `"path":"compare_hosted"`. Compare the forecast locally before choosing a host. The recommendation doesn't approve setup, running code, an upload or a paid run.
+
+Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
-Stop if setup fails. Show the files and ask before running the code. From the same folder, [continue after setup](https://github.com/primitivesystemsdev/examples/blob/5cd034afeee490f2a4e0d07495e98fed35bcbcda/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Stop after the local comparison. Keep the queue on this machine. Get separate approval for any upload, deployment or paid run.
+Stop if setup fails. Review the code first. With approval, save **once** from that same folder.
+
+```sh
+(cd ./forecast-worker && node first-job/worker.mjs request demo-1 < sample.json)
+```
+
+[Confirm the request](#check-a-saved-comparison), even if the reply went missing. For a confirmed pending request, ask before pickup. Check the result there before staging.
+
+After a matching result, ask to create a fresh stage. Keep any existing `review/` and stop.
+
+```sh
+(cd ./forecast-worker && test ! -e review && test ! -L review &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --stage-job demo-1 measure review < sample.json)
+```
+
+Check the files under `forecast-worker/review/` against [the stage checklist](https://github.com/primitivesystemsdev/examples/blob/a2b91354acbd566e43735751bb2909d629e069fb/examples/first-worker-package/compare-forecast-skill.md#stage-and-compare). With approval to run that copy, use the same folder as before.
+
+```sh
+(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --compare-job review < sample.json)
+```
+
+Require exit 0 and `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. That checks one input on your machine. Stop there. Get separate approval for any upload, deployment or paid run.
 
 ## Try a restart in Node
 
@@ -321,7 +383,7 @@ This terminal trial uses `demo-1`. Keep it in a separate folder from `editor-dem
 
 ```sh
 test ! -e ./invoice-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --example
 ```
 
 If `invoice-worker/` already exists, keep it and inspect its queue. npm downloads one package on first use. With a [suitable extension](#check-the-extension), you can run `gh first-worker invoice` instead of the npx command. Choose one setup. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. From the trial folder, save one approved input.
@@ -400,7 +462,7 @@ With the [GitHub CLI extension](#check-the-extension), check whether the file st
 gh first-worker check './src/report.mts#buildReport'
 ```
 
-This links a single `.ts` or `.mts` export without importing your module, running code or writing files. Without the extension, ask before using `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --check-entry './src/report.mts#buildReport'`. The check is for a file without static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
+This links a single `.ts` or `.mts` export without importing your module, running code or writing files. Without the extension, ask before using `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --check-entry './src/report.mts#buildReport'`. The check is for a file without static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
 
 Check where the app will run before creating files. The app and worker need the same private persistent disk on one machine. If they won't share one, choose shared durable storage first. You can still try a synthetic job locally with permission.
 
@@ -424,7 +486,7 @@ If a save may have happened, [confirm it first](#did-the-request-save). Never re
 gh first-worker init './src/report.mts#buildReport'
 ```
 
-Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. Ask before running code. The module check runs top-level code. Stop unless it returns `loaded`.
+Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. Ask before running code. The module check runs top-level code. Stop unless it returns `loaded`.
 
 ```sh
 node first-job/worker.mjs check-module
@@ -488,7 +550,7 @@ For example, `--name report` on a new `--init --from` creates `first-job-report/
 
 **Tried to submit a hosted run?** [Recover the original trial](#recover-a-terminal-trial). Lost an upload reply? Stop and ask before checking deployment history and the active version. Don’t upload again.
 
-Does the saved input include a date range? Use First Worker 0.57.0 to stage a field like `period: { previousFrom, from, to }` without rewriting the input. [Compare two months of approved orders](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/examples/bring-a-job/ORDERS.md) on local disk. The example starts a new worker. For a saved request, keep its original ID and files.
+Does the saved input include a date range? Use First Worker 0.58.0 to stage a field like `period: { previousFrom, from, to }` without rewriting the input. [Compare two months of approved orders](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/examples/bring-a-job/ORDERS.md) on local disk. The example starts a new worker. For a saved request, keep its original ID and files.
 
 For a report that takes 45 to 90 seconds locally, use one self-contained `.ts` or `.mts` file without runtime imports, network access or external effects. Limit the wrapped synthetic request to 256 KiB and the non-null inline JSON answer to 64 KiB. Keep the original worker, ID and exact input bytes. The free CSV trial runs a preset job. A temporary `gh first-worker try` leaves no queue.
 
@@ -522,7 +584,7 @@ Require `"matchesSavedResult":true`. If the user asked only for a local comparis
 
 ## Did the request save?
 
-After a timeout, closed terminal or lost reply, find the original ID, disk, job directory and exact input bytes. For `editor-demo`, [use `primitive-confirm`](#lost-the-save-reply). For the `demo-1` invoice trial, [use its own confirm command](#try-a-restart-in-node). For `wait-1`, [use its confirm command](#start-the-worker-before-the-first-job). For an invoice sent to the app, [confirm it over HTTP](#lost-the-http-reply). For a forecast saved as `route-demo-1`, [read it with GET](#check-a-saved-forecast). For the forecast's CLI exercise, start each block inside the original `forecast-worker/` and replace `report-1` with `demo-1`. For your own function, [identify its queue](#which-worker-saved-the-request) and run from the original app package using its worker path and request ID. Even a trailing newline matters.
+After a timeout, closed terminal or lost reply, find the original ID, disk, job directory and exact input bytes. For `editor-demo`, [use `primitive-confirm`](#lost-the-save-reply). For the `demo-1` invoice trial, [use its own confirm command](#try-a-restart-in-node). For `wait-1`, [use its confirm command](#start-the-worker-before-the-first-job). For an invoice sent to the app, [confirm it over HTTP](#lost-the-http-reply). For a forecast saved as `route-demo-1`, [read it with GET](#check-a-saved-forecast). For `demo-1` in `forecast-worker/`, [confirm the comparison request](#check-a-saved-comparison). For your own function, [identify its queue](#which-worker-saved-the-request) and run from the original app package using its worker path and request ID. Even a trailing newline matters.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
@@ -591,9 +653,9 @@ Already generated with [gh-first-worker v1.24.0](https://github.com/primitivesys
 
 **Using your tables?** If `postgres-worker/` exists, inspect it and stop before setup. For a new worker, review one trusted, self-contained `.mts` file such as [bills.mts](https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md#try-a-query). Validate `job.input` and bind `job.owner` in every parameterized `SELECT`. With permission, run one setup from the app root using the actual file and named export.
 
-Run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'`.
+Run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres --report './bills.mts#buildReport'`.
 
-Setup copies the query without loading it or connecting to PostgreSQL. Review the new files. With permission, run `node postgres-worker/server/report.mjs`. It loads your code. Expect `loaded` and the schema from `server/job.json`. The 0.57.0 worker checks the queue schema before pickup. On a mismatch, stop.
+Setup copies the query without loading it or connecting to PostgreSQL. Review the new files. With permission, run `node postgres-worker/server/report.mjs`. It loads your code. Expect `loaded` and the schema from `server/job.json`. The 0.58.0 worker checks the queue schema before pickup. On a mismatch, stop.
 
 Follow [Use your own tables](https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md#use-your-own-tables) for the generated schema, dedicated pool and read-only snapshot. Ask before execution. A service pass can claim any eligible report in this queue. For Next.js, [connect the billing actions](https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/next-postgres/bills/README.md#connect-an-approved-billing-statement) to this worker. Skip the monthly setup below.
 
@@ -605,9 +667,9 @@ If `postgres-worker/` exists, inspect it and skip generation. Ask before downloa
 
 | Project | npm 11 |
 | --- | --- |
-| [Next.js 16 App Router](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/next-postgres/README.md#add-one-app-router-route), TypeScript, root `app/`, Node runtime | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --nextjs` |
-| [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/tanstack-postgres/README.md#add-one-server-route), React, `src/routes/`, Node 24.24+ on 24.x | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --tanstack` |
-| Standalone | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres` |
+| [Next.js 16 App Router](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/next-postgres/README.md#add-one-app-router-route), TypeScript, root `app/`, Node runtime | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres --nextjs` |
+| [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/503fce7264a70ebcbb3bd9dbe4972d5ca449b528/examples/tanstack-postgres/README.md#add-one-server-route), React, `src/routes/`, Node 24.24+ on 24.x | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres --tanstack` |
+| Standalone | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.0 --init --postgres` |
 
 Review the generated files. With permission, run `node --test postgres-worker/server/route.test.mjs` offline. Expect two passing tests.
 

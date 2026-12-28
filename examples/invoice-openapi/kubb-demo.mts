@@ -1,11 +1,14 @@
 // Run in a private demo folder alongside the generated client and invoice worker.
+import { spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { createClient, toRequestInit } from "./gen/.kubb/client.ts";
 import { confirmInvoice, getInvoice, submitInvoice } from "./gen/clients/index.ts";
 
 const [, , action, ...extra] = process.argv;
-if (extra.length || (action !== undefined && action !== "submit"))
-  throw new Error("Use submit once. Omit it to check the saved request.");
+if (extra.length || (action !== undefined && action !== "submit" && action !== "finish"))
+  throw new Error("Use submit once, finish for a confirmed pending invoice, or no argument to check.");
 
+const owner = "local-demo";
 const invoice = { id: "november", cents: [50, 75, 125] };
 const route = "./invoice-worker/route.mjs";
 const { handleInvoiceRequest } = await import(route);
@@ -15,7 +18,7 @@ const client = createClient({
   retry: false,
   async transport(config) {
     const request = new Request(config.url, toRequestInit(config));
-    const response: Response = await handleInvoiceRequest(request, "local-demo");
+    const response: Response = await handleInvoiceRequest(request, owner);
     if (request.method === "POST" && response.status === 202) throw lost;
     return response;
   },
@@ -43,7 +46,22 @@ if (check.status !== 200 || check.data.statusUrl !== "/invoices/" + invoice.id |
 const read = await getInvoice({ client, path: { id: invoice.id } });
 // Switch on Kubb's top-level status. Only the 200 branch has a result.
 if (read.status === 202 && read.data.status === "pending" && check.data.status === "pending") {
-  console.log("202 pending");
+  if (action === "finish") {
+    // Match route.mjs. The next waiting job might belong to someone else.
+    const key = hash("sha256", JSON.stringify([owner, invoice.id]));
+    const worker = spawnSync(process.execPath, ["first-job/worker.mjs", "work-checked", key], {
+      cwd: new URL("./invoice-worker/", import.meta.url),
+      input: JSON.stringify(invoice.cents),
+      env: {},
+      timeout: 30_000,
+    });
+    if (worker.status !== 0) {
+      throw new Error("Pickup unconfirmed. Check with node --import tsx kubb-demo.mts before retrying.");
+    }
+    console.log("Check the result with node --import tsx kubb-demo.mts.");
+  } else {
+    console.log("202 pending");
+  }
 } else if (read.status === 200 && read.data.status === "succeeded") {
   const { count, total } = read.data.result;
   if (count !== invoice.cents.length || total !== invoice.cents.reduce((sum, n) => sum + n, 0))

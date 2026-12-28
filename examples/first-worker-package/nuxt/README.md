@@ -12,9 +12,11 @@ runtime or an ephemeral filesystem won't work.
 
 ## Add the module
 
-Already have a worker or a saved request? Keep your installed version,
-generated files and original disk together. [Recover a missing reply](#recover-a-missing-reply)
-before changing anything. For a new setup, install once from your Nuxt project root.
+**Already installed the module or created a worker?** Keep your installed
+package, generated files and original disk together. If you tried saving,
+[read the original receipt](#recover-a-missing-reply) before making changes.
+
+For a new setup, install once from your Nuxt project root.
 
 ```sh
 npm install --ignore-scripts --save-exact @primitivesystemsdev/first-worker@0.58.1
@@ -44,36 +46,45 @@ instead of saving again.
 ## Try one export locally
 
 Use a private development app on loopback only. Put this temporary handler
-in `server/api/november.post.ts`. It accepts a fixed synthetic request.
+in `server/api/november.post.ts` if that path is free. It accepts one fixed
+synthetic request. An unconfirmed save or read returns HTTP 503 so a script
+can stop without losing the status.
 
 ```ts
-export default defineEventHandler(event => {
+export default defineEventHandler(async event => {
   if (process.env.FIRST_EXPORT_DEMO !== "1" ||
       getRequestHeader(event, "host") !== "127.0.0.1:3000") {
     throw createError({ statusCode: 404 });
   }
-  switch (getRequestHeader(event, "x-demo-action")) {
-    case "save": return requestFirstExport("november", "2026-11");
-    case "read": return readFirstExport("november", "2026-11");
-    default: throw createError({ statusCode: 400 });
+  const action = getRequestHeader(event, "x-demo-action");
+  if (action !== "save" && action !== "read") {
+    throw createError({ statusCode: 400 });
   }
+  const receipt = action === "save"
+    ? await requestFirstExport("november", "2026-11")
+    : await readFirstExport("november", "2026-11");
+  if (receipt.status === "unknown") setResponseStatus(event, 503);
+  if (receipt.status === "invalid") setResponseStatus(event, 400);
+  return receipt;
 });
 ```
 
-Start Nuxt and use a second terminal in the project root for the request.
+Start Nuxt. Use a second terminal in the same project root for the
+requests. Use curl with `--fail-with-body` so HTTP errors exit nonzero
+and you still see the receipt.
 
 ```sh
 FIRST_EXPORT_DEMO=1 ./node_modules/.bin/nuxt dev --host 127.0.0.1 --port 3000
 ```
 
 ```sh
-curl -fsS -X POST -H 'x-demo-action: save' http://127.0.0.1:3000/api/november
+curl -sS --fail-with-body -X POST -H 'x-demo-action: save' http://127.0.0.1:3000/api/november
 ```
 
-Expect `{"status":"pending"}`. If you lost the reply, [read the saved
-request first](#recover-a-missing-reply). Once pending is confirmed, stop
-Nuxt and run one worker from its own directory, where it looks for
-`first-export.sqlite`.
+Expect `{"status":"pending"}`. On an error or lost reply, [read the
+receipt](#recover-a-missing-reply) instead of repeating the save.
+If it already succeeded, skip pickup. If it's `pending` and no worker
+is running, stop Nuxt and finish that request in the worker's directory.
 
 ```sh
 (cd first-export && node worker.mjs work november)
@@ -82,7 +93,7 @@ Nuxt and run one worker from its own directory, where it looks for
 Start Nuxt again with the same command. Read the saved ID and month.
 
 ```sh
-curl -fsS -X POST -H 'x-demo-action: read' http://127.0.0.1:3000/api/november
+curl -sS --fail-with-body -X POST -H 'x-demo-action: read' http://127.0.0.1:3000/api/november
 ```
 
 Expect `{"status":"succeeded","rows":100000}`. The receipt contains no CSV.
@@ -94,15 +105,24 @@ Verify the bytes and write a new file with the worker's helper.
 
 ## Recover a missing reply
 
-**Lost the route response?** With the same app and disk, use the
-`x-demo-action: read` command above. It never queues work. If the status is
-`succeeded`, skip the worker. If it is `pending`, check whether another
-worker is already running before starting one.
+**Lost the route response?** With the same app and disk, use only the
+`x-demo-action: read` command above. If Nuxt is stopped and you have the
+original trusted worker, check from the app root without starting Nuxt.
 
-Stop on `unknown`. Check the original directory, database, ID and month.
+```sh
+(cd first-export && node worker.mjs status november)
+```
+
+Neither read queues work. Check the CLI receipt says `november` and
+`2026-11`. Stop on a mismatch. Skip pickup for `succeeded`. On `pending`,
+check whether another worker is already running before starting one.
+
+Stop on `unknown`, even with an older handler that returns HTTP 200.
+Check the original directory, database, ID and month.
 If `first-export/worker.mjs` is missing, empty or a symbolic link, stop
-new saves and restore the original worker on the same disk. The installed
-package can read a receipt even when the local worker is missing, so
+new saves and restore the original worker on the same disk. The 0.58.1
+module refuses a save in this state. The 0.58.0 module can still save.
+The route can read an existing receipt even without the worker, so
 `pending` alone doesn't tell you the worker can run.
 
 A timeout can follow a commit. A missing database can also mean an

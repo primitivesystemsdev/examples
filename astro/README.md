@@ -104,7 +104,9 @@ node first-job-links/worker.mjs prepare-state &&
 3. Run `node queued.mjs` again. Open the new URL in the same session. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
 
 Keep the same installation, source, queue and cookies. The local session
-lasts up to an hour and reinstalling dependencies can remove it. If the
+lasts up to an hour and reinstalling dependencies can remove it. If a tab
+says the form is out of date, check status in the original session. A fresh
+session’s **Start link review** creates a separate job. If the
 receipt is missing, keep the original session and check the disk. If the form
 says recovery sends the input again, stop. That older build can submit a
 second job on a replacement disk.
@@ -118,7 +120,7 @@ rerun setup or prepare the queue on restart.
 
 1. Use on-demand rendering, an adapter and [Astro sessions](https://docs.astro.build/en/guides/sessions/). See [the Node configuration](astro.config.mjs). Plain HTTP and its cookie setting are for loopback only. Keep origin checks enabled and use secure cookies on HTTPS.
 2. Replace the six [article summaries](src/lib/notes.mjs) with a stable, sorted snapshot of your collection. Map each tag and link to an integer. Keep titles, URLs, drafts and credentials on your server. Review the numeric graph for sensitive relationships before sending anything. The [job](jobs/link-review.ts) accepts 2–1,000 pages and up to 12 tags and 12 outgoing links per page. Keep inputs under 256 KiB. It checks every pair and breaks ties by page order. Small sites can call the same function locally.
-3. Copy the [form and 303 redirect](src/pages/index.astro) and the [form action](src/actions/index.ts). The [server logic](src/lib/report.mjs) saves the request key on the initial page view. Only a POST submits. A GET with a saved receipt reads one run. It checks the job, version, edition and returned pair before displaying local titles. It does not independently prove a global maximum.
+3. Copy the [form and 303 redirect](src/pages/index.astro) and the [form action](src/actions/index.ts). The [server logic](src/lib/report.mjs) saves the request key on the initial page view. Keep `prerender = false` on the form page even if your articles are static. Keep the hidden field so an old recovery form cannot start a new request in a replacement session. Only a POST submits. A GET with a saved receipt reads one run. It checks the job, version, edition and returned pair before displaying local titles. It does not independently prove a global maximum.
 4. For a shared site, authenticate the editor and check current collection access before every action and read. Persist the snapshot, target, owner, unique key and run ID together in shared storage. Use a conditional update to prevent concurrent tabs from overwriting a receipt. The local session is for one editor and one edition at a time.
 
 ### Preview the upload offline

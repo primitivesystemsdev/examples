@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { hash, randomUUID } from "node:crypto";
 import { input, revision, suggestion } from "./notes.mjs";
 import job from "../../jobs/link-review.ts";
 
@@ -16,25 +16,31 @@ export async function prepare(session, target) {
 const matches = (run, version) => run?.job === job.name &&
   run.versionId === version && typeof run.id === "string" && /^run_[a-f0-9]{32}$/.test(run.id);
 
-export async function submit(session, { client, target, version }) {
+// A tab can keep an old recovery form after another tab gets a new session.
+// Match the rendered intent without putting the request key in the page.
+export function formId(row) {
+  return hash("sha256", `link-review-form/${row.key}/${row.state}`);
+}
+
+// True means we checked this form. The saved row records the outcome.
+export async function submit(session, { client, target, version }, submittedId) {
   const row = await session.get("review");
-  if (!row || row.revision !== revision || row.target !== target ||
-      !["ready", "uncertain"].includes(row.state)) return;
+  if (!row || row.revision !== revision || row.target !== target || typeof row.key !== "string" ||
+      !["ready", "uncertain"].includes(row.state) || submittedId !== formId(row)) return false;
   // A replacement disk can have the same worker and edition but no saved request.
   // queued.mjs derives the local run ID from this session key and checks the input on get.
   if (row.state === "uncertain" && target.startsWith("sqlite/")) {
-    if (typeof row.key !== "string") return;
     const id = "run_" + row.key.replaceAll("-", "");
     let run;
     try {
       run = await client.runs.get(id);
     } catch {
-      return; // Missing, unreadable or conflicting. Keep the original key for another lookup.
+      return true; // Missing, unreadable or conflicting. Keep the original key for another lookup.
     }
     if (matches(run, version) && run.id === id) {
       session.set("review", { ...row, state: "accepted", run: id });
     }
-    return;
+    return true;
   }
   try {
     const receipt = await client.runs.create(job.name, { input, idempotencyKey: row.key });
@@ -47,6 +53,7 @@ export async function submit(session, { client, target, version }) {
     const state = error.status === 429 ? "limited" : error.status > 0 && error.status < 500 ? "review" : "uncertain";
     session.set("review", { ...row, state });
   }
+  return true;
 }
 
 export async function read(row, { client, target, version }) {

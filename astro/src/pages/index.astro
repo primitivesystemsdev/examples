@@ -1,13 +1,17 @@
 ---
 import { actions } from "astro:actions";
-import { prepare, read } from "../lib/report.mjs";
+import { formId, prepare, read } from "../lib/report.mjs";
 import { notes } from "../lib/notes.mjs";
 
+export const prerender = false;
+
 const result = Astro.getActionResult(actions.review);
-if (result?.data) return Astro.redirect("/", 303);
+if (result?.data) return Astro.redirect(result.data.checked ? "/" : "/?changed", 303);
 Astro.response.headers.set("Cache-Control", "private, no-store");
 const row = await prepare(Astro.session, Astro.locals.jobs.target);
-const report = result?.error ? { state: "review" } : await read(row, Astro.locals.jobs);
+const report = result?.error ? { state: "review" }
+  : Astro.url.searchParams.has("changed") ? { state: "changed" }
+  : await read(row, Astro.locals.jobs);
 const { state, pair } = report;
 ---
 <!doctype html>
@@ -29,6 +33,7 @@ const { state, pair } = report;
           : "The receipt is missing. Recovery sends the original input and key again."}</p>}
         {["ready", "uncertain"].includes(state) &&
           <form method="POST" action={actions.review}>
+            <input type="hidden" name="review" value={formId(row)} />
             <button>{state === "ready" ? "Start link review" : "Recover this request"}</button>
           </form>}
         {state === "pending" && <p>Review in progress. You can leave this page.</p>}
@@ -36,6 +41,7 @@ const { state, pair } = report;
           <><h2>{pair.left} ↔ {pair.right}</h2><p>Shared topics: {pair.tags.join(", ")}</p></> :
           <p>No unlinked pair shares two topics.</p>)}
         {state === "limited" && <p>Capacity limit reached. Stop and check the service before continuing.</p>}
+        {state === "changed" && <p>This form is out of date. The original review may already be running. Check status in the original session before starting another.</p>}
         {state === "stale" && <p>This edition or job target changed. The old result is unavailable.</p>}
         {state === "stopped" && <p>Review stopped without a result.</p>}
         {state === "review" && <p>Could not verify this report. Inspect the saved request before retrying.</p>}

@@ -27,7 +27,14 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   const size = statSync(file).size;
   assert(size > 128 * 1024);
   const job = (command, ...flags) => JSON.parse(run(["stream/import.mjs", command, "demo", ...flags]));
-  assert.deepEqual(job("request"), { id: "demo", status: "pending", rows: 0, offset: 0, size });
+  const checkpoint = join(cwd, "stream/progress.sqlite");
+  for (const command of ["check", "work"]) {
+    assert.match(run(["stream/import.mjs", command, "demo"], 1), /progress\.sqlite/);
+    assert.equal(existsSync(checkpoint), false);
+  }
+  const pending = job("request");
+  assert.deepEqual(pending, { id: "demo", status: "pending", rows: 0, offset: 0, size });
+  assert.deepEqual(job("check"), pending);
   const first = job("work", "--once");
   assert.equal(first.rows, 500);
   assert.equal(first.status, "partial");
@@ -36,7 +43,7 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   const billing = join(cwd, "billing.sqlite");
   const backup = join(cwd, "first.sqlite");
   function unconfirmed() {
-    for (const command of ["status", "request", "work"]) {
+    for (const command of ["status", "check", "request", "work"]) {
       assert.match(run(["stream/import.mjs", command, "demo"], 1), /Cannot confirm earlier imports/);
     }
   }
@@ -45,6 +52,7 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   assert.equal(existsSync(billing), false);
   copyFileSync(backup, billing);
   assert.deepEqual(job("status"), first);
+  assert.deepEqual(job("check"), first);
 
   const fd = openSync(file, "r+");
   try {
@@ -53,6 +61,7 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
     assert.equal(next.toString(), '"WEB-501"');
     // Same length, changed prefix before the resume offset.
     writeSync(fd, "I", 0);
+    assert.match(run(["stream/import.mjs", "check", "demo"], 1), /Snapshot changed/);
     assert.match(run(["stream/import.mjs", "work", "demo"], 1), /Snapshot changed/);
     assert.deepEqual(job("status"), first);
     writeSync(fd, "i", 0);
@@ -88,6 +97,7 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
     const done = { id: "demo", status: "imported", rows: 1001, offset: size, size };
     assert.deepEqual(job("work"), done);
     assert.deepEqual(job("status"), done);
+    assert.deepEqual(job("check"), done);
     assert.deepEqual(job("work"), done);
     assert.equal(db.prepare("SELECT count(*) n FROM imports").get().n, 3);
     let n = 0;

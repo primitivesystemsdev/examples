@@ -100,11 +100,12 @@ Replace `sample-1`, `measure` and `sample.json` with your completed ID, an unuse
 
 Start in your app root. Choose the queue that saved the request. Two queues can hold the same ID and input but different answers.
 
-The commands use the [checkout](#try-it-locally). Already have a CLI? Replace `node "$bring/stage.mjs"` and `node "$bring/replay.mjs"` with the matching commands below. Keep the arguments and input unchanged.
+The commands use the [checkout](#try-it-locally). Already have a CLI? Replace `node "$bring/stage.mjs"` and `node "$bring/replay.mjs"` with the matching commands below. Keep the arguments and input unchanged. If an input field holds a record such as `period`, use the checkout or the 0.60.0 row. For npx, use npm 11 and approve the download first.
 
-| Installed tool | Stage | Compare |
+| Tool | Stage | Compare |
 | --- | --- | --- |
-| First Worker 0.43.0 or 0.44.0 | `./node_modules/.bin/primitive-first-worker --stage-job` | `./node_modules/.bin/primitive-first-worker --compare-job` |
+| First Worker 0.43.0 or 0.44.0, installed | `./node_modules/.bin/primitive-first-worker --stage-job` | `./node_modules/.bin/primitive-first-worker --compare-job` |
+| First Worker 0.60.0 with npx | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --stage-job` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --compare-job` |
 | gh-first-worker 1.16.0 | `gh first-worker stage` | `gh first-worker compare` |
 
 **Default worker** (`first-job/`)
@@ -244,7 +245,7 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Follow the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) from the app root.
 
-With First Worker `0.45.0` installed in that app, you can stage and compare offline. In the npm steps, start those two lines with `./node_modules/.bin/primitive-first-worker --stage-job` and `./node_modules/.bin/primitive-first-worker --compare-job`. Keep the remaining arguments, including `--timeout-seconds 120` on both. Stop on any error or `hostedTrialIssue` before building or uploading.
+With First Worker `0.45.0` installed in that app, you can stage and compare offline. If an input field holds a record such as `period`, use the checkout commands below instead. In the npm steps, start those two lines with `./node_modules/.bin/primitive-first-worker --stage-job` and `./node_modules/.bin/primitive-first-worker --compare-job`. Keep the remaining arguments, including `--timeout-seconds 120` on both. Stop on any error or `hostedTrialIssue` before building or uploading.
 
 `--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
 
@@ -335,7 +336,7 @@ The trial needs non-null inline JSON up to 64 KiB. Staging checks only the size 
 
 For an object, supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
 
-A field can also hold a single flat record, as in `{"period":{"from":"2026-11-01","to":"2026-12-01"}}`. Use the same field and value limits inside the record. Keep arrays and other objects outside the record. First Worker 0.47.0 and earlier cannot stage this shape. Use [the checkout commands](#stage-and-compare) from your original app root without changing the input or creating a new worker.
+A field can also hold a single flat record, as in `{"period":{"from":"2026-11-01","to":"2026-12-01"}}`. Use the same field and value limits inside the record. Keep arrays and other objects outside the record. First Worker 0.47.0 and earlier cannot stage this shape, even if the request is already saved. Don't save it again. From your original app root, use [the checkout or 0.60.0 commands](#stage-and-compare) with the same worker, input bytes and completed request ID. Don't use `try-1` from a temporary trial. That queue is discarded.
 
 An array field can hold 1–1,000 numbers, short strings, booleans or matching flat records. Use one type per list and the limits above. First Worker 0.42.1 and earlier only stage lists of numbers or records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
 

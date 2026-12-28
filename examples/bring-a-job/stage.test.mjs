@@ -260,10 +260,17 @@ test("stage a saved report with one flat record and a list without changing the 
   }) {
     return days.filter(day => day >= range.from && (range.inclusive ? day <= range.to : day < range.to));
   }`;
-  const f = fixture(t, { input: JSON.stringify(sample), code });
+  const input = JSON.stringify(sample);
+  const f = fixture(t, { input, code });
+  const cli = join(here, "../first-worker.mjs");
+  const pending = readFileSync(f.database);
+  const trial = JSON.parse(f.call([cli, "--try-function", "./report.ts#buildReport", "--run-trusted"], input));
+  assert.deepEqual(trial.result, [2, 3]);
+  assert.deepEqual(readFileSync(f.database), pending);
   f.finish();
+  assert.deepEqual(JSON.parse(f.call([f.worker, "result-checked", "sample-1"], input)), trial.result);
   const before = readFileSync(f.database);
-  f.make();
+  f.call([cli, "--stage-job", "sample-1", "measure", f.stage], input);
   const jobs = join(f.stage, "jobs");
   const manifest = JSON.parse(readFileSync(join(jobs, "measure.json")));
   const number = { type: "number", minimum: -1e9, maximum: 1e9 };
@@ -277,7 +284,9 @@ test("stage a saved report with one flat record and a list without changing the 
     { ...range, from: "2" }, { ...range, to: 1e10 }, { ...range, inclusive: 0 }]) {
     assert.throws(() => job.input.parse({ ...sample, range: bad }), /Invalid calculation input/);
   }
-  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+  assert.deepEqual(JSON.parse(f.call([cli, "--compare-job", f.stage], input)), {
+    mode: "local", matchesSavedResult: true, job: "measure",
+  });
   assert.deepEqual(readFileSync(f.database), before);
 });
 

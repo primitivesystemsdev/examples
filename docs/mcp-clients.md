@@ -280,7 +280,18 @@ Suppose a stock forecast takes 20 seconds and the request times out after five. 
 
 The app has no queue or persistent disk. A standalone TypeScript function takes 2 KiB of synthetic JSON including the wrapper and returns 1 KiB. It runs in a browser and users can see the code and data.
 
-Use the local Worker Planner 1.1.0 with the Copilot harness in VS Code. The documentation server doesn’t offer this tool.
+**Already tried saving the CLI forecast `demo-1`?** Skip setup and submission. In the original folder containing `forecast-worker/`, check the exact input before picking up work.
+
+```sh
+node forecast-worker/first-job/worker.mjs confirm demo-1 < forecast-worker/sample.json
+```
+
+Read the status before continuing. Stop on an error, a missing request or `conflict`, even with exit 0.
+
+- `pending` and still approved? If no worker is active, replace `confirm` with `work-checked` in that command. Then confirm again.
+- `succeeded`? Replace `confirm` with `result-checked` to read the matching forecast. Skip pickup.
+
+For a new decision, use Worker Planner 1.1.0 or later with the Copilot harness in VS Code. The documentation server doesn’t offer this tool.
 
 1. Already connected? Skip to step 3. Otherwise [review, verify and unpack the unsigned bundle](../examples/worker-planner/README.md#connect-a-coding-agent). Run `node connect.mjs copilot` in the unpacked folder and review both paths.
 2. In a trusted local workspace, put the output in `.mcp.json` at the workspace root. If that file exists, merge only the `worker_planner` entry into `mcpServers`. Check for a name conflict first. Keep personal paths out of Git.
@@ -300,6 +311,12 @@ Check both calls in the tool history. If your client shows structured results, l
 
 - **Preview** (`browser`). Try a Web Worker locally. Close the tab halfway through. Reopen it and check that starting over is acceptable.
 - **Save** (`compare_hosted`). Compare a worker polling your database with a hosted Primitive calculation. Keep ownership and request IDs in the app. [Try a smaller forecast locally](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Expect 623 stockouts in 10,000 trials and `"matchesSavedResult":true` for the standalone copy. That checks one input. Review limits and price before choosing a host.
+
+**Want the commands in chat?** On Worker Planner 1.2.0 or later, ask for the example after the `compare_hosted` decision.
+
+> Repeat only the Save call to `choose_worker_placement` on `worker_planner` with the same seven facts and `"includeExample": true`. Show the example in order, including where to stop and how to check after closing the terminal. Don’t read files or run commands.
+
+The example pins its own CLI version. Use its commands together in an empty private folder. Review the download and generated code before running them. Save once, reopen that folder and confirm before pickup. Stop after the local comparison.
 
 For your own job, [check the seven fields](../examples/worker-planner/README.md#choose-where-a-job-runs). Keep an existing queue that meets the deadline. Leave quick, cancellable work inline. If both processes can write to the same private directory on one machine’s persistent disk, try a local worker.
 

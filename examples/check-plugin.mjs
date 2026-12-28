@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.20");
+assert.equal(firstCfg.version, "1.0.21");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -175,11 +175,12 @@ assert.match(firstChoices, /#use-existing-postgresql[\s\S]*#start-without-a-pers
 const pgInstructions = skillGuide.split("## Use existing PostgreSQL\n")[1].split("## FastAPI or Django")[0];
 const [pgRecovery, pgExamples] = pgInstructions.split("### Run your own PostgreSQL query\n");
 const querySetup = pgExamples.split("### Generate one worker\n")[0];
+assert.match(pgRecovery, /#check-a-worker-after-an-interrupted-deploy[\s\S]+approved copy[\s\S]+confirm\(pool,/);
 assert.ok(pgRecovery.includes("confirm(pool, { owner, id, input })"));
 assert.ok(pgRecovery.includes("node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json"));
 assert.match(pgRecovery, /checkBills\(id\).+Never click Start to recover/);
-assert.match(querySetup, /Confirm the original[\s\S]*overdue-bills[\s\S]*SHA-256 `[a-f0-9]{64}`/);
-assert.match(querySetup, /bind `job.owner`[\s\S]+--report[\s\S]+Ask before migrations/);
+assert.match(querySetup, /Check the original[\s\S]*overdue-bills[\s\S]*SHA-256 `[a-f0-9]{64}`/);
+assert.match(querySetup, /bind `job.owner`[\s\S]+--report[\s\S]+server\/report\.mjs[\s\S]+server\/job\.json[\s\S]+stop/);
 assert.ok(guide.includes("SKILL.md#run-your-own-postgresql-query"));
 assert.ok(pgRecovery.includes("node examples/drizzle-report/trial.mts check"));
 assert.ok(pgInstructions.includes("bigint[]"));
@@ -193,7 +194,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.55.0";
+const npmPin = "first-worker@0.57.0";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -205,7 +206,6 @@ assert.deepEqual(installers.map(m => [m[1], m[2]]), [
 assert.deepEqual([...pgInstructions.matchAll(/`((?:npx |gh first-worker postgres)[^`]*)`/g)].map(m => m[1]),
   [
     pgCommand + " --report './bills.mts#buildReport'",
-    "gh first-worker postgres --report './bills.mts#buildReport'",
     "gh first-worker postgres",
     ...installers.map(m => m[2]),
   ]);

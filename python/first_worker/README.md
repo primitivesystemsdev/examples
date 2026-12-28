@@ -76,7 +76,8 @@ Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
 Check the package name before creating or copying the router into your app.
-The 0.0.5 wheel can hide an existing `report_jobs.py`. If the name is taken
+The 0.0.6 generator stops if a sibling module such as `report_jobs.py`
+would be hidden. [0.0.5](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fbc17a67) and manual copies lack this check. If the name is taken
 and you need a standalone router, pick a free name like `settlement_jobs`. Pass
 `settlement_jobs --app-jobs` to the wheel or copy the checked folder
 under that name. Use it in imports, tests (`settlement_jobs.test_jobs`),
@@ -127,16 +128,16 @@ indefinitely for new work.
 
 Skip the other setup methods and [test the generated router](#test-the-generated-router).
 
-**With the wheel**, review the [source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python)
-and download [the 0.0.5 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl)
+**With the wheel**, review the [source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python)
+and download [the 0.0.6 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
 a trusted copy. In that directory, verify the wheel with `shasum` and
 create `report_jobs/` using only the standard library. To list the options
 without creating any files, replace `report_jobs --app-jobs` with `--help` below.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
-printf '%s  %s\n' 'b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
+printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
@@ -190,7 +191,7 @@ Even changing line endings changes the revision. If the hashes differ,
 stop the replacement and use the original reviewed worker and environment
 with the same absolute `REPORT_DB`. Never reinitialize or resubmit to recover.
 
-When only work for other revisions is pending, the 0.0.4 and 0.0.5 workers
+When only work for other revisions is pending, workers 0.0.4, 0.0.5 and 0.0.6
 [exit with status 1](app_jobs/README.md#recover-work-left-by-an-upgrade).
 The 0.0.3 worker can exit successfully in that situation. Check the original
 receipt before treating the queue as empty.
@@ -199,7 +200,7 @@ receipt before treating the queue as empty.
 
 Skip the router. Keep your synchronous handlers, sign-in and CSRF checks, and
 [follow the starter's guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server).
-Generate `report_jobs/` from the 0.0.5 wheel as above and leave it unchanged.
+Generate `report_jobs/` from the 0.0.6 wheel as above and leave it unchanged.
 Review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/handoff.py),
 which is not in the wheel, and check its SHA-256
 (`0657c1b087a1e1bf3d3dd8c3b9f3dd4a3633b465c828f4d7534a9295377a32c4`).
@@ -332,25 +333,33 @@ request needs a new ID and approval.
 
 ## Run your own function
 
+Already approved a batch with [0.0.1](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fd7519f4)?
+Keep that folder, calculation and database. Check the original receipt
+instead of generating another project.
+
 Use this path for a single trusted batch that returns named integer totals.
 You can edit the input and the calculation in one Python file. If your app
 already has a worker that can finish this job, start there.
 For a terminal-only batch, [skip the wheel](#run-a-batch-without-http).
 
-Download [the 0.0.1 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fd7519f4/primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl)
+Download [the 0.0.6 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl)
 into an empty private directory outside your app. Use Bash or Zsh, CPython
 3.11+ with SQLite, and `shasum`. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/fd7519f4472d08dab4a202c5c0379cceda1b114b/python).
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python).
 Check the digest against a trusted copy before running the generator.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
 check_calculation_wheel() {
-  printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2592' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" | shasum -a 256 -c -
 }
 check_calculation_wheel &&
-  PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
 ```
+
+Open `my-worker/README.md` and try **Does this need a worker?** before
+installing FastAPI. It times the synthetic timesheet without saving a job.
+To save a run and reopen it after a restart, [continue with the API](#use-the-fastapi-endpoints).
 
 ### Run a batch without HTTP
 
@@ -585,20 +594,20 @@ SQLite file private. The worker can repeat a calculation after a crash.
 ## Start from one verified wheel
 
 To create the editable project without Git or a package install, download
-[the Python wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl)
+[the Python wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl)
 to an empty private directory outside other projects. Open that directory in Bash
 or Zsh with `shasum` and CPython 3.11+ with SQLite. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python)
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python)
 before running it. Use a trusted copy of these instructions. SHA-256
 detects a damaged download. It cannot establish who published it.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
 check_forecast_wheel() {
-  printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f622fe' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" | shasum -a 256 -c -
 }
 check_forecast_wheel &&
-  PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker
 ```
 
 The temporary `PYTHONPATH` lets Python read this generator from the wheel.
@@ -608,9 +617,9 @@ and starts no job. After success, open `my-worker/README.md`. Follow
 steps to install dependencies. Both paths save private data in
 `first-worker.sqlite`. Use a separate project for each.
 
-This wheel adds [local receipt recovery](PROJECT.md#recover-a-missing-local-receipt).
-The older Git pins below do not include that command. If you used the
-previous wheel, [recover in your original project](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-db3a27de).
+This wheel includes [local receipt recovery](PROJECT.md#recover-a-missing-local-receipt).
+The older Git pins below do not include that command. If you used
+0.0.0, [recover in your original project](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-db3a27de).
 
 If you prefer uvx, keep the variable and function above and replace the
 last two lines with this command. uvx can download the API dependencies
@@ -623,14 +632,17 @@ check_forecast_wheel &&
 
 ## Try it from GitHub with uv
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python) and download [this wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) to a new private directory outside your app. No project setup is needed. Use Python 3.11+ with SQLite, `shasum` and [uvx](https://docs.astral.sh/uv/guides/tools/). Even `receipt` needs the API dependencies cached or available to download.
+Already started a forecast? Keep its original wheel, helper and database.
+Use `run_local_forecast receipt` in that directory before changing versions.
+
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python) and download [this wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl) to a new private directory outside your app. No project setup is needed. Use Python 3.11+ with SQLite, `shasum` and [uvx](https://docs.astral.sh/uv/guides/tools/). Even `receipt` needs the API dependencies cached or available to download.
 
 In **both terminals**, open that same directory and define this Bash or Zsh helper. Keep the wheel and `first-worker.sqlite` there. The database holds both local grants.
 
 ```sh
 run_local_forecast() {
-  local wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
-  printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f622fe' "$wheel" |
+  local wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
+  printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" |
     shasum -a 256 -c - >&2 &&
     env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast "$@"
 }

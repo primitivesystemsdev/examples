@@ -124,7 +124,7 @@ test("check a stage only with a successful receipt, the original input and the s
   assert.deepEqual(snapshot(f.cwd), before);
 });
 
-test("check the requested review before collapsing parent components", { skip: process.platform === "win32" }, t => {
+test("check and compare the requested review before collapsing parent components", { skip: process.platform === "win32" }, t => {
   const f = fixture(t);
   f.finish();
   f.make();
@@ -136,6 +136,11 @@ test("check the requested review before collapsing parent components", { skip: p
   assert.match(f.checkStage(false, sample, [], "missing/../review"), /review directory is missing/);
   assert.match(f.checkStage(false, sample, [], "current/../review"), /different directory/);
   assert.match(f.checkStage(true, sample, [], "sibling/../review/"), /^Match\./);
+  const compare = (path, ok) => f.call([join(here, "../first-worker.mjs"), "--compare-job", path], sample, ok);
+  for (const path of ["missing/../review", "current/../review"]) {
+    assert.match(compare(path, false), /ambiguous review directory\. No job ran/);
+  }
+  assert.equal(JSON.parse(compare("sibling/../review/", true)).matchesSavedResult, true);
   assert.deepEqual(snapshot(f.cwd), before);
 });
 

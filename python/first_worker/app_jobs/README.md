@@ -46,6 +46,11 @@ pending and reports it. None opens a port or uses a real account.
 
 ## Connect your existing app
 
+Already load invoices from your database? [Keep your authenticated handler](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/0c290e0ed6cb24bea6315f4a97c35f40a4365922/README.md#already-have-the-invoices-on-your-server)
+and use the same URL. Commit the approved snapshot first.
+Save the job before returning 202. Leave only work you can afford to
+lose or repeat in `BackgroundTasks`.
+
 Review these files before using them. Keep a private directory on one
 persistent local disk outside the application releases. Supply the **same
 absolute path** in `REPORT_DB` to the API and worker through trusted
@@ -53,27 +58,39 @@ deployment configuration. Initialize the file once, never on startup.
 For a new private directory on a development machine, run this from
 the parent of `report_jobs` and use the same path in both terminals.
 
+Already have a queue or lost a reply? Skip setup. Restore the original
+`REPORT_DB` and check the receipt as the same owner.
+
 The Bash and Zsh commands use `python3`. Substitute `python` if that's
 your project's launcher. Before switching terminals, run
 `python3 -ISB -c 'import sys; print(sys.executable)'`. In the other
 terminal, quote the printed path in place of `python3` and set `REPORT_DB`
-to the original absolute path. Skip `init` if you already have a queue.
+to the original absolute path.
 
 ```sh
-export REPORT_DB="$HOME/.report-jobs/reports.sqlite"
-mkdir -m 700 "$HOME/.report-jobs" &&
-  python3 -EBS -m report_jobs init "$REPORT_DB"
+if [[ -n ${REPORT_DB:-} ]]; then
+  echo 'REPORT_DB is already set. Check the original queue.' >&2
+else
+  python3 -ISB -c 'import sqlite3, sys
+if sys.version_info < (3, 11): raise SystemExit("Use Python 3.11 or later.")' &&
+    mkdir -m 700 "$HOME/.report-jobs" &&
+    export REPORT_DB="$HOME/.report-jobs/reports.sqlite" &&
+    python3 -EBS -m report_jobs init "$REPORT_DB"
+fi
 ```
 
-Stop if either command fails. If only the Python command was missing,
-confirm that `mkdir` just created this empty directory and `REPORT_DB`
-is unchanged. Then run only the `init` line with the correct interpreter.
-An existing file may hold approved work.
+If setup reports `REPORT_DB is already set`, check the original queue.
+If you deliberately selected a **new**, unused absolute path in a
+private directory, run just the `init` line with that path.
+If an older command created the directory but couldn't find Python,
+first confirm that the directory is new and empty and the path is
+unchanged. Wait for `Created the queue.` Stop on any error.
+
 If the worker cannot open it, check the absolute path, disk mount and
 permissions in both terminals. Keep the original queue. Running `init` at
 a new path would leave the old requests behind.
 
-Mount the router in your existing FastAPI app. Here `current_owner` is
+For a new route, mount the router in your app. Here `current_owner` is
 your app's authentication dependency. It must check access on every read
 and submission. Return a stable `int` from 1 through `2**63 - 1` or a
 `uuid.UUID` object. For an authenticated record with a UUID string,

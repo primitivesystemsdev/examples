@@ -206,7 +206,7 @@ Skip this setup if you already have a project configuration or this server. In a
 
 Open Neovim there and run `:MCPHub`. When prompted, review the whole file before choosing **Allow**. Press Enter on `primitiveDocs`, then on `get_example`. The four other tools can still appear disabled. Set `example` to `worker` and choose **Submit**. Look for **Run a first Node.js worker locally** and the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker). The tool only returns instructions.
 
-[Try the worker](first-worker.md#start-a-new-nodejs-project-on-github) separately. The first pickup saves 100,000 rows. A second pickup returns `idle` on an empty queue.
+[Try the worker](first-worker.md#start-a-new-nodejs-project-on-github) separately. The November example verifies a 100,000-row CSV. Run the second block again to check the saved file without picking up another request.
 
 To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you created and restart the hub.
 

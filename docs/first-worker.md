@@ -23,7 +23,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 
 - **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. With a saved synthetic result, [compare locally with a 120-second limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Reports comfortably under 30 seconds can [use the default](#take-the-finished-calculation-to-a-serverless-app). Stop after the comparison and choose a host.
 - **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. Keep the whole report well under five minutes and run a separate worker on the same primary.
-  - **Your tables.** [Queue a TypeScript query](../examples/postgres-report/README.md) that counts overdue bills. Give Alice and Bob the same request ID. Check that each sees only their own count. [Run the check with Docker](../examples/postgres-report/compose/README.md) if you don't have a database handy.
+  - **Your tables.** [Queue a TypeScript query](../examples/postgres-report/README.md) that counts overdue bills. Give Alice and Bob the same request ID. Check that each sees only their own count. [Download the Docker example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-12e12ed6) to try it without your own database. Already have the checkout? [Run the same check](../examples/postgres-report/compose/README.md) or [see the Linux run](https://github.com/primitivesystemsdev/examples/actions/runs/52218363142).
   - **Sample orders.** [Try the PostgreSQL worker with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) and two synthetic accounts. [Download the ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed) or [install it with shadcn](shadcn.md#add-a-postgresql-worker). Save a month, stop the caller and check which orders the worker finds for each account. If the month is final, [try a longer report on fixed rows](../examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) in a separate queue.
 - **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
 
@@ -849,23 +849,28 @@ Both steps run on your machine. Nothing is uploaded or deployed. You can [check 
 
 Open the [Node background worker template](https://github.com/primitivesystemsdev/node-background-worker) and choose **Use this template → Create a new repository**. Clone your copy. The local worker uses Node 24.24+ on 24.x and SQLite. There are no dependencies to install.
 
-From the project root, run `node --test first-export/worker.test.mjs`. Then save a request.
+Use Bash or Zsh on macOS or Linux. From the project root, run `node --test first-export/worker.test.mjs`. Request November once. If you already tried, even if the reply was lost, skip to the next block in the original checkout.
 
 ```sh
-cd first-export &&
-node worker.mjs request november 2026-11
+node first-export/app.mjs request november 2026-11
 ```
 
-After a successful request, close the terminal. From the project root in a new terminal, let the worker find the request without its ID.
+Close the terminal. In a new one, return to the same project root. With no other worker running, finish just November and verify the CSV. If the file already exists, this block only checks it.
 
 ```sh
-cd first-export &&
-node worker.mjs work-next &&
-node worker.mjs status november &&
-node worker.mjs work-next
+(
+  if [ ! -e first-export/november.csv ] && [ ! -L first-export/november.csv ]; then
+    node first-export/app.mjs status november 2026-11 || exit 1
+    node first-export/app.mjs work november || exit 1
+    node first-export/app.mjs save november 2026-11 november.csv || exit 1
+  fi
+  node first-export/app.mjs save --check november 2026-11 november.csv
+)
 ```
 
-The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a fresh project. For a replay in VS Code, use **Tasks: Run Task → Worker: Run November and check replay**. It targets November by ID and leaves other requests alone.
+Open `first-export/november.csv` only after you see `verified`, 100,000 rows and 2,377,880 bytes. On any error, keep the queue and file intact and [check the original request](https://github.com/primitivesystemsdev/node-background-worker#what-happens-if-a-reply-goes-missing).
+
+For a replay in VS Code, use **Tasks: Run Task → Worker: Run November and check replay**. It targets November by ID and leaves other requests alone.
 
 ## Add a local worker to an existing app with shadcn
 

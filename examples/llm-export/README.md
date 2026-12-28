@@ -7,17 +7,21 @@ You can reopen the receipt from another session without the chat history.
 
 ## Try it without a model
 
-Copy [export_tools.py](export_tools.py) into an empty private directory.
+**Already have a queue?** Keep its `first-export/` and worker unchanged.
+[Check the original export](#check-the-original-export) before setup.
+
+For a new queue, copy [export_tools.py](export_tools.py) into an empty private directory.
 Use Python 3.11+ and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From that
 directory, generate the [SQLite worker](../first-export/worker.mjs).
 The npm command downloads the package on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --init
 ```
 
 With a reviewed checkout you can instead run
 `node /path/to/checkout/examples/first-worker.mjs --init` offline.
+The tools accept only the exact 0.7.0 and 0.61.5 `worker.mjs` files.
 Continue only with a fresh `first-export/`. Review the worker and tools.
 Use a directory and a Node installation you trust.
 
@@ -27,25 +31,43 @@ export PRIMITIVE_EXPORT_MONTH=2026-11
 python3 -I export_tools.py request
 ```
 
-Expect `llm-2026-11` and `pending`. Close the terminal. In a new one,
-return to the same directory containing `export_tools.py` and run
+Expect `llm-2026-11` and `pending`. Close the terminal.
+
+## Check the original export
+
+After an interruption, reopen the original project. Skip setup and
+`request`. Set the same month as before. In the sample directory run
 
 ```sh
 export PRIMITIVE_EXPORT_DIR="$PWD/first-export"
 export PRIMITIVE_EXPORT_MONTH=2026-11
-python3 -I export_tools.py status &&
-(cd "$PRIMITIVE_EXPORT_DIR" && node worker.mjs work "llm-$PRIMITIVE_EXPORT_MONTH") &&
+python3 -I export_tools.py status
+```
+
+Stop on error. Check the original folder, month and worker.
+Only if the status is `pending` and no worker has started, run
+
+```sh
+(cd "$PRIMITIVE_EXPORT_DIR" && node worker.mjs work "llm-$PRIMITIVE_EXPORT_MONTH")
+```
+
+Check `status` after a lost reply. Once it says `succeeded`, save the CSV
+if you haven't already. This verifies the bytes and refuses to overwrite a file.
+
+```sh
 python3 -I export_tools.py save
 ```
 
-`save` verifies the byte count and SHA-256 before creating
-`first-export/llm-2026-11.csv`. It refuses to replace a file. Expect
-2,377,880 bytes and `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
+**Already saved or lost the save reply?** Check the local copy against the
+receipt. This never saves a file or starts the export.
 
-If the request reply goes missing, check `status` first. Repeating
-`request` with the same directory and month recovers the same ID. A
-different month selects a different ID. If a check fails, stop and
-check the directory, month and worker before starting anything else.
+```sh
+python3 -I export_tools.py check-file
+```
+
+For `first-export/llm-2026-11.csv` expect 2,377,880 bytes and SHA-256
+`0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
+If the check fails, keep the original files and inspect them before retrying.
 
 ## Give LLM the two tools
 

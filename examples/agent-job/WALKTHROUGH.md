@@ -84,7 +84,9 @@ authorize the calculation. The MCP server has no tool to do this.
   node first-job/worker.mjs work-checked route-demo-1 --timeout-ms 60000 < sample.json)
 ```
 
-Once the worker stops, even after a timeout, check again.
+Once the worker stops, even after a timeout, repeat the same check. If you
+skipped step 3, use the [direct read](#recover) again. The MCP check below
+needs both approval files.
 
 ```sh
 node check-status.ts
@@ -115,7 +117,8 @@ but prints the raw sample counts, so run it yourself.
 ```
 
 - `pending` means the job is saved. Go to step 5 only if no worker has it.
-- `succeeded` means you can stop. The job is done.
+- `succeeded` means you can stop. The direct read shows 623 stockouts in
+  10,000 trials, the same 6.23% you get in step 6.
 - For `conflict`, `unknown` or any error, stop. The job may still exist. Keep the
   directory and original bytes, then investigate. Don't save or run it again.
 

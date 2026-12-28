@@ -21,20 +21,21 @@ Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The app
 and worker must share a persistent local disk. If you already have a queue,
 keep using it.
 
-Starting from the root of this repository, review [forecast.mts](forecast.mts).
+Starting from the root of this repository, review [forecast.mts](forecast.mts)
+and the optional [approval test](withdraw.mts).
 Create a private directory outside your app and install the packages there.
 Save the printed path. Stop on any setup error.
 
 ```sh
 project=$(mktemp -d "$HOME/agent-forecast.XXXXXXXX") &&
-  cp examples/openai-agents-forecast/forecast.mts "$project" &&
+  cp examples/openai-agents-forecast/{forecast,withdraw}.mts "$project" &&
   cd "$project" &&
   printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
   npm install --workspaces=false --ignore-scripts --save-exact @openai/agents@0.25.0 zod@4.6.7 @primitivesystemsdev/first-worker@0.23.0 &&
   pwd -P
 ```
 
-Run each remaining block from that directory.
+From that directory, generate the worker once.
 
 ```sh
 test ! -e forecast-worker && test ! -L forecast-worker &&
@@ -44,6 +45,9 @@ test ! -e forecast-worker && test ! -L forecast-worker &&
 Read `forecast.ts`, `sample.json` and `first-job/` in `forecast-worker/`
 before running them. Keep that folder out of Git. Skip the separate
 `demo-1` exercise.
+
+For a new project, choose [the approval pause](#see-the-approval-pause) or
+[withdraw approval](#withdraw-approval-while-the-tool-is-paused). Both use the same job ID.
 
 ## See the approval pause
 
@@ -109,6 +113,33 @@ Or check the original job without installing an agent at all.
 
 That prints the HTTP status and raw sample counts. The agent only gets the
 status and calculated percentage. This shortcut is for the synthetic demo.
+
+## Withdraw approval while the tool is paused
+
+Can the SDK still save a job if your app withdraws approval during the pause?
+Use a fresh project from [Set up](#set-up). Run this once, only if you
+approve saving the sample `route-demo-1`. It starts no calculation.
+
+```sh
+(cd ./forecast-worker && node ../withdraw.mts --approve-save)
+```
+
+The test resumes both SDK calls with approval. Your app checks its own
+permission at that moment. The owner keeps read access.
+
+- **Approval withdrawn after the save.** A fresh agent sees `route-demo-1`
+  as `pending`. Removing permission to save doesn’t cancel existing work.
+- **Approval withdrawn during the pause.** The app refuses to save
+  `withdraw-gone-1` (`not_found`). A fresh read says `unknown`, which can
+  also mean a failed lookup. The worker counts just one job in the queue.
+
+```json
+{"savedRead":"pending","withdrawnSave":"not_found","withdrawnRead":"unknown","queue":{"pending":1,"completed":0}}
+```
+
+Close the terminal. Even if you lost the reply, [check the original job](#check-the-original-job)
+in the same project. Don’t repeat the test. If `route-demo-1` is pending and
+you still want the sample result, follow the worker step there. Expect 6.23%.
 
 ## Connect your own app
 

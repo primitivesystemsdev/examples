@@ -193,7 +193,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.4 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -230,7 +230,10 @@ try {
   assert.equal(queryDemo.path, "database_queue");
   assert.deepEqual(Object.keys(queryDemo).sort(), Object.keys(placementDemo).sort());
   assert.equal(queryDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md");
-  assert(queryDemo.nextCheck.includes("--init --postgres --report './bills.mts#buildReport'"));
+  const querySetup = "--init --postgres --report './bills.mts#buildReport'";
+  assert(queryDemo.nextCheck.includes(querySetup));
+  const querySkill = readFileSync(join(dir, "node_modules", pkg.name, queryGuide), "utf8");
+  assert(querySkill.includes(`node "$cli" ${querySetup}`), "Intent should set up the same sample as --demo query");
   const placement = (data) => JSON.parse(execFileSync(bin, ["--where"], {
     cwd: dir, env, timeout: 10000, input: JSON.stringify({
       existingQueueMeetsDeadline: false, mayRunInRequest: false, mayRunInBrowser: false,

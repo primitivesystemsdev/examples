@@ -14,9 +14,9 @@ Your React app needs a month-end report that outlives the request. Save the requ
 
 Use Node 24.24+ on 24.x. In a workspace, run these commands in the trusted Start app (for example `apps/web`), whether npm hoists packages or pnpm links them.
 
-This optional check uses First Worker 0.49.0 installed and declared in the app. Save the raw [rehearse.mjs](rehearse.mjs) file in `~/Downloads/` and review it before running either command.
+Use First Worker 0.61.5, 0.61.4 or 0.49.0 installed and declared in the app for this optional check. Save the raw [rehearse.mjs](rehearse.mjs) file in `~/Downloads/` and review it before running either command.
 
-If you use TanStack Intent (tested with 0.5.7), this optional command prints the installed `@primitivesystemsdev/first-worker#primitive-tanstack-postgres` guide. Respect the project's `intent.skills` choices.
+If the app has `@tanstack/intent` installed (tested with 0.5.7), this command prints the installed `@primitivesystemsdev/first-worker#primitive-tanstack-postgres` guide. Respect the project's `intent.skills` choices. If you only ran Intent with `npx`, skip this step.
 
 ```sh
 node --no-global-search-paths "$HOME/Downloads/rehearse.mjs" guide
@@ -38,13 +38,19 @@ Use a React Start app with file routing under `src/routes`. By default reserve `
 
 Already generated `postgres-worker/` here? Keep it and skip both setup commands. Otherwise, with permission, [generate the worker and two templates](../first-worker-package/README.md#run-a-background-job-in-tanstack-start) once from the app root. Stop on any error.
 
-**Installed First Worker 0.49.0 (npm or pnpm).** Check the destinations below first. If the package is missing or the version differs, stop.
+**Installed First Worker 0.61.5, 0.61.4 or 0.49.0 (npm or pnpm).** Check the destinations below first. If the package is missing or the version differs, stop.
 
 ```sh
 test -f package.json && test -d src/routes &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
 manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'const p = require(process.argv[1]); p.name + "@" + p.version' "$manifest")" = '@primitivesystemsdev/first-worker@0.49.0' &&
+node -e '
+  const { name, version } = require(process.argv[1])
+  if (name !== "@primitivesystemsdev/first-worker" || !["0.49.0", "0.61.4", "0.61.5"].includes(version)) {
+    console.error("Check the installed First Worker package and version.")
+    process.exitCode = 1
+  }
+' "$manifest" &&
 node "${manifest%/*}/examples/first-worker.mjs" --init --postgres --tanstack
 ```
 

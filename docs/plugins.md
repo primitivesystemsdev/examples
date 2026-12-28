@@ -236,7 +236,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/3504c348c6630a1566bfa16b4ed68bd66e4d9fcf/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/b62744a6c802e96712d6cafdea1fcd5e7dcdaf52/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -244,7 +244,7 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=3504c348c6630a1566bfa16b4ed68bd66e4d9fcf &&
+  rev=b62744a6c802e96712d6cafdea1fcd5e7dcdaf52 &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
   printf '%s  guide.part\n' 91b81fe79dc0afdd97a5b24eb8d30b9b6aa73d01a0bab31f2d6ea3d5af1e3202 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&

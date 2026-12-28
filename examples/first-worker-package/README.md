@@ -1333,15 +1333,28 @@ path and never saves or submits the data. Check your job schema separately.
 
 ## Keep a worker
 
-From the directory where you want to create a new `first-export` folder, run
+**Already tried this export?** Skip setup and [check the original request](#check-the-november-request).
+If you might have saved the file, [check the CSV](#check-the-csv-after-a-lost-reply).
+
+For a new export, start in an empty private directory outside your app.
+Follow the steps here once, even if the CLI prints similar commands.
 
 ```sh
 npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.54.0 -- primitive-first-worker --init &&
-cd first-export &&
+cd ./first-export &&
+pwd -P
+```
+
+Stop on error. Save the absolute path printed by `pwd`. In this shell,
+stay there. In a new terminal or a separate agent step, set the working
+directory to that exact path. Check `pwd -P` before continuing. Another
+`first-export/` can have the same request ID and month.
+
+Review `worker.mjs` and `worker.test.mjs`, then save the request once.
+
+```sh
 node --test worker.test.mjs &&
-node worker.mjs request november 2026-11 &&
-node worker.mjs work november &&
-node worker.mjs status november
+node worker.mjs request november 2026-11
 ```
 
 The starter refuses to replace an existing directory. Each worker invocation
@@ -1349,25 +1362,34 @@ handles at most one request. The result stays in `first-export.sqlite` after
 the process exits. Keep that database private. An email or a charge would need
 its own duplicate protection.
 
-If you lose the worker's reply, return to the same `first-export/` directory
-and read the status of the original ID.
+### Check the November request
+
+Even if you missed the reply, read the status from the original
+`first-export/` directory. Stop if you can't verify the directory and disk.
 
 ```sh
 node worker.mjs status november
 ```
 
-Check that `id` is `november` and `month` is `2026-11` before running any work. Stop on an error or a
-different month. For `succeeded`, save the CSV below. For `pending`, run
-`node worker.mjs work november`. Never retry `work-next` to recover a reply,
-because it could start a different export.
+Expect `"id":"november"` and `"month":"2026-11"`. Stop on any error or
+mismatch. For `succeeded`, [save the file](#save-the-finished-csv). For
+`pending`, finish that request only if no worker is running.
+
+```sh
+node worker.mjs work november
+```
+
+If the worker's reply goes missing, check status again. Never retry
+`work-next` to recover a reply because it could start a different export.
 
 If the worker reports an incomplete export, keep the SQLite files together.
 Check the same ID and month in the original queue or a consistent backup.
 
 ### Save the finished CSV
 
-After the status is `succeeded`, run this from the same `first-export/`
-directory on macOS or Linux with local hard link support.
+After `succeeded`, run this on macOS or Linux with local hard link support.
+First check that `pwd -P` still shows the saved `first-export/` path.
+The saver reads the queue and writes the file in its working directory.
 
 ```sh
 node save-csv.mjs november 2026-11 november.csv

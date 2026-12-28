@@ -13,12 +13,13 @@ Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). As
 
 ## Try an app function before choosing a queue
 
-For new work, use a pure export in a trusted app. Here `src/sum.mts` adds amounts.
+Use a pure export in a trusted app.
 
+`src/sum.mts`
 ```ts
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 ```
-`src/report.mts` imports the helper.
+`src/report.mts`
 ```ts
 import { sum } from './sum.mts'
 export const buildReport = (cents: number[]) => ({ total: sum(cents) })
@@ -26,13 +27,13 @@ export const buildReport = (cents: number[]) => ({ total: sum(cents) })
 
 In the app package, get explicit approval to install and run this CLI. Piped JSON can skip npm’s prompt. Stop if unavailable.
 ```sh
-printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.mts#buildReport'
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './src/report.mts#buildReport'
 ```
-Expect `review` and `inputBytes: 11` here. This checks path and JSON without loading app code or creating a queue. It cannot verify the export or types. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logging, network or side effects. Get separate approval to run with your privileges, write temporary files and print the result. Allow 120s for a 90s report.
+Expect `review` and `inputBytes: 11`. This checks the path and JSON without loading code or creating a queue. It cannot verify exports or types. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logging, network or side effects. Get separate approval to run with your privileges, write temporary files and print the result.
 ```sh
-printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.mts#buildReport' --run-trusted --timeout-ms 120000
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000
 ```
-Expect `temporary`, `try-1` pending → succeeded, the known result (here `{"total":250}`), 0 pending and 1 completed. Entry, input and output ≤256 KiB each. Fresh SQLite each run. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before cleanup. Stop here for a trial.
+Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` measures elapsed time for one call including waits. It excludes startup, parsing and saving. Measure CPU and typical latency separately. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before deleting leftovers. Stop here.
 
 ## Choose a queue
 
@@ -99,9 +100,9 @@ Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Lost reply? [Co
 
 ### Compare a staged copy offline
 
-Use the original `first-job/` parent. Stay in your app. Stock sample only? `cd forecast-worker`. [Named worker?](#recover-or-change-the-function)
+Use the original `first-job/` parent. Stock sample only? `cd forecast-worker`. [Named worker?](#recover-or-change-the-function)
 
-One pure named export in a standalone `.ts` or `.mts`. Completed ID, exact input. Ask to stage privately outside Git. No upload. Default 30s. For 90s add `--timeout-seconds 120` before each `<` and use 120s for previews.
+One pure named export in a single `.ts` or `.mts`. Skip staging if it imports helpers like `sum.mts`. Completed ID, exact input. Ask to stage privately outside Git. No upload. Default 30s. For 90s add `--timeout-seconds 120` before each `<` and use 120s for previews.
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/report.XXXXXXXX") &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure "$scratch/review" < sample.json &&
@@ -272,7 +273,7 @@ node first-job/worker.mjs result-checked demo-1 < sample.json
 node first-job/worker.mjs work-next --id demo-1 &&
 node first-job/worker.mjs result demo-1
 ```
-Match `demo-1` to preview. Add a [route](#return-202-from-your-own-server) or [compare](#compare-a-staged-copy-offline) before hosting.
+Match `demo-1` to preview. Add a [route](#return-202-from-your-own-server) or [compare](#compare-a-staged-copy-offline) a self-contained entry.
 
 ### Check a text file
 
@@ -345,7 +346,7 @@ Agree on access and dispatch before server edits. Lost `report-worker/` reply? K
 
 Finish pending work unchanged. Entry edits block new IDs on 0.4.0+. Use a fresh label, e.g. `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. Fresh volume for `--separate-state`. Inspect `first-job-v2/job.json` and [imports](#check-the-input-and-preview-the-result). Keep old IDs on original queue.
 
-**Stage `first-job-v2/`.** Omitting `--name v2` selects `first-job/`. Use the named worker’s parent, completed ID and exact input. Keep both queues and mounts. Ask to write a fresh folder. No upload.
+**Stage `first-job-v2/`.** Self-contained entries only. Omitting `--name v2` selects `first-job/`. Use the named worker’s parent, completed ID and exact input. Keep both queues and mounts. Ask to write a fresh folder. No upload.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --stage-job demo-1 measure review-v2 --name v2 < sample.json &&
 cat review-v2/jobs/*

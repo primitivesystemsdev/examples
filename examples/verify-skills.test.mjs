@@ -39,15 +39,17 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref146 = "6175c2f24b13a33bfbbb9f87a0e81e3489532afa";
-const guide146 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide146 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.46.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref145 = "4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd";
 const guide145 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.45.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide146(name);
 const ref144 = "d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2";
 const guide144 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.44.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide146(name);
 const ref143 = "87eb60ac64c47c136470b936711100a8bfb60eb0";
 const guide143 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.43.0.txt", import.meta.url)
@@ -403,6 +405,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide144("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide145("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide146("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1008,6 +1012,17 @@ test("check only raw Pydantic AI guides at the selected project paths", t => {
 
 const releasedCalculation = new URL("./fixtures/first-fastapi-worker-c0c9886.txt", import.meta.url);
 
+test("new FastAPI installs use the extension that preserves a sibling module", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const repo = "primitivesystemsdev/gh-fastapi-worker";
+  const commit = "6f191e4610bb060353eecd8ae3aa384805eccc94";
+  assert.ok(guide.includes("git+https://github.com/" + repo + "@" + commit + "' primitive-fastapi-worker demo"));
+  assert.ok(guide.includes("gh extension install " + repo + " --pin v1.7.1"));
+  assert.ok(guide.includes("v1.7.0 (`ce1f8237`)"));
+  const wheel = guide.split("#### Generate the router from a wheel")[1].split("report_jobs --app-jobs")[0];
+  assert.match(wheel, /Stop if creating or copying .+ could hide `report_jobs\.py`/);
+});
+
 test("check the FastAPI router source separately from installed GitHub copies", t => {
   const { project } = check(t);
   const run = () => spawnSync(process.execPath,
@@ -1024,6 +1039,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide146("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1640,14 +1657,22 @@ test("the temporary app trial separates review from permission to run imports", 
   const node = readFileSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), "utf8");
   assert.doesNotMatch(beforeNewWork(node), /--try-function/);
   const trial = node.split("## Try an app function before choosing a queue")[1].split("## Choose a queue")[0];
-  const command = "first-worker@0.60.0 --try-function './src/report.mts#buildReport'";
+  const command = "first-worker@0.61.2 --try-function './src/report.mts#buildReport'";
   const [intro, review, run, extra] = trial.split(command);
   assert.match(intro, /explicit approval to install and run/);
   assert.doesNotMatch(intro + review, /--run-trusted/);
   assert.match(review, /^\n[\s\S]*Only the entry is hashed[\s\S]*every import[\s\S]*separate approval/);
-  assert.match(run, /^ --run-trusted --timeout-ms 120000\n[\s\S]*No durable receipt/);
+  assert.match(run, /^ --run-trusted --timing --timeout-ms 120000\n[\s\S]*calculationMs[\s\S]*No durable receipt/);
   assert.equal(extra, undefined);
   assert.doesNotMatch(trial, /--yes|--init/);
+});
+
+test("the local import trial is separate from single-file staging", () => {
+  const guide = readFileSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), "utf8");
+  const comparison = guide.split("### Compare a staged copy offline")[1].split("--stage-job")[0];
+  const named = guide.split("**Stage `first-job-v2/`.**")[1].split("--stage-job")[0];
+  assert.match(comparison, /Skip staging if it imports helpers like `sum\.mts`/);
+  assert.match(named, /Self-contained entries only/);
 });
 
 test("check restored exports and lost March replies before picking up work", () => {

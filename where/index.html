@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-ZOE65UddEAq+bhob4iUqvcWKD/74MPQv9/xel7H/+Jg='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-SgfWbUOuTwAUCM+4Kb2pll08L4yXTYww6wyH3PhTc3A='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <style>* { box-sizing: border-box }
@@ -489,9 +489,19 @@ function selectPath(facts) {
 }
 
 function choose(input) {
-  const path = selectPath(readInput(input));
+  const facts = readInput(input);
+  const path = selectPath(facts);
   const { reason, nextCheck, guide } = ROUTES[path];
-  return { path, reason, nextCheck, guide: GUIDE + guide };
+  const decision = { path, reason, nextCheck, guide: GUIDE + guide };
+  // "other" covers more than SQL. Offer the same conditional choice as the page.
+  if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
+    decision.nextCheck = "If a save is uncertain, confirm the original owner, ID and input before setup or pickup. " +
+      "For a new read-only TypeScript query on live PostgreSQL tables, follow the guide’s slow query link. " +
+      "Use the same primary. Each attempt reads current rows, so a retry can see newer rows. Check the result fits 64 KiB. " +
+      "In a disposable database, save a synthetic request and change one matching row before pickup. " +
+      "Stop the app and run the worker. Only the owner should see the updated result.";
+  }
+  return decision;
 }
 
 function describePlacement({ reason, nextCheck, guide }) {
@@ -590,6 +600,7 @@ function showComparison() {
 
 function promptFor(facts, { path, reason, nextCheck, guide }) {
   const { steps, recovery, proof } = plans[path];
+  const query = element("postgres-query");
   return [
     "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
     JSON.stringify(facts, null, 2),
@@ -600,6 +611,7 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
     `Propose this local check without running it.\n${nextCheck}`,
     proof,
     `Guide\n${guide}`,
+    !query.hidden && `For your own TypeScript query on live PostgreSQL tables\n${query.href}`,
     "Use synthetic input only. Leave credentials, real records, hosting and deployment alone. Keep the check free. Ask before making changes, installing anything or sending data elsewhere.",
   ].filter(Boolean).join("\n\n");
 }

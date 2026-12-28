@@ -3,12 +3,15 @@
 import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
 from first_worker import local
-from inventory_api import Stopped
+from forecasts import _bound, _validated_output, current
+from inventory_api import Stopped, require
 
-DATABASE = Path("gradio-stock.sqlite").resolve()
+SHOP = Path("gradio-stock.sqlite")
+DATABASE = SHOP.resolve()
 MARGINS = {"$1": 1, "$5": 5, "$10": 10}
 
 
@@ -31,6 +34,25 @@ def report(forecast, margin):
         f"{missed:,} missed sales in total. At {margin} each, "
         f"the average lost margin was ${loss:,.2f} per month."
     )
+
+
+def receipt(database):
+    """Read this shop's last saved state, without approving or picking up work."""
+    if database.is_symlink() or not database.is_file() or database.stat().st_nlink != 1:
+        raise Stopped("Use the original gradio-stock.sqlite file.")
+    uri = database.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        row = db.execute("SELECT revision FROM stock WHERE owner=1 AND item=1").fetchone()
+        require(row is not None, "Missing shop revision.")
+        revision = row["revision"]
+        job = _bound(db, local.LocalJob(database), 1, revision)
+        require(job["units"] == 300, "Expected this shop's 300 units.")
+        saved = current(db, 1, revision)
+        if saved["state"] == "succeeded":
+            _validated_output(saved.get("result"), job["units"])
+        return revision, saved
 
 
 def callbacks(database, revision):
@@ -107,6 +129,10 @@ def main():
     match sys.argv[1:]:
         case ["prepare"]:
             print(local.init(DATABASE))
+        case ["receipt"]:
+            revision, saved = receipt(SHOP)
+            print(f"Revision: {revision}")
+            print(report(saved, "$5"))
         case [action, revision] if action in ("work", "watch"):
             forecast = work(DATABASE, revision, watch=action == "watch")
             if forecast["state"] != "succeeded":
@@ -128,7 +154,9 @@ def main():
                 ],
             )
         case _:
-            raise SystemExit("Use prepare, serve REVISION, work REVISION or watch REVISION.")
+            raise SystemExit(
+                "Use prepare, receipt, serve REVISION, work REVISION or watch REVISION."
+            )
 
 
 if __name__ == "__main__":

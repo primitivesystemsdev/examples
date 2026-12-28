@@ -2,6 +2,7 @@
 
 import hashlib
 import sqlite3
+from os.path import samestat
 
 import ipywidgets as widgets
 
@@ -18,9 +19,24 @@ def invoice_match(database):
     approve = widgets.Button(description="Queue match", disabled=True)
     check = widgets.Button(description="Check result")
 
+    # A stale tab can outlive the SQLite file at this path.
+    original = None
+
+    def same_queue():
+        nonlocal original
+        current = jobs.path.stat()
+        if original is None:
+            original = current
+        if not samestat(original, current):
+            status.value = "Queue changed. Find the original queue before continuing."
+            return False
+        return True
+
     def refresh(_=None):
         approve.disabled = True
         try:
+            if not same_queue():
+                return
             saved = jobs.read(owner, key)
             if saved is None:
                 status.value = "No request yet."
@@ -40,6 +56,8 @@ def invoice_match(database):
             return
         approve.disabled = True
         try:
+            if not same_queue():
+                return
             check_source()
             jobs.submit(owner, key, batch)
         except (Conflict, OSError, sqlite3.Error, RuntimeError, ValueError):

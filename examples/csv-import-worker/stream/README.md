@@ -32,12 +32,17 @@ From the same directory, review `invoices.mjs` and `first-job/job.json` before r
 node stream/import.mjs work demo --once
 ```
 
-Expect `partial`, 500 rows and offset 85814. In a fresh terminal, check progress and finish the file.
+Expect `partial`, 500 rows and offset 85814. In a fresh terminal, return to `examples/csv-import-worker` and verify the original upload before resuming.
 
 ```sh
-node stream/import.mjs status demo &&
+node stream/import.mjs check demo
+```
+
+After a lost reply, use `check` again. It verifies the file digest and receipts for the saved batches without starting work or creating a request. `status` shows progress by ID without checking the file digest. If the check fails, restore the matching files before continuing. If it says `imported`, stop. On `pending` or `partial`, finish the same upload.
+
+```sh
 node stream/import.mjs work demo &&
-node stream/import.mjs status demo
+node stream/import.mjs check demo
 ```
 
 Expect `imported`, 1,001 rows and offset 171990. Try `node --test stream/import.test.mjs` to see recovery when the invoice transaction commits but the progress update fails.

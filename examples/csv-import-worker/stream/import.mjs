@@ -145,11 +145,20 @@ async function work(file, db, state, once, check) {
 
 async function main([command, id, flag, ...extra]) {
   const once = command === "work" && flag === "--once";
-  if (!["request", "status", "work"].includes(command) || !/^[a-z0-9_-]{1,48}$/.test(id ?? "") ||
+  if (!["request", "status", "check", "work"].includes(command) || !/^[a-z0-9_-]{1,48}$/.test(id ?? "") ||
       (flag !== undefined && !once) || extra.length) {
-    throw new Problem("Use request ID, status ID or work ID [--once].");
+    throw new Problem("Use request ID, status ID, check ID or work ID [--once].");
   }
-  const db = new DatabaseSync(new URL("./progress.sqlite", import.meta.url), { readOnly: command === "status" });
+  const progress = new URL("./progress.sqlite", import.meta.url);
+  let db;
+  try {
+    // Only request can create the database. SQLite mode=rw requires an existing file.
+    db = new DatabaseSync(command === "work" ? `${progress.href}?mode=rw` : progress, {
+      readOnly: command === "status" || command === "check",
+    });
+  } catch {
+    throw new Problem("Cannot open stream/progress.sqlite. Check the original import folder.");
+  }
   let file;
   try {
     if (command === "request") db.exec(`CREATE TABLE IF NOT EXISTS uploads (

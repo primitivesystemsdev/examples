@@ -19,6 +19,8 @@ Keep a worker that meets the deadline. Stay inline if the job fits and cancellat
 
 Ask before downloads, writes or running commands. Review the function, imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. SQLite workers run locally. The first-worker CLI deploys nothing. Its only hosted submission is the preset CSV with `--run-free-sample`.
 
+If the user wants an agent skill, [preview six worker guides without cloning](README.md#preview-six-worker-guides-without-cloning). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
+
 If unsure, ask to use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode) in OpenCode V2 or [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) in Worker Planner 1.1.0 or later. With 1.2.0, set [`includeExample`](examples/worker-planner/README.md#try-one-report-before-choosing-a-database) only when the user asks for an example. Show the steps and stop before running them. Or pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. Never send code or records. For a new `database_queue` report, [preview the route checks](docs/check-job-input.md#preview-a-postgresql-worker) with the First Worker plugin 0.53.0 in OpenCode only if asked for an example. For `compare_hosted`, compare a database worker with a hosted calculation. For the sample use `--where --demo` alone. With gh-first-worker v1.9.0 or later, use `gh first-worker where --demo`.
 
 ## Run one 90-second report

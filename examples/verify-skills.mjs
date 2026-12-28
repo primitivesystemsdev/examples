@@ -20,7 +20,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "d751a02248c3a525d224889b6a68b618e233936896bbfaebc91edbbf0152706e";
+const workerSource = "715ef9f0d124c84ef4cadb48a43e88add312d4e87e17a50a9c94726365399c90";
 const django = "first-django-worker";
 const djangoSource = "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba";
 const approval = "approved-job-receipt";
@@ -2086,7 +2086,9 @@ const githubCopies = new Map([
 // The 1.37.0 snapshots also cover Django since 1.16.0 and FastAPI since 1.36.0.
 // Share source bytes by reviewed digest, keeping each pin and tag's installed digest.
 // FastAPI 1.38.0 through 1.40.0 share the 1.40.0 source.
+// The Node guide has identical bytes in 1.42.0 through 1.44.0.
 const sharedFixtures = new Map([
+  ["d751a02248c3a525d224889b6a68b618e233936896bbfaebc91edbbf0152706e", "1.44.0"],
   ["04aa20e0538d593f8b60a1c45a2bea44b2e46f78e620a55ecb2d5122ed647e48", "1.43.0"],
   ["d3787a72c2c037507874f53e692c131dfb398e8dd683c839d02cdbaec29f6b32", "1.42.0"],
   ["3bff821b4ce83503786e0b247b47a17bf513e2ffb605846b6e4164a0ed13cf91", "1.41.0"],

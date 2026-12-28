@@ -28,10 +28,15 @@ demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice-query.XXXXXXXX") &&
   node query.demo.mts "$node_cli"
 ```
 
-Expect `Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache and queue empty.`
+Expect `Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache empty. Carol still pending.`
+Carol already has an older job waiting with the same ID and amounts as Alice's.
 Alice loses the save reply, edits the form, then confirms the original without
-saving again. A worker finishes her job in another process. Bob cannot confirm it.
-Later, her GET arrives after Bob opens the same ID. Bob sees only his own job.
+saving again. A worker finishes that exact job in another process. Bob cannot confirm it.
+Later, Alice's GET arrives after Bob opens the same ID. Bob's view shows only Bob's job.
+
+The demo runs `work-checked` with the server's owner key and the approved amounts.
+`work-next` could pick up Carol's job instead. At the end, Carol's job is still
+pending and the other two are complete.
 
 ## Wire up four actions
 

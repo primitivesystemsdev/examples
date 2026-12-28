@@ -20,19 +20,20 @@ demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice-zod.XXXXXXXX") &&
   cd "$demo" &&
   printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
   npm install --workspaces=false --ignore-scripts --no-audit --no-fund --save-exact \
-    orval@8.55.0 zod@4.6.7 typescript@7.1.2 @types/node@24.19.5 @primitivesystemsdev/first-worker@0.12.0 &&
+    orval@8.55.0 zod@4.6.7 typescript@7.1.2 @types/node@24.19.5 @primitivesystemsdev/first-worker@0.61.5 &&
   ./node_modules/.bin/orval --config ./orval-zod.config.mjs &&
   ./node_modules/.bin/tsc --noEmit --strict --target es2023 --module nodenext \
     --types node --allowImportingTsExtensions checked-invoice.test.mts &&
   node --test checked-invoice.test.mts
 ```
 
-Expect four passing tests. The first sends local requests directly to the
-generated handler and discards a 202 after the invoice is saved. A fresh
-client confirms the saved invoice without submitting again. A separate worker
-finishes one job for 250 cents. Another client recovers the result. The other
-tests inject bad replies. No server or account is needed. The test removes its
-queue when it finishes.
+Expect four passing tests. The first drops a 202 after saving the invoice.
+A fresh client confirms it without submitting again. A separate process
+runs `work-checked` with the [handler's key](../invoice-job/route.mjs) and
+ordered amounts. The owner recovers 250 cents. Even after an intentional
+repeat, another owner's older invoice with the same ID and amounts stays
+pending. The test checks that only those two jobs exist before cleanup.
+The other tests inject bad replies. No server or account is needed.
 
 ## In your app
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -17,7 +18,17 @@ try {
   run(root, resolve(process.argv[2]), "--init", "--example");
   const app = join(root, "invoice-worker");
   const { handleInvoiceRequest } = await import(pathToFileURL(join(app, "route.mjs")).href);
-  const work = () => JSON.parse(run(app, "first-job/worker.mjs", "work-next")).status;
+  // Match route.mjs. The next waiting job might belong to someone else. A failed pickup throws.
+  const work = (owner: string, { id, cents }: { id: string; cents: number[] }) => {
+    const key = hash("sha256", JSON.stringify([owner, id]));
+    const receipt = execFileSync(process.execPath, ["first-job/worker.mjs", "work-checked", key], {
+      cwd: app, env: {}, input: JSON.stringify(cents), timeout: 30_000, encoding: "utf8",
+    });
+    const result = JSON.parse(receipt);
+    assert.equal(result.id, key);
+    assert.equal(result.status, "succeeded");
+  };
+  const summary = () => JSON.parse(run(app, "first-job/worker.mjs", "summary"));
 
   // Each local transport stands in for a different authenticated server session.
   const calls: string[] = [];
@@ -40,6 +51,13 @@ try {
   const expect = (value?: View) => assert.deepEqual(shown, value);
   const input = { id: "november", cents: [50, 75, 125] };
   const approved = JSON.stringify(input); // Stands in for private storage under Alice's account.
+
+  // Carol's older job has the same ID and amounts. Save it outside the call log.
+  const older: Response = await handleInvoiceRequest(new Request("https://invoices.invalid/invoices", {
+    method: "POST", headers: { "content-type": "application/json" }, body: approved,
+  }), "carol");
+  assert.equal(older.status, 202);
+
   const alice = invoiceView(cache, api("alice", async (_, response) => {
     if (calls.length === 1) throw new TypeError("Lost reply");
     return response;
@@ -50,7 +68,7 @@ try {
   input.cents.reverse(); // Editing the form cannot change what is confirmed.
   await Promise.all([alice.confirm(), alice.confirm(), alice.send()]); // Only the first click runs.
   expect({ status: "pending" });
-  assert.equal(work(), "succeeded");
+  work("alice", JSON.parse(approved)); // The form has changed. Use the approved amounts.
   await alice.refresh();
   expect({ status: "succeeded", result: { count: 3, total: 250 } });
   await alice.refresh();
@@ -68,7 +86,7 @@ try {
   await stranger.refresh();
   expect({ status: "unconfirmed" });
   assert.equal(calls.at(-1), "POST /invoices/requests/confirm 503");
-  assert.equal(work(), "idle");
+  assert.deepEqual(summary(), { pending: 1, completed: 1 });
   stranger.close();
 
   for (const action of ["send", "confirm"] as const) {
@@ -94,21 +112,25 @@ try {
   const signal = await started.promise;
   previous.close();
   assert(signal.aborted);
-  const bob = invoiceView(cache, api("bob"), { id: input.id, cents: [7] }, show);
+  const bobInput = { id: input.id, cents: [7] };
+  const bob = invoiceView(cache, api("bob"), bobInput, show);
   await bob.send();
   release.resolve();
   await late;
   await new Promise<void>((done) => setImmediate(done));
   expect({ status: "pending" });
-  assert.equal(work(), "succeeded");
+  work("bob", bobInput);
   await bob.refresh();
   expect({ status: "succeeded", result: { count: 1, total: 7 } });
   assert.deepEqual(totals, [250, 7]);
   bob.close();
   expect();
   assert.equal(cache.getQueryCache().getAll().length, 0);
-  assert.equal(work(), "idle");
-  console.log("Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache and queue empty.");
+  const waiting = await api("carol").GET("/invoices/{id}", { params: { path: { id: input.id } } });
+  assert.equal(waiting.response.status, 202);
+  assert.deepEqual(waiting.data, { status: "pending" });
+  assert.deepEqual(summary(), { pending: 1, completed: 2 });
+  console.log("Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache empty. Carol still pending.");
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

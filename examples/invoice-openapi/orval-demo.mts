@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -68,38 +69,52 @@ try {
     });
   }
 
-  function work() {
-    const output = execFileSync(process.execPath, ["first-job/worker.mjs", "work-next"], { ...options, cwd });
-    return JSON.parse(output).status;
+  // Only the operator of this private demo runs a worker. Match route.mjs exactly.
+  async function finish(owner: string, invoice: InvoiceRequest) {
+    const found = await confirmAndRead(client(owner), invoice);
+    if (found.status !== "pending") return found;
+
+    const key = hash("sha256", JSON.stringify([owner, invoice.id]));
+    const output = execFileSync(process.execPath, ["first-job/worker.mjs", "work-checked", key], {
+      ...options, cwd, input: JSON.stringify(invoice.cents),
+    });
+    const receipt = JSON.parse(output);
+    assert.equal(receipt.id, key);
+    assert.equal(receipt.status, "succeeded");
+    return confirmAndRead(client(owner), invoice);
   }
 
-  const alice = client("alice");
-  const bob = client("bob");
   const invoice = { id: "november", cents: [50, 75, 125] };
   const check = "POST /invoices/requests/confirm";
   const get = "GET /invoices/november";
 
-  await assert.rejects(saveAndRead(client("alice", true), invoice), /Lost POST reply/);
-  await assert.rejects(confirmAndRead(alice, { ...invoice, cents: [125, 75, 50] }), /409 conflict/);
-  await assert.rejects(confirmAndRead(bob, invoice), /Confirmation 503/);
-  assert.deepEqual(await confirmAndRead(alice, invoice), { status: "pending" });
-  assert.deepEqual(calls, ["POST /invoices", check, check, check]);
+  // The oldest request has the same ID and amounts but belongs to Carol.
+  assert.deepEqual(await saveAndRead(client("carol"), invoice), { status: "pending" });
+  assert.deepEqual(calls, ["POST /invoices", get]);
   calls.length = 0;
 
-  assert.equal(work(), "succeeded");
-  assert.deepEqual(await confirmAndRead(alice, invoice), {
+  await assert.rejects(saveAndRead(client("alice", true), invoice), /Lost POST reply/);
+  await assert.rejects(finish("alice", { ...invoice, cents: [125, 75, 50] }), /409 conflict/);
+  await assert.rejects(finish("bob", invoice), /Confirmation 503/);
+  assert.deepEqual(calls, ["POST /invoices", check, check]);
+  calls.length = 0;
+
+  assert.deepEqual(await finish("alice", invoice), {
     status: "succeeded", result: { count: 3, total: 250 },
   });
-  assert.deepEqual(calls, [check, get]);
+  assert.deepEqual(calls, [check, check, get]);
   calls.length = 0;
 
-  // Bob wants a new invoice under his own account. A confirmed 202 lets him poll directly.
-  assert.deepEqual(await saveAndRead(bob, { ...invoice, cents: [7] }), { status: "pending" });
-  assert.equal(work(), "succeeded");
-  assert.deepEqual(await read(bob, invoice.id), { status: "succeeded", result: { count: 1, total: 7 } });
-  assert.deepEqual(calls, ["POST /invoices", get, get]);
-  assert.equal(work(), "idle");
-  console.log("Lost reply recovered. Conflict stopped before GET. Alice 250 cents, Bob 7 cents.");
+  // Bob wants a new invoice under his own account.
+  const bobInvoice = { ...invoice, cents: [7] };
+  assert.deepEqual(await saveAndRead(client("bob"), bobInvoice), { status: "pending" });
+  assert.deepEqual(await finish("bob", bobInvoice), { status: "succeeded", result: { count: 1, total: 7 } });
+  assert.deepEqual(calls, ["POST /invoices", get, check, check, get]);
+
+  assert.deepEqual(await confirmAndRead(client("carol"), invoice), { status: "pending" });
+  const summary = execFileSync(process.execPath, ["first-job/worker.mjs", "summary"], { ...options, cwd });
+  assert.deepEqual(JSON.parse(summary), { pending: 1, completed: 2 });
+  console.log("Lost reply recovered. Conflict stopped before GET. Alice 250 cents, Bob 7 cents. Carol still pending.");
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

@@ -8,14 +8,14 @@ Use Python 3.11+ with SQLite and [Nushell](https://www.nushell.sh/) (tested on 0
 
 Already ran [the offline example](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/README.md#try-it-offline)? Keep that Nu session open. Otherwise, from the root of `nu_scripts`, review [the module](https://github.com/nushell/nu_scripts/blob/bcc1b2328fb1fa20340951701c1fe9cf3f9e1c24/modules/primitive/primitive.nu) and run `use modules/primitive/primitive.nu`.
 
-Already queued your own stock count? [Check the original forecast](#check-the-saved-forecast) before extracting another copy.
+Already queued your own stock count? [Check the original forecast](#check-the-saved-forecast) before extracting another copy. If your [older download](https://github.com/primitivesystemsdev/examples/releases/tag/nushell-receipts-b9cfb2f0) printed only `pending`, stay in its original folder and use the check on this page. The worker command in that copy’s `START.md` uses whichever shop is open.
 
-Download [nushell-receipts.zip](https://github.com/primitivesystemsdev/examples/releases/download/nushell-receipts-b9cfb2f0/nushell-receipts.zip) into a new private folder. In the same Nu session, change to that folder. Verify the ZIP and extract it to a fresh directory.
+Download [nushell-receipts.zip](https://github.com/primitivesystemsdev/examples/releases/download/nushell-receipts-72794b2e/nushell-receipts.zip) into a new private folder. In the same Nu session, change to that folder. Verify the ZIP and extract it to a fresh directory.
 
 ```nu
 let demo = do {
     let archive = 'nushell-receipts.zip'
-    if (open --raw $archive | hash sha256) != '8fd5c18348b36c1016fb79fdc50a37de810ae2f3aaf1e6dcf50a388a97690e36' {
+    if (open --raw $archive | hash sha256) != 'f510ceef356eeef917b7f5e2fae941fdb82bc0893b8a3ea10eaf8a7c870aba83' {
         error make {msg: 'Unexpected download. Stop here.'}
     }
     let folder = mktemp -d -p (pwd) shop-XXXXXX

@@ -4,6 +4,8 @@ Use the worker you generated for the [overdue bills query](../../postgres-report
 
 **Lost a reply?** Keep the same signed-in account, statement ID, cutoff, database and generated worker. Use only `checkBills(id)`. Regenerating with a changed query or export selects another queue.
 
+**Want to try the query first?** [Run the Docker demo](../../postgres-report/compose/README.md) without setting up Next.js or a database. It discards the first reply and checks two accounts. The test data goes away on exit.
+
 ## Connect an approved billing statement
 
 This assumes a Next.js 16 App Router page on the Node.js runtime. Your app needs a saved, immutable statement ID and cutoff **before** the first click. Use one ID per approved report. It must be unique within its owner and match `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Keep the original date as a `YYYY-MM-DD` string. Never recompute it from today's date.

@@ -1,0 +1,9 @@
+{
+  "name": "overdue-bills-compose",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.55.0",
+    "pg": "8.23.1"
+  }
+}

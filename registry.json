@@ -50,7 +50,7 @@
           "target": "~/inventory-chat/check.mjs"
         }
       ],
-      "docs": "Use Node 24.20+ on 24.x. Run node inventory-chat/demo.mjs ask, inspect the input, then choose approve or deny instead of ask. Use work to finish an approved calculation and read to reopen it. See inventory-chat/README.md to wire the React panel."
+      "docs": "Use Node 24.20+ on 24.x. For an existing request, run node inventory-chat/demo.mjs read in the original app. For a new request, use ask, inspect the input and choose approve or deny. Use work to finish that approved action. See inventory-chat/README.md for the React panel."
     },
     {
       "name": "report-worker",

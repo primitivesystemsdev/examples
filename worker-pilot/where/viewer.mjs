@@ -91,6 +91,7 @@ function showComparison() {
 
 function promptFor(facts, { path, reason, nextCheck, guide }) {
   const { steps, recovery, proof } = plans[path];
+  const query = element("postgres-query");
   return [
     "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
     JSON.stringify(facts, null, 2),
@@ -101,6 +102,7 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
     `Propose this local check without running it.\n${nextCheck}`,
     proof,
     `Guide\n${guide}`,
+    !query.hidden && `For your own TypeScript query on live PostgreSQL tables\n${query.href}`,
     "Use synthetic input only. Leave credentials, real records, hosting and deployment alone. Keep the check free. Ask before making changes, installing anything or sending data elsewhere.",
   ].filter(Boolean).join("\n\n");
 }

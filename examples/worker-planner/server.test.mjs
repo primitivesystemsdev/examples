@@ -132,6 +132,7 @@ const placements = [ // Changes to facts, then the expected path. Several true f
   [{ mayRunInBrowser: true, sharedPrivateDisk: true }, "browser"],
   [{ sharedPrivateDisk: true }, "local_worker"],
   [{}, "compare_hosted"],
+  [notHosted, "database_queue"],
   [{ ...notHosted, existingQueueMeetsDeadline: true }, "existing_queue"],
   [{ ...notHosted, mayRunInRequest: true }, "inline"],
   [{ ...notHosted, mayRunInBrowser: true }, "browser"],
@@ -222,6 +223,10 @@ test("only an explicit request adds a local walkthrough in both response formats
         assert.match(example.before, /permission.*empty private folder/);
         assert.doesNotMatch(reply.content[0].text, /--submit|--deploy|--upload|DATABASE_URL/);
         if (path === "database_queue") {
+          assert.match(example.before, /sample orders.*Skip them for your own query/);
+          if (input.calculation === "other" && input.jobSize !== "large") {
+            assert.match(decision.nextCheck, /original owner, ID and input.*read-only TypeScript query.*newer rows.*64 KiB/);
+          }
           assert.equal(example.setup, cli + "0.52.0 --init --postgres");
           assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
           assert.match(example.limits, /does not save a job/);

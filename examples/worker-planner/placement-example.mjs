@@ -35,7 +35,8 @@ const comparison = {
 const databasePreview = {
   existingJob: "Check for an existing job first. If you already tried saving one, skip setup. " +
     "Confirm the original ID and input in the original worker's database under the original owner.",
-  before: `${permission} This preview needs no database, service or pg package.`,
+  before: "These commands only preview the sample orders route. Skip them for your own query. " +
+    `${permission} This preview needs no database, service or pg package.`,
   setup: `${cli("0.52.0")} --init --postgres`,
   review: "Read the generated files in postgres-worker/. Then run the route test, which uses synthetic requests.",
   test: "node --test postgres-worker/server/route.test.mjs",

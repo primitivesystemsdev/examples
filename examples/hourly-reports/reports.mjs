@@ -42,6 +42,7 @@ function openReports(action) {
       end_utc TEXT PRIMARY KEY NOT NULL, start_utc TEXT NOT NULL,
       event_count INTEGER NOT NULL, request_id TEXT NOT NULL UNIQUE
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS attempts (request_id TEXT PRIMARY KEY NOT NULL) STRICT;
     INSERT OR IGNORE INTO cursor VALUES (1, '${FIRST_START}');
   `);
   return db;
@@ -61,12 +62,16 @@ function occurrenceAfter(start) {
 
 // Use the generated client to check both the ID and the exact input bytes.
 // Reading local reports does not need the worker directory.
-async function getReceipt(action, { id, input }) {
+async function getReceipt(db, action, { id, input }) {
   if (!existsSync(new URL("./first-job/client.mjs", import.meta.url))) {
     return { id, status: "unknown" };
   }
   const { requestJobChecked, readJobStatusChecked } = await import("./first-job/client.mjs");
-  const send = action === "save" ? requestJobChecked : readJobStatusChecked;
+  // Save the attempt before calling the worker. An older queue might contain
+  // the previous hour but lack this one. Repeated saves can only confirm it.
+  const firstAttempt = action === "save" &&
+    db.prepare("INSERT OR IGNORE INTO attempts (request_id) VALUES (?)").run(id).changes === 1;
+  const send = firstAttempt ? requestJobChecked : readJobStatusChecked;
   const reply = await send(id, Buffer.from(input));
   if (reply.ok) return reply.receipt;
   return { id, status: reply.outcome === "conflict" ? "conflict" : "unknown" };
@@ -101,7 +106,7 @@ async function recordedInput(db, end) {
   if (!row) throw new Error("No saved report at this boundary. Check hourly-v1.sqlite.");
   const occurrence = occurrenceAfter(row.start_utc);
   if (occurrence.id !== row.request_id || occurrence.end !== end ||
-      (await getReceipt("next", occurrence)).status !== "succeeded") {
+      (await getReceipt(db, "next", occurrence)).status !== "succeeded") {
     throw new Error("Cannot confirm the previous report. Check the original first-job/ queue and hourly-v1.sqlite together.");
   }
   return occurrence.input;
@@ -118,7 +123,7 @@ async function run(db, action) {
   if (start !== FIRST_START) await recordedInput(db, start);
   const occurrence = occurrenceAfter(start);
   const { id, end } = occurrence;
-  const receipt = await getReceipt(action, occurrence);
+  const receipt = await getReceipt(db, action, occurrence);
   const { status } = receipt;
 
   if (action === "next" && status === "succeeded") {
@@ -132,10 +137,9 @@ async function run(db, action) {
     pending: `Run ${work}, then node reports.mjs next.`,
     succeeded: "Run node reports.mjs next.",
     conflict: "Stop. This ID has different input or another job definition.",
-    unknown: action === "save"
-      ? "The request may be saved. Run node reports.mjs next to check."
-      : "Could not confirm a match. For a new request, run node reports.mjs save. " +
-        "If you saved it before, check that first-job/ is the original queue first.",
+    unknown: "Could not confirm this hour. If a save was attempted, check the original " +
+      "first-job/ and hourly-v1.sqlite together, then run node reports.mjs next. " +
+      "Only for a new hour with no previous attempt, run node reports.mjs save.",
   }[status];
   print({ id, status, then });
   // Only a confirmed save succeeds here. next fails until it records a report.

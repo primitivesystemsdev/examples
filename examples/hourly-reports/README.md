@@ -99,6 +99,16 @@ is `0 * * * *`. A daily schedule at 1 a.m. has different behavior.
   Check the same disk, `first-job/` and `hourly-v1.sqlite` before retrying.
   A missing reply alone tells you nothing about whether the save committed.
 
+Before sending an hour, the app records the attempt in `hourly-v1.sqlite`.
+Repeating `save` only checks that hour in the queue. This also protects a
+restart with an older queue that still contains the previous report.
+If the app stopped before the request reached the worker, the attempt can
+stay `unknown`. Preserve both files and investigate before starting a new
+series. Older runs have no attempt records. Never use `save` to check them.
+
+After installing the two packages, run `node --test recovery.test.mjs` to
+exercise both partial restores in disposable directories with synthetic data.
+
 The sample rebuilds identical input bytes from fixed events. For changing
 data, freeze each interval's input before submission, decide how to handle
 late events and scope IDs by owner and report. Keep one operator, one

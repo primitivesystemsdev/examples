@@ -10,13 +10,17 @@
 
 Keep a worker that meets the deadline. Stay inline if the job fits and cancellation is safe. Ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run) and whether the job needs live data. Resolve unknowns before suggesting a host.
 
-**Have a function and no queue?** With approval to download the CLI, use [Node and npm](#start-locally-with-nodejs) in the package that owns the file. Check a synthetic input without loading the app.
+**Only comparing options?** Keep the [workload checklist](skills/primitive-background-jobs/SKILL.md) read-only. Disclose that Primitive Systems charges for hosted jobs. Stop with a recommendation and a proposed test.
+
+**Have a function and no queue?** Choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs) below. Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.ts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
-The digest covers the entry alone. Review the export and all imports. Get approval before [running the temporary worker](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with local permissions.
+The digest covers the entry alone. Review the export and all imports. Get approval before [timing one call](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with local permissions. The trial prints its result and discards its queue. Never stage its ID.
+
+If your [Node skill](skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) pins 0.60.0, keep its trial unchanged. `--timing` needs 0.61.0 or later.
 
 - **Live PostgreSQL rows.** Run a separate worker on the same primary. Keep the whole report well under five minutes.
   - **Your own tables.** If a deployment stopped halfway, [compare the stopped files](examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) before restarting. For new work, [preview the decision](docs/first-worker.md#preview-a-live-query) or [review a self-contained query](examples/postgres-report/README.md#use-your-own-tables). Check access in the app and bind the owner in every query. For a new queue, in an empty private folder with [`bills.mts`](examples/postgres-report/README.md#try-a-query), run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'`. Setup copies the file without loading it.
@@ -25,7 +29,7 @@ The digest covers the entry alone. Review the export and all imports. Get approv
 - **15-minute PostgreSQL report.** A live query this long needs a different setup. Confirm a closed month with orders, payments and refunds frozen for all accounts, including late arrivals. Use a separate queue and worker for [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). The 30-minute limit includes the save.
 - **Drizzle with postgres.js.** For an approved export of live orders well under five minutes, [save the approval and job together](examples/drizzle-report/README.md#connect-your-app). Inside a transaction, pass `tx` to `approveReport` and wait for the outer commit before returning 202. Lost reply? Recheck access and use only `confirmReport` on the primary with the original owner, ID and month.
 - **First CPU job.** [Run your own 90-second report](#run-one-90-second-report). On one machine with private persistent disk, [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request) in SQLite. No function yet? [Try an invoice](README.md#run-your-first-background-job). For a [15-minute calculation](docs/first-worker.md#run-a-15-minute-calculation), allow 20 minutes at pickup on macOS or Linux. With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues.
-- **No permanent worker?** Temporary disk can lose jobs. Hosting is optional. For offline TypeScript with small, fixed, non-sensitive JSON, [compare and time your code](#compare-before-hosting) before upload or [try a local forecast](#serverless-forecast). For a sample, offer [one hosted CSV trial](#try-one-hosted-export). For an existing Next.js report, [rehearse a lost Server Action reply](examples/next-hosted-report/README.md#rehearse-a-lost-reply). For a TanStack Start demo, [rehearse a lost reply offline](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). For a real request, [check the original hosted report](examples/tanstack-hosted-report/README.md#check-after-a-lost-reply). After a refresh, check the same request first. Keep live queries and native binaries on your own worker.
+- **No permanent worker?** Temporary disk can lose jobs. Hosting is optional. For offline TypeScript with small, fixed, non-sensitive JSON, [compare a self-contained job](#compare-before-hosting) before upload or [try a local forecast](#serverless-forecast). For a sample, offer [one hosted CSV trial](#try-one-hosted-export). For an existing Next.js report, [rehearse a lost Server Action reply](examples/next-hosted-report/README.md#rehearse-a-lost-reply). For a TanStack Start demo, [rehearse a lost reply offline](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). For a real request, [check the original hosted report](examples/tanstack-hosted-report/README.md#check-after-a-lost-reply). After a refresh, check the same request first. Keep live queries and native binaries on your own worker.
 
 Ask before downloads, writes or running commands. Review the function, imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. SQLite workers run locally. The first-worker CLI deploys nothing. Its only hosted submission is the preset CSV with `--run-free-sample`.
 
@@ -43,11 +47,11 @@ Only set `includeExample` if the user asks for an example. It needs OpenCode’s
 
 ## Run one 90-second report
 
-**Could it already be saved?** [Recover the request](#recover-a-request) first. Keep a queue that meets the deadline. For live PostgreSQL reads, [use a database worker](#choose-a-first-worker). For functions with runtime imports, [keep their dependencies beside them](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
+**Could it already be saved?** [Recover the request](#recover-a-request) first. Keep a queue that meets the deadline. For live PostgreSQL reads, [use a database worker](#choose-a-first-worker). Keep [local imports](docs/first-worker.md#save-and-finish-one-request) at their reviewed versions. Only the entry is pinned.
 
-Use a pure, self-contained TypeScript export and a synthetic `sample.json` it accepts. Keep input and result within 256 KiB each. Use [Node and npm](#start-locally-with-nodejs) on macOS or Linux with private, persistent local disk. Save the job here. Trial queues, including `gh first-worker try`, are temporary.
+Use a pure TypeScript export and a synthetic `sample.json` it accepts. Keep input and result within 256 KiB each. Use [Node and npm](#start-locally-with-nodejs) on macOS or Linux with private, persistent local disk. Save the job here. Trial queues, including `gh first-worker try`, are temporary.
 
-Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your file and export below. Use `.mts` in a CommonJS package.
+Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your file and export below. In a CommonJS package use `.mts` for the ESM entry and helpers.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --from './src/report.ts#buildReport'
@@ -74,7 +78,8 @@ node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 < sample.jso
 After a timeout or lost reply, confirm again before any retry. For `succeeded`, run `node first-job/worker.mjs result-checked report-1 < sample.json`. Compare the answer with the expected result. For a CSV string, [save the text](examples/first-worker-package/README.md#save-a-text-result-as-a-file) to avoid JSON quotes.
 
 - On one machine with shared private, persistent disk, [return 202 from the app](docs/first-worker.md#return-202-from-a-node-route).
-- Without shared disk, if asked about hosting a small, non-sensitive calculation, [stage and compare locally](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with `--timeout-seconds 120` on both commands. Review all three files before comparison. Stop there. A local match cannot predict hosted runtime. Upload and spending need separate approvals.
+- If asked about hosting, [check the saved entry](examples/first-worker-package/README.md#can-this-function-run-on-its-own) first. For `first-job/`, use `--check-entry` without a path. If it needs runtime imports, stop before staging. `--check-stage` can match even when the copy lacks a helper.
+  - Only for a small, self-contained calculation with non-sensitive input, [stage and compare locally](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with `--timeout-seconds 120` on both commands. Review all three files before comparison. Stop there. A local match cannot predict hosted runtime. Upload and spending need separate approvals.
 
 ## Recover a request
 

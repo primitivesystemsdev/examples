@@ -37,6 +37,8 @@ const { state, pair } = report;
             <button>{state === "ready" ? "Start link review" : "Recover this request"}</button>
           </form>}
         {state === "pending" && <p>Review in progress. You can leave this page.</p>}
+        {report.command && <p>To finish just this review, stop Astro and run this in the app directory:
+          <br /><code style="overflow-wrap:anywhere">{report.command}</code></p>}
         {state === "done" && (pair ?
           <><h2>{pair.left} ↔ {pair.right}</h2><p>Shared topics: {pair.tags.join(", ")}</p></> :
           <p>No unlinked pair shares two topics.</p>)}

@@ -265,6 +265,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Finish an export after closing a Solid 2 tab | [Set up the monthly CSV app and run its worker in another terminal](docs/first-worker.md#run-a-monthly-export-in-solid-2) |
 | Is my local queue empty? | [Count pending and completed jobs on macOS from the terminal or Raycast](examples/queue-status/README.md) |
 | Run a worker from Nx Console | [Read current SQLite status after each step](docs/first-worker.md#run-the-worker-from-nx-console) |
+| Did the support report save before the tab closed? | [Check the same ID in Express](examples/express-export/backlog/README.md) or [ask AI SDK Chat for the status](examples/ai-sdk-chat/backlog/README.md) |
 | Check a CSV export after a lost 202 | [Run a GET-only Bruno collection against the restarted Express API](examples/express-export/bruno/README.md) |
 | Find a CSV on another device after closing the tab | [Let a signed-in user find and download a saved export without the request key](examples/express-export/README.md#find-an-export-from-another-device) |
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |

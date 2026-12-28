@@ -2,6 +2,8 @@
 
 An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key. [Returning from another device without the key?](#find-an-export-from-another-device)
 
+Need live PostgreSQL rows? [Check which support tickets still need a reply](backlog/README.md), even if the original Express request timed out.
+
 Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three key-based routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
 
 **Already requested November?** Keep the original folder and database. After a restart, check the saved export with [Bruno](bruno/README.md), [Postman](postman/README.md) or [curl](#read-the-saved-export).

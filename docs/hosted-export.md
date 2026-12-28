@@ -32,14 +32,14 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 
 ## Try the export without cloning the repo
 
-If you only need to check the SQLite retry, stop after the first command. The optional hosted check uses synthetic rows and a private download.
+**Already tried the export?** [Check that attempt first](#keep-the-csv-or-recover-a-lost-reply). To test only the SQLite retry, stop after the first command.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start in an empty private folder.
 
-**Check locally first.** Skip this if you just ran it. npm downloads [first-worker 0.33.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.33.0) if needed. To reuse a cached copy, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first. The check never contacts Primitive.
+**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.57.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.57.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -48,19 +48,21 @@ Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one reco
 
 Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). The client opens a trial with `{}` and submits `{"input":{"rows":200}}` under a random request key. It sends that submission twice on purpose to check that both receipts name the same run. The hosted worker creates the CSV. The sample sends no project files, project credentials or local export. The client rejects redirects.
 
-Choose one client. Turn off automatic retries in your script, CI or agent, because the command can’t do that for you. Approval covers one launch. If you may have launched it already, [check that attempt first](#keep-the-csv-or-recover-a-lost-reply).
+Choose one client. Turn off automatic retries in your script, CI or agent. Approval covers one launch.
 
-**Choose whether to keep the CSV before you press Enter.** The command below saves no file. To keep the CSV from this launch, append `--save-csv report.csv` to the same line.
+**Want the CSV?** Append `--save-csv report.csv` to the command below. Otherwise you get only the receipt. You can’t download the CSV after cleanup.
+
+Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.57.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --run-free-sample
 ```
 
-Saving works on macOS or Linux in a folder that supports local hard links. Start in an empty private directory. Use a new `.csv` filename without a path, up to 128 characters. It must start with an ASCII letter or digit and contain only ASCII letters, digits, `.`, `-` and `_`. The CLI rejects an existing name before it contacts the service.
+**`No request was sent.`** The CLI stopped before contacting Primitive on this attempt. For a save error, check the filename and folder. [Any earlier attempt still needs its own check](#keep-the-csv-or-recover-a-lost-reply).
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.21.0 locally on both supported Node versions and tested it against simulated responses. The hosted client file is identical in the published 0.8.1, 0.18.0 and 0.21.0 packages. This page has no hosted run or timing for 0.33.0.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.57.0.
 
 A hosted success needs these fields in the JSON. Without `--save-csv`, it also needs exit code 0.
 
@@ -98,10 +100,10 @@ The first two lines are `id,total` and `1,10`. [Check all 200 synthetic rows and
 If the save goes wrong, keep what you have and don’t launch again.
 
 - **A successful hosted receipt with a save error** means the service completed its check but the CLI couldn’t save the file. If another file took the name at the last moment, the CLI leaves that file unchanged.
-- **Broken stdout** can lose the JSON and still leave a saved CSV. Keep any error messages. Don’t start another trial.
+- **Broken stdout** can lose the JSON and still leave a saved CSV. Even with the save message, leave the file alone if the exit code was nonzero.
 - **An abrupt interruption** may leave a `.save-csv-*.tmp` file. Don’t treat it as a verified CSV.
 
-**If the command stops without that JSON**, stop too. Report the hosted check as unconfirmed and don't launch it again.
+**Missing JSON?** Unless the CLI explicitly said `No request was sent.`, report the hosted check as unconfirmed. Stop and don’t launch again.
 
 - **HTTP 429** means a request or capacity limit. Follow [the 429 steps](#what-if-the-free-trial-returns-http-429).
 - **A timeout or lost reply** leaves the outcome unknown. The service may have accepted the job. Leave the request alone.
@@ -115,7 +117,7 @@ For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3
 
 ## Check all 200 rows and stage your own calculation offline
 
-Start with the CSV saved by first-worker 0.33.0 or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python). If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it. Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` For browser downloads, [use the evidence inspector](retry-trace.md#can-i-check-a-saved-trial-after-it-expires).
+Use your confirmed CSV from first-worker (including 0.33.0) or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python). If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it. Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` For browser downloads, [use the evidence inspector](retry-trace.md#can-i-check-a-saved-trial-after-it-expires).
 
 Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [14 KB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/sample-totals-f9f7a805) contains [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. Read both, then choose one way to run them. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
 
@@ -155,15 +157,15 @@ The hosted receipt covers the export. The next commands create the completed loc
 
 If you already checked the file with the ZIP, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
 
-**Without a checkout**, use the published package with npm 11. The first call can download version 0.33.0 without asking, and later calls may contact npm again. Your code and input stay on your machine. To reuse a cached copy with no network, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first.
+**Without a checkout**, npm 11 can download 0.57.0 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
 
 ```sh
 run_totals_worker() {
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 "$@"
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 "$@"
 }
 ```
 
-**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.33.0`.
+**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.57.0`.
 
 ```sh
 cli="$examples/first-worker.mjs"
@@ -172,7 +174,7 @@ run_totals_worker() {
 }
 ```
 
-The commands below run locally. Keep `--run-free-sample` out of them. That flag starts a hosted job.
+Keep `--run-free-sample` out of these local commands. For an existing calculation, keep the original generated worker and CLI version.
 
 **In a new terminal**, define `run_totals_worker` again. For a checkout, set `examples` first. Then `cd` to the absolute path of `calculation/` and continue from the step you reached. You no longer need `totals` once `sample.json` holds the array.
 

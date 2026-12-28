@@ -11,6 +11,8 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 
 **Can you save all the input up front?** [Run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 
+**Need a hosted worker?** If a small snapshot is enough and your code needs no network access, [try your TypeScript report on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Check the answer and cost locally before choosing a paid development run.
+
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
 ```sh

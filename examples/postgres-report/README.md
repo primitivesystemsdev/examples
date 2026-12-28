@@ -2,6 +2,8 @@
 
 A customer asks for overdue bills. The answer needs current rows and takes 90 seconds. Return a receipt after PostgreSQL saves the request. Run the query in a separate Node process that can reach the same primary. This example uses your database and a worker you run.
 
+**Did a deployment stop partway through?** [Compare the stopped worker with the original](#check-a-worker-after-an-interrupted-deploy) before running any command from that folder.
+
 **Already submitted or unsure?** Keep the original worker folder, database, owner, ID and input. [Check the request](#check-the-request) before starting work. A missing reply can hide a committed write.
 
 ## Try a query
@@ -39,6 +41,36 @@ primitive-first-worker --init --postgres --report './bills.mts#buildReport'
 ```
 
 Setup copies one module into `postgres-worker/server/query.mts`. It does not install packages, load your code or connect to PostgreSQL. Keep the generated folder intact. A different source file's contents or named export selects another schema. Installing the same bytes and export twice points at the same schema in the same database.
+
+## Check a worker after an interrupted deploy
+
+Stop pickup, automatic restarts and writes from that copy. Keep the files, logs and database. A partial update can leave an old queue beside a new query. In a local 0.56.0 test, the revised worker included bills due **on** the cutoff and saved three against a request that should have counted two. The request still said `succeeded`.
+
+Find the approved artifact for the **original** request. Use its database, schema, module bytes, export, owner, ID and input. If the artifact is missing, you can generate a reference in an empty private folder with the original CLI version, source bytes and export. Run only the [generation step](#try-a-query) there. Skip installation of database dependencies, SQL, submission and pickup.
+
+In Bash or Zsh, set `reference` and `installed` to the absolute paths of the two separate `postgres-worker` folders. Compare the stopped files without loading the query or opening the database.
+
+```sh
+(
+  test -d "${reference:?}" && test -d "${installed:?}" &&
+    ! test "$reference" -ef "$installed" || exit 1
+  for name in check-job-input.mjs server/job.json server/query.mts server/queue.mjs \
+    server/queue.d.mts server/schema.sql server/report.mjs server/read.mjs \
+    server/demo.mjs server/service.mjs
+  do
+    test -f "$reference/$name" && test -f "$installed/$name" &&
+      cmp -s "$reference/$name" "$installed/$name" || {
+        printf 'Stop and check %s against the original.\n' "$name" >&2
+        exit 1
+      }
+  done
+  printf 'Generated files match. Check the pool and database separately.\n'
+)
+```
+
+If anything differs or the reference is uncertain, leave pickup paused. Restore a complete approved copy for each revision. Review the pool settings and target primary separately. Keep the original schema. [Confirm the request](#check-the-request) from the clean copy without submitting again.
+
+A file match can't tell you which code ran earlier. Review any results produced during the change against the original business rule and records. Restoring the files won't correct a saved result. Keep the original receipt and investigate before using that result or approving new work.
 
 ## Prepare a disposable database
 

@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2",
-  tag: "skills-v1.44.0",
-  version: "1.44.0",
+  commit: "4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd",
+  tag: "skills-v1.45.0",
+  version: "1.45.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,18 +15,18 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "8081f2d4b972531b135105ab3091a6c915f810d03855b1516dab7bf0b9c53b68",
-    pinned: "732746bca90c739cf9aff4a651fe1ad3e5170bc17942ea0b7c529b7c75f53be2" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "981fec86b9150d0b8b5a8b2436f25caa48e62e957202d41f0f8252073843acdf",
+    pinned: "fd2eeaca4afa958ac66b0ec460c6937e031bbe0756163536d8f3e61880b6dda5" }],
   ["first-postgres-worker", { ...examplesZip, sha: "27e25861101de297c1d0e7c507767b2c4a27c61ce9f9210625ae088b32587091",
-    pinned: "c1967c35a31d56b2bedf5ce2c906a571c67997b7f57122221f7357fedf7c30af" }],
+    pinned: "64ca765fc255627f0f710c5d8acddb05ecb55ae17f7a01a68f1dc6815a26e5a2" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "8b1d6afe0b9a7be76fc8cf7310578fe5c6cd62caeba5aa03884fc4a283c2e58e",
-    pinned: "0a27b2165927d2cba0df7aa4c5daeecb5d21fdae92d85d03922ba03cd910513f" }],
+    pinned: "76ccee34aa28d8eb6b02c9fa59dd242acb7283c0b280c0cf79dcbbbb961ab57f" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    pinned: "8aa15b146be61f0b8fe5633a3d57edf091221fb2d67b97fc67c8510da13a22d1" }],
+    pinned: "f5c3f942973b68ff9a127a770bda5370e814c424fc05d4fe27bcab978b9f9375" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    pinned: "e07ac069bbb43aa01a452f732fbb7946d10fc4f72a4051fd8689b8a982fc6559" }],
+    pinned: "1decce4f51e20d0982e57e19f3fffe0d98d316dd2857afc619e680a9f888ee9a" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    pinned: "9603678330526a5d75556b30bfefcc0b02b5b366b7005b51b335424f188e1648",
+    pinned: "5df0cbd0e1ced3516a7e938332b1ff1abffaabf524a52483e9a915d45f5e3ce8",
     acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -174,6 +174,7 @@ function render(event) {
   byId("name").textContent = guide;
   byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;
+  byId("own-report").hidden = guide !== "first-node-csv-worker";
   byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;

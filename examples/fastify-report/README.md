@@ -222,9 +222,76 @@ each fit within 64 KiB.
 The entire form is limited to 72 KiB. The asset limits below also apply.
 
 Keep the returned `Location` and GET it to collect the report. SQLite keeps
-the asset names and sizes. The upload filename is ignored. Retry a lost reply
-with the same file bytes. The file digest in the URL stays the same across
-multipart boundaries. Changing even a line ending creates a different request.
+the asset names and sizes. The URL uses the file bytes, so a new filename
+or multipart boundary keeps the same link. Changing a line ending changes it.
+
+### Find the report without uploading again
+
+Lost the POST reply and `Location`? Sign in to the original account and
+choose the same CSV. The browser hashes the bytes locally and sends a
+single GET with the digest. It never uploads the file. The demo’s
+`download --csv` command deliberately repeats the POST to test a retry.
+Use the GET below for recovery in your app.
+
+Serve [recover-upload.mjs](recover-upload.mjs) at `/recover-upload.mjs`
+on your app’s origin. Add this to a page there.
+
+```html
+<input id="original" type="file" accept=".csv" aria-label="Original CSV">
+<button id="recover" type="button">Find report</button>
+<output id="recovery"></output>
+<a id="report" hidden>Open report</a>
+<script type="module">
+  import { recoverUpload } from '/recover-upload.mjs'
+  const get = id => document.getElementById(id)
+
+  function clearResult () {
+    get('report').hidden = true
+    get('report').removeAttribute('href')
+    get('recovery').textContent = ''
+  }
+  get('original').onchange = clearResult
+  get('recover').onclick = async () => {
+    const [file] = get('original').files
+    if (!file) return
+    get('original').disabled = true
+    get('recover').disabled = true
+    clearResult()
+    get('recovery').textContent = 'Checking'
+    try {
+      const { state, link } = await recoverUpload(file)
+      get('recovery').textContent = `${file.name} is ${state}`
+      if (link) {
+        get('report').href = link
+        get('report').hidden = false
+      }
+    } catch (error) {
+      get('recovery').textContent = error.message
+    } finally {
+      get('original').disabled = false
+      get('recover').disabled = false
+    }
+  }
+</script>
+```
+
+- **`ready`** returns the JSON attachment as `report`. Opening the link
+  downloads it with a separate GET.
+- **`pending`** means the upload is saved. Keep the link and open it after
+  the worker finishes.
+- **`unconfirmed`** means stop. Check the file, account and server before doing
+  anything else. A 503 can mean changed bytes, a different account, a missing
+  upload or an unreadable queue or result. The helper can't tell which.
+
+Use HTTPS or localhost and a session cookie that `fetch` sends
+to its own origin. The file limit is still 64 KiB. The GET times out after
+10 seconds. If your routes have a prefix, change `reports` in the helper.
+
+Run the synthetic tests from `examples/fastify-report` in the checkout.
+
+```sh
+node --test recover-upload.test.mjs
+```
 
 ## Connect your app
 

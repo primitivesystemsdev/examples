@@ -1283,17 +1283,26 @@ To remove it, undo only the new directory for that skill. The separate installat
 
 If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
 
-Browse [the two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples). For a first worker, [list the repository’s guides](../README.md#install-the-first-nodejs-worker-skill-in-your-project). For example, look under **First Worker** for `first-postgres-worker` to run a report after the request ends.
+The [two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples) help you decide. To run a job, [preview the Git repository’s guides](../README.md#pin-one-guide-to-a-git-commit-instead). Under **First Worker**, choose `first-node-csv-worker` to try a local TypeScript function or `first-postgres-worker` to run a report after the request ends.
 
-To install the checklists, run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
+To copy the checklists, run this from your project root. Omit any checklist or client you don’t need. Review any audit warnings first and stop if a destination already exists. Run from your terminal because agent sessions can skip confirmation. This downloads the CLI and repository and can send a security audit request even with telemetry disabled.
 
 ```sh
-npx skills@1.11.0 add primitivesystemsdev/examples --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy
+npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/examples --project \
+  --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy --no-telemetry
 ```
 
 Look for `SKILL.md` under each selected skill in `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Review the new files and `skills-lock.json` before committing them. The Markdown contains no executable or hook. Your agent still has its own tool permissions. No project key, server connection or global install is required to use the checklists.
 
-For a byte comparison, use a separate checkout of the examples revision you reviewed. Run this from its root, replacing `../my-app` with the project path. Choose the clients you installed. This check only reads the selected skill files and directory entries. It runs offline.
+From a current examples checkout, confirm the checklist matches the revision you reviewed. Replace `../my-app` with the project path and choose the clients you installed. These offline checks compare file contents and reject symlinks. Require a successful exit and a match for each selected copy.
+
+For **one checklist from skills.sh**, use its exact name, either `primitive-background-jobs` or `diagnose-job-retries`.
+
+```sh
+node examples/verify-skills.mjs --offline --installed-checklist ../my-app primitive-background-jobs codex
+```
+
+For **both checklists**, require both files for each selected client.
 
 ```sh
 node examples/verify-skills.mjs --offline --installed ../my-app codex claude-code
@@ -1307,7 +1316,7 @@ Start a fresh conversation in the project. The client chooses whether to load a 
 | “Our worker spends most of its time reading millions of live rows. Should we move the export?” | Identify the slow query and the need for database access. The offline job runtime cannot stream that source. |
 | “Two retries have the same file digest. Did the customer get two exports?” | Ask for sanitized commit receipts with a shared request ID. A digest alone leaves the count unknown. [Check the counterexample](retry-report.md). |
 
-To remove the checklists, undo only the additions for these two skills and their lock entries. Keep any other skills and restart the client.
+To remove a checklist, undo only its directory and lock entry. Keep any other skills and restart the client.
 
 ## Documentation in your agent
 

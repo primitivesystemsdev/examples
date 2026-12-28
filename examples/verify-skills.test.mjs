@@ -161,6 +161,27 @@ test("both project clients can be verified offline", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.match(/ matches$/gm)?.length, 4);
 });
+test("verify one copied checklist without requiring the other", (t) => {
+  const { project, dir, run } = check(t, "codex");
+  const one = (name, client = "codex") => spawnSync(process.execPath,
+    [verify, "--offline", "--installed-checklist", project, name, client], { encoding: "utf8" });
+  rmSync(join(dir, "..", "diagnose-job-retries"), { recursive: true });
+  const workload = one("primitive-background-jobs");
+  assert.equal(workload.status, 0, workload.stderr);
+  assert.match(workload.stdout, /codex primitive-background-jobs matches/);
+  assert.doesNotMatch(workload.stdout, /diagnose-job-retries/);
+  assert.notEqual(run().status, 0);
+  assert.notEqual(one("diagnose-job-retries").status, 0);
+  assert.equal(one("diagnose-job-retries", "claude-code").status, 0);
+  for (const name of ["first-node-csv-worker", "toString", "unknown"]) {
+    assert.match(one(name).stderr, /Use --offline/);
+  }
+  const file = join(dir, "SKILL.md");
+  const changed = readFileSync(file);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
+  assert.match(one("primitive-background-jobs").stderr, /differs from/);
+});
 test("accept the pinned GitHub CLI copy only in its own mode, including metadata", (t) => {
   const { dir, run } = check(t, "codex");
   const name = "primitive-background-jobs";

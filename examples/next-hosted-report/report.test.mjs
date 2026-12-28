@@ -197,9 +197,9 @@ test("the operator can check the original answer without replacing a changed row
   state.pending = true;
   assert.deepEqual(await check(), { status: "pending" });
   state.pending = false;
-  assert.deepEqual(await check(), { status: "matched" });
+  assert.deepEqual(await check(), { status: "matched", verifiedCostMicroUsd: 6000 });
   state.output = { changed: true };
-  assert.deepEqual(await check(), { status: "different" });
+  assert.deepEqual(await check(), { status: "different", verifiedCostMicroUsd: 6000 });
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
   assert.equal(state.posts.length, 1);
   assert.ok(reads.every(sql => sql.startsWith("SELECT ")));

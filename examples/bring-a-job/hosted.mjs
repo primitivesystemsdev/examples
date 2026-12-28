@@ -192,11 +192,11 @@ export function stagedRun(store, owner, id, target) {
         evidence.costMicroUsd === run.costMicroUsd && same(evidence.attempts, run.attempts) &&
         same(evidence.usage, run.usage) && evidence.artifacts.length === 0);
       // A settled charge alone cannot prove that the answers match.
-      const result = compare ? { status: same(run.output, JSON.parse(expected)) ? "matched" : "different" } :
-        { status: "unverified", verifiedCostMicroUsd: run.costMicroUsd };
+      let status = "unverified";
+      if (compare) status = same(run.output, JSON.parse(expected)) ? "matched" : "different";
       // The result may have expired while we waited for evidence.
       ok(expiresAt > Date.now());
-      return result;
+      return { status, verifiedCostMicroUsd: run.costMicroUsd };
     } catch {
       return { status: "unverified" };
     }

@@ -170,7 +170,7 @@ test("review the original invoice bytes and send the staged items envelope once"
   assert.deepEqual(await submit(originalBytes), { status: "check" });
   assert.deepEqual(posts, [{ state: "unknown", key: saved.plan.key, body: { input: { items } } }]);
   api.detail.output = savedResult;
-  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched" });
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched", verifiedCostMicroUsd: 6000 });
 });
 
 test("an object with its own items field keeps the original review format", async t => {
@@ -262,7 +262,7 @@ test("a longer run needs matching offline settings, approval, live reservation a
   assert.equal(posts.length, 0);
   assert.deepEqual(await submit(app()), { status: "accepted", runId: id });
   assert.equal(posts.length, 1);
-  assert.deepEqual(await app().check("fixture", long.savedResult), { status: "matched" });
+  assert.deepEqual(await app().check("fixture", long.savedResult), { status: "matched", verifiedCostMicroUsd: 6000 });
   api.detail.usage.reservedSeconds = api.evidence.usage.reservedSeconds = 90;
   assert.deepEqual(await app().check("fixture", long.savedResult), { status: "unverified" });
 });
@@ -328,10 +328,15 @@ test("commit the claim before one POST, restart and check only its result", asyn
   assert.deepEqual(calls, []);
   api.me.scopes = ["read"];
   api.version.active = false;
-  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched" });
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched", verifiedCostMicroUsd: 6000 });
   assert.deepEqual(calls, ["GET /me", "GET /runs/" + id, "GET /runs/" + id + "/evidence"]);
   api.detail.output.p95Ms++;
-  assert.deepEqual(await app().check("fixture", savedResult), { status: "different" });
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "different", verifiedCostMicroUsd: 6000 });
+  // Show the settled amount, even when zero. Withhold it on conflicting evidence.
+  api.detail.costMicroUsd = 0;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "unverified" });
+  api.evidence.costMicroUsd = 0;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "different", verifiedCostMicroUsd: 0 });
   api.evidence.attempts[0].exitCode = 1;
   assert.deepEqual(await app().check("fixture", savedResult), { status: "unverified" });
   assert.ok(calls.every(call => call.startsWith("GET ")));
@@ -412,7 +417,7 @@ test("wrong or expired results never count as a match", async t => {
     [{ output: null }, "unverified"], [{ costMicroUsd: 9001 }, "unverified"],
   ]) {
     api.detail = { ...run, ...change };
-    assert.equal((await app().check("fixture", savedResult)).status, status);
+    assert.deepEqual(await app().check("fixture", savedResult), { status });
   }
   assert.ok(calls.every(call => call.startsWith("GET ")));
 });
@@ -505,7 +510,7 @@ for (const lost of [false, true]) {
     assert.deepEqual(await runTrial(["read", dir], env), lost ? { status: "unknown" } : { status: "unverified", runId: id });
     assert.deepEqual(calls, []);
     api.me.scopes = ["read"];
-    assert.deepEqual(await read(), lost ? { status: "unknown" } : { status: "matched", runId: id });
+    assert.deepEqual(await read(), lost ? { status: "unknown" } : { status: "matched", runId: id, verifiedCostMicroUsd: 6000 });
     assert.ok(lost ? !calls.length : calls.every(c => c.startsWith("GET ")));
     assert.equal(posts.length, 1);
 
@@ -534,7 +539,7 @@ for (const lost of [false, true]) {
       });
       assert.deepEqual(JSON.parse(restoreFrom), { mode: "local", status: "restored", hostedResult: "unverified" });
       assert.equal(readFileSync(answer, "utf8"), JSON.stringify(sample.savedResult));
-      assert.deepEqual(await read(), { status: "matched", runId: id });
+      assert.deepEqual(await read(), { status: "matched", runId: id, verifiedCostMicroUsd: 6000 });
       assert.ok(calls.every(call => call.startsWith("GET ")));
       assert.equal(posts.length, 1);
 

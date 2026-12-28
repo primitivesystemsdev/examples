@@ -26,6 +26,33 @@ Assume 300 successful 600-second attempts and 30 additional 20-second attempts. 
 
 Pass the configured `timeoutSeconds` when estimating a Primitive hold. The default is this example’s 600-second timeout, even if you change the measured launch times. For a 90-second success after a 1,500-second failed launch, `model({ runs: 1, seconds: 90, retries: 1, retrySeconds: 1500, timeoutSeconds: 1800 })` gives a $0.372 hold and a $0.159 charge. The hold must fit both workspace credit and the remaining project budget.
 
+### Compare a month of charges with overlapping holds
+
+A hold reserves credit until the run settles. From a [matched development run](../examples/bring-a-job/TERMINAL.md#read-the-original-records), use the verified charge and the maximum in the approved one-attempt review. Leave the receipt, IDs and keys in their private folder.
+
+Suppose each run costs 6,000 micro-USD. You plan 300 runs this month. Four can be waiting or running at the same time, each with a reviewed maximum of 18,000 micro-USD. Four overlapping holds can include queued runs. Check [how many attempts can run at once](mcp.md#can-300-exports-finish-overnight) separately.
+
+Try these synthetic inputs from the checkout root with Node 24.
+
+```sh
+node --input-type=module - <<'JS'
+import { compareChargeAndHold } from "./examples/compare-cost.mjs";
+console.log(compareChargeAndHold({
+  verifiedCostMicroUsd: 6000,
+  maxCreditMicroUsd: 18000,
+  runs: 300,
+  overlappingHolds: 4,
+}));
+JS
+```
+
+- `periodChargeMicroUsd` is 1,800,000 ($1.80) if each run costs the same.
+- `overlappingCreditMicroUsd` is 72,000 ($0.072) if all four reserve the reviewed maximum. An actual quote can be lower.
+
+Don't add these figures. The function uses the numbers you supply. It can't verify a receipt, predict a bill or limit spending. Try several representative runs, including slow ones.
+
+### Run the provider comparison
+
 Reproduce the arithmetic offline in Node 24 from the repository root.
 
 ```sh

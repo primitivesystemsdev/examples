@@ -13,7 +13,7 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
-[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+[Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
 Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.2.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
 
@@ -34,7 +34,7 @@ In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-
 
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.2.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](https://github.com/primitivesystemsdev/examples/blob/3aafc902e2b125d0f8f02db0bf34da9201d5fcfc/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.2.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/d302217b92bd06e129277988d98ff040e2317b68/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/05fd160bfa74834143397724fcfea457cdef8975/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.2.0 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
@@ -52,7 +52,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
     "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.2.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/3aafc902e2b125d0f8f02db0bf34da9201d5fcfc/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/d302217b92bd06e129277988d98ff040e2317b68/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
@@ -60,7 +60,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   }
   printf '%s\n' \
     '970f6fee169f1931ddf4d798e19eb445b8e54eb86086937ae61d7f80fd2098d7  primitive-worker-planner-1.2.0.mcpb' \
-    'a22ae37c2be78257a7965cce09c87e3a025d1e89c5b0ebc470190dccde173ffe  connect.mjs' | check_files || exit 1
+    '9748bcd836969e05c71abf4492b225ae41f6b22b99bba8a59be185291b372bb8  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -95,6 +95,50 @@ From the new `worker-planner-1.2.0` folder, run one command. If you have an olde
 Preserve existing settings. For Claude Code, Copilot and Junie, use the full JSON only in a new file. In an existing file, merge just the `worker_planner` entry into `mcpServers`. Stop if that name is taken. Keep one copy in each client and review any approval requests.
 
 Start a new session. Check that the host lists both `compare_worker_counts` and `choose_worker_placement`. [Try the report](#choose-where-a-job-runs) and expand the tool call to check which server answered. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
+
+### Compare two exports in goose
+
+Your first CSV export takes 90 seconds. The request ends after 10. Does the worker need live orders when it picks up the job, or can it use a small public snapshot saved at request time?
+
+In [goose CLI 1.64.0](https://github.com/aaif-goose/goose/releases/tag/v1.64.0) you can save both cases as one [local recipe](https://goose-docs.ai/docs/guides/recipes/recipe-reference/). Start in the [verified bundle folder](#get-the-files) with the updated helper. This creates a fresh private folder for the exercise. Stop if it already exists or any step fails.
+
+```sh
+(
+  set -eC
+  umask 077
+  recipe=$(node connect.mjs goose)
+  mkdir ./goose-check &&
+    cd ./goose-check &&
+    mkdir -p ./.agents/recipes &&
+    printf '%s\n' "$recipe" > ./.agents/recipes/first-export.json
+)
+```
+
+Review the two inputs, the Node executable and the path to `server.mjs`. Keep the file private. Run both checks below from the same bundle folder. Each compares the file with fresh output before loading it. The first validates the recipe without starting a model.
+
+```sh
+(
+  recipe=$(node connect.mjs goose) &&
+    cd ./goose-check &&
+    printf '%s\n' "$recipe" | cmp -s - ./.agents/recipes/first-export.json &&
+    goose recipe validate ./.agents/recipes/first-export.json
+)
+```
+
+Within `goose-check`, [goose scans the recipes folder](https://github.com/aaif-goose/goose/blob/360f14ee4502bc815f57a632632dd516c983e816/crates/goose/src/recipe/local_recipes.rs#L22-L38) for `goose recipe list --verbose`. Look for **Where should my first export run?** Listing can also check configured GitHub repositories.
+
+For a [model-free check](#try-a-90-second-report-before-connecting), use the offline report. To ask goose instead, use an existing provider you trust. Your provider can receive the prompt, context and tool results, and may charge for the session. From the bundle folder, request [approval mode](https://github.com/aaif-goose/goose/blob/360f14ee4502bc815f57a632632dd516c983e816/documentation/docs/guides/environment-variables.md#L257) for this run.
+
+```sh
+(
+  recipe=$(node connect.mjs goose) &&
+    cd ./goose-check &&
+    printf '%s\n' "$recipe" | cmp -s - ./.agents/recipes/first-export.json &&
+    GOOSE_MODE=approve goose run --interactive --recipe ./.agents/recipes/first-export.json
+)
+```
+
+The recipe [filters the two planner tools](https://github.com/aaif-goose/goose/blob/360f14ee4502bc815f57a632632dd516c983e816/crates/oi-kit-agent/src/mcp/mod.rs#L310-L315) to `choose_worker_placement`. Check each call against the recipe. Stop on unexpected tools or inputs. Expect `database_queue` for live orders and `compare_hosted` for the snapshot. [Check why the answer changes](#does-the-worker-need-the-database). No job needs to run. To remove the recipe, close the session and delete only `first-export.json` from the folder you created.
 
 ### Call Worker Planner with MCPorter
 

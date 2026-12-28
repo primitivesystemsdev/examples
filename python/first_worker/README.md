@@ -29,6 +29,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
+- **Starting a Typer CLI?** [Add an invoice report when you create the project](https://github.com/primitivesystemsdev/sqlite-report-worker/blob/4d80648bff14b912b8d32a795a193d8c04c4b231/cpa/README.md). [Compare a saved November result](../../examples/fastapi-match/WORKER.md#check-the-result-you-already-saved) without running the Python worker again.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
 - **Have a weekly sales CSV?** [Create a FastAPI worker in one command](../stockroom-weekly.md#run-a-weekly-forecast-after-fastapi-stops) and check the ten-week estimate after a restart.
 - **Have your own forecast?** [Replace the calculation and recover a lost reply](own-forecast.md). Compare the saved result with a known answer.

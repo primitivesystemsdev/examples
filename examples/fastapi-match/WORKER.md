@@ -6,15 +6,34 @@ Choose one check below. Start at the root of a reviewed examples checkout in Bas
 
 ## Check the result you already saved
 
-Use the original `late-reports` demo from the pack. Set `app` to its absolute path. The receipt omits the owner and database, so verify the project and queue yourself. No new approval, save or worker is needed.
+Use the original project. Its receipt doesn't include the owner or database. Check the project path and the queue before reading. You don't need to save or run another job.
+
+From the examples checkout, prepare a private folder for this check.
 
 ```sh
 umask 077
-app='/absolute/path/to/late-reports'
 bring="$PWD/examples/bring-a-job"
 scratch=$(mktemp -d "$HOME/november.XXXXXXXX") &&
-stage="$scratch/stage" &&
-(cd "$app" && python3 -EBS -m late_reports check november sample.json) > "$scratch/receipt.json" &&
+stage="$scratch/stage"
+```
+
+**Choose the project that saved November.** For the `late-reports` sample from the pack, read the original `sample.json`.
+
+```sh
+app='/absolute/path/to/late-reports'
+(cd "$app" && python3 -EBS -m late_reports check november sample.json) > "$scratch/receipt.json"
+```
+
+For the [Typer extension](https://github.com/primitivesystemsdev/sqlite-report-worker/blob/4d80648bff14b912b8d32a795a193d8c04c4b231/cpa/README.md) in Create Awesome Python App, use this instead. Set `app` to the original synced project containing `invoice-reports.sqlite`. Use your command name if you changed `my-cli`.
+
+```sh
+app='/absolute/path/to/invoice-cli'
+(cd "$app" && uv run --offline --locked my-cli report check november 125 50 75 200) > "$scratch/receipt.json"
+```
+
+If the check succeeded, continue in the same shell.
+
+```sh
 python3 -ISB examples/fastapi-match/worker.py november "$stage" < "$scratch/receipt.json" &&
 cat "$stage/jobs/"*
 ```

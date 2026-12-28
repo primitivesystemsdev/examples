@@ -65,6 +65,7 @@
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <p id="zed-check" class="path" hidden>Use the same trusted Git root in Zed and your terminal. GitHub CLI calls this shared project location <code>universal</code>. After installing, open <a href="https://zed.dev/docs/ai/skills">AI → Skills</a> and check the guide under your project. Type <code>/</code> in the message editor and select the guide by name. Review any permission prompt.</p>
           <div id="copilot-check" class="path" hidden>
             <p><strong>Check for an existing guide first.</strong> A copy in <code>.github/skills</code> <a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations">takes priority in Copilot CLI</a> even when GitHub CLI lists the copy in <code>.agents/skills</code>.</p>
             <div class="terminal"><code id="copilot-files"></code><button type="button" data-copy="copilot-files" data-label="project check" aria-label="Copy project check command">Copy</button></div>
@@ -107,7 +108,7 @@
               <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
               <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
               <p class="path">Project file <code id="file"></code></p>
-              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
+              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline, Gemini CLI and Zed share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
             </li>
             <li>
               <h2>Check the installation</h2>

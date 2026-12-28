@@ -122,6 +122,20 @@ function resetCheck() {
   zipStatus.textContent = "";
   lastCheck++;
 }
+function exampleFor(guide) {
+  const example = examples[guide];
+  if (agent.value !== "zed" || guide !== "first-node-csv-worker") return example;
+  return {
+    ...example,
+    summary: "Try an invoice in Zed. Use the guide installed here and skip the older ZIP in the task instructions. Keep the worker in the app. If you might have saved the invoice, keep the original folder and check the request first.",
+    question: "I open the whole repo in Zed. How can I save an invoice once in apps/web, close the editor and check it later without touching apps/docs? Show me the steps before running commands or changing files.",
+    text: "Check the active invoice in Zed",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/zed/README.md",
+    ask: "Ask about a Zed invoice",
+    topic: "Zed",
+  };
+}
+
 let shownGuide;
 let askOther = false;
 function showQuestion(example) {
@@ -137,7 +151,8 @@ function showQuestion(example) {
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
   const selected = choose(guide, agent.value);
-  const example = examples[guide];
+  const example = exampleFor(guide);
+  byId("zed-check").hidden = agent.value !== "zed";
   resetCopy();
   resetCheck();
   byId("source").href = selected.source;
@@ -246,7 +261,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 byId("other-question").addEventListener("click", () => {
   resetCopy();
   askOther = !askOther;
-  const example = examples[shownGuide];
+  const example = exampleFor(shownGuide);
   showQuestion(example);
   byId("status").textContent = "Showing the " + (askOther ? example.other : example).topic + " question.";
 });

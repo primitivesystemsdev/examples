@@ -23,6 +23,7 @@ export const clients = Object.freeze([
   Object.freeze({ id: "windsurf", label: "Devin Local (Windsurf)" }),
   Object.freeze({ id: "cline", label: "Cline" }),
   Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
+  Object.freeze({ id: "zed", label: "Zed" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -51,17 +52,20 @@ const folders = new Map([
   ["windsurf", ".windsurf"],
   ["cline", ".agents"],
   ["gemini-cli", ".agents"],
+  ["zed", ".agents"],
 ]);
 
 export function choose(guideId, clientId) {
   if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
   const { repository, commit } = sources.get(guideId);
+  // GitHub CLI 2.94 has no Zed target. Universal writes to the project skills directory Zed reads.
+  const target = clientId === "zed" ? "universal" : clientId;
   const skill = `skills/${guideId}`;
   return {
     preview: `gh skill preview ${repository} ${skill}@${commit}`,
-    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${clientId}`,
-    list: `gh skill list --scope project --agent ${clientId}`,
+    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${target}`,
+    list: `gh skill list --scope project --agent ${target}`,
     file: `${folders.get(clientId)}/${skill}/SKILL.md`,
     source: `https://github.com/${repository}/blob/${commit}/${skill}/SKILL.md`,
   };

@@ -173,7 +173,7 @@ function stageProblem(output, files) {
     hint = "The calculation source matches, but its wrapper or manifest differs. " +
       "Check --timeout-seconds, --name and the sample, or try another review directory.";
   }
-  return ["No match. These files differ from what --stage-job would write now.", ...differs.map(file => "- " + file), hint].join("\n");
+  return ["No match. These files differ from the expected contents for this request.", ...differs.map(file => "- " + file), hint].join("\n");
 }
 
 const args = process.argv.slice(2);
@@ -233,6 +233,23 @@ try {
   // The staged package is ESM, so .mts source keeps its meaning as calculation.ts.
   if (!/\.m?ts$/.test(file) || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
 
+  // Link the verified bytes without running them. The child keeps the experimental VM flag
+  // out of direct stage.mjs calls. --check-stage skips this so older copies can still match.
+  if (!checking) {
+    step = "Could not check the entry for runtime imports. Keep check-entry.mjs beside stage.mjs. No review directory was created.";
+    const link = spawnSync(process.execPath,
+      ["--experimental-vm-modules", join(import.meta.dirname, "check-entry.mjs"), "--stdin", fn],
+      { env: {}, input: code, encoding: "utf8", timeout: 10_000, maxBuffer: 16384, stdio: ["pipe", "pipe", "ignore"] });
+    if (link.status === 1 && link.stdout) {
+      const setup = "--init --from FILE#EXPORT --name LABEL" + (binding.state === "separate" ? " --separate-state" : "");
+      step = `${link.stdout.trim()}
+No review directory was created. Keep ${directory}/ and its original code for local work.
+To stage, extract a self-contained calculation into a new .ts or .mts file. Set up a separate worker
+with ${setup} and an unused label, then finish a new request there.`;
+    }
+    if (link.status !== 0) throw new Error();
+  }
+
   step = "Use numbers, short strings or booleans. A field can also hold a flat record of 1–16 such values or a list of 1–1,000 matching values or records.";
   const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds, inputEnvelope);
   const settings = JSON.stringify(manifest, null, 2) + "\n";
@@ -256,8 +273,9 @@ try {
       step = problem;
       throw new Error();
     }
-    console.log(`Match. All ${files.length} files are identical to what --stage-job would write now for ${name} from ${directory}/.
+    console.log(`Match. All ${files.length} files have the expected contents for ${name} from ${directory}/.
 This proves matching contents only. It cannot show which request or staging run created the directory.
+Imports were not checked. Look for missing files before comparing an older copy.
 No staged code ran.`);
   } else {
     step = "Choose an unused output path in a private directory. Stop on a partial write.";

@@ -6,7 +6,7 @@ import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { describeJob } from "./function-worker.mjs";
+import { describeJob, moduleHint } from "./function-worker.mjs";
 
 const execute = promisify(execFile);
 const limit = 262144;
@@ -26,6 +26,22 @@ async function sample() {
     return Buffer.concat(chunks);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Match only the worker's fixed endings. Node can prepend a warning containing
+// a private path. Never echo child output or suggest retrying saved try-1.
+function pickupHint({ code, stdout, stderr }, spec) {
+  if (code !== 1 || stdout !== "" || typeof stderr !== "string") return;
+  const end = "\nRequest try-1 did not finish. Check the saved status.\nnode worker.mjs status try-1\n";
+  if (stderr.endsWith("The selected export must be a function." + end)) {
+    return "Check the export name after #. It must select a function. Review any changes before running again.";
+  }
+  if (stderr.endsWith("Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying." +
+      moduleHint(spec) + end)) {
+    return "Node could not load the entry or an import. Check top-level code and use explicit file extensions. " +
+      'Node ignores tsconfig aliases. Under "type": "commonjs", use .mts for ESM TypeScript helpers and the entry. ' +
+      "Review any changes before running again.";
   }
 }
 
@@ -109,6 +125,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     // Never forward app errors, child output, input bytes or local paths.
     if (cancelled) problem = "Temporary trial cancelled.";
     else if (error.killed) problem = "A temporary trial step timed out. Check the calculation and --timeout-ms.";
+    else if (trusted) problem = pickupHint(error, spec) ?? problem;
     console.error(problem);
     process.exitCode = 1;
   } finally {

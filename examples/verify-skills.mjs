@@ -2260,8 +2260,9 @@ const rawPostgres = mode === "--postgres-source";
 const rawApproval = mode === "--approval-source";
 const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawApproval;
 const github = mode === "--gh-installed";
-const selection = github ? targets.shift() : undefined;
-const copy = githubCopies.get(selection);
+const singleChecklist = mode === "--installed-checklist";
+const selection = github || singleChecklist ? targets.shift() : undefined;
+const copy = github ? githubCopies.get(selection) : undefined;
 if (rawWorker) clients.set("grok", ".grok");
 if (github) {
   clients.set("kiro-cli", ".kiro");
@@ -2284,9 +2285,11 @@ if (openclaw) {
   if (synced) await checkSyncedWorker(pin);
   else await checkCopilotWorker(pin, tagged);
 } else if (args.length) {
-  assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
+  const validMode = copy || rawSource || mode === "--installed" || (singleChecklist && Object.hasOwn(aliases, selection));
+  assert(offline && validMode && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
+  "Use --offline with --installed PATH, --installed-checklist PATH NAME, " +
+    "--worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
     "--pydantic-source PATH, --postgres-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
@@ -2332,7 +2335,7 @@ for (const [name, raw, sourceHash] of [
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || openclaw || rawSource || (github && selection !== name)) continue;
+  if (synced || copilot || openclaw || rawSource || (selection && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));

@@ -89,7 +89,10 @@ try {
   console.log("Created    a fresh starter in a new temporary directory");
   const first = await startServer(root);
   const page = await request(new URL("/", first.url), 200);
-  assert.match(await page.text(), /<form aria-label="Monthly CSV">/);
+  const html = await page.text();
+  assert.match(html, /<form aria-label="Monthly CSV">/);
+  assert.match(html, /npm run finish-november/);
+  assert.doesNotMatch(html, /npm run work-next/);
   for (const file of ["export-button.mjs", "poll.mjs"]) {
     const script = await request(new URL(`/${file}`, first.url), 200);
     assert.match(script.headers.get("content-type"), /javascript/);

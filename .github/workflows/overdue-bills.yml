@@ -1,0 +1,33 @@
+name: Recover an overdue bills report
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: examples/postgres-report/compose
+      - name: Lose the first reply and check the same ID for two owners
+        working-directory: examples/postgres-report/compose
+        run: |
+          set -eu
+          docker compose version
+          sh run.sh
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ## Who can read due-1?
+
+          Alice lost the first reply. Checking her original request found it waiting. Changing the cutoff returned a conflict. Bob could only see his own request once he submitted one.
+
+          | Account | Overdue before December 1, 2026 |
+          | --- | ---: |
+          | Alice | 2 |
+          | Bob | 1 |
+
+          Two worker processes handled five sample bills. A paid bill and a bill due on the cutoff were excluded. The check finished and removed the test containers.
+          REPORT

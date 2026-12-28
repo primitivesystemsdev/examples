@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    tmpfs: ["/var/lib/postgresql/data:size=256m"]
+    environment:
+      POSTGRES_PASSWORD: ${BILLS_ADMIN:?use sh run.sh}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  check:
+    build: .
+    image: ${BILLS_IMAGE:?use sh run.sh}
+    pull_policy: never
+    network_mode: service:db
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/app/run:size=8m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PGHOST: 127.0.0.1
+      PGDATABASE: primitive_worker_demo
+      PGUSER: bills_demo
+      PGPASSWORD: ${BILLS_PASSWORD:?use sh run.sh}

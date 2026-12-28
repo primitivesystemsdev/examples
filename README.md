@@ -11,6 +11,8 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 
 **Can you save all the input up front?** [Run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 
+**Choosing a host for a serverless app?** [Compare a saved forecast with a standalone copy](examples/workspace-forecast/README.md#compare-before-choosing-a-host) on your machine. You can check the answer before you pick a provider or upload anything.
+
 **Need a hosted worker?** If a small snapshot is enough and your code needs no network access, [try your TypeScript report on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Check the answer and cost locally before choosing a paid development run.
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
@@ -29,7 +31,9 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
 - Confirm [your own PostgreSQL query](examples/postgres-report/README.md#check-the-request) or [the Next.js orders report](docs/nextjs.md)
 - [Check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records)
-- For a workspace forecast, [send only a GET](examples/workspace-forecast/README.md#read-the-original-request) from the original `apps/web`
+- For local forecast `route-demo-1`, send only a GET from the original [workspace `apps/web`](examples/workspace-forecast/README.md#read-the-original-request) or [standalone app](examples/first-worker-package/forecast-skill.md#check-with-get)
+- For stock comparison `demo-1` in `forecast-worker/`, [confirm the saved request](examples/first-worker-package/compare-forecast-skill.md#check-for-earlier-work-first) from the original app. The invoice sample uses the same ID in `invoice-worker/`.
+- If you can't identify the original ID and folder, stop. Keep the files and don't submit again.
 
 ## Close the terminal before your CSV is ready
 
@@ -199,7 +203,7 @@ For a longer example, [run a stock forecast locally](examples/first-worker-packa
 - **Longer calculations.** [Set a deadline for one pickup](docs/first-worker.md#run-a-15-minute-calculation).
 - **Your editor.** Use [VS Code or Neovim](examples/own-function/editor/README.md), [Zed](examples/own-function/zed/README.md) or [IntelliJ IDEA](examples/own-function/jetbrains/README.md).
 - **Node.js without npm.** [Save a report from a ZIP](examples/own-function/quick-report.md) and read it from a new terminal.
-- **TanStack Intent.** [Preview the packaged forecast guide](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). In a workspace, a hoisted CLI can run while Intent misses the guide. Declare First Worker in your app, as in [this `apps/web` manifest](examples/workspace-forecast/apps/web/package.json).
+- **TanStack Intent.** [Choose a comparison or a Fetch route](examples/workspace-forecast/README.md#choose-one-guide). In a workspace, a hoisted CLI can run while Intent misses the guides. Declare First Worker in your app, as in [this `apps/web` manifest](examples/workspace-forecast/apps/web/package.json).
 - **Browser only.** [Crash a worker after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/) and count the records after each retry.
 
 ## Add a worker to your app

@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.61.5",
+  "version": "0.61.6",
   "description": "Plan a slow report with Node.js background workers for PostgreSQL or SQLite. CSV export, Next.js, TanStack Start, Nuxt, Fetch, SvelteKit dev and OpenCode. After local install, try npx --offline @primitivesystemsdev/first-worker --where --demo query",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "sveltekit", "nuxt"],
@@ -60,6 +60,7 @@
     "examples/invoice-job/route.d.mts",
     "examples/invoice-job/route.test.mjs.template",
     "examples/invoice-job/route.md",
+    "examples/invoice-openapi/openapi.json",
     "examples/check-job-input.mjs",
     "examples/worker-crash.mjs",
     "examples/hosted-export.mjs",

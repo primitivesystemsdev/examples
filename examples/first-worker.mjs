@@ -75,8 +75,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           then write the access checks. The output lists each destination.
   --init --example
           Create invoice-worker with a TypeScript function, sample input and worker.
-          Includes route.mjs, a POST and GET handler to call from your own server.
-          See route.md there. For an optional test, run node --test route.test.mjs.
+          Use route.mjs to save a job and return 202 from your own server.
+          Generate a client from openapi.json. See route.md for recovery.
+          For an optional test, run node --test route.test.mjs.
           Finish the invoice locally before staging it with --stage-job.
   --init --forecast
           Create forecast-worker with a .ts calculation, sample input and worker.
@@ -424,6 +425,7 @@ async function installExample(separate) {
   const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"].map((name) =>
     [name.replace(/\.template$/, ""), readFileSync(new URL("./invoice-job/" + name, import.meta.url))],
   );
+  route.push(["openapi.json", readFileSync(new URL("./invoice-openapi/openapi.json", import.meta.url))]);
   mkdirSync(root, { mode: 0o700 });
   const create = { flag: "wx", mode: 0o600 };
   writeFileSync(join(root, "report.mts"), `// Synthetic invoice amounts in cents. Keep a sum this small inline in a real app.
@@ -457,10 +459,12 @@ Preview runs the function with your normal permissions. Expect
 
 ${checkedSteps("first-job", root)}
 
-To accept invoices over HTTP, call invoice-worker/route.mjs from your own server
-and keep the worker running separately. After a lost reply, POST the same invoice
-to /invoices/requests/confirm to check without resubmitting. See
-invoice-worker/route.md for authentication, response codes and rate limits.
+To accept invoices over HTTP, call invoice-worker/route.mjs from your own server.
+Run the worker separately. Generate a client from invoice-worker/openapi.json.
+If you lose the submitInvoice reply, check without resubmitting. Call
+confirmInvoice (POST /invoices/requests/confirm) as the same user with the
+original ID and amounts in order. Call getInvoice only after a 200 match.
+See invoice-worker/route.md for authentication, response codes and rate limits.
 This test uses a private copy. Run it before editing the report.
 
   (cd ./invoice-worker && node --test route.test.mjs)

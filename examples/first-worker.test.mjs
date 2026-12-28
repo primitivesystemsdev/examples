@@ -186,7 +186,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   const help = run(t, ["--help"], script);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Usage: primitive-first-worker/);
-  assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
+  assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*openapi\.json[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
   assert.match(help.stdout, /--init --postgres --tanstack\n +Create [\s\S]*never changes your app/);
@@ -751,15 +751,17 @@ test("--init --example previews and queues an editable report in a private proje
   const setup = invoke(cwd, [command, "--init", "--example"]);
   assert.match(setup, /--stage-job inside invoice-worker with the same ID and sample.json/);
   assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*confirm demo-1[\s\S]*work-checked demo-1[\s\S]*result-checked demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
+  assert.match(setup, /invoice-worker\/openapi\.json[\s\S]*confirmInvoice[\s\S]*getInvoice/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
   assert.deepEqual(readdirSync(app).sort(), [
-    "first-job", "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json",
+    "first-job", "openapi.json", "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json",
   ]);
   // The package verifier runs route.test.mjs. Here, check only the copies.
-  for (const name of ["route.mjs", "route.d.mts", "route.test.mjs", "route.md"]) {
+  for (const name of ["openapi.json", "route.mjs", "route.d.mts", "route.test.mjs", "route.md"]) {
+    const folder = name === "openapi.json" ? "./invoice-openapi/" : "./invoice-job/";
     const source = name === "route.test.mjs" ? name + ".template" : name;
-    assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL("./invoice-job/" + source, import.meta.url)));
+    assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL(folder + source, import.meta.url)));
     if (process.platform !== "win32") assert.equal(statSync(join(app, name)).mode & 0o777, 0o600);
   }
   const worker = "first-job/worker.mjs";
@@ -813,6 +815,10 @@ test("--example needs exactly --init --example and refuses occupied destinations
   assert.equal(occupied.status, 1);
   assert.match(occupied.stderr, /separate queue.*confirm.*same ID and input bytes/);
   assert.deepEqual(readdirSync(path), []);
+  const contract = join(path, "openapi.json");
+  writeFileSync(contract, "my contract");
+  assert.equal(cli("--init", "--example").status, 1);
+  assert.equal(readFileSync(contract, "utf8"), "my contract");
 });
 
 test("--init --example refuses live and dangling links", { skip: process.platform === "win32" }, (t) => {

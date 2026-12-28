@@ -236,13 +236,31 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 For a managed job, [try a free hosted export](docs/hosted-export.md#try-the-export-without-cloning-the-repo) with synthetic data. To [move a saved report to a hosted worker](examples/own-function/README.md#run-the-same-report-on-primitive), compare the result locally before approving a run. Custom [SDK jobs](https://github.com/primitivesystemsdev/typescript-sdk) use credit. Send up to 256 KiB of non-sensitive JSON and allow [up to one hour per attempt](https://primitivesystems.dev/limits).
 
 <details>
-<summary>Test your own function before connecting it</summary>
+<summary>Test your own Node.js function before connecting it</summary>
 
-From this checkout, use Node 24.24+ on 24.x to [compare a saved request with a direct call](examples/own-function/README.md). No install or account required.
+Already have `first-job/`? Skip setup and [check any earlier request](#already-sent-a-request).
+
+In your app package, point `--from` at a pure function that takes and returns plain JSON. Use `.mts` for TypeScript in CommonJS or `.mjs` for JavaScript. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm 11 downloads the CLI.
 
 ```sh
-node --test examples/own-function/worker.test.mjs
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --from './src/report.ts#buildReport'
 ```
+
+Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.
+
+```sh
+node first-job/worker.mjs check-module
+```
+
+Expect `{"status":"loaded"}`. To call the function once and print the result without saving a request, preview it with a small synthetic `sample.json`.
+
+```sh
+node first-job/worker.mjs preview --input-file sample.json
+```
+
+Ready to [save a request](examples/first-worker-package/README.md#create-the-worker)? Continue at `request report-1` on the same private disk. Skip setup.
+
+From this checkout, `node --test examples/own-function/worker.test.mjs` tests only the bundled report.
 
 For a new version of your calculation, [keep the previous queue and create a new one](docs/first-worker.md#run-an-edited-or-second-function). [Check ownership on every download](examples/own-function/README.md#serve-a-report-from-a-node-app). You can also [replay a CSV retry without cloning](docs/first-worker.md#try-a-worker-without-cloning-this-repository) or [compare interactive sandboxes](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes).
 

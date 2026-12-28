@@ -5,6 +5,35 @@ in `first_worker/model.py` totals the two unique entries. It rounds each
 charge to the nearest cent and rejects conflicting entries with the same ID.
 The expected result is 75 minutes, 13,500 cents and one duplicate.
 
+## Does this need a worker?
+
+In a fresh `--calculation` project, review `first_worker/model.py`. This
+Python 3.11+ check runs the synthetic example once, sends nothing and saves
+no job. From a checkout, run in `python/` and change the second import
+to `from first_worker.example_model import INPUT, calculate`.
+
+```sh
+python3 -EBS - <<'PY'
+from time import perf_counter, process_time
+from first_worker.model import INPUT, calculate
+
+start, cpu = perf_counter(), process_time()
+result = calculate(INPUT)
+elapsed, used = perf_counter() - start, process_time() - cpu
+assert result == {"duplicates": 1, "minutes": 75, "totalCents": 13500}
+print(f"Elapsed {elapsed * 1000:.3f} ms, CPU {used * 1000:.3f} ms")
+PY
+```
+
+Elapsed time includes waits. CPU time counts work in this process.
+Three rows tell you little about a full batch. Time your own trusted,
+pure function with realistic synthetic input before deciding.
+
+- Keep this sum inline if the caller can wait and safely retry.
+- Use FastAPI `BackgroundTasks` for work after the response if losing
+  it on restart is acceptable.
+- Use the worker below if you need a saved result after the API stops.
+
 ## Set up the API
 
 Create a fresh private project with `primitive-forecast-init my-worker --calculation`

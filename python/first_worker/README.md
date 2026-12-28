@@ -75,6 +75,14 @@ Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
 Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
+Check the package name before creating or copying the router into your app.
+The 0.0.5 wheel can hide an existing `report_jobs.py`. If the name is taken
+and you need a standalone router, pick a free name like `settlement_jobs`. Pass
+`settlement_jobs --app-jobs` to the wheel or copy the checked folder
+under that name. Use it in imports, tests (`settlement_jobs.test_jobs`),
+`init` and `work`. Skip the optional runner and helpers that import
+`report_jobs` by name.
+
 **With GitHub CLI**, use macOS or Linux with `env -S` and Python 3.11 to
 3.14. Check `gh extension list` first. If the extension is missing,
 [review and install v1.6.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#install)

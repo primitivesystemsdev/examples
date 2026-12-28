@@ -3,7 +3,9 @@
 import argparse
 import json
 import keyword
+import os
 import sys
+from importlib.machinery import all_suffixes
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -93,6 +95,11 @@ def main():
             parser.error("Choose a valid Python package name, for example report_jobs.")
         if folder.name in sys.stdlib_module_names:
             parser.error("Choose a name that does not shadow Python modules, e.g. report_jobs.")
+        # Python checks for a package before a sibling module of the same name.
+        if any(os.path.lexists(folder.name + suffix) for suffix in all_suffixes()):
+            parser.error(
+                f"A new package could hide an existing {folder.name} module. Choose an unused name."
+            )
         files = app_files()
     else:
         files = project_files(with_pdf=args.with_pdf, calculation=args.calculation)

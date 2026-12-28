@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileS
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readReport } from './read-report.mjs'
 import { planRestock } from './restock.mts'
 
 const snapshot = JSON.parse(readFileSync(new URL('snapshot.json', import.meta.url)))
@@ -16,9 +17,29 @@ assert.equal(planRestock({ ...snapshot, top_units: '9007199254740993', on_hand: 
 
 const cwd = mkdtempSync(join(tmpdir(), 'restock-'))
 try {
-  for (const name of ['restock.mts', 'save-plan.mjs', 'snapshot.json']) {
+  for (const name of ['restock.mts', 'save-plan.mjs']) {
     copyFileSync(new URL(name, import.meta.url), join(cwd, name))
   }
+  // Stand in for Compose and psql. Feed the resulting file to the real save step below.
+  const { report_id, status, top_sku, top_units } = snapshot
+  const row = { report_id, status, top_sku, top_units }
+  const file = join(cwd, 'snapshot.json')
+  const args = [cwd, `http://localhost:8080/?report=${report_id}`, '3', '4', file]
+  const reply = data => () => Buffer.from(JSON.stringify(data) + '\n')
+  for (const invalid of [
+    () => Buffer.alloc(0), () => Buffer.from(JSON.stringify(row).repeat(2)),
+    reply({ ...row, status: 'pending' }), reply({ ...row, status: 'failed' }),
+    reply({ ...row, top_sku: null }), reply({ ...row, top_units: 8 }),
+    reply({ ...row, report_id: '00000000-0000-4000-8000-000000000099' })
+  ]) {
+    assert.throws(() => readReport(args, invalid))
+    assert.equal(existsSync(file), false)
+  }
+  assert.throws(() => readReport([cwd, args[1], '3.5', '4', file], reply(row)), /Usage/)
+  readReport(args, reply(row))
+  assert.throws(() => readReport(args, reply({ ...row, top_units: '9' })), /new file/)
+  assert.deepEqual(readFileSync(file), readFileSync(new URL('snapshot.json', import.meta.url)))
+
   const run = (args, output = 'pipe') => execFileSync(process.execPath, args, {
     cwd, env: {}, encoding: 'utf8', stdio: ['ignore', output, 'pipe'], timeout: 15_000
   })
@@ -29,8 +50,6 @@ try {
   const command = (action, file = 'snapshot.json') => [worker, action, id, '--input-file', file]
 
   // A completed SQLPage row alone lacks the two planning inputs.
-  const { report_id, status, top_sku, top_units } = snapshot
-  const row = { report_id, status, top_sku, top_units }
   for (const invalid of [row, { ...snapshot, top_units: 8 }, { ...snapshot, case_size: 0 }]) {
     writeFileSync(join(cwd, 'invalid.json'), JSON.stringify(invalid))
     assert.throws(() => run(['save-plan.mjs', id, 'invalid.json']), {

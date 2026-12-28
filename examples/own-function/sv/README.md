@@ -109,6 +109,11 @@ This adds `/my-report` and a separate worker outside Vite. The form shares
 one reviewed input and one fixed ID. Use synthetic data on a private
 machine with persistent local storage. There is no sign-in.
 
+To keep both in one repository, start with the app in a subdirectory
+such as `repo/app/`. You'll create `repo/my-report/` alongside it.
+If the app is the repository root, `../my-report` is outside it. The
+app's `#lib` mapping doesn't apply to the sibling report.
+
 Stop Vite. Work from the app root in Bash or Zsh. If `../my-report` already
 exists, stop and keep it intact. If you just added **My own report**,
 review both page files and [prepare the worker](#prepare-the-worker).
@@ -149,6 +154,11 @@ If your function returns CSV text, [set up the download](#download-a-saved-csv)
 before continuing. For other output, change the field checks and summary in
 `+page.server.js` before saving anything. Return only fields you want to show.
 
+If the repository's `package.json` sets `"type": "commonjs"`, the linked
+`report.ts` will fail to load. Before generating the worker, create
+`../my-report/package.json` containing `{"private":true,"type":"module"}`.
+This keeps the module setting local to the new report folder.
+
 Generate the worker once. This downloads the CLI from npm.
 The page saves and reads `latency-1`. Skip the `demo-1` commands printed
 by the CLI. They would start a separate report the page can’t see.
@@ -168,10 +178,21 @@ If you lose the save reply, check first. If unconfirmed, stop and keep
 the original files. Even a newline changes the input.
 
 When the page says **Saved**, stop Vite. With no other worker running,
-finish just that request from `app/`. This runs your code with your permissions.
+choose one of the two ways below to finish just that request from `app/`.
+This runs your code with your permissions.
 
 ```sh
 node ../my-report/first-job/worker.mjs work-checked latency-1 --timeout-ms 60000 < ../my-report/sample.json
+```
+
+For a package script, merge this entry into `scripts` in `app/package.json`
+if the name is free. Use `npm run worker:report` from `app/` **instead of**
+the command above. It finishes the same saved request and exits.
+
+```json
+{
+  "worker:report": "node ../my-report/first-job/worker.mjs work-checked latency-1 --timeout-ms 60000 --input-file ../my-report/sample.json"
+}
 ```
 
 Restart Vite on the same host and choose **Check result**. The default shows

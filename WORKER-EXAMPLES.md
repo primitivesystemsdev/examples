@@ -2,6 +2,8 @@
 
 If a request might already be running, [check the original request](AGENTS.md#recover-a-request) before trying any example. For new work, [choose where to run it](AGENTS.md#choose-a-first-worker) first. Ask before downloads, writes or running commands. Review the [hosting](AGENTS.md#compare-before-hosting) and [payment instructions](AGENTS.md#public-tools-and-payment) before using a live service.
 
+[Preview six guides for your coding agent](README.md#preview-six-worker-guides-without-cloning). For a TypeScript report, choose Node.js for saved input on persistent disk or PostgreSQL for live orders.
+
 ## Node.js
 
 ### GitHub CLI and editor setup

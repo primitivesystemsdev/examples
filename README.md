@@ -99,7 +99,7 @@ A `verified` receipt means every byte matches. The check leaves the file and que
 
 No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity. Using the CLI? [Choose whether to keep the CSV](docs/hosted-export.md#try-the-export-without-cloning-the-repo) before you start. If the reply went missing, [check what you have](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) without launching another job.
 
-[Find the CSV worker in VS Code or Cursor](docs/mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) · [Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
+[Find the CSV worker in VS Code or Cursor](docs/mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) · [Preview six guides for your coding agent](#preview-six-worker-guides-without-cloning) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
 ## Run your first background job
 
@@ -514,7 +514,13 @@ In Codex, [try a restart with the First Worker plugin](docs/plugins.md#try-a-fir
 
 Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide in `package.json`](docs/plugins.md#pin-the-node-guide-in-packagejson), restore it with `skills sync` and verify the installed file.
 
-**With the skills CLI**, preview the repository and add one guide to a project.
+#### Preview six worker guides without cloning
+
+[Browse the guides](https://primitivesystemsdev.github.io/examples/skills/) or list them from an empty folder with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. `npx` runs the CLI, downloading it if needed. `--list` fetches all six archives and shows names and descriptions without installing a guide.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ --list --no-telemetry
+```
 
 | What you want to do | Guide |
 | --- | --- |
@@ -524,6 +530,19 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 | Check whether the job started after you approved a Vercel AI SDK tool | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
+
+**Optional project copy for Codex.** Read the guide first. Use the command below for Node.js or replace `first-node-csv-worker` with one name from the table. Stop if the project already has that guide. Run this from the project root in your own terminal. The CLI can skip confirmation in an agent session.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ \
+  --project --agent codex --skill first-node-csv-worker --copy --no-telemetry
+```
+
+Confirm only your chosen guide under `.agents/skills/`. Other agents can read this folder too. If offered `find-skills`, choose **No**. The CLI can save that answer in `~/.agents/.skill-lock.json`.
+
+Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `approved-job-receipt`, also read `references/acceptance.md` in the guide folder. The catalog can change. Compare `wellKnownDigest` in `skills-lock.json` with the guide’s `digest` in the [catalog](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json). Worker setup is separate.
+
+#### Pin one guide to a Git commit instead
 
 Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/6c74ec3aa776451068edd6de74c29592666f22a5/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 

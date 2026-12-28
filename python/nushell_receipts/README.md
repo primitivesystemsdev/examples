@@ -10,12 +10,12 @@ Already ran [the offline example](https://github.com/nushell/nu_scripts/blob/bcc
 
 Already queued your own stock count? [Check the original forecast](#check-the-saved-forecast) before extracting another copy.
 
-Download [nushell-receipts.zip](https://github.com/primitivesystemsdev/examples/releases/download/nu-receipts-7206b504/nushell-receipts.zip) into a new private folder. In the same Nu session, change to that folder. Verify the ZIP and extract it to a fresh directory.
+Download [nushell-receipts.zip](https://github.com/primitivesystemsdev/examples/releases/download/nushell-receipts-b9cfb2f0/nushell-receipts.zip) into a new private folder. In the same Nu session, change to that folder. Verify the ZIP and extract it to a fresh directory.
 
 ```nu
 let demo = do {
     let archive = 'nushell-receipts.zip'
-    if (open --raw $archive | hash sha256) != '6261779c071275d05e1322bf1eb4a12822d7c23fc5f773e4521cb99a92fb81d3' {
+    if (open --raw $archive | hash sha256) != '8fd5c18348b36c1016fb79fdc50a37de810ae2f3aaf1e6dcf50a388a97690e36' {
         error make {msg: 'Unexpected download. Stop here.'}
     }
     let folder = mktemp -d -p (pwd) shop-XXXXXX
@@ -35,7 +35,7 @@ With `primitive` already loaded, open `examples/python/` in the same Nu session.
 
 ```nu
 let batch = ^python3 -EBS -m nushell_receipts | from json --strict
-$batch.receipts | primitive reconcile $batch.overlap | select id copies next
+$batch.receipts | primitive reconcile $batch.overlap | select id copies next | print
 ```
 
 The first ID shows `2 conflict` and the second shows `1 missing`. Two copies of the first receipt describe one request. Two result rows for that ID are ambiguous, even with identical values. The second ID has no matching result in these exports.
@@ -43,7 +43,7 @@ The first ID shows `2 conflict` and the second shows `1 missing`. Two copies of 
 Keep the receipts. Compare the second export’s result rows with a fresh snapshot after the app reads the second saved result.
 
 ```nu
-$batch.receipts | primitive reconcile $batch.partial | select copies next
+$batch.receipts | primitive reconcile $batch.partial | select copies next | print
 $batch.receipts | primitive reconcile $batch.complete --include-output | select copies next output.stockouts
 ```
 
@@ -55,7 +55,7 @@ The [hosted Python client](../inventory_api.py) prefixes its keys with `inventor
 
 ## Keep a forecast for your stock count
 
-The two-export demo deletes its database on exit. For a lasting result, use the verified ZIP folder above. Run `pwd` and save the path. Before going offline, bring the [optional receipt command](#the-shop-says-unconfirmed) in case Python stops during approval.
+The two-export demo deletes its database on exit. For a lasting result, use the verified ZIP folder above. Run `pwd` and save the path. This download includes the [receipt command](#the-shop-says-unconfirmed) in case Python stops during approval.
 
 Set `units` to a whole number from 0 to 10,000. The sample still simulates 30 days of sales per month, 0 to 20 units a day. This command queues one local forecast and refuses to reuse an existing `shop` directory.
 
@@ -123,7 +123,9 @@ For `pending`, the export can still show `missing`. If the count is right and no
 
 Stop the caller and worker first. If Python exited after the shop saved your request but before it copied the run ID back, the export has no receipt for Nushell to reconcile. The same state can also mean the shop never accepted the request. Don't run setup or approve it again.
 
-Use this only for the local Python shop above, with the original folder, revision file and stock count. If you used the ZIP, it lacks the receipt command. Review [the Python command](../first_worker/__main__.py) and save its raw file as `first_worker/__main__.py` inside the extracted folder before disconnecting. Skip this step in a current checkout. Never replace an existing file.
+Use this only for the local Python shop above with the original folder, revision and count. This download and the current checkout include the receipt command.
+
+If you started with the [earlier ZIP](https://github.com/primitivesystemsdev/examples/releases/download/nu-receipts-7206b504/nushell-receipts.zip), keep that folder. It lacks the receipt command. Review [the matching Python file](https://github.com/primitivesystemsdev/examples/blob/b9cfb2f07ea88fe9041860807d12861f2a987ac5/python/first_worker/__main__.py) and save the raw file as `first_worker/__main__.py` in your extracted copy. Its SHA-256 is `6989739cb80f22d611de2b5e384a6e6fdea066b6e3538fbca576ddcf386d4887`. Never replace an existing file or extract another ZIP over the shop.
 
 From the saved folder, replace `335` with the count you originally approved. The command checks `shop/revision` against `shop/stock.sqlite` and your count. It opens the existing database read-only.
 

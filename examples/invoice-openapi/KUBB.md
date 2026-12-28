@@ -31,14 +31,21 @@ In that fresh directory, submit once.
 node --import tsx kubb-demo.mts submit
 ```
 
-Expect a simulated lost reply and `202 pending`. Check the same input from a new process. Then run this demo's only job and check again.
+Expect a simulated lost reply and `202 pending`. To check after a restart, use the original directory and omit `submit`.
 
 ```sh
-node --import tsx kubb-demo.mts &&
-  (cd invoice-worker && node first-job/worker.mjs work-next) &&
+node --import tsx kubb-demo.mts
+```
+
+Only for `202 pending`, with no other worker active, review `invoice-worker/report.mts` and `invoice-worker/first-job/job.json`. On the worker host, finish this invoice and read the result.
+
+```sh
+node --import tsx kubb-demo.mts finish &&
   node --import tsx kubb-demo.mts
 ```
 
-Expect `202 pending`, then `200 succeeded: 3 amounts, 250 cents`. Every check calls the read-only confirmation POST before GET. The transport disables retries. Stop on conflict or an unconfirmed save. Don't submit again to find out what happened.
+Expect `200 succeeded: 3 amounts, 250 cents`. Each check confirms the original input before GET. Only a pending match lets `finish` run `work-checked` with the same account, ID and ordered amounts. Plain `work-next` can pick up another customer's invoice.
+
+The transport disables retries. Stop on conflict or an unconfirmed save. After an interruption, check without arguments. Never submit again to find out what happened.
 
 The account is fixed for this local demo. In an app, authenticate all three operations and keep the exact original input with its owner. The [Fetch plugin](https://kubb.dev/extensions/kubb-labs/plugin-fetch) generates the runtime. Its types alone cannot verify a response at runtime.

@@ -40,6 +40,7 @@ For new installs, [review v1.21.0](https://github.com/primitivesystemsdev/gh-fir
 
 ## Python and FastAPI
 
+- **Lost 202.** [Run the two interruptions with SQLite alone](examples/openspec-job-receipt/README.md#try-the-two-failures-offline) or [test the FastAPI route](python/first_worker/README.md#test-a-lost-202). The two workers calculate twice and store one answer.
 - **Hosted forecasts.** Test [Python and FastAPI callers](python/README.md) offline via `python3 -B python/test_forecasts.py`. Python calls TypeScript. Keep target, stock revision and request key on retry. Never automatically retry an unconfirmed POST or create a revision for recovery.
 - **Nushell.** Already using `primitive` from `nu_scripts`? [Find a forecast missing from one export](python/nushell_receipts/README.md#from-nu_scripts) with the Python ZIP. Keep the current shell open.
 - **JsWeb.** [Recover a report after a failed notification](python/jsweb_receipt/README.md). [Try the JsWeb ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/jsweb-receipt-3099797e) to interrupt the response after 202 and read the same request from a fresh app.

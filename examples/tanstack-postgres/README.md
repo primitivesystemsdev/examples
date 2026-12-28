@@ -124,7 +124,7 @@ For live orders, adapt [the owner-filtered query](../postgres-worker/report.mts)
 For a new report, [save the overdue bills query](../postgres-report/README.md#try-a-query) as `bills.mts` in a fresh private folder. With npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x, run this there.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './bills.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'
 ```
 
 Review the files. Move the new `postgres-worker/` directory to the root of the Start app before installing its dependencies. Stop if that path is already in use. Follow the generated README to install the worker driver. [Review the schema, driver and worker setup](../postgres-report/README.md#use-your-own-tables). The app also needs its own `pg` dependency and `@types/pg` for development. You can [try two accounts in Docker](../postgres-report/compose/README.md) before changing your app. For the sample database, stop after inserting the bills. Start and check the report from the app.

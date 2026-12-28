@@ -170,6 +170,59 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   }
 });
 
+test("a dropped connection while saving the receipt still lets a new action check the run", async t => {
+  for (const committed of [false, true]) {
+    const { actions, state, query, receipt } = fixture(t);
+    const { reviewSha256 } = await prepareReport(query, sample);
+    const saves = [];
+    const action = actions((sql, args) => {
+      if (sql.startsWith("UPDATE ") && state.posts.length) {
+        saves.push(args);
+        if (saves.length === 1) {
+          if (committed) query(sql, args);
+          throw Error("connection dropped");
+        }
+      }
+      return query(sql, args);
+    });
+    assert.deepEqual(await action.approve(id, reviewSha256), { status: "accepted" });
+    assert.equal(saves.length, committed ? 1 : 2);
+    if (!committed) assert.deepEqual(saves[1], saves[0]);
+    assert.equal(receipt().status, "accepted");
+    assert.deepEqual(await actions().check(id), { status: "matched", result: sample.savedResult });
+    assert.equal(state.posts.length, 1);
+  }
+  if (rehearse) t.diagnostic("Connection dropped before or after the receipt committed. Each case matched with one run.");
+});
+
+test("never repeat a claim or overwrite a changed receipt after a database error", async t => {
+  for (const lostClaim of [true, false]) {
+    const { actions, state, query, receipt } = fixture(t);
+    const { reviewSha256 } = await prepareReport(query, sample);
+    const lead = "run_" + "7".repeat(32);
+    let writes = 0;
+    const action = actions((sql, args) => {
+      if (!sql.startsWith("UPDATE ")) return query(sql, args);
+      writes++;
+      if (writes === 1) {
+        const claim = query(sql, args);
+        if (!lostClaim) return claim;
+      } else {
+        // Another writer recorded a lead while our connection was down.
+        query("UPDATE report_trials SET receipt=$1 WHERE owner_id=$2 AND request_id=$3",
+          [JSON.stringify({ ...receipt(), reconcileId: lead }), owner, id]);
+      }
+      throw Error("connection dropped");
+    });
+    assert.deepEqual(await action.approve(id, reviewSha256), { status: lostClaim ? "blocked" : "unknown" });
+    assert.equal(writes, lostClaim ? 1 : 2);
+    assert.equal(receipt().reconcileId, lostClaim ? undefined : lead);
+    assert.deepEqual(await actions().check(id), { status: "unknown" });
+    assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
+    assert.equal(state.posts.length, lostClaim ? 0 : 1);
+  }
+});
+
 test("a missing upstream receipt stays unknown, even after another click", async t => {
   const { actions, state, query } = fixture(t);
   const { reviewSha256 } = await prepareReport(query, sample);

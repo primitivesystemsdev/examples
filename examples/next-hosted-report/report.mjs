@@ -78,12 +78,26 @@ export function reportActions(query, authorize) {
         get: () => row.receipt,
         async swap(_owner, _id, before, after) {
           ok(approving && before !== null);
-          // Recheck permission after the estimate and before claiming credit.
-          // Always try to save the receipt after a successful submission.
-          if (before === row.receipt && !await sameOwner()) return false;
-          const { rows } = await query("UPDATE report_trials SET receipt=$3 WHERE " + where +
-            " AND receipt=$4 RETURNING request_id", [owner, id, after, before]);
-          return rows.length === 1;
+          const save = async () => {
+            const { rows } = await query("UPDATE report_trials SET receipt=$3 WHERE " + where +
+              " AND receipt=$4 RETURNING request_id", [owner, id, after, before]);
+            return rows.length === 1;
+          };
+          // Recheck permission after the estimate. Never retry the claim.
+          if (before === row.receipt) {
+            if (!await sameOwner()) return false;
+            return save();
+          }
+
+          // The run already has a reply. If the database connection drops,
+          // read the primary before trying to save that exact reply once more.
+          try {
+            return await save();
+          } catch {
+            const { rows: [current] } = await query("SELECT receipt FROM report_trials WHERE " + where, [owner, id]);
+            if (current?.receipt === before) return save();
+            return current?.receipt === after;
+          }
         },
       }, owner, id, JSON.parse(row.receipt).plan.scope);
 

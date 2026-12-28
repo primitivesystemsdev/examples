@@ -46,7 +46,7 @@ Stay in this folder. The original `demo-1` result has 623 stockouts in 10,000 si
 
 **Using the [Next.js actions](../next-hosted-report/README.md#prepare-your-report-once)?** For a matched stage of 30 to 120 seconds, skip this download. [Save the answer](#save-the-answer) with `trial=''`. After an approved deployment, return to the app guide. Never submit from both places.
 
-With permission, download the [eight-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-014617d1). It includes SDK 0.2.3. Expect `OK` before extraction. Keep the folder intact. Stop on any error.
+With permission, download the [eight-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-8677745f). It includes SDK 0.2.3. Expect `OK` before extraction. Keep the folder intact. Stop on any error.
 
 ```sh
 (
@@ -54,8 +54,8 @@ With permission, download the [eight-file archive](https://github.com/primitives
   tools="$HOME/hosted-trial-tools"
   zip="$tools/hosted-trial-runtime.zip"
   mkdir -m 700 "$tools" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-014617d1/hosted-trial-runtime.zip' &&
-  printf '%s  %s\n' d10440209ddea061fb642fb9fa7a37d3b13b14f79132f7dcf3710c66417f3216 "$zip" | shasum -a 256 -c - &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-8677745f/hosted-trial-runtime.zip' &&
+  printf '%s  %s\n' 4f7cdac63a63ebe33b4854b50d8d02bf3bb2f454bbe7c56736035d59c218c046 "$zip" | shasum -a 256 -c - &&
   unzip -q "$zip" -d "$tools"
 )
 ```
@@ -284,6 +284,40 @@ To verify an accepted run, inject a development **Read** key for this project as
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
 
-If a checkout reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt and look for the original `result.json` matching the reviewed `resultSha256`. The original worker's `result-checked` reads that answer using the same ID and input bytes without rerunning the calculation. Never submit again to recover a file.
+If the helper reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt. Never submit again to recover a file.
 
-Keep the original records until you have reconciled the request in Runs.
+## Restore a missing local answer
+
+Use this only after the [offline check](#read-the-original-records) found an **accepted** run in the original terminal records and `result.json` is missing. Stop all writers first. If the file exists, keep it and investigate the mismatch. If you lost the worker or its saved result, you can still check the run and charge above.
+
+The [recovery script](restore-answer.mjs) is separate from the ZIP. If you have the checkout, set `restore` to its absolute path. Otherwise, with permission, download just this file before opening your app. Stop on a failed download or checksum.
+
+```sh
+set +x
+unset JOBS_API_KEY
+restore=$(
+  set -eC
+  umask 077
+  dir=$(mktemp -d "$HOME/answer-tools.XXXXXXXX") || exit 1
+  file="$dir/restore-answer.mjs"
+  curl -qfsS --proto '=https' 'https://raw.githubusercontent.com/primitivesystemsdev/examples/main/examples/bring-a-job/restore-answer.mjs' > "$file" || exit 1
+  printf '%s  %s\n' 55aa43a97e4a608f1e6357a25dc3115be14937b9903f7d8ec03e3f64e32bb689 "$file" | shasum -a 256 -c - >&2 || exit 1
+  printf '%s\n' "$file"
+) || unset restore
+```
+
+Return to the trusted app root. Set `worker`, `local_id` and `input_file` to the [same values you saved](#save-the-answer). Keep `records` pointed at the original private folder under the same OS account. The next block runs offline. It reads the worker's existing answer without running the calculation again.
+
+```sh
+(
+  set +x
+  umask 077
+  unset JOBS_API_KEY
+  answer=$(node "${worker:?}" result-checked "${local_id:?}" < "${input_file:?}") || exit 1
+  printf '%s\n' "$answer" | node "${restore:?}" "${records:?}" "${input_file:?}"
+)
+```
+
+Expect `{"mode":"local","status":"restored","hostedResult":"unverified"}`. The script checks the exact input and answer against the accepted review, then creates a private `result.json` without replacing an existing file. The receipt doesn't identify the local worker request. Use your original ID even if another request returned the same value.
+
+Repeat only the [read check](#read-the-original-records) with a development Read key to compare the hosted answer. If anything fails, keep the original records and reconcile the request in Runs.

@@ -527,7 +527,13 @@ for (const lost of [false, true]) {
       api.detail = detail;
       save("result", { wrong: true });
       assert.deepEqual(await read(), { ...unverified, verifiedCostMicroUsd: 6000 });
-      restore();
+      rmSync(answer);
+      const restoreFrom = execFileSync(process.execPath, [join(import.meta.dirname, "restore-answer.mjs"),
+        dir, join(import.meta.dirname, "../own-function/sample.json")], {
+        input: JSON.stringify(sample.savedResult) + "\n", env: {}, timeout: 15000, encoding: "utf8",
+      });
+      assert.deepEqual(JSON.parse(restoreFrom), { mode: "local", status: "restored", hostedResult: "unverified" });
+      assert.equal(readFileSync(answer, "utf8"), JSON.stringify(sample.savedResult));
       assert.deepEqual(await read(), { status: "matched", runId: id });
       assert.ok(calls.every(call => call.startsWith("GET ")));
       assert.equal(posts.length, 1);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -46,11 +46,22 @@ async function read(api: Client, id: string) {
 const root = mkdtempSync(join(tmpdir(), "orval-invoice-"));
 try {
   const repo = process.argv[2];
-  assert(repo, "Pass the root of the examples checkout used to generate invoice.ts.");
-  const cli = resolve(repo, "examples/first-worker.mjs");
+  assert(process.argv.length === 3 && repo && (repo === "--local" || !repo.startsWith("-")),
+    "Pass --local or the root of the examples checkout used to generate invoice.ts.");
+  // Local mode uses only the package installed beside this file.
+  const local = repo === "--local";
+  const cli = local
+    ? join(import.meta.dirname, "node_modules/.bin/primitive-first-worker")
+    : resolve(repo, "examples/first-worker.mjs");
   const options = { env: {}, timeout: 30_000, encoding: "utf8" } as const;
   execFileSync(process.execPath, [cli, "--init", "--example"], { ...options, cwd: root });
   const cwd = join(root, "invoice-worker");
+  if (local) {
+    // Compare Orval's input with this worker's contract before saving any job.
+    const emitted = readFileSync(join(cwd, "openapi.json"));
+    const input = readFileSync(join(import.meta.dirname, "openapi.json"));
+    assert(emitted.equals(input), "openapi.json differs from the installed package. No job was saved.");
+  }
   const route = pathToFileURL(join(cwd, "route.mjs"));
   const { handleInvoiceRequest } = await import(route.href);
 

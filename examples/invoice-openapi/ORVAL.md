@@ -7,6 +7,8 @@ an older invoice.
 
 ## Try it locally
 
+No checkout? Use the [package contract](#without-a-checkout) instead.
+
 Start at the repository root in Bash or Zsh on macOS or Linux. Use Node 24.24.0+
 on 24.x or 26.15.1+ on 26.x and npm 11. Review the [config](orval.config.mjs)
 and [demo](orval-demo.mts) first. Use this checkout for both the contract
@@ -50,6 +52,41 @@ Only a confirmed pending invoice goes to the worker process. The demo
 uses the [handler's queue key](../invoice-job/route.mjs) and the same
 ordered amounts with `work-checked`. Plain `work-next` would finish Carol's
 invoice first. Her request stays pending until the demo deletes its queue.
+
+## Without a checkout
+
+First Worker 0.61.6 writes the [OpenAPI contract](openapi.json) next to the
+invoice handler. Use the shell, Node and npm versions above in a trusted
+parent folder. Stop on any error.
+
+```sh
+demo=$(mktemp -d "${TMPDIR:-/tmp}/orval-invoice.XXXXXXXX") &&
+  cd "$demo" &&
+  printf '%s\n' '{"private":true,"type":"module"}' > package.json &&
+  npm install --workspaces=false --ignore-scripts --no-audit --no-fund --save-exact \
+    @primitivesystemsdev/first-worker@0.61.6 orval@8.55.0 typescript@7.1.2 @types/node@24.19.5 &&
+  ./node_modules/.bin/primitive-first-worker --init --example &&
+  cp invoice-worker/openapi.json . && pwd
+```
+
+Save the raw [config](orval.config.mjs) and [demo](orval-demo.mts) in the
+printed directory, keeping their names. Review both, then run the following
+commands in the same shell.
+
+```sh
+./node_modules/.bin/orval --config ./orval.config.mjs &&
+  ./node_modules/.bin/tsc --noEmit --strict --target es2023 --module nodenext \
+    --types node --allowImportingTsExtensions orval-demo.mts &&
+  node orval-demo.mts --local
+```
+
+Expect the same output. `--local` checks the contract before saving a job and
+uses only the installed CLI. Both modes create a fresh temporary queue and
+remove it on exit. The first `invoice-worker/` supplied the contract and
+has no saved jobs.
+
+Want to check the response before displaying the total? [Generate the Zod
+schemas from this same contract](ORVAL-ZOD.md#without-a-checkout).
 
 ## In your app
 

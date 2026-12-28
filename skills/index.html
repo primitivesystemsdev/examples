@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-odye7Hk4bRw5KF1caNmW/3PX9afDkdkZSmPWnCmM3hY='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-QEU88fhNB62zLnqYR5Jp5FPNQGTEzNjILJu9QXbYZrg='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Choose a PostgreSQL worker for Next.js or TanStack Start, a Next.js CSV export, or a Node.js, FastAPI, Django, Pydantic AI or AI SDK guide. Get GitHub CLI commands for your project.">
   <style>* { box-sizing: border-box }
@@ -157,6 +157,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <p id="zed-check" class="path" hidden>Use the same trusted Git root in Zed and your terminal. GitHub CLI calls this shared project location <code>universal</code>. After installing, open <a href="https://zed.dev/docs/ai/skills">AI → Skills</a> and check the guide under your project. Type <code>/</code> in the message editor and select the guide by name. Review any permission prompt.</p>
           <div id="copilot-check" class="path" hidden>
             <p><strong>Check for an existing guide first.</strong> A copy in <code>.github/skills</code> <a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations">takes priority in Copilot CLI</a> even when GitHub CLI lists the copy in <code>.agents/skills</code>.</p>
             <div class="terminal"><code id="copilot-files"></code><button type="button" data-copy="copilot-files" data-label="project check" aria-label="Copy project check command">Copy</button></div>
@@ -199,7 +200,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
               <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
               <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
               <p class="path">Project file <code id="file"></code></p>
-              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
+              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline, Gemini CLI and Zed share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
             </li>
             <li>
               <h2>Check the installation</h2>
@@ -315,6 +316,7 @@ const clients = Object.freeze([
   Object.freeze({ id: "windsurf", label: "Devin Local (Windsurf)" }),
   Object.freeze({ id: "cline", label: "Cline" }),
   Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
+  Object.freeze({ id: "zed", label: "Zed" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -343,17 +345,20 @@ const folders = new Map([
   ["windsurf", ".windsurf"],
   ["cline", ".agents"],
   ["gemini-cli", ".agents"],
+  ["zed", ".agents"],
 ]);
 
 function choose(guideId, clientId) {
   if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
   const { repository, commit } = sources.get(guideId);
+  // GitHub CLI 2.94 has no Zed target. Universal writes to the project skills directory Zed reads.
+  const target = clientId === "zed" ? "universal" : clientId;
   const skill = `skills/${guideId}`;
   return {
     preview: `gh skill preview ${repository} ${skill}@${commit}`,
-    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${clientId}`,
-    list: `gh skill list --scope project --agent ${clientId}`,
+    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${target}`,
+    list: `gh skill list --scope project --agent ${target}`,
     file: `${folders.get(clientId)}/${skill}/SKILL.md`,
     source: `https://github.com/${repository}/blob/${commit}/${skill}/SKILL.md`,
   };
@@ -482,6 +487,20 @@ function resetCheck() {
   zipStatus.textContent = "";
   lastCheck++;
 }
+function exampleFor(guide) {
+  const example = examples[guide];
+  if (agent.value !== "zed" || guide !== "first-node-csv-worker") return example;
+  return {
+    ...example,
+    summary: "Try an invoice in Zed. Use the guide installed here and skip the older ZIP in the task instructions. Keep the worker in the app. If you might have saved the invoice, keep the original folder and check the request first.",
+    question: "I open the whole repo in Zed. How can I save an invoice once in apps/web, close the editor and check it later without touching apps/docs? Show me the steps before running commands or changing files.",
+    text: "Check the active invoice in Zed",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/zed/README.md",
+    ask: "Ask about a Zed invoice",
+    topic: "Zed",
+  };
+}
+
 let shownGuide;
 let askOther = false;
 function showQuestion(example) {
@@ -497,7 +516,8 @@ function showQuestion(example) {
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
   const selected = choose(guide, agent.value);
-  const example = examples[guide];
+  const example = exampleFor(guide);
+  byId("zed-check").hidden = agent.value !== "zed";
   resetCopy();
   resetCheck();
   byId("source").href = selected.source;
@@ -606,7 +626,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 byId("other-question").addEventListener("click", () => {
   resetCopy();
   askOther = !askOther;
-  const example = examples[shownGuide];
+  const example = exampleFor(shownGuide);
   showQuestion(example);
   byId("status").textContent = "Showing the " + (askOther ? example.other : example).topic + " question.";
 });

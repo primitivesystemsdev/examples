@@ -245,8 +245,11 @@ Stay in the same shell. The block below checks the files against the hashes save
 test -f "${records:?}/result.json" && test ! -L "$records/result.json" &&
 current_files=$(unset JOBS_API_KEY && shasum -a 256 "${input_file:?}" "${stage:?}/comparison.json" "$records/result.json") &&
 test "$current_files" = "${reviewed_files:?}" &&
+node -e 'if (!process.env.JOBS_API_KEY?.trim()) { console.error("Helper not started. Export a nonempty JOBS_API_KEY."); process.exit(1) }' &&
 node "${trial:?}" submit "$records" --use-credit 'REVIEW_SHA256' < "$input_file"
 ```
+
+`Helper not started` means this block stopped before any submission attempt. If the helper has never run `submit` for this review, stay in the same shell. Run `export JOBS_API_KEY` if the key is already set, or inject it again. If the approval still applies, continue with this block.
 
 Clear the write key immediately with `unset JOBS_API_KEY`. Keep the `runId` private if you see `accepted`. The answer may still be pending. After any attempt, including an error or lost reply, use only the read steps below.
 
@@ -291,7 +294,14 @@ node "$trial" read "$records"
 
 The keyless read is offline. Expect exit 1 and read the JSON. A saved `runId` appears beside `unverified` for an accepted request. If the helper prints an ID that the offline lookup didn't confirm, stop and check Runs. No JSON? Check the paths, IDs and Node version, then reconcile the original request in Runs.
 
-To verify an accepted run, inject a development **Read** key for this project as `JOBS_API_KEY` with tracing off. Repeat **only** `node "$trial" read "$records"`. Only `matched` exits zero. This means the helper verified the run evidence and the answer matched the saved result. Clear the read key when finished.
+To verify an accepted run, inject a development **Read** key for this project as `JOBS_API_KEY` with tracing off. Run **only** this block.
+
+```sh
+node -e 'if (!process.env.JOBS_API_KEY?.trim()) { console.error("Helper not started. Export a nonempty JOBS_API_KEY."); process.exit(1) }' &&
+node "$trial" read "$records"
+```
+
+If you see `Helper not started`, make the read key available to Node in the same shell and repeat this read block. Only `matched` exits zero. This means the helper verified the run evidence and the answer matched the saved result. Clear the read key when finished.
 
 | Status | What to do |
 | --- | --- |
@@ -300,6 +310,8 @@ To verify an accepted run, inject a development **Read** key for this project as
 | `prepared` | The ledger holds a review. If a submit might still be running, wait and read again. If you may have tried to submit, check Runs before making any decision. |
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
+
+**Check the charge.** The [checkout helper](README.md#test-one-hosted-run-from-the-terminal) returns `verifiedCostMicroUsd` alongside `matched` or `different`. Compare it with the review’s `maxCreditMicroUsd`. The ZIP above can omit the charge on those reads. If the amount is missing, check the same run in Runs. Keep the answer file intact. After a match, [compare a month of charges with overlapping holds](../../docs/compare.md#compare-a-month-of-charges-with-overlapping-holds) using just the two amounts.
 
 If the helper reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt. Never submit again to recover a file.
 

@@ -136,8 +136,10 @@ try {
     comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
   };
   if (mode === "check") {
-    const { status } = await checkOriginal(query, sample, process.env.TEST_REVIEW_SHA256, process.env.JOBS_READ_KEY);
-    console.log(status);
+    const { status, verifiedCostMicroUsd } = await checkOriginal(
+      query, sample, process.env.TEST_REVIEW_SHA256, process.env.JOBS_READ_KEY
+    );
+    console.log(JSON.stringify({ status, verifiedCostMicroUsd }));
     if (status !== "matched") process.exitCode = 1;
   } else {
     const operation = mode === "recover" ? recoverReview : prepareReport;
@@ -278,7 +280,7 @@ Keep session tokens, API keys, reviews and receipts off this page.
 
 ### Check the original answer after submission
 
-If `check(id)` stays `unverified` because the database answer changed, keep the row intact. A trusted operator can compare the original private `result.json` with the **already accepted** run. Get the current checkout's [report.mjs](report.mjs) and the updated `prepare.mjs` above. Never expose this command as a Server Action or accept a file from the browser.
+A trusted operator can check the settled charge and compare the original private `result.json` with the **already accepted** run. This also works if the database answer changed. Keep the row intact. Use the current checkout’s [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and the updated `prepare.mjs` above. Never expose this command as a Server Action or accept a file from the browser.
 
 Confirm the owner's current access and your permission to check this request. Use a SELECT-only connection to the same primary, the original records, input, owner, request ID and project settings. Set `TEST_REVIEW_SHA256` to the exact digest recorded at approval. Inject a **Read only** development key as `JOBS_READ_KEY` through your secret manager. Keep tracing off.
 
@@ -286,4 +288,4 @@ Confirm the owner's current access and your permission to check this request. Us
 node prepare.mjs check "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
-Clear the key immediately with `unset JOBS_READ_KEY`. Only `matched` exits zero and confirms the original local answer. The command returns status alone and leaves the app row unchanged. For `pending`, check later. Otherwise stop and investigate the original records and Runs. Never approve again to recover a result.
+Clear the key immediately with `unset JOBS_READ_KEY`. Only `matched` exits zero and confirms the original local answer. On `matched` or `different`, compare `verifiedCostMicroUsd` with your reviewed `maxCreditMicroUsd`. An absent amount means the charge is unverified. The command leaves the app row unchanged and the Server Action keeps billing details private. For `pending`, check later. Otherwise stop and investigate the original records and Runs. Never approve again to recover a result.

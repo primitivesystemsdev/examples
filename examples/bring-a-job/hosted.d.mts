@@ -39,7 +39,9 @@ export function stagedRun(store: Store, owner: string, id: string, target: Targe
     status: "prepared" | "unknown" | "pending" | "failed" | "unverified";
     verifiedCostMicroUsd?: number;
   }>;
-  check(apiKey: string, savedResult: unknown): Promise<{
-    status: "prepared" | "unknown" | "pending" | "matched" | "different" | "failed" | "unverified";
-  }>;
+  /** A settled run can cost credit even when its answer differs. */
+  check(apiKey: string, savedResult: unknown): Promise<
+    { status: "matched" | "different"; verifiedCostMicroUsd: number } |
+    { status: "prepared" | "unknown" | "pending" | "failed" | "unverified"; verifiedCostMicroUsd?: never }
+  >;
 };

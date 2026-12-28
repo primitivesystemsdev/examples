@@ -406,6 +406,8 @@ Use the deployed bundle digest and your approved credit limit in microdollars. P
 
 After a restart, recreate `trial` with the original identifiers, credit limit and any `timeoutSeconds` you set. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
 
+On `matched` or `different`, `trial.check` also returns `verifiedCostMicroUsd`, the settled charge in millionths of a US dollar. Compare it with your reviewed `maxCreditMicroUsd`. A different answer can still cost credit. If the amount is missing, the charge is unverified. Keep billing details on the server.
+
 SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence for that snapshot and checks the deadline again. For `unverified`, check the project, read access, saved result and expiry. Retry only the read. An expired result can no longer produce a match.
 
 ### Test one hosted run from the terminal

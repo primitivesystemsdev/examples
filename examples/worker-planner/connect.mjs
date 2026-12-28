@@ -11,7 +11,35 @@ const release = [
 
 // With control characters refused, a JSON string is also a valid TOML basic string.
 const json = JSON.stringify;
+function gooseRecipe(cmd, server) {
+  const job = {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false,
+    mayRunInBrowser: false, sharedPrivateDisk: false,
+  };
+  const live = { ...job, calculation: "other", jobSize: "unknown", data: "unknown" };
+  const snapshot = { ...job, calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive" };
+  return json({
+    title: "Where should my first export run?",
+    description: "Compare a report that needs live orders with one that can use a saved snapshot.",
+    instructions: "Use only Worker Planner. Stop if it is unavailable. Do not read files, run commands or start jobs.",
+    prompt: [
+      "My export takes 90 seconds. The request times out after 10 and the customer can close the tab.",
+      "I have no queue or shared disk. Call choose_worker_placement once per case with the exact facts below.",
+      "Read live orders at pickup time.",
+      json(live),
+      "Use only a small public snapshot and return a small result. No files, network or side effects.",
+      json(snapshot),
+      "For each, give me path, reason, nextCheck and the guide link. Explain what changes and stop.",
+    ].join("\n"),
+    extensions: [{
+      type: "stdio", name: "worker_planner", cmd, args: [server],
+      available_tools: ["choose_worker_placement"],
+    }],
+  }, null, 2);
+}
+
 const formats = {
+  goose: gooseRecipe,
   codex: (command, server) => [
     "[mcp_servers.worker_planner]",
     `command = ${json(command)}`,
@@ -58,6 +86,8 @@ function check(ok) {
 
 // Refuse control characters, line separators and ${...} editor substitutions.
 function checkText(path) {
+  // goose renders the entire recipe as a MiniJinja template, including paths.
+  if (client === "goose") check(!/\{[{%#]/u.test(path));
   if (client === "opencode") check(!/\{(?:env|file):/u.test(path));
   check(path !== "" && path.isWellFormed() && !/[\p{Cc}\p{Zl}\p{Zp}]|\$\{/u.test(path));
 }
@@ -70,7 +100,7 @@ function canonical(path) {
 }
 
 const [client, directory, ...extra] = process.argv.slice(2);
-let problem = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter [directory]";
+let problem = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter|goose [directory]";
 try {
   check(Object.hasOwn(formats, client) && extra.length === 0);
 

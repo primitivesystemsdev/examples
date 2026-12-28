@@ -16,7 +16,7 @@ const files = ["server.mjs", "comparison.html"];
 const windows = process.platform === "win32";
 const node = realpathSync.native(process.execPath);
 
-const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter [directory]\n";
+const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter|goose [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
 const badFiles = "connect: Both files must match release 1.2.0 and be regular files with no links.\n";
 
@@ -121,6 +121,37 @@ test("refuses control characters and editor variables in paths", t => {
     refused(["copilot", link], badPath);
     refused(["mcporter", dir], badPath);
     refused(["mcporter", link], badPath);
+    refused(["goose", dir], badPath);
+    refused(["goose", link], badPath);
+  }
+});
+
+test("goose compares two exports with only the placement tool", t => {
+  const dir = bundle(t, windows ? "Plan é" : 'Plan "é"');
+  const recipe = JSON.parse(accepted(["goose", dir]));
+  assert.deepEqual(recipe.extensions, [{
+    type: "stdio", name: "worker_planner", cmd: node, args: [join(dir, "server.mjs")],
+    available_tools: ["choose_worker_placement"],
+  }]);
+  const shared = {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false,
+    mayRunInBrowser: false, sharedPrivateDisk: false,
+  };
+  const inputs = recipe.prompt.split("\n").filter(line => line.startsWith("{"));
+  assert.deepEqual(inputs.map(line => JSON.parse(line)), [
+    { ...shared, calculation: "other", jobSize: "unknown", data: "unknown" },
+    { ...shared, calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive" },
+  ]);
+});
+
+test("refuses template syntax in goose paths", t => {
+  for (const name of ["{{ recipe_dir }}", "{% raw %}", "{# note #}"]) {
+    const dir = bundle(t, name);
+    const link = join(dirname(dir), "clean");
+    symlinkSync(dir, link, "junction");
+    refused(["goose", dir], badPath);
+    refused(["goose", link], badPath);
+    accepted(["claude", dir]);
   }
 });
 
@@ -168,6 +199,7 @@ for (const [name, change] of Object.entries(changes)) {
       refused(["zed", dir], badFiles);
       refused(["opencode", dir], badFiles);
       refused(["mcporter", dir], badFiles);
+      refused(["goose", dir], badFiles);
     }
   });
 }

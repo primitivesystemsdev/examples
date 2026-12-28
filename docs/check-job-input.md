@@ -20,25 +20,27 @@ Expect exit 0 and byte counts. Keys, input values, source snippets and filenames
 
 A report takes 90 seconds. The request times out after 10. Can a second process pick up the work on the same machine?
 
+**Might have submitted a hosted job?** Skip setup. [Check the original attempt](#check-a-hosted-attempt).
+
 If your queue already finishes the report on time, keep it. Still choosing? The optional First Worker plugin for OpenCode V2 offers `primitive_choose_worker`. It uses seven answers to suggest where the job could run. It reads no files or session data. The separate input checker needs read permission for one sample file. Neither tool starts jobs or needs Primitive credentials. OpenCode and your model provider may see the conversation. Use labels and synthetic data.
 
 **Already using [OpenDock](https://www.opendock.net/market)?** Run `/market background worker` in the OpenCode V2 terminal. Select `@primitivesystemsdev/first-worker` and press Enter once. If missing, refresh with `Ctrl+R` or try `/market @primitivesystemsdev/first-worker`.
 
-On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker). For an exact version, dismiss the URL, choose **Back** and use the config below. **Install in this project only** adds the unversioned npm name. If you already chose it, skip the JSON and check the loaded version.
+On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker). For an exact version, dismiss the URL, choose **Back** and use the config below. **Install in this project only** and the listing’s `opencode plugin add @primitivesystemsdev/first-worker` both leave the version open. Already installed? Skip the JSON. The catalog version can differ from the plugin OpenCode loaded.
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.57.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.61.6) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.57.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.61.6"]
 }
 ```
 
 OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.57.0`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.61.6`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
 
 Try this prompt with a synthetic report.
 
@@ -66,13 +68,13 @@ Change just one answer at a time in the original prompt.
 | `existingQueueMeetsDeadline` to `true` | `existing_queue` | The current queue already finishes in time. |
 | `sharedPrivateDisk` to `false` | `database_queue` | The app needs durable storage that the worker can reach. If both use PostgreSQL, [try the report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker) or [preview the worker files first](#preview-a-postgresql-worker). |
 
-For a small, non-sensitive TypeScript calculation that can run without network or files, [try the seven answers for a 90-second report](first-worker.md#where-should-a-90-second-report-run). If you get `compare_hosted`, [compare one saved result locally](first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. The plugin grants no permission to upload or run code.
+For a small, non-sensitive TypeScript calculation that needs no files or network, [try the stock forecast](#try-a-stock-forecast). For your own report, [check the seven answers](first-worker.md#where-should-a-90-second-report-run) first. If your 90-second job gets `compare_hosted`, [compare the saved answer with a 120-second limit](first-worker.md#try-your-90-second-report-on-primitive). The plugin grants no permission to upload or run code.
 
-For a real job, [check all seven answers](../examples/worker-planner/README.md#choose-where-a-job-runs) before deciding. To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
+See [what each answer changes](../examples/worker-planner/README.md#choose-where-a-job-runs). To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
 
 ### Try a stock forecast
 
-With plugin 0.43.0 or later, add `"includeExample": true,` just after the opening `{` in the original prompt above. Keep the seven answers. `local_worker` and `compare_hosted` return the forecast in `example`. With 0.53.0 or later, a `database_queue` answer can [preview a PostgreSQL worker](#preview-a-postgresql-worker) instead. Asking for the forecast downloads nothing and runs no job. Each `npx` command you choose to run may download First Worker 0.42.1 separately from OpenCode.
+With plugin 0.43.0 or later, add `"includeExample": true,` just after the opening `{` in the original prompt above. Keep the seven answers. `local_worker` and `compare_hosted` return the forecast in `example`. With 0.53.0 or later, a `database_queue` answer can [preview a PostgreSQL worker](#preview-a-postgresql-worker) instead. The tool runs nothing. Even with plugin 0.61.6, the forecast commands pin the CLI to 0.42.1. Ask before running them. `npx` may download the CLI.
 
 **Already tried saving the forecast as `demo-1`?** Leave the worker in place and don’t submit again. From the original folder containing `forecast-worker/`, run this read-only check.
 
@@ -84,12 +86,33 @@ If pickup fails, use that same check. A hint like `node first-job/worker.mjs sta
 
 **New forecast?** Run the command in `example.setup` in an empty private folder. Review the generated files, then run `example.save` once and `example.confirm` from that same folder.
 
-Read the status before continuing. Stop on errors or `conflict`, even with exit code 0.
+Read the status before continuing. Stop on any error or `conflict`, even with exit code 0.
 
 - `pending` — If no worker is active, run `example.pending.run` once and confirm again.
 - `succeeded` — Use `example.succeeded` to read the result. Expect 623 stockouts in 10,000 synthetic months.
 
-For `compare_hosted`, run `example.compare.stage` after the result matches. Review the staged files before running `example.compare.check`. Expect `"matchesSavedResult":true`. This comparison stays local.
+If both processes can share a private, persistent disk in production, you can stop here.
+
+**No shared disk?** Keep `demo-1` and the original folder. Repeat the prompt for this synthetic forecast with `includeExample` still true. Set `sharedPrivateDisk` to `false`, `calculation` to `"standalone_typescript"`, `jobSize` to `"small"` and `data` to `"non_sensitive"`. Expect `compare_hosted`. Skip setup and save.
+
+1. Run `example.compare.stage` once. Skip it if `forecast-worker/review/` already exists.
+2. [Check the forecast copy](../examples/first-worker-package/README.md#check-the-forecast-copy) from the same parent folder. Use just the first block there with its newer CLI. Require `Match. All 5 files` and review the three job files. Stop on any error.
+3. If you trust the code, run `example.compare.check`. Expect `"matchesSavedResult":true`. This replays the copy locally. It can still match after you edit the original `forecast.ts`.
+
+Nothing was uploaded. [Rehearse a lost reply offline](../examples/bring-a-job/README.md#rehearse-a-lost-reply-offline) with this forecast before choosing a host. Uploading code and spending credit each need separate approval.
+
+### Check a hosted attempt
+
+Never relaunch to check. Keep records and IDs out of chat. The trial tool in plugin 0.61.6 returns instructions only. Its CLI commands use 0.61.5. With plugin 0.55.0 or 0.57.0, skip this prompt and use the links directly.
+
+```text
+Call primitive_trial_guide with {"step":"unsure"}. Show the reply and stop. Don't read files or run commands.
+```
+
+- [Preset CSV](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) (`check_csv`) — Return to the original tab or check the original CLI receipt.
+- [TypeScript terminal helper](../examples/bring-a-job/TERMINAL.md#read-the-original-records) (`inspect_terminal`) — Read the original records offline. A saved run ID leaves the hosted result unverified.
+
+**No prior attempt?** [Check the retry locally](hosted-export.md#try-the-export-without-cloning-the-repo) (`fresh_csv`). The separate hosted preset uses 200 synthetic rows and never runs your forecast. Get separate approval for one launch and for saving a file.
 
 ### Preview a PostgreSQL worker
 
@@ -112,18 +135,18 @@ Still choosing a new worker? Use the same 90-second prompt, but replace its JSON
 
 Expect `database_queue` with an `example`. Leave out `includeExample` to get the decision alone. The plugin returns instructions. Ask before creating files, downloading a package or running commands.
 
-Choose one path. The commands below use the 0.57.0 CLI. For an older worker, [check for a mixed deployment](../examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) if the last update stopped partway through. Both setups create `postgres-worker/`, so start in a new, empty, private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Choose one path. The commands below use CLI 0.61.5, the version plugin 0.61.6 uses for PostgreSQL. For an older worker, [check for a mixed deployment](../examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) if the last update stopped partway through. Both setups create `postgres-worker/`, so start in a new, empty, private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 #### Check your own query
 
-The prompt above also returns `example.customQuery` with plugin 0.57.0. This option appears only for `database_queue` when `calculation` is `other` and `jobSize` is `small` or `unknown`. Version 0.56.0 returns the older setup command. Versions 0.53.0 through 0.55.0 offer the monthly preview only. You can still run the following commands yourself.
+The prompt above also returns `example.customQuery` with plugin 0.57.0 or 0.61.6. This option appears only for `database_queue` when `calculation` is `other` and `jobSize` is `small` or `unknown`. Version 0.56.0 returns the older setup command. Versions 0.53.0 through 0.55.0 offer the monthly preview only. You can still run the following commands yourself.
 
 Use this for a read-only query on live PostgreSQL 17 rows. A retry can see newer rows. Check the limits first. Allow up to 256 KiB of JSON input, 120 seconds per statement, 150 seconds per transaction and 64 KiB of plain JSON output.
 
 Read `example.customQuery.recovery` first if available. For a fresh trial, save the first TypeScript block in [Try a query](../examples/postgres-report/README.md#try-a-query) as `bills.mts`. Review it. Keep your data and credentials out of the prompt. Run `example.customQuery.setup` from the same folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --init --postgres --report './bills.mts#buildReport'
 ```
 
 Stop on error. Review the copied module, `job.json` and SQL in `postgres-worker/server/`. The next command, `example.customQuery.check`, runs top-level code.
@@ -141,7 +164,7 @@ For your own tables, use a fresh folder and substitute your trusted, self-contai
 For the monthly sample only, read `example.before` and `example.recovery`. Run `example.setup` in its own folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --init --postgres
 ```
 
 Follow `example.review` and read the generated files. From the same folder, run `example.test`.

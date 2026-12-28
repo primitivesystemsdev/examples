@@ -46,16 +46,16 @@ Stay in this folder. The original `demo-1` result has 623 stockouts in 10,000 si
 
 **Using the [Next.js actions](../next-hosted-report/README.md#prepare-your-report-once)?** For a matched stage of 30 to 120 seconds, skip this download. [Save the answer](#save-the-answer) with `trial=''`. After an approved deployment, return to the app guide. Never submit from both places.
 
-With permission, download the [ten-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-68df1997). It includes SDK 0.2.3, the lost-reply rehearsal and the answer recovery script. Expect `OK` before extraction. Stop on any error. If the directory exists, use a fresh path for `tools` and the same path wherever you see `$HOME/hosted-trial-tools` below. Keep each folder intact.
+With permission, download the [ten-file archive](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-55f3ed59). It includes SDK 0.2.3, a lost-reply rehearsal and a recovery script. The reader can show the verified charge with the answer. Expect `OK` before extraction. Stop on any error. If the directory exists, use a fresh path for `tools` and the same path wherever you see `$HOME/hosted-trial-tools-55f3ed59` below. Keep each folder intact.
 
 ```sh
 (
   umask 077
-  tools="$HOME/hosted-trial-tools"
+  tools="$HOME/hosted-trial-tools-55f3ed59"
   zip="$tools/hosted-trial-runtime.zip"
   mkdir -m 700 "$tools" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-68df1997/hosted-trial-runtime.zip' &&
-  printf '%s  %s\n' 38368c4b43e9cb089573c947d4a3ef0ec1aeae2c1128308ee7cfcaf75fe8b3e9 "$zip" | shasum -a 256 -c - &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$zip" 'https://github.com/primitivesystemsdev/examples/releases/download/hosted-trial-55f3ed59/hosted-trial-runtime.zip' &&
+  printf '%s  %s\n' 4df900401c9664598fd34cdb3303cf06f91ae45c16917ac8dcf6469795627357 "$zip" | shasum -a 256 -c - &&
   unzip -q "$zip" -d "$tools"
 )
 ```
@@ -76,7 +76,7 @@ local_id=report-1
 input_file="$app/sample.json"
 max_credit=18000
 cli='/absolute/path/to/node_modules/.bin/primitivectl'
-trial="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/terminal.mjs"
+trial="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/terminal.mjs"
 records="$HOME/measure-trial"
 ```
 
@@ -279,11 +279,13 @@ gh first-worker inspect-trial "$records"
 
 Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. Even then, `hostedResult` is `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. An npm error before any JSON tells you nothing about the run. Don't submit again to check. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
 
-**Read with the terminal helper.** You can skip GitHub CLI. Keep `records` from the first block in this section. Restore the original helper path and both development IDs. Skip login and deployment. Keep the write key unset.
+**Missing the charge on an accepted run?** If you used the [previous ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-68df1997), you can read the same records with the new one. After the offline check, run only the [download block](#get-the-terminal-helper) in a fresh tools directory. Come back here. Leave the old tools and records in place. Skip setup, deployment and submission.
+
+**Read with the terminal helper.** Keep `records` from the first block in this section. Set `trial` to the verified reader you’re using and restore both development IDs. Skip login and keep the write key unset.
 
 ```sh
 unset JOBS_API_KEY
-trial="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/terminal.mjs"
+trial="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/terminal.mjs"
 export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
 export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
 ```
@@ -311,7 +313,7 @@ If you see `Helper not started`, make the read key available to Node in the same
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
 
-**Check the charge.** The [checkout helper](README.md#test-one-hosted-run-from-the-terminal) returns `verifiedCostMicroUsd` alongside `matched` or `different`. Compare it with the review’s `maxCreditMicroUsd`. The ZIP above can omit the charge on those reads. If the amount is missing, check the same run in Runs. Keep the answer file intact. After a match, [compare a month of charges with overlapping holds](../../docs/compare.md#compare-a-month-of-charges-with-overlapping-holds) using just the two amounts.
+**Check the charge.** The [new ZIP](#get-the-terminal-helper) and [checkout helper](README.md#test-one-hosted-run-from-the-terminal) return `verifiedCostMicroUsd` alongside `matched` or `different`. A different answer can still cost credit. Compare the amount with the review’s `maxCreditMicroUsd`. Older downloads can omit the charge. If it’s missing, check the same run in Runs. Keep the answer file intact. After a match, [compare a month of charges with overlapping holds](../../docs/compare.md#compare-a-month-of-charges-with-overlapping-holds) using just the two amounts.
 
 If the helper reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt. Never submit again to recover a file.
 
@@ -324,7 +326,7 @@ The [verified ZIP](#get-the-terminal-helper) includes the [recovery script](rest
 ```sh
 set +x
 unset JOBS_API_KEY
-restore="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/restore-answer.mjs"
+restore="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/restore-answer.mjs"
 ```
 
 **Only for older copies without that file.** Set `restore` to the absolute path in a reviewed checkout or, with permission, download just the script before opening your app. Stop on a failed download or checksum.

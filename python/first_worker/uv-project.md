@@ -69,19 +69,31 @@ Run `saved_forecast serve` in one and `saved_forecast status` in the other. Chec
 
 The editable starter imports `forecasts` and `inventory_api` at the top level. Copying the project under your app can load your own `forecasts.py` by mistake. Give the worker its own package and use relative imports. Your app keeps its dependencies, authentication and lifespan.
 
-Use a development copy of a Python 3.11+ FastAPI app with SQLite. This example uses one synthetic shop with owner ID 1 and item ID 1. Keep it away from live users. Start with a fresh `my-worker` from the [verified wheel](README.md#start-from-one-verified-wheel). Finish any existing requests in their original project. Changing imports changes the saved calculation version.
+Use a development copy of a Python 3.11+ FastAPI app with SQLite. This example uses one synthetic shop with owner ID 1 and item ID 1. Keep it away from live users. Start with a fresh `my-worker` from the [verified 0.0.6 wheel](README.md#start-from-one-verified-wheel). Finish any existing requests in their original project. Changing imports changes the saved calculation version.
 
 ### Copy the modules once
 
-Run this from the directory containing `my-worker/` and `host/`. Here `host/store/` is your existing Python package. Choose an unused package name and adjust the paths for your layout. The checksum covers the four modules and MIT notice from [the reviewed sample](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). The command creates a new directory and refuses an existing one. Stop on any error.
+Run this from the parent of `my-worker/` and `host/`. The script looks for
+your app package in `host/store/` or `host/src/store/`. If your package has
+another name, replace `store` here and in the imports below. Keep `src` out
+of the import name.
+
+The checksum covers [four modules and the license](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python).
+For a fresh project from 0.0.0, use the [original copy step](https://github.com/primitivesystemsdev/examples/blob/06955b2c77316bdca724d981533affa1341b338a/python/first_worker/uv-project.md#copy-the-modules-once).
+Stop on any error.
 
 ```sh
 python3 -I - <<'PY'
 from hashlib import sha256
+from importlib.machinery import all_suffixes
+from os.path import lexists
 from pathlib import Path
 
 src = Path("my-worker")
-dest = Path("host/store/stock_worker")
+packages = [p for p in (Path("host/store"), Path("host/src/store")) if p.is_dir()]
+if len(packages) != 1:
+    raise SystemExit("Identify one app package before copying.")
+dest = packages[0] / "stock_worker"
 if any(src.glob("first-worker.sqlite*")) or (src / "first_worker/model.py").exists():
     raise SystemExit("Use a fresh sample. Leave existing work in its original project.")
 names = (
@@ -89,11 +101,11 @@ names = (
     "inventory_api.py", "LICENSE",
 )
 files = {Path(name).name: (src / name).read_bytes() for name in names}
-expected = "fa3ceac6c9faf8995f604b0ce163e7784f4114b3c1d964a6558b90e506ca5ae8"
+expected = "e23c4a92db94904e747de75119dcf2f22276aa0aa5e3559036f0334bd06babbe"
 if sha256(b"\0".join(files.values())).hexdigest() != expected:
     raise SystemExit("The five files differ from the reviewed sample.")
 
-if dest.with_suffix(".py").exists():
+if lexists(dest) or any(lexists(str(dest) + suffix) for suffix in all_suffixes()):
     raise SystemExit("Choose an unused package name.")
 dest.mkdir()
 files["__init__.py"] = b""
@@ -104,6 +116,15 @@ for name, data in files.items():
     with (dest / name).open("xb") as output:
         output.write(data)
 PY
+```
+
+From `host/`, check the import in the app’s synced uv environment. For an
+editable `src/` install you can also run the uv commands from a subdirectory.
+Confirm the printed path is the file you just copied before creating a database.
+If the import fails, check that your app package is installed in this environment.
+
+```sh
+uv run --no-sync --no-env-file python -EB -c 'from store.stock_worker import local; print(local.__file__)'
 ```
 
 ### Use the app's permissions
@@ -129,10 +150,10 @@ Supply your own FastAPI dependencies. `current_owner` must return a positive int
 
 ### Pick up one approved request
 
-From `host/`, use your app's Python environment (shown as `.venv/bin/python`). Initialize the synthetic shop once, outside server startup. Save the printed revision. The worker and API must use the same source files and database.
+Use the same working directory and uv environment as the import check. Initialize the synthetic shop once, outside server startup. Save the printed revision. The worker and API must use the same source files and database.
 
 ```sh
-revision=$(.venv/bin/python -E -c '
+revision=$(uv run --no-sync --no-env-file python -EB -c '
 from store.settings import FORECAST_DB
 from store.stock_worker import local
 print(local.init(FORECAST_DB))') && printf '%s\n' "$revision"
@@ -140,10 +161,10 @@ print(local.init(FORECAST_DB))') && printf '%s\n' "$revision"
 
 Start the app normally. As the test owner, GET `/reports/forecasts/REVISION` with the printed revision and expect `ready` with 300 units. Only with approval, POST to that path once. Save the 202 `Location`. If the reply is lost, GET the same path. Stop for review on `unconfirmed`. Never poll with POST.
 
-With `pending` confirmed, stop the API and run this from `host/` in the shell with the saved revision.
+With `pending` confirmed, stop the API and run this in the shell with the saved revision.
 
 ```sh
-.venv/bin/python -E -c '
+uv run --no-sync --no-env-file python -EB -c '
 import sys
 from store.settings import FORECAST_DB
 from store.stock_worker import local

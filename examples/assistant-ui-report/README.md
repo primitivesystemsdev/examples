@@ -71,6 +71,67 @@ node demo.mjs check
 Demand exceeded stock in **623 of 10,000 simulated months**. Run
 `node demo.mjs check` again. You should see the same question and answer.
 
+## Compare the forecast before choosing a host
+
+Keep this short calculation local if you can. If a longer forecast must
+outlive the host, compare the same calculation in isolation. The app still
+needs durable storage for the thread and receipt. Already tried a hosted submission?
+[Check the original records](../bring-a-job/TERMINAL.md#read-the-original-records) and stop.
+
+After `node demo.mjs check` shows success, keep **`restock-1`**.
+The generated guide’s `demo-1` is a different request. With permission,
+stage once from this example folder. This copies code without running
+or uploading it. Skip staging if `forecast-worker/review/` exists.
+
+```sh
+node demo.mjs stage
+```
+
+Read `calculation.ts`, `measure.ts` and `measure.json` in
+`forecast-worker/review/jobs/`. Only if you trust the code and approve
+running it with your permissions, compare it on this machine.
+
+```sh
+node demo.mjs compare
+```
+
+Expect `matchesSavedResult: true`, `localId: "restock-1"` and the full answer.
+The thread shows 623 stockouts in 10,000 months. The saved result also
+includes 9,774 units of total shortfall. Stop on any mismatch or error.
+
+Rehearse a lost reply offline from this checkout in Bash or Zsh.
+
+```sh
+(
+  set -o pipefail
+  unset JOBS_API_KEY
+  cd forecast-worker &&
+  node first-job/worker.mjs result-checked restock-1 < sample.json |
+    node ../../bring-a-job/check-answer.mjs review sample.json --rehearse
+)
+```
+
+Expect `simulationOnly: true`. A saved receipt reopens as `unverified`.
+A lost reply reopens as `unknown`. No account or credit was used.
+
+For the [offline build and estimate](../bring-a-job/README.md#check-your-own-stage),
+use Node 24.24+ on 24.x, verified CLI 0.2.0 and permission to install the
+builder. Set these paths first. Stop if either preview already exists.
+
+```sh
+bring=$(cd ../bring-a-job && pwd -P) &&
+cd forecast-worker &&
+scratch=$(pwd -P) &&
+stage="$scratch/review"
+```
+
+Our preview estimated a $0.009 hold for one attempt. Check the current
+estimate. The free CSV trial runs a preset. Running this code requires a
+verified account, credit and separate approvals for upload and execution. After
+the previews match, use [the terminal guide](../bring-a-job/TERMINAL.md#get-the-terminal-helper)
+from `forecast-worker/`. Set `local_id=restock-1` in **Save the answer**
+and keep that ID and `sample.json` for recovery.
+
 ## Use the React component
 
 [ReportThread](report-runtime.mjs) uses `useExternalStoreRuntime` from

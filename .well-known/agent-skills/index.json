@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "first-node-csv-worker",
-      "description": "Try your own TypeScript report locally before choosing a host. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
+      "description": "Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-d8705186bcf2a41cc445f2575f5754d428a485954d0d3d35818b90aebee9c8c5.zip",
-      "digest": "sha256:d8705186bcf2a41cc445f2575f5754d428a485954d0d3d35818b90aebee9c8c5"
+      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-32ea9ceb2659736b66198fde7f88eca751301e60aec232e2e4b123e910cb797e.zip",
+      "digest": "sha256:32ea9ceb2659736b66198fde7f88eca751301e60aec232e2e4b123e910cb797e"
     },
     {
       "name": "first-fastapi-worker",

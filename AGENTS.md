@@ -23,7 +23,15 @@ Ask before downloads, writes or running commands. Review the function, imports a
 
 If the user wants an agent skill, [preview six worker guides without cloning](README.md#preview-six-worker-guides-without-cloning). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
 
-If unsure, ask to use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode) in OpenCode V2 or [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) in Worker Planner 1.1.0 or later. With 1.2.0, set [`includeExample`](examples/worker-planner/README.md#try-one-report-before-choosing-a-database) only when the user asks for an example. Show the steps and stop before running them. Or pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. Never send code or records. For a new `database_queue` report, [preview the route checks](docs/check-job-input.md#preview-a-postgresql-worker) with the First Worker plugin 0.53.0 in OpenCode only if asked for an example. For `compare_hosted`, compare a database worker with a hosted calculation. For the sample use `--where --demo` alone. With gh-first-worker v1.9.0 or later, use `gh first-worker where --demo`.
+### Check where the job belongs
+
+Ask before using a tool. Share the seven answers only. Keep code and records out of the prompt.
+
+- **OpenCode V2.** Use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode). With First Worker 0.56.0, [check a custom query](docs/check-job-input.md#check-your-own-query) or [test the sample route](docs/check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
+- **Worker Planner.** Use [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) with 1.1.0 or later. In 1.3.0, [check whether the worker needs live rows](examples/worker-planner/README.md#does-the-worker-need-the-database).
+- **Terminal.** Pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. For the sample alone, use `--where --demo` or `gh first-worker where --demo` with gh-first-worker v1.9.0 or later.
+
+Only set `includeExample` if the user asks for an example. It needs OpenCode’s First Worker plugin 0.43.0 or later, or Worker Planner 1.2.0 or later. Show the steps and stop before running them. For `compare_hosted`, compare a database worker with a hosted calculation.
 
 ## Run one 90-second report
 

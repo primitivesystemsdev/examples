@@ -28,17 +28,17 @@ On a fresh install, **Install for all projects** comes first. Choose **Show the 
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.53.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.56.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.53.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.56.0"]
 }
 ```
 
 OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.53.0`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.56.0`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
 
 Try this prompt with a synthetic report.
 
@@ -72,7 +72,7 @@ For a real job, [check all seven answers](../examples/worker-planner/README.md#c
 
 ### Try a stock forecast
 
-With plugin 0.43.0 or later, add `"includeExample": true,` just after the opening `{` in the original prompt above. Keep the seven answers. `local_worker` and `compare_hosted` return the forecast in `example`. With 0.53.0, a `database_queue` answer can [preview a PostgreSQL worker](#preview-a-postgresql-worker) instead. Asking for the forecast downloads nothing and runs no job. Each `npx` command you choose to run may download First Worker 0.42.1 separately from OpenCode.
+With plugin 0.43.0 or later, add `"includeExample": true,` just after the opening `{` in the original prompt above. Keep the seven answers. `local_worker` and `compare_hosted` return the forecast in `example`. With 0.53.0 or later, a `database_queue` answer can [preview a PostgreSQL worker](#preview-a-postgresql-worker) instead. Asking for the forecast downloads nothing and runs no job. Each `npx` command you choose to run may download First Worker 0.42.1 separately from OpenCode.
 
 **Already tried saving the forecast as `demo-1`?** Leave the worker in place and don’t submit again. From the original folder containing `forecast-worker/`, run this read-only check.
 
@@ -91,9 +91,9 @@ For `compare_hosted`, run `example.compare.stage` after the result matches. Revi
 
 ### Preview a PostgreSQL worker
 
-**Already submitted the report?** Check the original job under its original ID first. Don’t submit it again or create a new worker to look for it.
+**Already submitted or unsure?** Skip setup. Check access and confirm the original owner, ID and input against the original database. For a custom query, use `confirm(pool, { owner, id, input })` from the original `postgres-worker/server/queue.mjs`. Don’t submit again to recover a reply.
 
-Still choosing a new worker? With plugin 0.53.0, use the same 90-second prompt, but replace its JSON with this. Only `sharedPrivateDisk` and `includeExample` change.
+Still choosing a new worker? Use the same 90-second prompt, but replace its JSON with this. Only `sharedPrivateDisk` and `includeExample` change.
 
 ```json
 {
@@ -108,15 +108,39 @@ Still choosing a new worker? With plugin 0.53.0, use the same 90-second prompt, 
 }
 ```
 
-Expect `database_queue` with an `example`. Leave out `includeExample` to get the decision alone. The plugin only returns instructions. You choose whether to run them, and OpenCode should ask before any download or command.
+Expect `database_queue` with an `example`. Leave out `includeExample` to get the decision alone. The plugin returns instructions. Ask before creating files, downloading a package or running commands.
 
-Read `example.before` and `example.recovery` first. To continue, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Then run `example.setup` yourself.
+Choose one path. The commands below use the published 0.55.0 CLI. Both setups create `postgres-worker/`, so start in a new, empty, private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+#### Check your own query
+
+The prompt above also returns `example.customQuery` with plugin 0.56.0. This option appears only for `database_queue` when `calculation` is `other` and `jobSize` is `small` or `unknown`. Plugins 0.53.0 through 0.55.0 offer the monthly preview only. You can still run the following commands yourself.
+
+Use this for a read-only query on live PostgreSQL 17 rows. A retry can see newer rows. Check the limits first. Allow up to 256 KiB of JSON input, 120 seconds per statement, 150 seconds per transaction and 64 KiB of plain JSON output.
+
+Read `example.customQuery.recovery` first if available. For a fresh trial, save the first TypeScript block in [Try a query](../examples/postgres-report/README.md#try-a-query) as `bills.mts`. Review it. Keep your data and credentials out of the prompt. Run `example.customQuery.setup` from the same folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './bills.mts#buildReport'
 ```
 
-Why two versions? The 0.53.0 plugin suggests the commands. The first command downloads the 0.52.0 starter that supplies the route tests.
+Stop on error. Review the copied module, `job.json` and SQL in `postgres-worker/server/`. The next command, `example.customQuery.check`, runs top-level code.
+
+```sh
+node postgres-worker/server/report.mjs
+```
+
+Expect `loaded` and the schema from `job.json`. Stop there. This check needs no database or driver. It saves no request. With separate approval, continue at the driver install under **Prepare a disposable database** in `postgres-worker/README.md`.
+
+For your own tables, use a fresh folder and substitute your trusted, self-contained `.mts` file and named export at setup. Bind the job's owner in every `SELECT`. Authorize every call to [the generated queue](../examples/postgres-report/README.md#use-your-own-tables). A different module or export selects a different queue. Keep the original worker for pending jobs.
+
+#### Test the monthly route
+
+For the monthly sample only, read `example.before` and `example.recovery`. Run `example.setup` in its own folder.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres
+```
 
 Follow `example.review` and read the generated files. From the same folder, run `example.test`.
 

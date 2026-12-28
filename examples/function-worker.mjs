@@ -224,9 +224,12 @@ async function loadFunction(config) {
   return { fn };
 }
 
-async function calculate(config, input) {
+async function calculate(config, input, timing) {
   const { fn } = await loadFunction(config);
-  const value = await fn(parseJobInput(Buffer.from(input)));
+  const parsed = parseJobInput(Buffer.from(input));
+  const started = timing && performance.now();
+  const value = await fn(parsed);
+  if (timing) timing.calculationMs = Number((performance.now() - started).toFixed(3));
   const result = JSON.stringify(value);
   if (result === undefined || Buffer.byteLength(result) > 262144 ||
       !isDeepStrictEqual(JSON.parse(result), value)) {
@@ -491,10 +494,13 @@ async function run(args, original, inputFile) {
         writeSync(2, explain(error, row.id).message + "\n");
       };
       process.once("exit", earlyExit);
+      // Only --try-function can request timing for its temporary pickup.
+      const timing = workChecked && config.trialTiming === true && id === "try-1" &&
+        basename(import.meta.dirname).startsWith(".first-worker-try-") ? {} : undefined;
       let result;
       try {
         if (row.binding !== binding) throw new Problem("The saved job definition changed.");
-        result = await calculate(config, row.input);
+        result = await calculate(config, row.input, timing);
       } catch (error) {
         throw explain(error, row.id);
       } finally {
@@ -507,7 +513,9 @@ async function run(args, original, inputFile) {
         throw new Problem("The request changed while the calculation ran. Check the original queue.");
       }
       if (saved.result !== result) throw new Problem("Workers returned different results for the same request.");
-      return receipt(saved);
+      const proof = receipt(saved);
+      if (timing) proof.calculationMs = timing.calculationMs;
+      return proof;
     }
     const saved = get.get(id);
     const status = receipt(saved);

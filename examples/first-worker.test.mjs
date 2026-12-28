@@ -250,7 +250,9 @@ test("--try-function waits for approval and leaves an existing worker alone", (t
   writeFileSync(entry, 'throw new Error("Do not import during review");');
   const preview = attempt([]);
   assert.equal(preview.status, 0);
-  assert.equal(JSON.parse(preview.stdout).mode, "review");
+  const review = JSON.parse(preview.stdout);
+  assert.equal(review.mode, "review");
+  assert.ok(!Object.hasOwn(review, "calculationMs"));
   assert.deepEqual(readdirSync(cwd), ["report.ts"]);
   assert.equal(attempt(["--run-trusted"], "{").status, 1);
   assert.equal(attempt(["--timeout-ms", "120000"]).status, 2);
@@ -263,9 +265,50 @@ test("--try-function waits for approval and leaves an existing worker alone", (t
     export function report({ units }) { return process.env.FIRST_WORKER_CANARY || units * rate; }`);
   const run = attempt(["--run-trusted"]);
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(JSON.parse(run.stdout).result, 91);
+  const expected = {
+    mode: "temporary", id: "try-1", before: "pending", after: "succeeded", result: 91,
+    queue: { pending: 0, completed: 1 },
+  };
+  assert.deepEqual(JSON.parse(run.stdout), expected);
+  const timed = attempt(["--run-trusted", "--timing"]);
+  assert.equal(timed.status, 0, timed.stderr);
+  const { calculationMs, ...sample } = JSON.parse(timed.stdout);
+  assert.ok(Number.isFinite(calculationMs) && calculationMs >= 0);
+  assert.deepEqual(sample, expected);
+  assert.equal(timed.stderr, run.stderr);
   assert.equal(readFileSync(join(cwd, "first-job", "job.json"), "utf8"), "keep");
   assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "package.json", "rate.mts", "report.ts"]);
+});
+
+test("--try-function --timing awaits the imported helper once without exposing input on failure", (t) => {
+  const cwd = tempDir(t);
+  const args = [command, "--try-function", "./report.mts#report", "--run-trusted", "--timing", "--timeout-ms", "5000"];
+  const attempt = (fail) => spawnSync(process.execPath, args, {
+    cwd, env: {}, input: JSON.stringify({ units: 13, fail, note: canary }), encoding: "utf8", timeout: 15_000,
+  });
+  writeFileSync(join(cwd, "report.mts"), `import { total } from "./total.mts";
+    export function report(input) { return total(input); }`);
+  writeFileSync(join(cwd, "total.mts"), `import { appendFileSync } from "node:fs";
+    import { setTimeout } from "node:timers/promises";
+    export async function total({ units, fail, note }) {
+      appendFileSync(new URL("./calls", import.meta.url), "x");
+      await setTimeout(40);
+      if (fail) throw new Error(note);
+      return units * 7;
+    }`);
+  const ok = attempt(false);
+  assert.equal(ok.status, 0, ok.stderr);
+  const { calculationMs, result } = JSON.parse(ok.stdout);
+  assert.equal(result, 91);
+  assert.ok(Number.isFinite(calculationMs) && calculationMs >= 20);
+  assert.ok(!(ok.stdout + ok.stderr).includes(canary));
+  assert.equal(readFileSync(join(cwd, "calls"), "utf8"), "x");
+  const failed = attempt(true);
+  assert.equal(failed.status, 1);
+  assert.equal(failed.stdout, "");
+  assert.ok(!failed.stderr.includes(canary));
+  assert.equal(readFileSync(join(cwd, "calls"), "utf8"), "xx");
+  assert.deepEqual(readdirSync(cwd).sort(), ["calls", "report.mts", "total.mts"]);
 });
 
 test("--init and trial commands refuse a workspace redirect without writing to either directory", (t) => {
@@ -279,6 +322,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
     ["--inspect-trial", "records"], ["--try-function", "./report.mts#report"],
     ["--try-function", "./report.mts#report", "--run-trusted"],
+    ["--try-function", "./report.mts#report", "--run-trusted", "--timing"],
   ]) {
     const result = spawnSync(process.execPath, [command, ...args], {
       cwd, encoding: "utf8", timeout: 10_000,
@@ -299,7 +343,7 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--inspect-trial RECORDS_DIRECTORY\n[\s\S]*unverified[\s\S]*Never submit again/);
   assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName \| --name LABEL\]\n +Optional/);
-  assert.match(help, /--try-function \.\/src\/report\.ts#buildReport \[--run-trusted \[--timeout-ms N\]\]/);
+  assert.match(help, /--try-function \.\/src\/report\.ts#buildReport \[--run-trusted \[--timing\] \[--timeout-ms N\]\]/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],
@@ -318,6 +362,9 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     ["--try-function"], ["--try-function", "--run-trusted"], ["--try-function", canary, "--separate-state"],
     ["--try-function", canary, "--run-trusted", "--timeout-ms", "3600001"],
     ["--try-function", canary, "--run-trusted", "--name", "v2"],
+    ["--try-function", canary, "--timing"], ["--try-function", canary, "--run-trusted", "--timing", "--timing"],
+    ["--try-function", canary, "--run-trusted", "--timing", "--timeout-ms", "0"],
+    ["--check-stage", "id", "quote", "out", "--timing"],
     ["--check-entry", "--name"], ["--check-entry", "--name", "v/2"],
     ["--check-entry", "./report.ts#report", "--name", "v2"], ["--check-entry", "--name", "v2", "--separate-state"],
     ["--check-entry", ""], ["--check-entry", "--help"], ["--check-entry", canary, canary],

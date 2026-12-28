@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function ./file.ts#exportName [--run-trusted [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function ./file.ts#exportName [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -42,13 +42,15 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
-  --try-function ./src/report.ts#buildReport [--run-trusted [--timeout-ms N]]
+  --try-function ./src/report.ts#buildReport [--run-trusted [--timing] [--timeout-ms N]]
           Pipe synthetic JSON from sample.json. Review the entry digest and
           input size without loading the app or creating a queue. This checks
           neither the export nor its imports. Read the source and imports first.
           Only --run-trusted executes the calculation with your permissions.
           Use a pure function. Entry, input and JSON output up to 256 KiB each.
           The trial prints the result and removes its temporary queue.
+          --timing adds calculationMs for one call including awaited work.
+          It excludes module loading, JSON parsing and saving the result.
           Allow 120000 ms for a 90-second job. Default 30000, range 1-3600000.
   --init  Create a new first-export directory with the SQLite worker and tests
   --init --postgres
@@ -931,6 +933,8 @@ const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
+const timing = args[0] === "--try-function" && args[2] === "--run-trusted" && args[3] === "--timing";
+if (timing) args.splice(3, 1);
 const trying = args[0] === "--try-function" && args[1] && !args[1].startsWith("-") &&
   (args.length === 2 || (args[2] === "--run-trusted" && (args.length === 3 ||
     (args.length === 5 && args[3] === "--timeout-ms" && /^[1-9]\d{0,6}$/.test(args[4]) && Number(args[4]) <= 3_600_000))));
@@ -972,7 +976,7 @@ if (!custom && !example && !forecast && !postgres && (separate || (!simple && !v
   process.exitCode = 1;
 } else if (trying) {
   const { tryFunction } = await import("./try-function.mjs");
-  await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000));
+  await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000), timing);
 } else if (inspect) {
   try {
     inspectTrial(args[1]);

@@ -193,7 +193,7 @@ try {
     const preview = await tools.get("primitive_choose_worker").execute({ ...facts, includeExample: true }, call);
     const { path, example } = JSON.parse(preview.content);
     assert.equal(path, "database_queue");
-    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --init --postgres");
+    assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.0 --init --postgres");
     assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
     assert.equal("customQuery" in example, false);
     const query = await tools.get("primitive_choose_worker").execute({
@@ -549,10 +549,15 @@ try {
     mode: "review", entrySha256: hash("sha256", readFileSync(join(staging, "total.ts"))),
     inputBytes: Buffer.byteLength(original), timeoutMs: 30000,
   });
-  assert.deepEqual(JSON.parse(local(bin, [...attempt, "--run-trusted", "--timeout-ms", "120000"], original)), {
+  const expectedTrial = {
     mode: "temporary", id: "try-1", before: "pending", after: "succeeded", result: 5,
     queue: { pending: 0, completed: 1 },
-  });
+  };
+  assert.deepEqual(JSON.parse(local(bin, [...attempt, "--run-trusted", "--timeout-ms", "120000"], original)), expectedTrial);
+  const timedTrialArgs = [...attempt, "--run-trusted", "--timing", "--timeout-ms", "120000"];
+  const { calculationMs, ...observed } = JSON.parse(local(bin, timedTrialArgs, original));
+  assert(Number.isFinite(calculationMs) && calculationMs >= 0);
+  assert.deepEqual(observed, expectedTrial);
   assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
   assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const stage = ["--stage-job", "total-1", "measure", "review"];

@@ -153,7 +153,7 @@ Once `demo-1` has succeeded, read the saved answer as often as needed. This neve
 node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
 
-Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. For your own function, compare with a known answer. Use a new ID for new input and [a new worker for edited code](../../docs/first-worker.md#run-an-edited-or-second-function).
+Expect `{"overBudget":2}` for this sample. Only 260 and 2,140 ms exceed 200 ms. For your own function, compare with a known answer. [Keep that check in your app](acceptance/README.md) to catch a change from `>` to `>=` in a fresh test queue. Use a new ID for new input and [a new worker for edited code](../../docs/first-worker.md#run-an-edited-or-second-function).
 
 ## Compare the saved report before deploying
 

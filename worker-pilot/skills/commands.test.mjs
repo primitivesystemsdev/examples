@@ -469,12 +469,17 @@ test("keeps a saved TypeScript report in the app queue before offering setup", (
   assert(fallback.split("<li>")[1].includes(path));
   assert.match(path, /first-job\/.*stock forecast uses a different queue/);
   assert.match(path, /confirm the original ID and input.*Review your function before timing one call in a temporary queue/);
+  assert.match(path, /after success.*self-contained.*runtime imports/i);
+  const [, input] = path.match(/persistent disk.*sum\.mts.*<code>(\[[\d,]+\])<\/code>.*sample\.json/);
   const guide = "skills/first-node-csv-worker/SKILL.md";
+  const skill = readFileSync(new URL("../../" + guide, import.meta.url), "utf8");
+  assert(skill.split("\n").some(line => line.startsWith(`printf '%s' '${input}' | `) && line.includes("--try-function ")));
   const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
   const links = [
     guide + "#did-the-request-save",
     "examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app",
     guide + "#try-an-app-function-before-choosing-a-queue",
+    guide + "#use-an-existing-typescript-or-javascript-function",
   ];
   assert.deepEqual([...path.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
     links.map(link => `https://github.com/${examplesRepo}/blob/${pin}/${link}`));

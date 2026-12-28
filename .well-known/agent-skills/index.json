@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "first-node-csv-worker",
-      "description": "Add a first Node.js background worker for a slow report. Verify a saved CSV after a lost reply. Try TypeScript, VS Code or an HTTP 202 route.",
+      "description": "Try your own TypeScript report locally before choosing a host. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-936e1a563d666c1042c399b81a83f0d7dbb45a818c88edf917ca0c473243511a.zip",
-      "digest": "sha256:936e1a563d666c1042c399b81a83f0d7dbb45a818c88edf917ca0c473243511a"
+      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-d8705186bcf2a41cc445f2575f5754d428a485954d0d3d35818b90aebee9c8c5.zip",
+      "digest": "sha256:d8705186bcf2a41cc445f2575f5754d428a485954d0d3d35818b90aebee9c8c5"
     },
     {
       "name": "first-fastapi-worker",

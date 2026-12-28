@@ -41,9 +41,19 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 
 Keep your existing queue if it meets the deadline. For a first worker, try SQLite if both processes can write to the same private, persistent disk on one machine. Otherwise [check where the job can run with `--where`](docs/first-worker.md#where-should-a-90-second-report-run).
 
-This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
+Already have a `first-export/`? Skip setup and [reopen it](#reopen-the-november-export). For the VS Code ZIP, reopen the original container folder first.
 
-Already have a `first-export/`? Skip setup and [reopen it](#reopen-the-november-export).
+### Use VS Code without local Git or Node
+
+[Download `first-worker-devcontainer.zip` and `SHA256SUMS`](https://github.com/primitivesystemsdev/examples/releases/tag/first-worker-devcontainer-v1) into a new private folder. Verify the ZIP as shown on the release page before extracting it.
+
+With Docker running and the Dev Containers extension installed, open `first-worker/` in VS Code. Review `.devcontainer/devcontainer.json`, the worker and its tests. Choose **Dev Containers: Reopen in Container**.
+
+Skip the npm setup below. In `FIRST-WORKER.md`, follow **Save a request** through **Keep the CSV outside the workspace**. Before discarding the workspace, match the SHA-256 of your local `november.csv` to the `verified` receipt.
+
+### Use local Node and npm
+
+This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init >/dev/null &&
@@ -283,7 +293,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
 | Queue a TypeScript function from Pi and run it after exit | [Save and check a job from a pinned Pi extension](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
-| Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
+| Start a worker in a dev container | [VS Code ZIP](#use-vs-code-without-local-git-or-node) · [GitHub template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Export more than 1,000 rows in React-admin | [Prepare a CSV in a worker and recover the same export after a lost reply](examples/react-admin-export/README.md) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
 | Can I start a job if one service is down? | [Check a partial BFFGen response before planning a vehicle load](examples/bffgen-load/README.md) |

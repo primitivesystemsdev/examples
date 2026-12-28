@@ -26,6 +26,31 @@ The PostgreSQL test creates and removes a temporary cluster with a private local
 
 For a file you can inspect, [export the two PostgreSQL traces](retry-trace.md). The [retry inspector](https://primitivesystems.dev/tools/retry-inspector) reads the receipts locally and can save a summary without the original identifiers.
 
+## Can an old worker overwrite the retry?
+
+[Run two workers](../examples/postgres-worker/competing.mjs) against the [real queue](../examples/postgres-worker/queue.mjs) on a **private, disposable PostgreSQL 17 server**. Use a local Unix socket, a role that can create databases without a password prompt and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From this checkout in Bash or Zsh, copy the three files to a fresh directory and install the driver there.
+
+```sh
+trial=$(mktemp -d "${TMPDIR:-/tmp}/report-claims.XXXXXXXX") &&
+cp examples/postgres-worker/{competing.mjs,queue.mjs,schema.sql} "$trial/" &&
+cd "$trial" &&
+npm install --prefix . --ignore-scripts --no-save --no-audit --no-fund pg@8.23.1
+```
+
+Stop on any error. Replace the socket directory, port and role below with your private server's values. Create an empty database once. The check installs the schema and leaves three synthetic jobs there for inspection. It refuses a second run on that queue. Discard the temporary server when done.
+
+```sh
+socket=/path/to/private/socket
+port=5432
+role=demo
+env -i PATH="$PATH" PGHOST="$socket" PGPORT="$port" PGUSER="$role" \
+  createdb -E UTF8 primitive_claims_demo &&
+env -i PATH="$PATH" PGHOST="$socket" PGPORT="$port" PGUSER="$role" \
+  PGDATABASE=primitive_claims_demo node competing.mjs --disposable
+```
+
+Worker A pauses. B can't claim the job until the check moves its lease deadline into the past. A returns a deliberately wrong total of 999 before B claims, during B's calculation or after B saves. Expect `A lost, B succeeded, saved total 250` in all three cases. Both calculations can run. Only the current claim can save the answer.
+
 ## Apply it to a real queue
 
 Use a durable identity tied to the owner and the requested export, then verify that every reuse has the same input fingerprint. In PostgreSQL a [unique constraint with ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html) can protect the receipt. Check that a conflicting row refers to the expected content. A different payload under the same key is an error. A [SKIP LOCKED claim](https://www.postgresql.org/docs/current/sql-select.html) can help distribute work among consumers, but the claim alone cannot prevent a second effect after a lease expires.

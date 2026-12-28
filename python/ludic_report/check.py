@@ -17,6 +17,19 @@ async def visit(phase, database, *previous):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test", trust_env=False
     ) as client:
+        hx = {"HX-Request": "true"}
+        if phase == "missing":
+            assert (await client.get("/")).status_code == 503
+            for reply in (
+                await client.get(POLL, headers=hx),
+                await client.post(START, headers=hx),
+            ):
+                assert reply.status_code == 200 and "Receipt uncertain" in reply.text
+                assert f'href="{CHECK}"' in reply.text and "hx-post" not in reply.text
+                assert "Start report" not in reply.text and "hx-get" not in reply.text
+            assert not Path(database).exists()
+            return
+
         before = Path(database).read_bytes()
         page = await client.get("/")
         poll = await client.get("/job")
@@ -29,10 +42,10 @@ async def visit(phase, database, *previous):
             await client.post(START)  # Drop the response.
             pending = (await client.get("/job")).text
             assert f'hx-get="{POLL}"' in pending and f'href="{CHECK}"' in pending
+            assert 'hx-trigger="load delay:2s"' in pending
             print(START, POLL, CHECK)
         elif phase == "switched":
             start, poll_url, check_url = previous
-            hx = {"HX-Request": "true"}
             assert (await client.post(start)).status_code == 409
             assert (await client.get(check_url)).status_code == 409
             for reply in (
@@ -46,7 +59,7 @@ async def visit(phase, database, *previous):
             assert "Pending" in page.text
             assert "Pending" in (await client.get(CHECK)).text
             assert f'hx-get="{POLL}"' in poll.text and "Pending" in poll.text
-            retry = await client.post(START, headers={"HX-Request": "true"})
+            retry = await client.post(START, headers=hx)
             assert "Pending" in retry.text and Path(database).read_bytes() == before
         else:
             assert "Minimum invoices: 2" in page.text
@@ -68,6 +81,7 @@ def check():
         run("-S", "-m", "report_jobs", "init", db)
         previous = run("check.py", "submit", db, stdout=subprocess.PIPE, text=True)
         other = str(Path(folder).resolve() / "other.sqlite")
+        run("check.py", "missing", other)
         run("-S", "-m", "report_jobs", "init", other)
         run("check.py", "switched", other, *previous.stdout.split())
         run("check.py", "resume", db)

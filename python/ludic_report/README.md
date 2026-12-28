@@ -68,5 +68,7 @@ A worker interruption can repeat this pure calculation.
 
 The form works without JavaScript. For automatic updates, place a reviewed
 local copy of htmx 2 at `htmx.min.js` beside `report.py` before starting
-the app. The pending fragment polls every two seconds. Replacing that
-fragment with the result stops polling.
+the app. Each pending response schedules one check two seconds later.
+If the server stops, reopen `/` after restarting it. If you see **Receipt
+uncertain**, verify that the original queue is available, then choose
+**Check again** or reopen `/`. Do not run `init` again.

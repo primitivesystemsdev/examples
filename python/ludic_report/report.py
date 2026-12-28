@@ -30,10 +30,14 @@ HTMX = Path(__file__).with_name("htmx.min.js")
 HAS_HTMX = HTMX.is_file()
 
 
-def unavailable():
-    return PlainTextResponse(
-        "Receipt uncertain. Check REPORT_DB and reopen /.", status_code=503, headers=PRIVATE
-    )
+def unavailable(request: Request):
+    message = "Receipt uncertain. Do not run init. Check the original REPORT_DB."
+    # htmx leaves the old form or progress bar in place on a 503.
+    if request.headers.get("HX-Request") == "true":
+        return LudicResponse(
+            div(p(message, role="status"), a("Check again", href=CHECK)), headers=PRIVATE
+        )
+    return PlainTextResponse(f"{message} Then reopen /.", status_code=503, headers=PRIVATE)
 
 
 app.add_exception_handler(sqlite3.Error, unavailable)
@@ -65,7 +69,7 @@ def panel():
             progress(aria_label="Settlement report"),
             p("Pending. Run the worker, then check again.", role="status"),
             a("Check again", href=CHECK),
-            hx_get=POLL, hx_trigger="every 2s", hx_swap="outerHTML",
+            hx_get=POLL, hx_trigger="load delay:2s", hx_swap="outerHTML",
         )
     count = receipt["result"]["minimumInvoices"]
     return p(t"Minimum invoices: {count}", role="status")

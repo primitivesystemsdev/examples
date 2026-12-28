@@ -6,6 +6,18 @@ A customer clicks **Export**, closes the tab and returns after a deploy. Their f
 
 **Restoring a local queue?** Stop the app and workers first. If a `-journal`, `-wal` or `-shm` file remains without its `requests.sqlite` or `first-export.sqlite`, keep the files together and find the original queue or a consistent backup. New workers from first-worker 0.42.1 on npm or gh-first-worker v1.15.0 stop in this case. Older copies stay unchanged. An empty folder can still start a new queue.
 
+## Try the report in your app
+
+If the function already exists, use one small synthetic `sample.json`. Start in the package that owns `src/report.ts`. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. For a CommonJS app use an ESM `.mts` entry and adjust the path. Allow npm to download the CLI.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --try-function './src/report.ts#buildReport' < sample.json
+```
+
+Look for `"mode":"review"`, the entry digest and input size. This checks the path and JSON without loading your app. **Changing an imported helper leaves the entry digest unchanged.** Read the export and imports yourself. Use relative paths with extensions that plain Node can resolve.
+
+For a pure calculation you trust, [run one temporary job with a two-minute limit](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). It runs with your permissions. Compare the result with a known answer. A clean run removes the temporary queue. [Save a request](#save-and-finish-one-request) if you need to reopen it.
+
 ## Where should a 90-second report run?
 
 Keep your existing queue if it meets the deadline. Short work can stay in the request if cancellation is safe. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough).
@@ -14,7 +26,7 @@ The request times out after 10 seconds. You have PostgreSQL but no queue or shar
 
 Try these [seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small, self-contained TypeScript calculation with non-sensitive input and output. Leave out code and records. Resolve any unknowns before choosing a host.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may download the CLI on first use. The check runs locally. With gh-first-worker v1.9.0 or later installed, you can replace the entire `npx` line with `gh first-worker where`. Read `path` and `nextCheck`.
+Use the [same Node and npm versions](#try-the-report-in-your-app). This check runs locally. With gh-first-worker v1.9.0 or later installed, you can replace the entire `npx` line with `gh first-worker where`. Read `path` and `nextCheck`.
 
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
@@ -36,7 +48,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 **Ready to add a local worker?** Use one machine with private, persistent storage. For other setups, [choose where the worker will run](#where-will-the-worker-run).
 
 - **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
-- **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [npm with your TypeScript or JavaScript function](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+- **Your own function.** [Try the function with its imports](#try-the-report-in-your-app) or [check one self-contained file with GitHub CLI](#try-your-function-before-setup). To keep a worker, use [npm with your TypeScript or JavaScript function](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 - **Existing Nuxt 4 app.** [Add the local module](../examples/first-worker-package/nuxt/README.md) to save a CSV request from a Nitro route. Nuxt and the worker need the same persistent disk.
 - **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
 
@@ -214,7 +226,7 @@ For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and
 
 The [free hosted sample](hosted-export.md#try-the-export-without-cloning-the-repo) runs a preset 200-row CSV export. Get permission before using shared capacity.
 
-**Have your own TypeScript function?** [Check where it can run](#where-should-a-90-second-report-run) with seven answers about your app. If you get `compare_hosted`, [check the function’s named export](#can-the-function-run-on-its-own) and [finish one synthetic request locally](#save-and-finish-one-request). Already finished one in `first-job/`? [Compare the saved result](#take-the-finished-calculation-to-a-serverless-app).
+**Have your own TypeScript function?** [Try a sample](#try-the-report-in-your-app) or [check where it can run](#where-should-a-90-second-report-run) with seven answers about your app. If you get `compare_hosted`, [check the function’s named export](#can-the-function-run-on-its-own) and [finish one synthetic request locally](#save-and-finish-one-request). Already finished one in `first-job/`? [Compare the saved result](#take-the-finished-calculation-to-a-serverless-app).
 
 ### Recover a lost reply with GitHub CLI
 
@@ -322,9 +334,9 @@ For this example, open `examples/own-function` in a fresh checkout. If a request
 
 ### Try your function before setup
 
-On macOS or Linux, `gh first-worker try` runs the report without creating `first-job/`. To try it with a coding agent, [preview the TypeScript skill](plugins.md#try-a-typescript-function-with-github-cli).
+For a self-contained report under 30 seconds, `gh first-worker try` runs it on macOS or Linux without creating `first-job/`. [Use the npm trial](#try-the-report-in-your-app) for longer reports or local imports. To try it with a coding agent, [preview the TypeScript skill](plugins.md#try-a-typescript-function-with-github-cli).
 
-Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`), v1.6.0 (`d155df1e`) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) (`c5898314`) for the trial. Later releases including v1.12.2 (`b5b98da4`) also support it. For an older release or different source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
+Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`), v1.6.0 (`d155df1e`) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) (`c5898314`) for the trial. Later releases including v1.12.2 (`b5b98da4`) also support it. For an older release or different source, leave it in place and [use the npm trial](#try-the-report-in-your-app).
 
 For a new install, [review v1.17.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/a7135b4f76e94499966b84efe257ffce9a19448c) (`a7135b4f`) first. GitHub access is required for the download.
 
@@ -346,7 +358,7 @@ gh first-worker try './src/report.ts#buildReport' < sample.json
 
 The worker runs a private `.mts` copy. The command removes that copy and its temporary queue before printing the result. It never resumes a saved request.
 
-For your own function, use a self-contained `.ts` or `.mts` file and synthetic JSON. Leave out network calls, file access and other side effects. Static runtime imports fail, and the trial has a 30-second limit. [See all limits](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#try-your-function-before-setup).
+For your own function, use a self-contained `.ts` or `.mts` file and synthetic JSON. Leave out network calls, file access and other side effects. This command rejects static runtime imports. [See all limits](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#try-your-function-before-setup).
 
 | Command | Runs your code | What it leaves |
 | --- | --- | --- |

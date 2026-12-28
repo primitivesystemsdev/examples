@@ -59,10 +59,19 @@ The [test](check.mjs) submits the compiled form over loopback using the real SDK
 
 ## Finish a review while Astro is stopped
 
-Use the current GitHub template with `queued.mjs` and one private disk
-that survives restarts. The offline ZIP only includes the in-memory demo.
-Use Node 24.24+ on 24.x. Keep the sample articles.
-After installing and building the app, stop the demo server. Review the
+Use the current GitHub template with `queued.mjs` and `check-edition.mjs`.
+You need Node 24.24+ on 24.x and a private disk that survives restarts.
+The offline ZIP only includes the in-memory demo.
+
+For your own edition, start in a fresh copy. Before building, replace the
+[article summaries](src/lib/notes.mjs) with a [stable snapshot](#add-the-form-to-an-existing-astro-site).
+You can change how [the job](jobs/link-review.ts) ranks unlinked pairs
+with at least two shared tags. Keep the calculation self-contained and
+preserve the input and result shapes. After the locked install, run
+`npm run build` and use the edition check below. `npm test` expects the
+original articles, ranking and reviewed upload digest.
+
+Stop the demo server if it’s running. Review the
 [SQLite adapter](queued.mjs) and [calculation](jobs/link-review.ts).
 
 For a new queue only, with `first-job-links` unused, run these from the app
@@ -73,8 +82,17 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
   node first-job-links/worker.mjs check-module
 ```
 
-Stop on error. After `{"status":"loaded"}`, confirm `first-job-links/state/`
-is new and on the intended disk. Prepare it once.
+Stop on error. After `{"status":"loaded"}`, [preview this edition](check-edition.mjs).
+This runs your trusted calculation locally without opening the queue.
+
+```sh
+node check-edition.mjs
+```
+
+The sample prints `{"count":6,"best":{"a":2,"b":4,"shared":3}}`.
+For your own articles, check the two zero-based positions and the shared
+tag count, or `"best":null` if there’s no match. Stop on error or a mismatch.
+Confirm `first-job-links/state/` is new and on the intended disk. Prepare it once.
 
 ```sh
 node first-job-links/worker.mjs prepare-state &&
@@ -83,7 +101,7 @@ node first-job-links/worker.mjs prepare-state &&
 
 1. Open the printed URL in a fresh browser session. Click **Start link review**. Once you see **Review in progress**, stop Astro with Ctrl+C.
 2. Run `node first-job-links/worker.mjs work-next`. Expect `succeeded`, then `idle` on a second pickup if no other requests are pending.
-3. Run `node queued.mjs` again. Open the new URL in the same session. Expect **Night portraits ↔ A steady portrait**.
+3. Run `node queued.mjs` again. Open the new URL in the same session. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
 
 Keep the same installation, source, queue and cookies. The local session
 lasts up to an hour and reinstalling dependencies can remove it. If the

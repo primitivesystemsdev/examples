@@ -7,9 +7,11 @@ description: Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js
 
 ## Recover a lost reply first
 
-Unsure a save committed? Stay in the original app or trial. With permission, verify the account, primary, ID and input. Skip setup, migrations, saves and pickup. Stop if unsure.
+**Interrupted `--report` deploy?** Pause writes, pickup and restarts. Before running any file, [compare the stopped worker with the approved original](https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy). On mismatch, restore the complete approved copy. Check the pool and primary separately. Review affected results even on `succeeded`.
 
-**Your query (`--report`)** Keep the original `postgres-worker/` and schema in `server/job.json`. Recheck access. Use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and JSON. In [Next.js][bills] use **Check overdue bills** (`checkBills(id)`).
+Lost reply? Verify access, primary, ID and input with permission. Skip setup, migrations, saves and pickup.
+
+**Your query (`--report`)** From the clean original worker and schema, use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and JSON. In [Next.js][bills] use **Check overdue bills** (`checkBills(id)`).
 
 [Local bills trial][query] only. Restore its connection settings. From the original parent, verify `sample.json` contains `{"before":"2026-12-01"}`.
 
@@ -82,18 +84,18 @@ Choose something else in these cases.
 
 [Adapt the query][query] for a 90-second report. Bind `job.owner` in every parameterized `SELECT`. Keep it read-only. Retries may see newer rows. Limits are 120 seconds per statement, 150 per transaction and 64 KiB of JSON output.
 
-Ask before downloads, edits or commands. Review the [Docker demo][bills-demo]. Verify ZIP SHA-256 `cb228f675068a88697cc7395d32cd8db7f78abfc4dd63db19179aca4e0891125`. With local Docker Compose, run `sh run.sh` in `overdue-bills/`. Expect `due-1`, Alice 2 and Bob 1. Stop there.
+Ask before downloads, edits or commands. For Docker only, review the [demo][bills-demo]. Verify ZIP SHA-256 `cb228f675068a88697cc7395d32cd8db7f78abfc4dd63db19179aca4e0891125`. With local Docker Compose, run `sh run.sh` in `overdue-bills/`. Expect `due-1`, Alice 2 and Bob 1. Stop there.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. From the app root, use a trusted self-contained `.mts` file (256 KiB max) and named export.
+New workers only. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a trusted self-contained `.mts` file (256 KiB max) with a named export. From the app root, run once.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --postgres --report './bills.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'
 ```
 
-Stop on failure. Setup copies the query without running it. Changed bytes or exports select another queue. Review the files. With permission, run `node postgres-worker/server/report.mjs`. This runs top-level code. Expect `loaded` and the schema.
+Changed bytes or exports select another queue. Review the copy. With permission, run `node postgres-worker/server/report.mjs`. It loads your code. Expect `loaded` and the schema in `server/job.json`. Stop on mismatch. The 0.57.0 queue check leaves existing workers unchanged.
 
-Follow `postgres-worker/README.md` for `pg`, migration and replacing the local pool. Run `node postgres-worker/server/service.mjs` separately. Skip the monthly routes and closed-month mode below.
+Follow `postgres-worker/README.md` for `pg` and the dedicated pool. Run `node postgres-worker/server/service.mjs` separately. Skip monthly routes and closed-month mode.
 
 Use `server/queue.mjs`. Authorize each call. Get `owner` from the session. Save the approved ID and validated input before `submit(pool, { owner, id, input })`. Return 202 only on confirmed `pending`. [Next.js example][bills].
 
@@ -333,7 +335,7 @@ If the worker's reply is lost, confirm the original ID and body before running a
 - Orders are read when the worker runs. A retry can see newer rows. Three unsuccessful attempts exhaust a job.
 - The published checks used synthetic data and local PostgreSQL 17. They do not cover this app's sign-in, origin, TLS or hosting. Verify those here.
 
-[query]: https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/postgres-report/README.md
+[query]: https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md
 [bills]: https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/next-postgres/bills/README.md#check-from-another-tab-or-device
 [bills-demo]: https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c
 [fit]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/docs/first-worker.md#where-will-the-worker-run

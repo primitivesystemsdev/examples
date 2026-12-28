@@ -6,7 +6,7 @@ import { serve } from "./serve.mjs";
 import job from "./jobs/link-review.ts";
 import manifest from "./jobs/link-review.json" with { type: "json" };
 import { input, suggestion } from "./src/lib/notes.mjs";
-import { prepare, read, submit } from "./src/lib/report.mjs";
+import { formId, prepare, read, submit } from "./src/lib/report.mjs";
 
 const signal = new AbortController().signal;
 for (const field of ["name", "timeoutSeconds", "maxAttempts"]) assert.equal(job[field], manifest[field]);
@@ -35,16 +35,17 @@ async function checkSqliteRecovery() {
     },
   };
   const jobs = { client: { runs }, target, version: "edition" };
-  await submit(session, jobs);
+  await submit(session, jobs, formId(row));
+  const recover = formId(session.get("review"));
   const receipt = { job: job.name, versionId: jobs.version, id, status: "queued" };
   for (const other of [undefined, { ...receipt, id: "run_" + "a".repeat(32) }, { ...receipt, versionId: "old" }]) {
     saved = other;
-    await submit(session, jobs);
+    await submit(session, jobs, recover);
     assert.equal(session.get("review").state, "uncertain");
     assert.equal(session.get("review").run, undefined);
   }
   saved = receipt;
-  await submit(session, jobs);
+  await submit(session, jobs, recover);
   assert.equal(session.get("review").run, id);
   assert.equal(creates, 1);
 }
@@ -60,9 +61,13 @@ async function exercise(limited) {
   const app = await serve(local.jobs);
   const url = "http://127.0.0.1:" + app.address().port;
   const get = (cookie = "", path = "/") => fetch(url + path, { headers: { cookie } });
-  const post = (path, cookie, origin = url) => fetch(new URL(path, url), {
-    method: "POST", headers: { cookie, origin }, body: new URLSearchParams(), redirect: "manual",
-  });
+  const post = (page, cookie, origin = url) => {
+    const action = page.match(/<form[^>]*action="([^"]+)"/)[1];
+    const review = page.match(/name="review" value="([^"]+)"/)[1];
+    return fetch(new URL(action, url), {
+      method: "POST", headers: { cookie, origin }, body: new URLSearchParams({ review }), redirect: "manual",
+    });
+  };
   try {
     const first = await get();
     const session = first.headers.get("set-cookie");
@@ -70,13 +75,12 @@ async function exercise(limited) {
     const cookie = session.split(";")[0];
     const html = await first.text();
     assert.match(html, /data-state="ready"/);
-    const action = html.match(/<form[^>]*action="([^"]+)"/)[1];
-    assert.equal((await post(action, cookie, "https://outside.invalid")).status, 403);
+    assert.equal((await post(html, cookie, "https://outside.invalid")).status, 403);
     assert.equal(local.requests.length, 0);
-    const submit = async () => {
-      const r = await post(action, cookie);
+    const submit = async (page = html, owner = cookie, location = "/") => {
+      const r = await post(page, owner);
       assert.equal(r.status, 303, await r.text());
-      assert.equal(r.headers.get("location"), "/");
+      assert.equal(r.headers.get("location"), location);
     };
     const state = async (expectedState, owner = cookie) => {
       const r = await get(owner);
@@ -91,17 +95,21 @@ async function exercise(limited) {
     assert.equal(local.requests.length, 1);
     if (limited) {
       await state("limited");
-      await submit();
+      await submit(html, cookie, "/?changed");
       assert.equal(local.requests.length, 1);
       console.log("HTTP 429 stopped the session. No second submission.");
       return;
     }
     await state("uncertain");
     assert.match(await (await get(cookie, "/notes")).text(), /Packing for dawn/);
-    await state("uncertain");
-    await state("ready", "");
+    const recovery = await state("uncertain");
+    const fresh = (await get()).headers.get("set-cookie").split(";")[0];
+    await submit(recovery, fresh, "/?changed");
+    await submit(html, cookie, "/?changed");
+    assert.match(await (await get(fresh, "/?changed")).text(), /This form is out of date/);
+    await state("ready", fresh);
     assert.equal(local.requests.length, 1);
-    await submit();
+    await submit(recovery);
     assert.equal(local.requests.length, 2);
     assert.deepEqual(local.requests[0], local.requests[1]);
     assert.deepEqual(JSON.parse(local.requests[0].body), { input });
@@ -110,7 +118,7 @@ async function exercise(limited) {
     const done = await state("done");
     assert.match(done, /Night portraits ↔ A steady portrait/);
     await state("ready", "");
-    await submit();
+    await submit(recovery, cookie, "/?changed");
     assert.equal(local.requests.length, 2);
     const { run } = [...local.runs.values()][0];
     run.output = { count: 6, best: { a: 0, b: 1, shared: 3 } };

@@ -4,9 +4,9 @@ import { submit } from "../lib/report.mjs";
 export const server = {
   review: defineAction({
     accept: "form",
-    async handler(_form, { session, locals }) {
-      await submit(session, locals.jobs);
-      return { checked: true };
+    async handler(form, { session, locals }) {
+      const checked = await submit(session, locals.jobs, form.get("review"));
+      return { checked };
     },
   }),
 };

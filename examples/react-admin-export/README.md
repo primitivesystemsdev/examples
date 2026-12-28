@@ -12,9 +12,11 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the synthetic calculation](
 node examples/react-admin-export/check.mjs
 ```
 
-Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response and creates a fresh client. It checks that reversing the sort can't retrieve the original export, restores the original sort and starts one worker in another process. The final read gets every row in descending ID order. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
+Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response and creates a fresh client. It checks that reversing the sort can't retrieve the original export, restores the original sort and starts one worker in another process. The final read gets every row in descending ID order. October and another account’s November export stay pending. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
 
 ## Wire it into an app
+
+**Already using Express 5?** [Mount the reports alongside your existing routes](EXPRESS.md). Keep the same queue. The adapter checks for an account switch before it returns a pending receipt or a finished CSV.
 
 Keep [route.mjs](route.mjs) and [posts.mjs](posts.mjs) together in a new private server directory. The app and worker need the same persistent disk. With permission, generate the local queue once from that directory.
 
@@ -90,8 +92,18 @@ Set `actions={<PostActions />}` on your `<List>`. Key the list by signed-in acco
 
 1. For a new report, choose **Request export** once. When you see `Requested posts-2026-11-DESC`, close the tab.
 2. Reopen the same list with the original filters and sort. Choose **Check export**. Any page works. If the CSV downloads, you're done.
-3. If it says `Preparing posts-2026-11-DESC` and no other worker is active, run `node first-job/worker.mjs work-next` in the new demo directory.
-4. Choose **Check export** again to download `posts-2026-11-DESC.csv`.
+3. If it says `Preparing posts-2026-11-DESC`, check whether a worker is active. If so, let it finish and check again. If none is running, [finish the pending export](#finish-just-the-november-export) in the original server directory.
+
+### Finish just the November export
+
+A plain `work-next` can pick up an older request from another account. For a pending November export sorted by descending ID, use the owner key from the approved server record. The example uses `demo`. Replace it with the confirmed key before running this in Bash or Zsh. Stop if the owner, month, sort or queue is uncertain.
+
+```sh
+printf '%s' '{"month":"2026-11","order":"DESC"}' |
+  node first-job/worker.mjs work-checked published-v1.demo.2026-11.DESC
+```
+
+`work-checked` matches the key, job definition and exact input bytes before running. The JSON follows [route.mjs](route.mjs) with no trailing newline. After `succeeded`, choose **Check export** to download `posts-2026-11-DESC.csv`. If the command fails or the reply is lost, use **Check export** in the same account before doing anything else.
 
 While the toolbar stays mounted, **Check export** follows the original request even if the list changes. After a reload, a different month or sort can open a different saved report. The sample freezes each month and invents the titles.
 

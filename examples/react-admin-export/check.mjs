@@ -13,11 +13,22 @@ function run(...args) {
   return execFileSync(process.execPath, args, { cwd: root, encoding: "utf8" });
 }
 
+// Match the approved server record, including the exact JSON bytes from route.mjs.
+function report(action, owner, month) {
+  const key = `published-v1.${owner}.${month}.DESC`;
+  const input = JSON.stringify({ month, order: "DESC" });
+  return JSON.parse(execFileSync(process.execPath, ["first-job/worker.mjs", action, key], {
+    cwd: root, encoding: "utf8", input,
+  }));
+}
+
 try {
   for (const file of ["posts.mjs", "route.mjs"]) {
     copyFileSync(new URL(file, import.meta.url), join(root, file));
   }
   run(cli, "--init", "--from", "./posts.mjs#exportPosts");
+  const october = report("request", "demo", "2026-10");
+  const neighbor = report("request", "neighbor", "2026-11");
   const { exportHandler } = await import(pathToFileURL(join(root, "route.mjs")));
   const params = {
     filter: { month: "2026-11", published: true },
@@ -61,7 +72,12 @@ try {
   await assert.rejects(checkListExport(reopened, "posts", wrongSort), /unconfirmed/);
   const pending = await checkListExport(reopened, "posts", list);
   assert.deepEqual(pending, { id, job: { status: "pending" } });
-  assert.equal(JSON.parse(run("first-job/worker.mjs", "work-next")).status, "succeeded");
+  const selected = report("work-checked", "demo", "2026-11");
+  assert.equal(selected.id, "published-v1.demo.2026-11.DESC");
+  assert.equal(selected.status, "succeeded");
+  assert.deepEqual(JSON.parse(run("first-job/worker.mjs", "pending")), {
+    ids: [october.id, neighbor.id], more: false,
+  });
   // Once the toolbar has the ID, changing the sort must not switch reports.
   const { job: { status, csv } } = await checkListExport(reopened, "posts", wrongSort, pending.id);
   assert.equal(status, "succeeded");
@@ -77,7 +93,7 @@ try {
   const request = new Request(`https://app.invalid/exports/${id}`);
   assert.equal((await exportHandler(() => null)(request)).status, 404);
   assert.equal((await exportHandler(() => "other")(request)).status, 503);
-  assert.deepEqual(JSON.parse(run("first-job/worker.mjs", "summary")), { pending: 0, completed: 1 });
+  assert.deepEqual(JSON.parse(run("first-job/worker.mjs", "summary")), { pending: 2, completed: 1 });
   console.log("1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.");
 } finally {
   rmSync(root, { recursive: true, force: true });

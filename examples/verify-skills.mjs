@@ -2224,6 +2224,7 @@ const githubCopies = new Map([
     size: 2718,
   }],
   ["primitive-background-jobs", {
+    fixture: "1c8d8c0",
     source: "81cc9524918adfc73f123111ceb951adfd79d77bfb678907f9b54f9ec50ced0c",
     installed: "4db99b9f1f8612606e3b0b288172c857542931e3966b15d22e3ca6e81c244395",
     size: 3560,
@@ -2332,7 +2333,16 @@ for (const [name, raw, sourceHash] of [
   if (raw) assert.equal(digest, sourceHash, name + " guide source changed");
   await checkCopies(name, bytes, "sha256:" + digest);
 }
-const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
+// Landing ships separately. Each digest pins the whole serialized index,
+// including both descriptors. Retire the prior entry after verified rollout.
+const siteReleases = new Map([
+  ["f7e910c7ccfece42923760aaed7216e159529675af47b2a7cd2c80ce02146df3", "prior"],
+  ["9ff0b5609229ed9bf7080be2eeac779769df2471d3e87540ff254e4d5a5cf1df", "disclosure"],
+]);
+const siteIndex = offline ? null : await read(index + "/index.json");
+const siteRelease = offline ? null : siteReleases.get(hash("sha256", siteIndex));
+if (!offline) assert(siteRelease, "Unrecognized website checklist index");
+const skills = offline ? [] : JSON.parse(siteIndex).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
   if (synced || copilot || openclaw || rawSource || (selection && selection !== name)) continue;
@@ -2356,21 +2366,37 @@ for (const [name, alias] of Object.entries(aliases)) {
   } else {
     assert.match(text, /no general internet access/);
     assert.match(text, /existing worker/);
-    assert.match(text, /Primitive Systems maintains this guide/);
+    assert.match(header[2], /^A checklist from Primitive Systems /);
+    assert.match(text, /Primitive Systems maintains this guide and charges for hosted jobs/);
+    assert.doesNotMatch(text, /independent recommendation/i);
     assert.match(text, /USD 0\.0001 per billed second/);
     assert(text.includes("USD " + ((300 * 600 + 30 * 60) * 0.0001).toFixed(2)));
   }
-  const digest = "sha256:" + hash("sha256", bytes);
+  // A historical website or GitHub CLI pin never authorizes old raw files.
+  const pin = githubCopies.get(name);
+  const currentSource = name === "primitive-background-jobs"
+    ? "ad8ef670aeb798c284b1ac96088162abca4db4878bda845c0e83f0e30fff4c9e"
+    : pin.source;
+  assert.equal(hash("sha256", bytes), currentSource, name + " checklist source changed");
+  const prior = name === "primitive-background-jobs" && (github || siteRelease === "prior");
+  const expected = prior
+    ? await readFile(new URL(`./fixtures/${name}-${pin.fixture}.txt`, import.meta.url))
+    : bytes;
+  const digest = "sha256:" + hash("sha256", expected);
+  if (prior) assert.equal(digest, "sha256:" + pin.source, "Prior checklist fixture changed");
   if (!offline) {
     const route = index + "/" + name + "/SKILL.md";
     const item = skills.find(s => s.name === name);
     assert.equal(item.url, site + route);
     assert.equal(item.type, "skill-md");
-    assert.equal(item.description, header[2]);
+    assert.equal(item.description, expected.toString("utf8").match(/^description: (.+)$/m)?.[1]);
     assert.equal(item.digest, digest);
-    for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
+    for (const path of [route, alias]) assert.deepEqual(await read(path), expected, path);
   }
-  await checkCopies(name, bytes, digest);
+  await checkCopies(name, expected, digest);
+}
+if (siteRelease === "prior") {
+  console.log("Website still serves the prior workload checklist (1c8d8c0). The GitHub disclosure is absent there.");
 }
 
 async function checkCopies(name, bytes, digest) {

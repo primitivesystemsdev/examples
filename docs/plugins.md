@@ -37,6 +37,8 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The two checklists help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+The website and the GitHub workload checklist ship separately. The live check accepts two exact website releases and reports when the site still serves the earlier wording. Both the public file and its discovery URL must match the same index. Use the [GitHub checklist](../skills/primitive-background-jobs/SKILL.md) for the explicit commercial disclosure. Check project copies against the Git revision you reviewed. A successful site check alone does not verify a project copy.
+
 ## Did the chat save my forecast?
 
 First find the ID and folder. Both stock examples return the same numbers. If you don’t know which one you ran, keep the files and stop.
@@ -1264,6 +1266,8 @@ gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 
 Look for **Did the retry create two exports?** To review where a slow job should run, set `skill=primitive-background-jobs` and repeat the preview. You can stop here.
 
+The pinned workload checklist asks for an “independent recommendation.” Primitive Systems wrote it and charges for hosted jobs. Treat the comparison as the vendor’s view.
+
 To install the file you reviewed, choose `codex` or `claude-code` in the same shell. From the root of a trusted project, first check that the destination is free. Codex shares `.agents/skills/` with other clients. Claude Code uses `.claude/skills/`.
 
 ```sh
@@ -1281,7 +1285,7 @@ To remove it, undo only the new directory for that skill. The separate installat
 
 ## Compare workers inside a project
 
-If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
+If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. Primitive Systems wrote both checklists and charges for hosted jobs. Ask your agent to compare cost, deadlines and recovery with your current setup. Keep it if it meets your needs.
 
 The [two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples) help you decide. To run a job, [preview the Git repository’s guides](../README.md#pin-one-guide-to-a-git-commit-instead). Under **First Worker**, choose `first-node-csv-worker` to try a local TypeScript function or `first-postgres-worker` to run a report after the request ends.
 

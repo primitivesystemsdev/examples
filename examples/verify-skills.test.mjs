@@ -186,7 +186,11 @@ test("accept the pinned GitHub CLI copy only in its own mode, including metadata
   const { dir, run } = check(t, "codex");
   const name = "primitive-background-jobs";
   const file = join(dir, "SKILL.md");
-  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
+  const original = new URL("./fixtures/primitive-background-jobs-1c8d8c0.txt", import.meta.url);
+  const pinned = readFileSync(original, "utf8");
+  writeFileSync(file, pinned);
+  assert.notEqual(run().status, 0);
+  const [, title, description, , , ...body] = pinned.split("\n");
   const installed = [
     "---", description, "metadata:",
     "    github-path: skills/primitive-background-jobs",
@@ -201,6 +205,51 @@ test("accept the pinned GitHub CLI copy only in its own mode, including metadata
   assert.match(run().stderr, /changed size/);
   writeFileSync(file, installed.replace("github-ref: 1", "github-ref: 2"));
   assert.match(run(name).stderr, /differs from/);
+});
+test("the website must serve one complete reviewed checklist release", () => {
+  const site = "https://primitivesystems.dev";
+  const index = site + "/.well-known/agent-skills/";
+  const workload = "primitive-background-jobs";
+  const retry = "diagnose-job-retries";
+  const current = name => readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+  const prior = readFileSync(new URL("./fixtures/primitive-background-jobs-1c8d8c0.txt", import.meta.url), "utf8");
+  function release(body) {
+    const files = {};
+    const skills = [];
+    for (const [name, text, alias] of [
+      [retry, current(retry), "/skills/diagnose-job-retries/SKILL.md"],
+      [workload, body, "/SKILL.md"],
+    ]) {
+      const url = index + name + "/SKILL.md";
+      const description = text.match(/^description: (.+)$/m)[1];
+      const digest = "sha256:" + createHash("sha256").update(text).digest("hex");
+      skills.push({ name, description, type: "skill-md", url, digest });
+      files[url] = files[site + alias] = text;
+    }
+    files[index + "index.json"] = JSON.stringify({
+      $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json", skills,
+    });
+    return files;
+  }
+  const run = files => spawnSync(process.execPath, ["--input-type=module", "-e", `
+    import { readFileSync } from "node:fs";
+    const files = JSON.parse(readFileSync(0, "utf8"));
+    globalThis.fetch = async url => new Response(files[url], {status: Object.hasOwn(files, url) ? 200 : 404});
+    await import(${JSON.stringify(new URL("verify-skills.mjs", import.meta.url).href)});
+  `], { encoding: "utf8", input: JSON.stringify(files) });
+  const old = release(prior);
+  const next = release(current(workload));
+  for (const files of [old, next]) {
+    const result = run(files);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.includes("Website still serves the prior"), files === old);
+    for (const key of Object.keys(files)) {
+      const replacement = (files === old ? next : old)[key];
+      const bad = replacement === files[key] ? replacement + " " : replacement;
+      assert.notEqual(run({ ...files, [key]: bad }).status, 0, key);
+    }
+  }
+  assert.match(run(release(prior + " ")).stderr, /Unrecognized website checklist index/);
 });
 test("reject same-length edits and extra files for the selected clients", (t) => {
   const { dir, run } = check(t, "codex");

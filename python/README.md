@@ -50,6 +50,8 @@ Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stoc
 
 Building a Slack bot? [Acknowledge a slash command and compare two stock levels after the bot restarts](slack_stock/README.md). You can try both commands locally without a workspace.
 
+Building a WhatsApp bot with Flask and Twilio? [Save an invoice check before the webhook times out](whatsapp_report/README.md). Read the result from a new message after the worker finishes. The demo sends nothing.
+
 Using Jupyter or Voilà? [Queue an invoice match from a widget](invoice_widget.ipynb), stop the kernel and reopen the result after a separate worker finishes. Rerunning the cells only checks the saved request.
 
 Using marimo? [Approve two stock forecasts and compare their results after restarting the notebook](marimo_stock/README.md). Each local worker finishes one approved calculation.

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { Jobs } from '@primitivesystemsdev/sdk';
+import { snapshotDemand } from './demand.mjs';
 
 let db;
 function store() {
@@ -37,12 +38,7 @@ export function plan(user) {
 
 // Same synthetic demand as worker-pilot/reorder/compare.mjs.
 export function reserve(user, snapshot) {
-  let seed = 817;
-  const demand = Array.from({ length: 256 * 192 }, (_, i) => {
-    if (snapshot === 'sparse') return i < 240 * 192 ? 0 : 15;
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed >>> 28;
-  });
+  const demand = snapshotDemand(snapshot);
   return store().prepare(`
     INSERT INTO plans(owner, request, snapshot, input) VALUES (?, ?, ?, ?)
     ON CONFLICT(owner) DO NOTHING RETURNING *

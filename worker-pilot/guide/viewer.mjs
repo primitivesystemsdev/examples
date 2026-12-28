@@ -107,7 +107,10 @@ function renderResults(slots, deadlineMs) {
 // Each setting appears once, so a developer can redact it in one place.
 function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
   let finding = `Smallest slot count with no late jobs: ${first}`;
-  let lastStep = 'Run a synthetic burst at the smallest slot count above. Measure each job from request to saved result, including its wait. Check CPU, memory and database connections too.';
+  const burst = first === 1
+    ? 'Run a synthetic burst with one slot.'
+    : 'Before testing more than one slot, show how the queue ensures only one worker claims each job at a time. If it can’t, keep one worker with one slot and show which deadlines it misses. Otherwise test a synthetic burst at the smallest slot count above.';
+  let lastStep = `${burst} Measure each job from request to saved result, including its wait. Check CPU, memory and database connections too.`;
   if (jobTooLong) {
     finding = 'At least one job runs longer than the deadline, even with no wait. More slots cannot fix that.';
     lastStep = 'Profile the work with made-up input. Then compare making it faster, splitting it up and extending the deadline. Don’t add slots to fix this.';
@@ -125,13 +128,22 @@ function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
     `- Deadline: ${formatSeconds(deadlineMs)}`,
     `- ${finding}`,
     '',
-    'Ask before you read my repo. Find how it handles slow requests and jobs today. Show the smallest change that saves the request before returning 202 and lets the owner check progress.',
+    'Ask before you read my repo. Find how it handles slow requests and jobs today. Keep a queue that already meets the deadline. Show the smallest change that saves the request before returning 202 and lets the owner check progress.',
     'If the browser misses the response, how can it find the same job without starting another? Explain what happens if the same ID arrives with different input.',
-    'Wait for my approval before editing. Use a disposable local store and made-up jobs. Start two workers and check that only one worker claims each job at a time. Stop one mid-job, restart it and check for one saved result.',
+    'Wait for my approval before editing. Use a disposable local store and made-up jobs. Start one worker. Stop it mid-job, restart it and check for one saved result.',
     lastStep,
     '',
     'Don’t change infrastructure, deploy, install packages or open private data or credentials.'
   ].join('\n');
+}
+
+// The developer chooses a test. Timings alone say nothing about shared storage.
+function showTrial() {
+  const trial = byId('trial');
+  if (byId('plan').hidden) trial.value = '';
+  byId('disk-trial').hidden = trial.value !== 'disk';
+  byId('postgres-trial').hidden = trial.value !== 'postgres';
+  byId('trial-help').hidden = trial.value !== 'disk' && trial.value !== 'postgres';
 }
 
 function refresh() {
@@ -159,6 +171,7 @@ function refresh() {
   const custom = ready && usingCustom;
   byId('plan').hidden = !custom;
   byId('plan-text').textContent = custom ? describePlan(aggregates) : '';
+  showTrial();
 }
 
 function setTrace(rows, custom, message = '') {
@@ -199,6 +212,7 @@ function chooseSlots(slots) {
   refresh();
 }
 
+byId('trial').addEventListener('input', showTrial);
 slotsInput.addEventListener('input', refresh);
 secondsInput.addEventListener('input', refresh);
 minusButton.addEventListener('click', () => chooseSlots(readSlots() - 1));

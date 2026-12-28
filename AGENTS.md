@@ -34,7 +34,7 @@ Use a pure, self-contained TypeScript export and a synthetic `sample.json` it ac
 Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your file and export below. Use `.mts` in a CommonJS package.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.53.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --from './src/report.ts#buildReport'
 ```
 
 Review `first-job/job.json` and the module. Run `node first-job/worker.mjs check-module` to import it with your permissions. Require exit 0 and `{"status":"loaded"}`. Skip the printed `demo-1` exercise. Save once as `report-1`.
@@ -108,7 +108,7 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-For new workers, use [first-worker 0.53.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
+For new workers, use [first-worker 0.55.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.

@@ -7,7 +7,7 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
-**Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers. [Try it with Docker](examples/postgres-report/compose/README.md) or [download just the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-12e12ed6).
+**Does the report need live rows?** [Run your own TypeScript query on PostgreSQL](examples/postgres-report/README.md). Save the request in the app, then pick it up from a separate Node process. The example counts overdue bills for two customers. [Try it with Docker](examples/postgres-report/compose/README.md) or [download just the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c).
 
 **Can you save all the input up front?** [Run your TypeScript report on one machine](AGENTS.md#run-one-90-second-report). Close the terminal and finish in a new one. No function yet? [Try the November CSV](#close-the-terminal-before-your-csv-is-ready).
 

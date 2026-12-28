@@ -164,14 +164,14 @@ export function stagedRun(store, owner, id, target) {
   }
 
   // Read only the run bound to this request. No search, replay or new submission.
-  async function check(apiKey, savedResult) {
+  async function readRun(apiKey, compare, savedResult) {
     try {
       const { row } = await load();
       if (row.status === "prepared" || row.status === "unknown") return { status: row.status };
       ok(row.status === "accepted" && valid(/^run_[0-9a-f]{32}$/, row.runId) &&
         row.binding === digest([row.reviewSha256, row.runId, row.createdAt]));
       const expected = JSON.stringify(savedResult);
-      ok(sha(expected) === row.plan.resultSha256);
+      if (compare) ok(sha(expected) === row.plan.resultSha256);
       const jobs = await connect(apiKey, scope, false);
       const { run, verify } = await jobs.runs.snapshot(row.runId);
       checkReceipt(run, scope);
@@ -191,13 +191,19 @@ export function stagedRun(store, owner, id, target) {
       ok(evidence.platformVerified && evidence.backend === scope.backend &&
         evidence.costMicroUsd === run.costMicroUsd && same(evidence.attempts, run.attempts) &&
         same(evidence.usage, run.usage) && evidence.artifacts.length === 0);
-      const status = same(run.output, JSON.parse(expected)) ? "matched" : "different";
+      // A settled charge alone cannot prove that the answers match.
+      const result = compare ? { status: same(run.output, JSON.parse(expected)) ? "matched" : "different" } :
+        { status: "unverified", verifiedCostMicroUsd: run.costMicroUsd };
       // The result may have expired while we waited for evidence.
       ok(expiresAt > Date.now());
-      return { status };
+      return result;
     } catch {
       return { status: "unverified" };
     }
   }
-  return { prepare, recover, submit, check };
+  return {
+    prepare, recover, submit,
+    check: (apiKey, savedResult) => readRun(apiKey, true, savedResult),
+    checkUsage: apiKey => readRun(apiKey, false),
+  };
 }

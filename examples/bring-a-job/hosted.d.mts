@@ -34,6 +34,11 @@ export function stagedRun(store: Store, owner: string, id: string, target: Targe
   submit(apiKey: string, approvedSha256: string, originalBytes: Buffer): Promise<
     { status: "accepted"; runId: string } | { status: "blocked" | "check" | "unknown" }
   >;
+  /** Read the bound run without a local answer. Never certifies a result match. */
+  checkUsage(apiKey: string): Promise<{
+    status: "prepared" | "unknown" | "pending" | "failed" | "unverified";
+    verifiedCostMicroUsd?: number;
+  }>;
   check(apiKey: string, savedResult: unknown): Promise<{
     status: "prepared" | "unknown" | "pending" | "matched" | "different" | "failed" | "unverified";
   }>;

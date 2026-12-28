@@ -110,6 +110,7 @@ function fixture(t, config = target, readClaim) {
     assert.ok(request.url.startsWith("https://primitivesystems.dev/v1/"));
     if (path === "GET /me") return Response.json(api.me);
     if (path === "POST /estimates") {
+      api.onEstimate?.();
       assert.deepEqual(await request.json(), { timeoutSeconds, maxAttempts: 1 });
       return Response.json(api.quote);
     }
@@ -464,12 +465,36 @@ for (const lost of [false, true]) {
     await assert.rejects(review());
     await assert.rejects(read());
     save("deployed", deployed);
+    const answer = join(dir, "result.json");
+    const restore = () => writeFileSync(answer, JSON.stringify(sample.savedResult) + "\n");
+    const duplicate = '{"region":"other",' + JSON.stringify(sample.savedResult).slice(1);
+    writeFileSync(answer, duplicate);
+    await assert.rejects(review());
+    restore();
     const plan = await review();
     assert.deepEqual(await read(), plan);
     await assert.rejects(review());
     const submit = bytes => runTrial(["submit", dir, "--use-credit", plan.reviewSha256], auth, bytes);
     assert.deepEqual(await submit(changed), { status: "blocked" });
+    const missing = { reason: "saved-result" };
+    rmSync(answer);
+    assert.deepEqual(await submit(originalBytes), { status: "blocked", ...missing });
+    assert.deepEqual(await read(), { ...plan, ...missing });
+    // An extra property with the same name disappears if we parse before hashing.
+    writeFileSync(answer, duplicate);
+    assert.deepEqual(JSON.parse(readFileSync(answer)), sample.savedResult);
+    assert.deepEqual(await submit(originalBytes), { status: "blocked", ...missing });
     assert.deepEqual(calls, []);
+
+    restore();
+    api.onEstimate = () => rmSync(answer);
+    assert.deepEqual(await submit(originalBytes), { status: "blocked" });
+    assert.ok(calls.includes("POST /estimates"));
+    assert.equal(posts.length, 0);
+    delete api.onEstimate;
+    restore();
+    assert.deepEqual(await read(), plan);
+    calls.length = 0;
     api.lose = lost;
     const replies = await Promise.all([submit(originalBytes), submit(originalBytes)]);
     assert.deepEqual(replies.map(r => r.status).sort(), lost ? ["check", "unknown"] : ["accepted", "check"]);
@@ -485,6 +510,28 @@ for (const lost of [false, true]) {
     assert.equal(posts.length, 1);
 
     if (!lost) {
+      // A missing answer cannot hide the original receipt or a verified charge.
+      calls.length = 0;
+      rmSync(answer);
+      const unverified = { status: "unverified", runId: id, ...missing };
+      assert.deepEqual(await submit(originalBytes), { status: "check" });
+      assert.deepEqual(await runTrial(["read", dir], env), unverified);
+      assert.deepEqual(calls, []);
+      assert.deepEqual(await read(), { ...unverified, verifiedCostMicroUsd: 6000 });
+      api.evidence.costMicroUsd++;
+      assert.deepEqual(await read(), unverified);
+      api.evidence.costMicroUsd--;
+      const detail = api.detail;
+      api.detail = { ...detail, status: "running", finishedAt: null };
+      assert.deepEqual(await read(), { status: "pending", runId: id, ...missing });
+      api.detail = detail;
+      save("result", { wrong: true });
+      assert.deepEqual(await read(), { ...unverified, verifiedCostMicroUsd: 6000 });
+      restore();
+      assert.deepEqual(await read(), { status: "matched", runId: id });
+      assert.ok(calls.every(call => call.startsWith("GET ")));
+      assert.equal(posts.length, 1);
+
       // A partial restore must not yield a run ID, even on the offline path.
       calls.length = 0;
       const db = new DatabaseSync(join(dir, "trial.sqlite"));

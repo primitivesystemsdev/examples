@@ -578,20 +578,20 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae --list --no-telemetry
+  add primitivesystemsdev/examples@fc52429e6555ad75d935feee54ed264aa3e76416 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae
+rev=fc52429e6555ad75d935feee54ed264aa3e76416
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { placementExamples, describeExample } from "./placement-example.mjs";
 import { choose, describePlacement } from "./placement.mjs";
 
 const GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#";
@@ -76,6 +77,19 @@ test("every result is safe text with a real guide heading", () => {
     for (const key of ["reason", "nextCheck", "guide"]) assert.ok(text.includes(result[key]));
     assert.doesNotMatch(text, /[<>?`]|undefined|\[object/);
   }
+});
+
+test("live queries get a conditional next step before the sample orders preview", () => {
+  for (const facts of ALL) {
+    const decision = choose(facts);
+    const eligible = decision.path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
+    assert.equal(decision.nextCheck.includes("live PostgreSQL"), eligible);
+  }
+  const decision = choose({ ...HOSTED, calculation: "other", data: "sensitive", jobSize: "unknown" });
+  assert.match(describePlacement(decision), /original owner, ID and input.*read-only TypeScript query.*newer rows.*64 KiB/);
+  assert.match(decision.nextCheck, /disposable database.*change one matching row before pickup.*Only the owner/);
+  const preview = describeExample(placementExamples[decision.path]);
+  assert.match(preview, /skip setup.*sample orders.*--init --postgres/s);
 });
 
 test("rejects missing, unknown and mistyped facts without echoing values", () => {

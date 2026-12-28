@@ -30,7 +30,7 @@ try {
     sharedPrivateDisk: true, calculation: "standalone_typescript",
     jobSize: "small", data: "non_sensitive",
   };
-  for (const change of [{}, { sharedPrivateDisk: false }, { sharedPrivateDisk: false, data: "unknown" }]) {
+  for (const change of [{}, { sharedPrivateDisk: false }, { sharedPrivateDisk: false, calculation: "other" }]) {
     const result = await client.callTool({
       name: "choose_worker_placement",
       arguments: { ...facts, ...change },

@@ -1,4 +1,4 @@
-name: Publish Worker Planner 1.2.0
+name: Publish Worker Planner 1.3.0
 on:
   workflow_dispatch:
 permissions: {}
@@ -27,8 +27,8 @@ jobs:
             curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 9000000 "$1" -o "$2"
           }
           download_public_file "https://raw.githubusercontent.com/primitivesystemsdev/examples/$GITHUB_SHA/examples/worker-planner/server.json" server.json
-          echo "0c9a50aa9638f8ae8cfac2d430fe70dbe851d9b7f634aa1103b12a0945e52ed6  server.json" | sha256sum -c -
-          jq -e '.name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.2.0" and (.packages | length) == 1 and .packages[0].registryType == "mcpb"' server.json
+          echo "778444e49c348f9a3c9b18eb9657cb4cc5e367175d2551659de71a01192c839b  server.json" | sha256sum -c -
+          jq -e '.name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.3.0" and (.packages | length) == 1 and .packages[0].registryType == "mcpb"' server.json
           download_public_file "$(jq -r '.packages[0].identifier' server.json)" planner.mcpb
           echo "$(jq -r '.packages[0].fileSha256' server.json)  planner.mcpb" | sha256sum -c -
 

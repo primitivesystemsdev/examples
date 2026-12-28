@@ -196,10 +196,11 @@ test("the built page gives each path its own plan, check and guide", async (t) =
     const { reason, nextCheck, guide } = choose(JSON.parse(json));
     assert.ok(prompt.includes(`suggests ${path}. ${reason}`), path);
     assert.ok(prompt.includes(nextCheck), path);
-    assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [guide], path);
+    const guides = preset === "orders" ? [guide, QUERY] : [guide];
+    assert.deepEqual(prompt.match(/https?:\/\/\S+/g), guides, path);
     assert.match(prompt, /Use synthetic input only/);
     assert.match(prompt, /Ask before making changes, installing anything or sending data elsewhere\./);
-    assert.doesNotMatch(prompt.replace(json, "").replace(guide, ""), /[:;]/, path);
+    assert.doesNotMatch(prompt.replace(json, "").replace(guide, "").replace(QUERY, ""), /[:;]/, path);
     for (const [other, patterns] of Object.entries(plans)) {
       for (const pattern of patterns) assert.equal(pattern.test(prompt), other === path, `${path} ${pattern}`);
     }
@@ -331,6 +332,8 @@ test("the built page offers a custom query only for a suitable live report", asy
   assert.equal(buildElements().get("postgres-query").hidden, true);
   const page = await openBuiltPage(t, { hash: "#orders" });
   const link = page.element("postgres-query");
+  const prompt = () => page.element("prompt").textContent;
+  assert.match(prompt(), /Never submit.*read-only TypeScript query.*64 KiB.*postgres-report/s);
   assert.equal(link.href, QUERY);
   assert.equal(link.hidden, false);
   assert.equal(page.element("postgres").href, DEMO);
@@ -345,10 +348,12 @@ test("the built page offers a custom query only for a suitable live report", asy
     page.goTo("#orders");
     page.select(field, value);
     assert.equal(link.hidden, true, field);
+    assert.ok(!prompt().includes(QUERY), field);
   }
   page.select("jobSize", "small");
   page.select("data", "unknown");
   assert.equal(link.hidden, false);
+  assert.ok(prompt().includes(QUERY));
   assert.equal(page.element("expected").textContent, "database_queue");
 });
 

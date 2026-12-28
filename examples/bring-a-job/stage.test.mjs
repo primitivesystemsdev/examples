@@ -100,11 +100,11 @@ test("tell an existing stage from other jobs with the same ID, input and answer"
   const before = snapshot(f.cwd);
   assert.match(f.checkStage(), /^Match\. All 5 files .* from first-job\/\.\nThis proves matching contents only\./);
   assert.match(f.checkStage(false, sample, ["--name", "v2"]),
-    /now\.\n- jobs\/measure\.ts\n- comparison\.json\nThe calculation source matches/);
+    /request\.\n- jobs\/measure\.ts\n- comparison\.json\nThe calculation source matches/);
   assert.match(f.checkStage(false, sample, ["--name", "v3"]),
-    /now\.\n- jobs\/calculation\.ts\n- comparison\.json\nThe calculation source differs/);
+    /request\.\n- jobs\/calculation\.ts\n- comparison\.json\nThe calculation source differs/);
   assert.match(f.checkStage(false, sample, limit("60")),
-    /now\.\n- jobs\/measure\.ts\n- jobs\/measure\.json\n- comparison\.json\n.*--timeout-seconds/);
+    /request\.\n- jobs\/measure\.ts\n- jobs\/measure\.json\n- comparison\.json\n.*--timeout-seconds/);
   assert.deepEqual(snapshot(f.cwd), before);
 });
 
@@ -120,7 +120,7 @@ test("check a stage only with a successful receipt, the original input and the s
   writeFileSync(record, JSON.stringify({ ...proof, resultSha256: hash("sha256", "another result") }) + "\n");
   const before = snapshot(f.cwd);
   assert.match(f.checkStage(false, sample + "\n"), /^Confirm a completed request.*was not checked/);
-  assert.match(f.checkStage(false), /now\.\n- comparison\.json\nThe three job files match/);
+  assert.match(f.checkStage(false), /request\.\n- comparison\.json\nThe three job files match/);
   assert.deepEqual(snapshot(f.cwd), before);
 });
 
@@ -154,7 +154,7 @@ test("refuse linked, partial, extra, non-regular and edited stage files without 
     [() => link(f.stage), /review directory is missing, a link/, f.stage + "/"],
     // Keep the size unchanged so only the bytes differ.
     [() => writeFileSync(at("jobs/calculation.ts"), Buffer.alloc(source.length, " ")),
-      /now\.\n- jobs\/calculation\.ts\ncomparison\.json matches/],
+      /request\.\n- jobs\/calculation\.ts\ncomparison\.json matches/],
   ]) {
     f.make();
     change();
@@ -209,6 +209,45 @@ test("stage a finished .mts job in a CommonJS app without running it again", t =
   assert.deepEqual(JSON.parse(f.replay()), { mode: "local", matchesSavedResult: true, job: "measure" });
   assert.equal(runs(), "load run load run ");
   assert.deepEqual(read(), before);
+});
+
+test("refuse a runtime import before staging but still match an older copy", async t => {
+  const input = '{"n":21}';
+  const body = "export function buildReport({ n }: { n: Count }) { return n * 2; }";
+  const code = 'import { log, type Count } from "./private-helper.ts";\nlog();\n' + body;
+  const f = fixture(t, { code, input });
+  writeFileSync(join(f.cwd, "private-helper.ts"), "export type Count = number;\n" +
+    'export const log = () => process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");');
+  f.finish();
+  const cli = join(here, "../first-worker.mjs");
+  const before = snapshot(f.cwd);
+  for (const command of [[join(here, "stage.mjs")], [cli, "--stage-job"]]) {
+    const error = f.call([...command, "sample-1", "measure", f.stage], input, false);
+    assert.match(error, /^Runtime import or re-export \(relative file\)/);
+    assert.match(error, /No review directory was created\. Keep first-job\/.*--init --from FILE#EXPORT --name LABEL/s);
+    assert.doesNotMatch(error, /private-helper|Warning/);
+  }
+  // No directory, no queue change and no new line in runs.log.
+  assert.deepEqual(snapshot(f.cwd), before);
+
+  // Follow the advice with a separate worker. Its entry imports only a type.
+  writeFileSync(join(f.cwd, "standalone.ts"), 'import type { Count } from "./private-helper.ts";\n' + body);
+  f.call([cli, "--init", "--from", "./standalone.ts#buildReport", "--name", "v2"]);
+  f.call(["first-job-v2/worker.mjs", "request", "sample-1"], input);
+  f.call(["first-job-v2/worker.mjs", "work-next", "--id", "sample-1"]);
+  f.make(true, input, ["--name", "v2"]);
+  assert.equal(JSON.parse(f.replay(true, input)).matchesSavedResult, true);
+
+  // Recreate what earlier versions staged for first-job. Only the source and its hash differ.
+  const record = join(f.stage, "comparison.json");
+  const proof = JSON.parse(readFileSync(record));
+  writeFileSync(join(f.stage, "jobs/calculation.ts"), code);
+  writeFileSync(record, JSON.stringify({ ...proof, sourceSha256: hash("sha256", code) }) + "\n");
+  const older = snapshot(f.cwd);
+  assert.match(f.checkStage(true, input), /^Match\. All 5 files have the expected contents .*Imports were not checked/s);
+  f.replay(false, input);
+  assert.deepEqual(snapshot(f.cwd), older);
+  await assert.rejects(import(pathToFileURL(join(f.stage, "jobs/measure.ts"))), { code: "ERR_MODULE_NOT_FOUND" });
 });
 
 test("still refuse to stage a completed .mjs entry", t => {

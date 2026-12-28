@@ -25,6 +25,29 @@ function kind({ specifier }) {
   return "package or alias";
 }
 
+// Return fixed advice if the entry cannot link on its own. Never echo its source or specifiers.
+function linkProblem(bytes, name) {
+  let message = "Use valid UTF-8 and TypeScript that Node can strip and parse as ESM.";
+  try {
+    if (!isUtf8(bytes)) return message;
+    const entry = new vm.SourceTextModule(stripTypeScriptTypes(bytes.toString("utf8")));
+    if (entry.moduleRequests.length) {
+      const kinds = [...new Set(entry.moduleRequests.map(kind))];
+      return "Runtime import or re-export (" + kinds.join(", ") + "). The trial expects a self-contained entry. " +
+        "Use import type or export type for types alone. For runtime code, isolate the calculation in one file.";
+    }
+
+    // Match the generated adapter. The caller checked the export identifier.
+    message = "The selected export could not link. Check the spelling and choose an exported value.";
+    const adapter = new vm.SourceTextModule(`import { ${name} as calculate } from "./calculation.ts";`);
+    entry.linkRequests([]);
+    adapter.linkRequests([entry]);
+    adapter.instantiate();
+  } catch {
+    return message;
+  }
+}
+
 function check(spec, directory = "first-job") {
   const config = `${directory}/job.json`;
   let message = `Check the original ${config} in this app. Keep the worker directory and label unchanged.`;
@@ -47,22 +70,11 @@ function check(spec, directory = "first-job") {
     const bytes = readFileSync(file);
     if ((binding && binding.sha256 !== sha256) || hash("sha256", bytes) !== sha256) throw Error();
 
-    message = "Use valid UTF-8 and TypeScript that Node can strip and parse as ESM.";
-    if (!isUtf8(bytes)) throw Error();
-    const entry = new vm.SourceTextModule(stripTypeScriptTypes(bytes.toString("utf8")));
-    if (entry.moduleRequests.length) {
-      const kinds = [...new Set(entry.moduleRequests.map(kind))];
-      message = "Runtime import or re-export (" + kinds.join(", ") + "). The trial expects a self-contained entry. " +
-        "Use import type or export type for types alone. For runtime code, isolate the calculation in one file.";
+    const problem = linkProblem(bytes, name);
+    if (problem) {
+      message = problem;
       throw Error();
     }
-
-    // Match the generated adapter. describeJob checked the export identifier.
-    message = "The selected export could not link. Check the spelling and choose an exported value.";
-    const adapter = new vm.SourceTextModule(`import { ${name} as calculate } from "./calculation.ts";`);
-    entry.linkRequests([]);
-    adapter.linkRequests([entry]);
-    adapter.instantiate();
     console.log("Static ESM link passed. Source SHA-256 " + sha256);
     if (binding) console.log(`Checked ${config} without opening the queue.`);
     console.log("Confirm the export is callable. Review dynamic import(), require() and side effects before running anything.");
@@ -74,15 +86,24 @@ function check(spec, directory = "first-job") {
 
 const args = process.argv.slice(2);
 const named = args.length === 2 && args[0] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[1]);
+// Internal to stage.mjs, which pipes the bytes it already verified. Its advice goes to
+// stdout, apart from any Node warnings on stderr.
+const piped = args.length === 2 && args[0] === "--stdin" && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(args[1]);
 const runtimeError = workerRuntimeError();
 if (args.length === 1 && args[0] === "--help") {
   console.log(usage);
-} else if (!named && (args.length > 1 || args[0]?.startsWith("-") || args[0] === "")) {
+} else if (!named && !piped && (args.length > 1 || args[0]?.startsWith("-") || args[0] === "")) {
   console.error(usage);
   process.exitCode = 2;
 } else if (runtimeError || typeof vm.SourceTextModule !== "function") {
   console.error(runtimeError ?? "Add --experimental-vm-modules before the check-entry.mjs path.");
   process.exitCode = 2;
+} else if (piped) {
+  const problem = linkProblem(readFileSync(0), args[1]);
+  if (problem) {
+    console.log(problem);
+    process.exitCode = 1;
+  }
 } else {
   if (named) check(undefined, "first-job-" + args[1]);
   else check(args[0]);

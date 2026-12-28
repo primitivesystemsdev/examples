@@ -295,7 +295,7 @@ test("chooses a path without host access, including for unknown facts", async (t
           "before", "recovery", "setup", "review", "test", "checks", "limits", "next",
           ...(input.calculation === "other" && input.jobSize !== "large" ? ["customQuery"] : []),
         ]);
-        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --init --postgres");
+        assert.equal(example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.2 --init --postgres");
         assert.equal(example.test, "node --test postgres-worker/server/route.test.mjs");
         assert.match(example.before, /do not need PostgreSQL yet.*Ask before.*downloading.*new, empty, private folder/);
         assert.match(example.recovery, /Skip setup.*original ID and input.*original database.*original owner/);
@@ -406,7 +406,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
     assert.equal(text.includes("--inspect-trial"), step === "inspect_terminal");
     if (["unsure", "check_csv"].includes(step)) assert.doesNotMatch(text, /npx|--save-csv/);
   }
-  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1";
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.2";
   assert.equal((await read("fresh_csv")).local, cli + " --json");
   const review = await read("review_csv_launch");
   assert.equal(review.forReview, cli + " --run-free-sample");
@@ -420,7 +420,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --inspect-trial "$records"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.2 --inspect-trial "$records"');
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();
   assert.equal(tools.size, 0);

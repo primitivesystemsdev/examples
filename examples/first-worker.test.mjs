@@ -280,6 +280,45 @@ test("--try-function waits for approval and leaves an existing worker alone", (t
   assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "package.json", "rate.mts", "report.ts"]);
 });
 
+test("--try-function distinguishes ESM helpers in CommonJS from a missing function", (t) => {
+  const cwd = tempDir(t);
+  const entry = join(cwd, "report.mts");
+  writeFileSync(join(cwd, "package.json"), '{"type":"commonjs"}');
+  const helper = "export const rate: number = 7;";
+  writeFileSync(join(cwd, "rate.ts"), helper);
+  const report = ext => 'import { rate } from "./rate.' + ext + '";\n' +
+    'export function report(input: {units: number}) { return input.units * rate; }';
+  writeFileSync(entry, report("ts"));
+  function attempt(name, trusted = true) {
+    const result = spawnSync(process.execPath, [
+      command, "--try-function", "./report.mts#" + name, ...(trusted ? ["--run-trusted", "--timing"] : []),
+    ], { cwd, env: {}, input: '{"units":13}', encoding: "utf8", timeout: 15_000 });
+    assert.ifError(result.error);
+    assert.ok(!result.stderr.includes(cwd) && !result.stderr.includes(canary));
+    return result;
+  }
+  assert.equal(JSON.parse(attempt("report", false).stdout).mode, "review");
+  const failed = attempt("report");
+  assert.equal(failed.status, 1);
+  assert.equal(failed.stdout, "");
+  assert.match(failed.stderr, /commonjs.*\.mts.*helpers/);
+
+  writeFileSync(join(cwd, "rate.mts"), helper);
+  writeFileSync(entry, report("mts"));
+  const missing = attempt("missingReport");
+  assert.equal(missing.status, 1);
+  assert.equal(missing.stdout, "");
+  assert.match(missing.stderr, /export.*#/);
+  assert.ok(!missing.stderr.includes("missingReport"));
+
+  const recovered = attempt("report");
+  assert.equal(recovered.status, 0, recovered.stderr);
+  const { result, calculationMs } = JSON.parse(recovered.stdout);
+  assert.equal(result, 91);
+  assert.ok(Number.isFinite(calculationMs));
+  assert.deepEqual(readdirSync(cwd).sort(), ["package.json", "rate.mts", "rate.ts", "report.mts"]);
+});
+
 test("--try-function --timing awaits the imported helper once without exposing input on failure", (t) => {
   const cwd = tempDir(t);
   const args = [command, "--try-function", "./report.mts#report", "--run-trusted", "--timing", "--timeout-ms", "5000"];
@@ -307,6 +346,7 @@ test("--try-function --timing awaits the imported helper once without exposing i
   assert.equal(failed.status, 1);
   assert.equal(failed.stdout, "");
   assert.ok(!failed.stderr.includes(canary));
+  assert.match(failed.stderr, /temporary calculation failed/);
   assert.equal(readFileSync(join(cwd, "calls"), "utf8"), "xx");
   assert.deepEqual(readdirSync(cwd).sort(), ["calls", "report.mts", "total.mts"]);
 });
@@ -647,9 +687,8 @@ for (const separate of [false, true]) {
       if (status) assert.equal(child.stdout, "");
       return status ? child.stderr : child.stdout;
     };
-    // The marker makes an accidental import visible, even if the caller hides stdout.
-    writeFileSync(join(cwd, "report.ts"), `import { writeFileSync } from "node:fs";
-writeFileSync(new URL("./loaded", import.meta.url), "");
+    // Mark an accidental load without adding a static import to this single-file job.
+    writeFileSync(join(cwd, "report.ts"), `process.getBuiltinModule("node:fs").writeFileSync(new URL("./loaded", import.meta.url), "");
 export const report = (row: { units: number }) => row.units * 125;
 `);
     const stage = [command, "--stage-job", "one", "quote", "trial files"];

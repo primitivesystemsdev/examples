@@ -126,6 +126,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use --name v2 for first-job-v2. Omitting --name selects first-job.
           Stage one self-contained .ts or .mts calculation and a trial schema
           in a new private directory. In a CommonJS app, use .mts.
+          Static runtime imports fail before the directory is created. For types,
+          use import type or export type. Dynamic import() and require() are not checked.
           Use a plain JSON object or a list. Lists take 1–1,000 values of one
           type (numbers, short strings or booleans) or matching flat records.
           An object field can also hold a single flat record, like a date range.
@@ -136,9 +138,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use the same timeout for staging, comparison and both preview checks.
   --check-stage COMPLETED_ID JOB_NAME DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           Returning to an existing review directory? From your trusted app root,
-          check that it holds exactly the files --stage-job would write now.
+          check its files against the saved request and original calculation.
           Use the original sample bytes, job name, worker label and timeout.
-          Offline and read-only. Never runs the staged code.
+          Offline and read-only. Never runs the staged code or checks its imports.
           A match proves identical contents. It cannot show which request or
           staging run created the directory.
   --compare-job DIRECTORY [--timeout-seconds N] < sample.json

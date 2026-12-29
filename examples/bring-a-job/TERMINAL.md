@@ -18,29 +18,61 @@ Run one block at a time in a private terminal with tracing off. Stop on unexpect
 
 ### Reuse the npm forecast
 
-Skip this step unless you [checked the npm CLI forecast](README.md#check-the-npm-forecast) with the default `review/` stage. Keep `forecast` set to the original private `forecast-worker` directory. Replace `bundle-check.XXXXXXXX` with the folder name the check printed.
+Use this after a successful [npm CLI forecast preview](README.md#check-the-npm-forecast) for `demo-1` in `review/`. Skip it for other jobs.
 
-The terminal check looks for both previews next to `review/`. Copy them once without rebuilding or changing the original files. Stop if either destination already exists.
+**Already tried to upload or submit, or unsure?** Stop. Check the active version in the project after a possible upload. After any submission attempt, [read the original records](#read-the-original-records).
+
+In Bash or Zsh, set the absolute paths to the original private folder and your installed copy of First Worker 0.66.0. Use directories without symlinks. This check works offline.
+
+```sh
+forecast="/absolute/path/to/forecast-worker"
+first="/absolute/path/to/node_modules/.bin/primitive-first-worker"
+test -x "${first:?}" && ls -l "${forecast:?}"
+```
+
+Stop on any error. Look for `validate.json` and `preview.json` next to `review/`.
+
+- **Both present.** If you used `mode=terminal` or already copied the files, skip the copy and run the recheck below.
+- **Neither present.** If you used `mode=check`, copy the files once from the folder printed by that check.
+- **Partial, empty or unexpected files.** Stop and keep the originals. Don’t combine previews from different checks.
+
+**Only for `mode=check`.** Replace `bundle-check.XXXXXXXX` with that exact folder name.
+
+```sh
+(
+  previews="${forecast:?}/bundle-check.XXXXXXXX"
+  umask 077
+  set -C
+  [ -d "$previews" ] && [ ! -L "$previews" ] && cd "$forecast" || exit 1
+  for file in validate.json preview.json; do
+    [ -f "$previews/$file" ] && [ ! -L "$previews/$file" ] && [ -s "$previews/$file" ] &&
+      [ ! -e "$file" ] && [ ! -L "$file" ] ||
+      { echo "Stop. Check $file in both folders." >&2; exit 1; }
+  done
+  "${first:?}" --check-preview "$forecast/review" "$previews/validate.json" "$previews/preview.json" &&
+  cat "$previews/validate.json" > validate.json &&
+  cat "$previews/preview.json" > preview.json
+)
+```
+
+**Recheck the saved previews in either layout.** Run this from the same shell.
 
 ```sh
 cd "${forecast:?}" &&
 scratch=$(pwd -P) &&
 stage="$scratch/review" &&
 (
-  set -eC
-  umask 077
-  previews="$scratch/bundle-check.XXXXXXXX"
-  test -f "$stage/comparison.json"
   for file in validate.json preview.json; do
-    test -s "$previews/$file"
-    test ! -e "$file" && test ! -L "$file" || exit 1
+    [ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] ||
+      { echo "Stop. $file is missing, empty or a link." >&2; exit 1; }
   done
-  cat "$previews/validate.json" > validate.json
-  cat "$previews/preview.json" > preview.json
+  "${first:?}" --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
 )
 ```
 
-Stay in this folder. The original `demo-1` result has 623 stockouts in 10,000 simulated months.
+Expect exit 0 and `Both offline previews match the 3 staged files for measure.` A match checks local files only. Get separate approval for uploading code and running a job.
+
+Stay in this folder and shell. The original `demo-1` result has 623 stockouts in 10,000 simulated months.
 
 ## Get the terminal helper
 

@@ -20,9 +20,10 @@ async def stock(action: str, receipt_id: str | None = None):
         case _:
             raise ValueError("Expected tools, request or read stock-320.")
 
-    server = StdioServerParameters(
-        command="node", args=[str(Path(__file__).resolve().with_name("local.ts"))]
-    )
+    args = [str(Path(__file__).resolve().with_name("local.ts"))]
+    if action == "read":
+        args.append("--read-only")
+    server = StdioServerParameters(command="node", args=args)
     async with (
         asyncio.timeout(30),
         stdio_client(server) as (reader, writer),
@@ -31,7 +32,15 @@ async def stock(action: str, receipt_id: str | None = None):
         await session.initialize()
         if name is None:
             return [tool.name for tool in (await session.list_tools()).tools]
-        result = await session.call_tool(name, arguments)
+        ready = True
+        if action == "read":
+            # Older copies of local.ts ignore extra arguments.
+            menu = await session.list_tools()
+            ready = menu.nextCursor is None and [tool.name for tool in menu.tools] == [name]
+        result = await session.call_tool(name, arguments) if ready else None
+
+    if result is None:
+        raise RuntimeError("Expected only read_stock_report. Update local.ts and keep the existing queue.")
 
     # Use the wire names across Python SDK versions.
     reply = result.model_dump(by_alias=True)

@@ -19,6 +19,19 @@ the [FIFO calculation](../replay.mjs), the [six demo jobs](../scenarios.mjs),
 the controls and the styles. The charts run on your machine. The source
 and guide links open GitHub if you follow them.
 
+## Save all rows
+
+Select **Save the full schedule as CSV** under the chart, then check
+the button shows the right number of jobs. The resulting
+`worker-schedule.csv` includes each arrival, start, finish and deadline
+in milliseconds. A `queue_delay` means the job would have fit without
+the wait. A `run_too_long` means even an empty queue couldn't help.
+
+The file keeps every row, including those the chart omits. Keep it
+private. Editing your timings hides the results until you replay them.
+Resetting the example lets you download the six sample jobs again.
+[Try the same calculation in your terminal](../README.md#when-does-each-export-start).
+
 ## Find the delay
 
 At two slots and a 60 second deadline, job 6 starts 47 seconds after its

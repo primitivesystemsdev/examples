@@ -1,9 +1,11 @@
 import { parseTrace, replay } from "../replay.mjs";
 import { demoTrace } from "../scenarios.mjs";
+import { scheduleCsv } from "../schedule-csv.mjs";
 
 const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
 const VISIBLE_JOBS = 10;
+const REVOKE_DELAY_MS = 40_000;
 
 const byId = (id) => document.getElementById(id);
 const [slotsInput, secondsInput, timingsInput] = ['slots', 'seconds', 'timings'].map(byId);
@@ -162,6 +164,10 @@ function refresh() {
   if (ready) aggregates = renderResults(slots, deadlineMs);
   else showFit('', null);
   byId('results').hidden = !ready;
+  showMessage('save-error', '');
+  byId('save-csv').textContent = ready
+    ? `Save ${usingCustom ? 'your' : 'the example'} schedule (${plural(activeRows.length, 'job')})`
+    : 'Save worker-schedule.csv';
   const sample = ready && !usingCustom;
   byId('agent').hidden = !sample;
   // Once each job can start immediately, more slots cannot improve the example.
@@ -211,6 +217,31 @@ function chooseSlots(slots) {
   slotsInput.value = String(slots);
   refresh();
 }
+
+// Builds the file from the current state on each click, so no old copy can be saved.
+function saveSchedule() {
+  const slots = readSlots();
+  const deadlineMs = readDeadlineMs();
+  if (!activeRows || !slots || !deadlineMs) return;
+  const { schedule } = replay(activeRows, { slots, deadlineMs });
+  const csv = scheduleCsv(activeRows, schedule, deadlineMs);
+  showMessage('save-error', '');
+  try {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    // Give the browser time to start reading the object URL.
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+    Object.assign(document.createElement('a'), { href: url, download: 'worker-schedule.csv' }).click();
+  } catch {
+    showMessage('save-error', 'Couldn’t create the CSV here. Keep the original timings and try the terminal command.');
+  }
+}
+
+const canSave = 'download' in document.createElement('a')
+  && typeof Blob === 'function' && typeof URL !== 'undefined'
+  && typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function';
+byId('save').hidden = !canSave;
+byId('save-unavailable').hidden = canSave;
+if (canSave) byId('save-csv').addEventListener('click', saveSchedule);
 
 byId('trial').addEventListener('input', showTrial);
 slotsInput.addEventListener('input', refresh);

@@ -63,6 +63,13 @@
         </table>
         <p id="excerpt"></p>
         <p id="explain"></p>
+        <details id="save" hidden>
+          <summary>Save the full schedule as CSV</summary>
+          <p id="save-note">This saves every job in the current chart, including hidden rows. The file stays on this device. Timings can be sensitive, so keep it private.</p>
+          <button type="button" id="save-csv" aria-describedby="save-note">Save worker-schedule.csv</button>
+          <p id="save-error" role="alert" hidden></p>
+        </details>
+        <p id="save-unavailable" hidden>CSV download is unavailable in this browser. <a href="https://github.com/primitivesystemsdev/examples/blob/main/worker-pilot/README.md#when-does-each-export-start">Save the schedule from a terminal</a>.</p>
       </section>
       <details id="editor">
         <summary>Use your own timings</summary>

@@ -4,7 +4,7 @@ Compare one recurring calculation on a repaired worker with the estimated cost a
 
 For one burst, the [batch calculator](https://primitivesystems.dev/tools/job-deadline) compares full-speed slots. Use this worksheet when retries, missing results, monthly costs or rollback could change the decision.
 
-Have arrival times and durations? [Replay the queue with different worker counts](../docs/how-many-background-workers.md) to see which requests miss their deadline and how long jobs wait.
+Have arrival times and durations? [Replay the queue with different worker counts](../docs/how-many-background-workers.md) to find a count that meets every deadline, or [see when each export starts and finishes](#when-does-each-export-start).
 
 [Change the deadline in a browser](https://primitivesystemsdev.github.io/examples/) or [build an offline copy](guide/README.md). Then [check the prediction against two real workers](measure-exports.md).
 
@@ -121,6 +121,47 @@ JS
 To replay the callback order with PostgreSQL, follow the [local setup](../saas-starter/README.md) and run `npm run test:daily -- --timing` in `saas-starter`. The [fixture](../saas-starter/verify-daily.mjs) runs the inventory calculation locally. It advances a simulated clock for submission, settlement and collection. All 42 scenarios produced the same CSV, including late reports. The output shows normal and worst times from an aligned start. `latest` adds the wait before the first callback. `lag` adds seconds before each result becomes readable. On a one-minute schedule, raising this delay from 25 to 26 seconds pushes the worst finish from 434 to 494 seconds.
 
 On your host, skip one invocation before submission and one before collection in separate trials. Compare each promised date with an authorized read by the deadline. Check [overlap and cancellation on Render](https://render.com/docs/cronjobs#single-run-guarantee) or the equivalent policy on your host before relying on the next callback.
+
+## When does each export start?
+
+Three CSV requests arrive six seconds apart. Each takes 18 seconds of work. With two slots, the third request waits for the first export. What happens if each person can wait 23,999 ms?
+
+In a browser, open the [queue chart](https://primitivesystemsdev.github.io/examples/), set **2** slots and **23.999** seconds, and open **Use your own timings**. Paste the three pairs below on separate lines. Select **Replay timings**, then **Save the full schedule as CSV**. The file contains every request, including any rows the chart skips.
+
+```csv
+0,18000
+6000,18000
+12000,18000
+```
+
+For the same file in a terminal, use [schedule.mjs](schedule.mjs), [schedule-csv.mjs](schedule-csv.mjs) and [replay.mjs](replay.mjs) together. From their folder in Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run this offline. The arguments are the deadline from each arrival (1 to 86,400,000 ms) and slots to model (1 to 64).
+
+```sh
+printf '0,18000\n6000,18000\n12000,18000\n' | node schedule.mjs 23999 2
+```
+
+```csv
+row,slot,arrivalMs,startMs,finishMs,dueMs,waitMs,runMs,totalMs,lateMs,outcome
+1,1,0,0,18000,23999,0,18000,18000,0,on_time
+2,2,6000,6000,24000,29999,0,18000,18000,0,on_time
+3,1,12000,18000,36000,35999,6000,18000,24000,1,queue_delay
+```
+
+Request 3 arrives at 12,000 ms and gets slot 1 at 18,000 ms. Its 6,000 ms wait leaves 17,999 ms for an 18,000 ms export. It finishes **1 ms late**. Try changing the two arguments.
+
+| Deadline and slots | What changes |
+| --- | --- |
+| `24000 2` | Request 3 finishes exactly on time, with no room for startup or saving. |
+| `23999 3` | The third slot removes the wait. Every export finishes on time. |
+| `17999 3` | Every export shows `run_too_long` even with no wait. Shorten the work or change the deadline. |
+
+For your own busy window, [record the timings](../docs/how-many-background-workers.md#capture-arrivals-before-they-queue). Keep both input and output private. A long schedule can print over 1 MiB. Use one `arrivalMs,runMs` pair per line, in arrival order, without a header. Count time from a common zero. Leave queue wait out of the run time. Include every attempt and follow each to completion. Use whole milliseconds up to 86,400,000. Runs must take at least 1 ms. The limits are 10,000 rows and 256 KiB.
+
+```sh
+node schedule.mjs 23999 2 < "/path/to/timings.csv"
+```
+
+Read the schedule only if the command exits 0. Rows and slots start at 1. Tied arrivals keep their input order. With `queue_delay`, the work would fit without waiting. With `run_too_long`, it would still miss. [Compare slot counts](../docs/how-many-background-workers.md#use-your-own-timings) before testing under load. This replay assumes an empty queue and unchanged run times. Before testing multiple workers, check that two workers can’t claim the same job.
 
 ## What can I use from a queue replay?
 

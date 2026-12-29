@@ -738,8 +738,10 @@ Start in the package that owns a [compatible function](#run-a-function-from-your
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from './src/report.ts#buildReport'
 ```
+
+#### Check the module and save one report
 
 Setup also prints a separate `demo-1` example. Skip it and use `report-1`
 below. Review `first-job/job.json`, your code and its imports, then run this
@@ -1122,7 +1124,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 ```
 
 If setup fails, stop. For your own function, put `--separate-state` last, after
-`--init --from ./src/report.ts#buildReport` and any `--name`.
+`--init --from './src/report.ts#buildReport'` and any `--name`.
 The flag applies to function workers and the invoice example.
 
 Run the invoice commands below from the directory that contains
@@ -1442,7 +1444,7 @@ to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-
 before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from './src/report.ts#buildReport' --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3

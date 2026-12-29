@@ -21,6 +21,27 @@ Keep an existing queue if it already meets the deadline.
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
 
+### Add Worker Planner to Cursor with Tuff
+
+Start in a trusted project where [Tuff](https://tuffcli.dev/primitives/mcp-servers/) already manages Cursor. Skip setup if the planner is connected under any name. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+```sh
+tuff mcp search worker-planner --json
+```
+
+Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) 1.3.2 with `installable: true`. Tuff 0.21.1 installs the latest entry. Its `npx -y` command can download and run code without prompting. For an offline launch after a preview, use the [manual setup](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor).
+
+Close Cursor and run these commands from the project root.
+
+```sh
+tuff add mcp io.github.primitivesystemsdev/worker-planner -a cursor
+tuff check --json
+```
+
+Expect `worker-planner` with status `ok`. That checks local files only. Before reopening Cursor, check that `.cursor/mcp.json` runs exactly `npx -y @primitivesystemsdev/first-worker@0.66.0 --mcp`. Tuff also updates `tuff.lock`, the server record and the project skills index.
+
+Once Cursor lists `choose_worker_placement`, try the [report above](#where-should-my-slow-report-run) with `worker-planner` in place of `worker_planner`. The server reports 1.3.1. To remove this connection, run `tuff delete worker-planner -a cursor`.
+
 ## Look up limits and examples over HTTP
 
 Use **Streamable HTTP** at `https://primitivesystems.dev/mcp` to look up TypeScript job limits, find a Next.js example or estimate the cost of retries. The endpoint is public. It needs no Primitive account, credentials, local command or SDK. It cannot read your project, submit a job or buy credit.
@@ -159,6 +180,8 @@ Ask the client to call `get_example` on `primitiveDocs` with `{"example":"worker
 Pause it in Cursor CLI with `cursor-agent mcp disable primitiveDocs`. To disconnect, remove only the entry you added and check the list again.
 
 ### Cursor with Tuff
+
+To plan a slow report, [add the local Worker Planner](#add-worker-planner-to-cursor-with-tuff). For limits and examples, use the documentation server below.
 
 If you already manage Cursor with [Tuff](https://tuffcli.dev/primitives/mcp-servers/), run `tuff mcp search primitive-systems --json`. Check the [official registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Catalog-AI%2Fprimitive-systems&limit=100&version=latest) for the full name below and `https://primitivesystems.dev/mcp`. Tuff installs the latest registry version.
 

@@ -14,10 +14,10 @@ Keep a worker that meets the deadline. Stay inline if the job fits and cancellat
 
 **Starting from a blank app?** For React and Vite on one machine, the [CSV starter](https://github.com/primitivesystemsdev/vite-react-csv-worker) has a local Node route and a worker. In that starter, `node check.mjs` tests a separate temporary queue. For a prior request, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover). For a Node app without a UI, [try the latency report](docs/first-worker.md#start-a-report-inside-your-app-without-cloning).
 
-**Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs) below. Ask before downloads and commands. In the app package, check synthetic input without loading the app.
+**Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For Next.js, [check a route group or dynamic segment](#run-one-90-second-report). For other TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs). Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --try-function './src/report.ts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
 The digest covers the entry alone. Review the export and all imports. Get approval before [timing one call](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with local permissions. The trial prints its result and discards its queue. Never stage its ID.
@@ -51,15 +51,23 @@ Only set `includeExample` if the user asks for an example. It needs OpenCode’s
 
 **Could it already be saved?** [Recover the request](#recover-a-request) first. Keep a queue that meets the deadline. For live PostgreSQL reads, [use a database worker](#choose-a-first-worker). Keep [local imports](docs/first-worker.md#save-and-finish-one-request) at their reviewed versions. Only the entry is pinned.
 
-Use a pure TypeScript export and a synthetic `sample.json` it accepts. Keep input and result within 256 KiB each. Use [Node and npm](#start-locally-with-nodejs) on macOS or Linux with private, persistent local disk. Save the job here. Trial queues, including `gh first-worker try`, are temporary.
+Use a pure TypeScript export and a synthetic `sample.json` it accepts. Limit entry, input and result to 256 KiB each. Use [Node and npm](#start-locally-with-nodejs) on macOS or Linux with private, persistent local disk. Save the job here. Trial queues, including `gh first-worker try`, are temporary.
 
-Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your file and export below. In a CommonJS package use `.mts` for the ESM entry and helpers.
+Ask before downloads, writes or running commands. From the package that owns the function, record `pwd -P`. If `first-job/` exists, stop and [check the original queue](#missing-node-cli-reply). Run each command separately and stop on errors. Substitute your export in both commands. In a CommonJS package use `.mts` for the ESM entry and helpers.
+
+**Next.js App Router.** In Bash or Zsh quote the path with literal `(dashboard)` and `[id]`. Put synthetic IDs in `sample.json`. Use a separate file without Next.js APIs or aliases.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.55.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
 ```
 
-Review `first-job/job.json` and the module. Run `node first-job/worker.mjs check-module` to import it with your permissions. Require exit 0 and `{"status":"loaded"}`. Skip the printed `demo-1` exercise. Save once as `report-1`.
+Require `"mode":"review"`. Keep `entrySha256`. This checks the path and JSON without loading app code or creating a queue. Stop for setup approval. Reuse the exact export.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
+```
+
+Check `first-job/job.json`. Stop unless `spec` and `sha256` match the reviewed export and digest. Review the module and imports. Run `node first-job/worker.mjs check-module` to import it with your permissions. Require exit 0 and `{"status":"loaded"}`. Skip the printed `demo-1`. Save once as `report-1`.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
@@ -132,7 +140,7 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-For new workers, use [first-worker 0.57.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
+For new workers, use [first-worker 0.69.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.

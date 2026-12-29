@@ -1305,6 +1305,8 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   assert.deepEqual(readdirSync(cwd), []);
   const first = install();
   assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /node worker\.mjs work-checked november 2026-11 &&/);
+  assert.doesNotMatch(first.stdout, /node worker\.mjs work /);
   assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "check-result-sdk.mjs", "check-result.mjs", "jobs", "package.json", "save-csv.mjs", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
   for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
     assert.deepEqual(readFileSync(join(path, file)), readFileSync(new URL("./first-export/" + file, import.meta.url)));
@@ -1327,6 +1329,7 @@ test("--init keeps a CSV retry in the original queue before and after submission
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /separate queue.*do not resubmit.*node worker\.mjs status ID.*month/);
+    assert.doesNotMatch(result.stderr, /work-checked|node worker\.mjs work /);
     assert.deepEqual(contents(parent), before);
     assert.equal(existsSync(join(starter, "first-export")), false);
   };

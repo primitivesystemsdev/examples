@@ -78,7 +78,23 @@ Read all three files. If you trust them, compare the original input in the same 
 node "$cli" --compare-job review --timeout-seconds 120 < sample.json
 ```
 
-Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. If you see `hostedTrialIssue`, stop before building or uploading. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#check-the-bundle) before deciding whether to host it. No upload or deployment has taken place.
+Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. If you see `hostedTrialIssue`, stop before building or uploading. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#input-and-result-limits) before deciding whether to host it. No upload or deployment has taken place.
+
+**What if the laptop shuts down after sending the request?** Stay in the original `forecast-worker/` with `cli` set to the checkout’s `examples/first-worker.mjs`. If you already tried a hosted submission, [read the original records](../../examples/bring-a-job/TERMINAL.md#read-the-original-records) instead. Otherwise, [review the offline rehearsal](../../examples/bring-a-job/check-answer.mjs). It uses a simulated service and temporary records.
+
+```sh
+(
+  set -o pipefail
+  unset JOBS_API_KEY
+  node "${cli:?}" --check-stage route-demo-1 measure review --timeout-seconds 120 < sample.json &&
+    node first-job/worker.mjs result-checked route-demo-1 < sample.json |
+    node "${cli%/*}/bring-a-job/check-answer.mjs" review sample.json --rehearse
+)
+```
+
+Stop on any error. Expect `"timeoutSeconds":120`, `"simulationOnly":true` and one simulated run in each case. After a saved reply, `unverified` means you have a receipt but still need to check the answer. After a lost reply, `unknown` means you can’t tell whether the request was accepted. Never submit again to find out.
+
+To [prepare one hosted trial](../../examples/bring-a-job/TERMINAL.md#start-with-the-local-match), keep this stage with `scratch=$(pwd -P)` and `stage="$scratch/review"`. Use the longer job’s build step and `local_id=route-demo-1`. The separate npm example uses `demo-1` and 30 seconds. Get separate approval to upload code and to spend credit on a run.
 
 ## Compare your saved report locally
 

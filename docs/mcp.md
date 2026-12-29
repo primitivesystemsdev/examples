@@ -43,6 +43,8 @@ Expect six entries and `https://primitivesystems.dev/mcp`. Use that read-only en
 
 ## Try all five tools without an account
 
+**Looking for your first worker?** [Connect your editor with MCPM](mcp-clients.md#mcpm) or [open the tool form in Neovim](mcp-clients.md#neovim-with-mcphub). Ask `get_example` for `worker` to find the SQLite exercise. The script below checks prices and limits without starting a worker.
+
 Inspect [estimate-job.mjs](../examples/estimate-job.mjs) and run it with Node 24 from the repository root. It sends fixed public questions to [Primitive Systems](https://primitivesystems.dev/agents) over HTTPS. There are no package dependencies, credentials, job submissions or billing actions.
 
 ```sh

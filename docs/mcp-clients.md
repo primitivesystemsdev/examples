@@ -22,6 +22,8 @@ In a new chat, ask one question.
 
 Look for **Run a first Node.js worker locally** and `node worker.mjs work-next`. That command takes the next pending job. Only try it in the [isolated sample queue](../README.md#close-the-terminal-before-your-csv-is-ready). To disconnect, remove the server you added from the editor’s MCP settings.
 
+**Want to close the terminal before pickup?** The commands in the reply finish the export in one go. To test a restart with a fresh SQLite template on Node 24.24+ (24.x), [save November and close the terminal](first-worker.md#start-a-new-nodejs-project-on-github). The second block finishes just November and verifies the file. If the two processes can’t share a persistent disk, [check where a 90-second report can run](first-worker.md#where-should-a-90-second-report-run).
+
 ## How many workers would meet a deadline?
 
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
@@ -166,6 +168,8 @@ Review `mcpm_primitive-systems` before enabling it. Expect just the local proxy 
 
 Check that your client lists `get_example`, then ask the [read-only worker question](#find-the-csv-worker-in-vs-code-or-cursor) using the name your client shows in place of `primitiveDocs`.
 
+For MCPM’s second example, [check one export with a retry](#check-the-answer-1) before disconnecting. It uses `job_limits` and `estimate_job`.
+
 To remove just this project's connection, run `mcpm client edit cursor --file .cursor/mcp.json --remove-server primitive-systems` and restart Cursor. The global entry stays available.
 
 ### Check the answer
@@ -234,7 +238,7 @@ Skip this setup if you already have a project configuration or this server. In a
 
 Open Neovim there and run `:MCPHub`. When prompted, review the whole file before choosing **Allow**. Press Enter on `primitiveDocs`, then on `get_example`. The four other tools can still appear disabled. Set `example` to `worker` and choose **Submit**. Look for **Run a first Node.js worker locally** and the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker). The tool only returns instructions.
 
-[Try the worker](first-worker.md#start-a-new-nodejs-project-on-github) separately. The November example verifies a 100,000-row CSV. Run the second block again to check the saved file without picking up another request.
+[Try the November template](first-worker.md#start-a-new-nodejs-project-on-github) with Node 24.24+ on 24.x. Use its two blocks in place of the returned commands so you can close the terminal before pickup and verify a 100,000-row CSV after reopening. Run the second block again to check the saved file without picking up another request.
 
 To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you created and restart the hub.
 

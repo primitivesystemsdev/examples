@@ -8,7 +8,7 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Considering Primitive for this stock forecast? [Compare both calculations locally](#connect-a-development-project) before choosing where to run it.
 
-Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library. [Backtest a forecast against later sales](stockroom/README.md#would-the-forecast-have-covered-last-weeks-sales) and resume after a restart.
+Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library. [Backtest a forecast against later sales](stockroom/README.md#would-the-forecast-have-covered-last-weeks-sales) from the [worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.3.0) or [check two four-week deliveries](stockroom/README.md#compare-a-four-week-delivery).
 
 Compare delivery dates in [Jupyter](stockroom.ipynb) or [marimo](stockroom/README.md#how-many-weeks-can-you-wait-for-a-delivery). After closing the notebook, [price two case sizes from the saved forecast](PACKING.md). To see the shortfall for your own CSV, [run the Streamlit planner](stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit).
 

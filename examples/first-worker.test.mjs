@@ -192,6 +192,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /--init --postgres --tanstack\n +Create [\s\S]*never changes your app/);
   assert.match(help.stdout, /^ +--plan-next-report\n +From your Next\.js 16 package root/m);
   assert.match(help.stdout, /^ +--init --postgres --nextjs$/m);
+  assert.match(help.stdout, /^ +--init --postgres --nextjs --fit-app$/m);
   assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
   assert.match(help.stdout, /After a timeout, confirm again/);
   assert.equal(help.stderr, "");
@@ -383,7 +384,8 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   mkdirSync(chosen);
   for (const args of [
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
-    ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"], ["--stage-job", "one", "quote", "out"],
+    ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"],
+    ["--init", "--postgres", "--nextjs", "--fit-app"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
     ["--inspect-trial", "records"], ["--inspect-trial", "records", "--expect-review", "a".repeat(64)],
@@ -1181,6 +1183,7 @@ test("--init --postgres rejects mixed options and missing assets before writing"
 
 const tanstackInit = ["--init", "--postgres", "--tanstack"];
 const nextjsInit = ["--init", "--postgres", "--nextjs"];
+const fitInit = [...nextjsInit, "--fit-app"];
 const initIn = (cwd, args, script = command) => spawnSync(process.execPath, [script, ...args], {
   cwd, env: {}, encoding: "utf8", timeout: 10_000,
 });
@@ -1252,6 +1255,33 @@ test("--plan-next-report rejects extra flags and npm workspace changes before di
   assert.equal(existsSync(log), false);
 });
 
+test("--fit-app accepts only the exact Next.js init command", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  for (const args of [
+    ["--fit-app"], ["--init", "--postgres", "--fit-app", "--nextjs"], [...tanstackInit, "--fit-app"],
+    [...fitInit, "--separate-state"], [...fitInit, "--fit-app"], [...fitInit, canary],
+    [...fitInit, "--plan-next-report"], ["--stage-job", "id", "job", "out", "--timeout-seconds", "--fit-app"],
+  ]) {
+    const result = run(t, args, script);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^REFUSED_USAGE\n/);
+  }
+  assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("--fit-app stops before creating a worker if a route group could claim the path", (t) => {
+  const cwd = tempDir(t);
+  writeFileSync(join(cwd, "package.json"), "{}");
+  mkdirSync(join(cwd, "app", `(${canary})`, "reports"), { recursive: true });
+  const result = initIn(cwd, fitInit);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /^REFUSED_UNCERTAIN_ROUTE\n/);
+  assert.ok(!result.stderr.includes(canary));
+  assert.deepEqual(readdirSync(cwd).sort(), ["app", "package.json"]);
+});
+
 function checkAppGuide(output, section, alternate, revision) {
   const guide = `https://github.com/primitivesystemsdev/examples/blob/${revision}/examples/`;
   assert.deepEqual(output.match(/^https:\/\/\S+/gm), [guide + section]);
@@ -1271,6 +1301,48 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
   assert.doesNotMatch(base.stdout, /tanstack|next\.js|\/api\/reports/i);
   const expected = contents(join(plain, "postgres-worker"));
   assert.equal(expected.size, 18);
+
+  await t.test("--fit-app keeps the reports page and fits only the inactive templates", () => {
+    const cwd = tempDir(t);
+    mkdirSync(join(cwd, "src/app/reports"), { recursive: true });
+    writeFileSync(join(cwd, "package.json"), "{}");
+    writeFileSync(join(cwd, "src/app/reports/page.tsx"), "my reports page");
+    writeFileSync(join(cwd, "next.config.mjs"), "throw Error('app code ran')");
+    const before = contents(cwd);
+    const result = initIn(cwd, fitInit);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    for (const step of [
+      "route.ts.template -> src/app/api/reports/[[...path]]/route.ts",
+      "client.ts.template -> src/lib/order-report.ts",
+      "NovemberReport.tsx.template -> src/app/NovemberReport.tsx",
+      "src/lib/report-access.ts", "basePath", "authorizedReportOwner", "reportOrigin", "original ID and month",
+    ]) assert.ok(result.stdout.includes(step), step);
+    assert.doesNotMatch(result.stdout, /Reserve \/reports|Keep an existing reports page/);
+    const root = join(cwd, "postgres-worker");
+    const files = contents(root);
+    const template = name => files.get(join("nextjs", name + ".template"));
+    assert.equal(files.size, expected.size + 3);
+    for (const [name, data] of expected) assert.deepEqual(files.get(name), data, name);
+    const route = template("route.ts").toString();
+    assert.ok(route.includes('from "../../../../../postgres-worker/server/route.mjs"'));
+    assert.ok(route.includes('from "../../../../lib/report-access"'));
+    assert.ok(route.includes('import { reportPath } from "../../../../lib/order-report"'));
+    assert.ok(route.includes("handleReportRequest(request, owner, pool, reportPath)"));
+    assert.ok(template("client.ts").toString().includes('export const reportPath: "/reports" | "/api/reports" = "/api/reports"'));
+    assert.deepEqual(template("NovemberReport.tsx"), readFileSync(new URL("./next-postgres/NovemberReport.tsx", import.meta.url)));
+
+    const saved = contents(cwd);
+    const retry = initIn(cwd, fitInit);
+    assert.equal(retry.status, 2);
+    assert.equal(retry.stdout, "");
+    assert.match(retry.stderr, /^REFUSED_WORKER_EXISTS\n/);
+    assert.deepEqual(contents(cwd), saved);
+    rmSync(root, { recursive: true });
+    assert.deepEqual(contents(cwd), before);
+    assert.deepEqual(readdirSync(join(cwd, "src")), ["app"]);
+    assert.deepEqual(readdirSync(join(cwd, "src/app")), ["reports"]);
+  });
 
   // Reuse the plain setup above as the baseline.
   await t.test("--nextjs adds three inactive templates to the same base", () => {
@@ -1427,6 +1499,11 @@ test("--init --postgres --tanstack and --nextjs need all their templates before 
   restoreNext();
   const next = initIn(tempDir(t), nextjsInit, script);
   assert.equal(next.status, 0, next.stderr);
+
+  // Fitted setup needs the planner. Ordinary setup above worked without it.
+  const missingPlanner = run(t, fitInit, script);
+  assert.equal(missingPlanner.status, 1);
+  assert.equal(missingPlanner.stdout, "");
 
   // Each variant needs both service files before it can create a directory.
   for (const file of service) {

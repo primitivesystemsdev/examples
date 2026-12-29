@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { fitNextReport } from "./plan-route.mjs";
+
+const templates = Object.freeze(Object.fromEntries(
+  ["route.ts", "client.ts", "NovemberReport.tsx"].map(name =>
+    [name, readFileSync(new URL(name, import.meta.url), "utf8")]),
+));
 
 const script = fileURLToPath(new URL("./plan-route.mjs", import.meta.url));
 
@@ -33,6 +40,19 @@ function snapshot(root) {
     const { mode, size, mtimeMs } = lstatSync(join(root, path));
     return { path, mode, size, mtimeMs };
   });
+}
+
+// Keep cwd changes synchronous and restore the runner's directory even on a failed assertion.
+function fit(root, input = templates) {
+  const before = snapshot(root);
+  const previous = process.cwd();
+  try {
+    process.chdir(root);
+    return fitNextReport(input);
+  } finally {
+    process.chdir(previous);
+    assert.deepEqual(snapshot(root), before);
+  }
 }
 
 function launch(root, args = []) {
@@ -117,15 +137,49 @@ for (const expected of plans) {
     assert.match(result.stdout, /Keep the original path and database/);
     assert.equal(run(root).stdout, result.stdout);
   });
+
+  test(`fits inactive templates for ${expected.name}`, (t) => {
+    const root = fixture(t, ["package.json", ...expected.paths]);
+    const parent = posix.dirname(expected.route);
+    const toLib = posix.relative(parent, expected.lib);
+    const toWorker = posix.relative(parent, "postgres-worker");
+    const moved = expected.mount === "/api/reports";
+    const panel = expected.lib === "lib" ? "app/NovemberReport.tsx" : "src/app/NovemberReport.tsx";
+
+    // Match the complete source, including every session, origin and owner check.
+    let route = templates["route.ts"]
+      .replace("app/reports/[[...path]]/route.ts", expected.route)
+      .replace("../../../lib/report-access", `${toLib}/report-access`)
+      .replace("../../../postgres-worker/", `${toWorker}/`);
+    if (moved) {
+      route = route.replace("\n\nexport const runtime",
+        `\nimport { reportPath } from "${toLib}/order-report";\n\nexport const runtime`)
+        .replace("request, owner, pool)", "request, owner, pool, reportPath)");
+    }
+    const client = templates["client.ts"].replace(
+      'export const reportPath: "/reports" | "/api/reports" = "/reports";',
+      `export const reportPath: "/reports" | "/api/reports" = "${expected.mount}";`,
+    );
+    assert.deepEqual(fit(root), {
+      ok: true,
+      templates: { "route.ts": route, "client.ts": client, "NovemberReport.tsx": templates["NovemberReport.tsx"] },
+      route: expected.route, panel, client: `${expected.lib}/order-report.ts`,
+      access: `${expected.lib}/report-access.ts`, reportPath: expected.mount,
+    });
+  });
 }
 
 test("unrelated route groups leave both plans and all imports unchanged", (t) => {
   for (const [app, extra] of [["app", []], ["src/app", ["src/app/reports/page.tsx"]]]) {
     const paths = ["package.json", `${app}/`, ...extra];
-    const plain = run(fixture(t, paths));
-    const grouped = run(fixture(t, [
+    const plainRoot = fixture(t, paths);
+    const groupedRoot = fixture(t, [
       ...paths, `${app}/(marketing)/page.tsx`, `${app}/(private-name)/(landing)/(content)/news/[slug]/page.tsx`,
-    ]));
+    ]);
+    const plain = run(plainRoot);
+    const grouped = run(groupedRoot);
+    assert.equal(fit(groupedRoot).ok, true);
+    assert.deepEqual(fit(groupedRoot), fit(plainRoot));
     assert.equal(plain.status, 0);
     assert.equal(grouped.status, 0);
     assert.equal(grouped.stderr, "");
@@ -133,10 +187,31 @@ test("unrelated route groups leave both plans and all imports unchanged", (t) =>
   }
 });
 
-test("keeps an existing worker", (t) => {
-  const result = run(fixture(t, [
+test("fitting refuses incomplete or changed sources without exposing their contents", (t) => {
+  const root = fixture(t, ["package.json", "src/app/reports/page.tsx"]);
+  const refused = {
+    ok: false,
+    message: "REFUSED_TEMPLATE_DRIFT\nExpected the original Next.js route, client and panel templates.",
+  };
+  for (const name of Object.keys(templates)) {
+    const { [name]: original, ...rest } = templates;
+    assert.deepEqual(fit(root, rest), refused);
+    assert.deepEqual(fit(root, { ...rest, [name]: original + "// private-value\n" }), refused);
+  }
+  assert.deepEqual(fit(root, { ...templates, extra: "" }), refused);
+  assert.deepEqual(fit(root, { ...templates, "route.ts": templates["route.ts"].replace("!==", "===") }), refused);
+  assert.deepEqual(fit(root, { ...templates, get "client.ts"() { assert.fail("read an accessor"); } }), refused);
+  assert.deepEqual(fit(root, null), refused);
+});
+
+test("keeps an existing worker but refuses to fit a new one", (t) => {
+  const root = fixture(t, [
     "package.json", "app/", "postgres-worker/server/route.mjs", "postgres-worker/check-job-input.mjs",
-  ]));
+  ]);
+  const result = run(root);
+  assert.deepEqual(fit(root), {
+    ok: false, message: "REFUSED_WORKER_EXISTS\nKeep the existing postgres-worker and its saved requests.",
+  });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^Worker {2}postgres-worker\/ \(found, review and keep it\)$/m);
 });
@@ -203,7 +278,9 @@ const refusals = [
 
 for (const [name, code, paths, link, packageRoot = true] of refusals) {
   test(`refuses ${name}`, (t) => {
-    const result = run(fixture(t, packageRoot ? ["package.json", ...paths] : paths, link));
+    const root = fixture(t, packageRoot ? ["package.json", ...paths] : paths, link);
+    const result = run(root);
+    assert.deepEqual(fit(root), { ok: false, message: result.stderr.split("\n").slice(0, 2).join("\n") });
     assertRefused(result, code);
     assert.ok(!result.stderr.includes("private-name"));
   });

@@ -8,6 +8,8 @@ report could finish after the caller exits.
 
 **Have a report in your app?** [Run your own function with npm](quick-report.md#run-your-own-report-with-npm) and read the answer from a new terminal.
 
+**Writing `AGENTS.md`?** [Test a handoff in a fresh terminal](handoff.md). Recover the second report without picking up the first.
+
 **Want to run it without an app?** [Download the report worker](quick-report.md) and finish the sample from a fresh terminal. You only need Node.js to run it.
 
 **Using Worktrunk?** [Test a change in an agent checkout](worktrunk/README.md) with a disposable queue. Check which ignored files will move before copying a cache.
@@ -134,6 +136,9 @@ Keep the SQLite file on this machine and out of source control.
 
 ## Keep a local worker
 
+Already tried saving `sample-1`? [Check the save](#reopen-sample-1) before
+running anything else. Keep the original folder and SQLite files together.
+
 Start in the same directory with no `first-job/`. Initialization creates that
 directory without running your function or editing the caller. This example
 uses an ESM export and TypeScript syntax Node can strip. Review the generated
@@ -158,32 +163,44 @@ the file but Node can't, [check its imports](../../docs/first-worker.md#what-if-
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
-The request prints a `pending` receipt and exits. Open a new terminal in
-the same directory. Start a worker to pick up one request without its ID.
+### Reopen sample-1
+
+Open a new terminal in the same directory on the original disk. Even if
+the reply went missing, check the exact input before pickup.
 
 ```sh
-node first-job/worker.mjs work-next &&
-node first-job/worker.mjs status sample-1 &&
-node first-job/worker.mjs result sample-1
+node first-job/worker.mjs confirm sample-1 --input-file sample.json
 ```
 
-Expect `succeeded` and the same JSON as the direct call.
+Require `sample-1` and a matching status. Stop on errors or `conflict`, even with exit 0.
+For `succeeded`, skip pickup. For `pending`, with no active worker and
+approval to run the report, finish only this request.
+
+```sh
+node first-job/worker.mjs work-checked sample-1 --input-file sample.json
+```
+
+After a lost reply, confirm again. Once `sample-1` succeeds, read it.
+
+```sh
+node first-job/worker.mjs result-checked sample-1 --input-file sample.json
+```
+
+Expect the same JSON as the direct call.
 
 ```json
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
 
 The receipt covers 64 UTF-8 bytes. Its SHA-256 excludes the final newline
-printed by `result`. The test computes both from the direct call.
+printed by `result-checked`. The test computes both from the direct call.
 
 ```sh
-node first-job/worker.mjs request sample-1 < sample.json &&
-node first-job/worker.mjs work-next
+node first-job/worker.mjs summary
 ```
 
-The same ID and identical input bytes return the saved receipt. Expect `idle`
-on the last line. The test also checks that changing the budget under the
-same ID fails and leaves the original result intact.
+With only the sample, expect `{"pending":0,"completed":1}`. This count
+doesn't run anything. A plain `work-next` could start another request.
 
 Keep `first-job/requests.sqlite` private and use non-sensitive JSON within
 256 KiB each way. A crash or a competing worker can cause a calculation to
@@ -192,8 +209,9 @@ run again. Use a pure function and keep the code unchanged while work is pending
 ## Keep a worker running in a terminal
 
 The optional [serve.mjs](serve.mjs) picks up requests even after the app
-exits. Use macOS or Linux with Node 24.24+ on 24.x. After the queue above
-reports `idle`, start the loop from `examples/own-function`.
+exits. Use macOS or Linux with Node 24.24+ on 24.x. With no pending jobs
+and approval to process all new requests in that queue, start the loop
+from `examples/own-function`.
 
 ```sh
 node serve.mjs
@@ -357,18 +375,23 @@ If you send `durations` instead of `durationsMs`, the oldest request can keep
 failing and block later reports. For this small, pure calculation, run the
 app first and save the new request only if the app succeeds.
 
-From `examples/own-function` after the worker reports `idle`, try three more
-durations with a new ID.
+From `examples/own-function` with no worker running, try
+[three more durations](other-report.json) with a new ID.
 
 ```sh
-input='{"region":"West","budgetMs":200,"durationsMs":[85,200,230]}'
-printf '%s' "$input" | node app.mjs &&
-  printf '%s' "$input" | node first-job/worker.mjs request sample-2 &&
-  node first-job/worker.mjs work-next &&
-  node first-job/worker.mjs result sample-2
+node app.mjs < other-report.json &&
+  node first-job/worker.mjs request sample-2 --input-file other-report.json
 ```
 
-The first and last lines should agree. Expect `p95Ms` of 230 and `overBudget`
+After a lost reply, [confirm first](#reopen-sample-1) with `sample-2`
+and `other-report.json`. For an approved pending request, run only that ID.
+
+```sh
+node first-job/worker.mjs work-checked sample-2 --input-file other-report.json &&
+  node first-job/worker.mjs result-checked sample-2 --input-file other-report.json
+```
+
+The two results should agree. Expect `p95Ms` of 230 and `overBudget`
 of 1. The 200 ms request met the budget.
 
 ## Pick up several requests with just

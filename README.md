@@ -15,9 +15,10 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 | --- | --- |
 | A report function | Try one synthetic input with [TypeScript](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) or [Python](AGENTS.md#python-and-fastapi). If the request can finish on time and it’s safe to cancel, keep it inline. |
 | A Node app with a private, persistent disk | [Run a latency report inside your app](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) or [save your own function’s input](AGENTS.md#run-one-90-second-report). For a terminal-only CSV, [start here](#close-the-terminal-before-your-csv-is-ready). |
-| A report that needs live database rows | [Run a PostgreSQL query at pickup](examples/postgres-report/README.md). Try it with [Docker](examples/postgres-report/compose/README.md) or [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c). |
-| A serverless app with no worker yet | [Compare a saved forecast locally](examples/workspace-forecast/README.md#compare-before-choosing-a-host) before you upload anything. |
-| A standalone TypeScript calculation on a small snapshot | If it needs no network access, [try it on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Compare the answer and check the estimated cost before a paid development run. |
+| Live rows when the worker starts | Run a separate worker against the same PostgreSQL primary. Try a monthly report in [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md). For [custom SQL](examples/postgres-report/README.md), try overdue bills with [Docker](examples/postgres-report/compose/README.md) or [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c). |
+| A serverless app that can save a small, non-sensitive snapshot | For standalone TypeScript with no network access, compare [a forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [your own 90-second report](docs/first-worker.md#try-your-90-second-report-on-primitive) locally. Simulate a lost reply from Primitive in [Next.js](examples/next-hosted-report/README.md#rehearse-a-lost-reply) or [TanStack Start](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). |
+
+**Should a late order count?** [Try both totals with Node.js](docs/nextjs.md#choose-where-to-start). The approved snapshot stays at 1,250 cents. A live read includes the new order and returns 1,550.
 
 **What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
 
@@ -110,12 +111,9 @@ A `verified` receipt means every byte matches. The check leaves the file and que
 
 [See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
 
-- **Read live orders.** Run your own PostgreSQL worker with [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md).
-- **Use a fixed snapshot.** If your standalone TypeScript calculation needs no network or database, [match the saved answer locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). For small, non-sensitive inputs, try one paid Primitive development run from [TanStack Start](examples/tanstack-hosted-report/README.md), a [Next.js Server Action](examples/next-hosted-report/README.md) or the [terminal](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals.
+**Considering a paid Primitive run?** For a small, non-sensitive snapshot and standalone TypeScript, [match the answer locally and check the cost](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Try one development run from [Next.js](examples/next-hosted-report/README.md), [TanStack Start](examples/tanstack-hosted-report/README.md) or the [terminal](examples/bring-a-job/TERMINAL.md). Uploading code and spending credit need separate approvals.
 
-**Try a lost reply offline.** Download the [Next.js Server Action rehearsal](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba) or the [TanStack Start forecast](https://github.com/primitivesystemsdev/examples/releases/tag/start-offline-222ee508). Each ZIP includes the SDK. Open `START.md` and use Node 24.24+ on 24.x. No install, key or credit needed.
-
-[Compare the two Next.js examples](docs/nextjs.md#choose-where-to-start) or [pick a different first example](#pick-a-different-first-example).
+[Pick a different first example](#pick-a-different-first-example).
 
 **Just exploring?** [`--where --demo`](examples/first-worker-package/README.md#where-should-a-90-second-report-run) suggests `local_worker` for a sample report. [`--json`](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) simulates a crash and retry. Reusing the ID saves one record. Changing it saves two. Neither demo keeps a queue.
 

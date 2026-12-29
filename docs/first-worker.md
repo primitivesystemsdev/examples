@@ -1154,6 +1154,8 @@ The `--workspaces=false` flag keeps npm in the directory you chose. If your app 
 
 Plain `--init` creates a new `first-export` directory with the worker, CSV saver, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
 
+**Changed the worker?** [Compare the November CSV with the TypeScript job offline](../examples/first-export/COMPARE.md). The 0.1.1 starter includes the command.
+
 Each command runs in a separate process. `work november` runs only that request. Repeating it returns the same saved export. `node worker.mjs work-next` [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app, so it may pick up a different one. Don't use it to recover a lost reply. With nothing pending, it reports `idle`. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
 If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).

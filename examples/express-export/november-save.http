@@ -1,0 +1,7 @@
+### Save a brand-new synthetic November request
+# REPLACE PORT 0 with the port the server just printed.
+# Already sent this or lost the reply? Use november-status.http instead.
+PUT http://127.0.0.1:0/exports/november
+Content-Type: application/json
+
+{"month":"2026-11"}

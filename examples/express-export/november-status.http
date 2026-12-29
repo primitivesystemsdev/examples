@@ -1,0 +1,8 @@
+### Check November
+# REPLACE PORT 0 in both URLs with the port the server just printed.
+# Send one request at a time. Pending exports also return 200.
+GET http://127.0.0.1:0/exports/november
+
+### Download the ready CSV
+# Send only after the check shows month 2026-11 and status succeeded.
+GET http://127.0.0.1:0/exports/november/file

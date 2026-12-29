@@ -27,8 +27,9 @@ It calls the handler directly. It does not start Next.js or test your login.
 ## Set up the worker
 
 On the same host as Next.js, choose a new absolute directory outside the app,
-the web root and any release directory. From the same checkout, use the
-first-worker 0.8.1 generator. Stop on any error. Keep existing queues intact.
+the web root and any release directory. Use the generator from the same
+checkout. Review `local.mts` and its imports first. The module check loads them
+with your permissions. Stop on any error. Keep existing queues intact.
 
 ```sh
 export STATEMENT_PDF_DIR="$HOME/private-statements"
@@ -42,9 +43,13 @@ export STATEMENT_PDF_DIR="$HOME/private-statements"
     cp "$source_dir/jobs/statements.ts" "$STATEMENT_PDF_DIR/jobs/" &&
     cd "$STATEMENT_PDF_DIR" &&
     npm ci --workspaces=false --ignore-scripts --omit=dev --no-audit --no-fund &&
-    node "$cli" --init --from './local.mts#renderStatement' --name statements
+    node "$cli" --init --from './local.mts#renderStatement' --name statements &&
+    node first-job-statements/worker.mjs check-module
 )
 ```
+
+Expect `{"status":"loaded"}`. Skip the generator’s separate `demo-1` commands.
+Here the route saves the approved statement. You don’t need `sample.json`.
 
 ## Mount the route
 
@@ -90,6 +95,9 @@ finish one waiting job with the following command.
 ```sh
 (cd "$STATEMENT_PDF_DIR" && node first-job-statements/worker.mjs work-next)
 ```
+
+If you lose the worker reply, GET the same URL first. Repeating `work-next`
+can start a different statement.
 
 Keep the renderer and dependencies fixed while requests wait. The base64
 result must fit in 256 KiB of JSON. Before release, build your app, submit a

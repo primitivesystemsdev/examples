@@ -21,6 +21,24 @@ node server.mjs
 4. **getExport** — Send `GET /exports/november`. Expect 200, `status: succeeded`, 100,000 rows and 2,377,880 bytes. Even pending exports return 200 here.
 5. **downloadExport** — Send `GET /exports/november/file`. Compare the CSV’s raw byte count and SHA-256 with the receipt. A pending file returns 409. Missing or inconsistent stored bytes return 500.
 
+### Use a .http editor after a restart
+
+In VS Code REST Client or JetBrains HTTP Client, open [november-status.http](november-status.http) to check or download a saved export. Use [november-save.http](november-save.http) only for a brand-new synthetic request.
+
+To return to a saved export, start at the root of the original checkout.
+
+```sh
+cd examples/express-export &&
+test -f first-export/first-export.sqlite &&
+node server.mjs
+```
+
+If the file check fails or the server asks you to set up the worker, stop and find the original folder. Keep the database and any journal files together.
+
+1. Replace every port `0` in the file you use with the newly printed port. Update it after each restart.
+2. Send only the status GET. Pending exports also return 200. Check that `month` matches your original input, `2026-11`, then read `status`.
+3. For `pending`, [finish November](#try-the-three-requests-locally) separately when ready. Check again on the new port. For `succeeded`, send the file GET and compare the byte count and SHA-256 with the receipt. For anything else, use the [recovery table](#recover-after-a-lost-reply).
+
 ## Recover after a lost reply
 
 If you enabled [account history](README.md#find-an-export-from-another-device) before saving, a signed-in user can also find an export without the key. Those optional read routes are outside this contract.

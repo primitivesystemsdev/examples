@@ -10,6 +10,18 @@ Here a small Python command checks the bytes against the worker’s saved
 receipt. You can come back in another terminal and verify the file without
 running the export again.
 
+## Check a download on another machine
+
+Have the original tutorial CSV but no queue or receipt? Review [read-back.mjs](../examples/first-export/read-back.mjs) and save it beside the download. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Give it the month you asked for, even if the filename says something else.
+
+```sh
+node read-back.mjs 2026-11 november.csv
+```
+
+For November, expect 100,000 rows, 49,796,904 cents and 2,377,880 bytes. The script checks every line, including the month, row order, amount and final newline. It prints the SHA-256 so you can also compare it with a trusted receipt.
+
+If a byte differs, keep the download and check the month and reported line before requesting another copy. The script reads one file. It can't tell who created it. It applies only to the unchanged sample. For a different export, use the receipt check below and compare the contents with your own records.
+
 ## Get the two tools
 
 Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and

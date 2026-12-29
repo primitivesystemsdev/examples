@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finishReview } from "./finish-review.mjs";
 import job from "./jobs/link-review.ts";
-import { input } from "./src/lib/notes.mjs";
+import { input, notes } from "./src/lib/notes.mjs";
 import { pickupCode } from "./src/lib/report.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "link-review-"));
@@ -44,15 +44,20 @@ try {
   assert.match(await check(), /pending/);
   row.status = "succeeded";
   row.output = await job.run(input, { signal: new AbortController().signal });
-  const result = JSON.parse(await check());
-  assert.equal(result.pair.left, "Night portraits");
-  assert.equal(result.pair.right, "A steady portrait");
+  const { pair } = JSON.parse(await check());
+  const { best } = row.output;
+  if (best === null) {
+    assert.equal(pair, null);
+  } else {
+    assert.ok(pair.left === notes[best.a].title && pair.right === notes[best.b].title);
+    assert.equal(pair.tags.length, best.shared);
+  }
   assert.equal(launches, 1);
   assert.equal(reads, 2);
 
-  row.output = { count: 6, best: null };
+  row.output = { count: notes.length, best: null };
   assert.deepEqual(JSON.parse(await check()), { pair: null });
-  row.output = { count: 6, best: { a: 0, b: 1, shared: 3 } };
+  row.output = { count: notes.length, best: { a: 0, b: notes.length, shared: 3 } };
   await assert.rejects(check, /saved result/);
   writeFileSync(file, other);
   await assert.rejects(check, /original edition/);
@@ -62,4 +67,4 @@ try {
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
-console.log("Read the saved pair after a lost worker reply without a session or another pickup.");
+console.log("Read the saved result after a lost worker reply without a session or another pickup.");

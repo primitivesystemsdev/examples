@@ -17,6 +17,8 @@ Not sure you need a queue at all? [Start with one report](https://primitivesyste
 
 To compare these workers inside a chat, [run the local MCP App](../examples/worker-planner/README.md). Try the example with a deadline of 44,000 ms. Report A runs for 45 seconds even when it starts immediately. A larger pool alone can’t fix that. Shorten or split that job, or change its deadline.
 
+**Two reports in Hermes?** [Compare a 90-second report with a 45-second one](../examples/hermes/report_slots/README.md). With a 100-second deadline, one worker can finish both on time if the second request arrives at least 35 seconds later. The command uses the numbers you supply. [Time the pair together](#how-long-do-two-real-runs-take) to see whether the estimate holds.
+
 ## Follow report F
 
 A slot runs one export at a time. Reports start in arrival order, with ties in input order.
@@ -164,6 +166,21 @@ node "/path/to/examples/worker-pilot/measure-pair.mjs" './src/report.ts#buildRep
 Choose a deadline from 1 to 120000 ms. Crossing it doesn’t stop a trial. Each pickup has a separate 120-second timeout. If a trial fails, check the app for leftover private `.first-worker-try-*` folders. If the answers differ, check the inputs, imports and any state the two processes share.
 
 Already saved the final `--size` summary for two arrivals at zero? [Try other deadlines offline](../examples/worker-planner/TRACE.md#try-a-new-deadline-for-two-customers) without running your code again. That comparison uses calculation time alone.
+
+### How often did the pair miss?
+
+Keep one JSON line from each successful `measure-pair.mjs` run. Use the same trusted function, input, machine and deadline each time. This sample replays two local measurements without running the report.
+
+```sh
+node worker-pilot/check-pairs.mjs <<'PAIRS'
+{"deadlineMs":100,"elapsedMs":395,"resultsAgree":true,"bothMetDeadline":false,"modeledTwoSlotMisses":0}
+{"deadlineMs":100,"elapsedMs":407,"resultsAgree":true,"bothMetDeadline":false,"modeledTwoSlotMisses":0}
+PAIRS
+```
+
+Both pairs missed the 100 ms deadline. The slowest took 407 ms. `missedWithZeroModeledLate: 2` means both missed even though the calculation times alone predicted no misses. Check startup and shared resources before adding workers.
+
+For your own measurements, run `node worker-pilot/check-pairs.mjs < runs.ndjson` from the examples root. Supply 2 to 1,000 unedited rows, up to 256 KiB total. The check rejects mixed deadlines. It can't tell which code or input you ran. It counts only the rows you kept, so report failed trials separately.
 
 ## Read the JSON
 

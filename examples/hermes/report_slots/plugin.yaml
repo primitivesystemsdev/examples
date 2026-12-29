@@ -1,0 +1,6 @@
+name: report_slots
+version: "1.0.0"
+description: Compare one and two worker slots for a pair of reports using local timing estimates.
+requires_hermes: ">=1.1.2"
+provides_tools:
+  - compare_report_slots

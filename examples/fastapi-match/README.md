@@ -170,10 +170,85 @@ reserved credit for one run. Your final charge can differ. Use the estimate
 from your own files. Stop if the comparison fails or the estimate exceeds
 your limit.
 
-If you decide to [run it on Primitive](../django-match/README.md#optional-separate-hosted-run),
-you’ll need a project, credit and separate approval to spend it. Only the
-TypeScript job runs there. Keep the hosted request separate from the original receipt.
-A local match grants no permission to upload or spend credit.
+If you need to compare one development run, choose either the [Node server
+integration](../django-match/README.md#optional-separate-hosted-run) or the
+[terminal below](#use-the-invoice-files-in-a-terminal). Only the TypeScript
+job runs on Primitive. Upload and credit use each require separate approval.
+A match covers one input. Keep the original Python receipt and queue.
+
+### Use the invoice files in a terminal
+
+**Already tried to submit?** [Read the original records](../bring-a-job/TERMINAL.md#read-the-original-records)
+and stop. After an uncertain upload, check the active version first.
+
+For one operator on a private persistent disk, keep the checkout, Node 24,
+verified `cli`, `scratch` and `stage` from the matching replay and previews.
+If the starter linked you to an older checkout, use this checkout for the
+check and keep the original March files. Leave the Python queue in place.
+Set `invoice` below to match the original request. All four samples return
+two invoices, so the answer alone can't identify which one you ran.
+
+| Saved request | `invoice` |
+| --- | --- |
+| [100-invoice calculation](WORKER.md#time-one-larger-calculation) | `measure` |
+| March receipt | `march` |
+| November receipt | `november` |
+| 12,000-cent demo | `equal-invoices` |
+
+From the examples root, set your credit limit and an unused absolute records
+path outside Git and synced folders. The [offline check](prepare_trial.py)
+compares the selected sample and job files byte for byte, checks both
+estimates and saves `comparison.json` and `result.json`. It needs no app
+server, new queue or project key.
+
+```sh
+umask 077
+set +x
+unset JOBS_API_KEY job_name job_seconds job_cost reviewed_files
+invoice=measure
+max_credit=10000
+records="$HOME/invoice-trial"
+input_file="${stage:?}/input.json"
+test "${stage%/*}" = "${scratch:?}" &&
+matched=$(python3 -ISB examples/fastapi-match/prepare_trial.py "$invoice" "$stage" "$records" \
+  --max-credit-micro-usd "$max_credit") &&
+reviewed_files=$(shasum -a 256 "$input_file" "$stage/comparison.json" "$records/result.json") &&
+IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
+local_id=$(python3 -ISB -c 'import uuid; print(uuid.uuid4())') &&
+printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
+```
+
+Expect `payment-match, 30 seconds, 9000 micro-USD of credit` with CLI 0.2.0.
+This estimate sets no spending cap. Stop on any error. Keep existing records.
+You can stop here or [get the terminal helper](../bring-a-job/TERMINAL.md#get-the-terminal-helper).
+Return here after verifying the ZIP. Use your tools path if you changed it.
+
+```sh
+trial="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/terminal.mjs"
+test -f "$trial" && test -x "${cli:?}" &&
+  node "${trial%/*}/check-answer.mjs" "$stage" "$input_file" --rehearse < "$records/result.json"
+```
+
+Expect a simulated lost reply with `unknown`. Stay in this shell and keep
+the original Python stage. For a separately approved development
+trial, continue at [Check the destination](../bring-a-job/TERMINAL.md#check-the-destination-before-you-deploy).
+You've already saved and checked the answer here. Skip the Node worker
+steps. Keep the Python stage and replace the guide's `measure-trial` with
+your actual `records` path. If the plan expires before upload, use the
+invoice steps here with a fresh records folder. Only `matched` confirms
+agreement with the saved answer. A different answer can still cost credit.
+
+**Missing the local answer after acceptance?** Only after the [offline check](../bring-a-job/TERMINAL.md#read-the-original-records)
+confirms `accepted`, stop writers and check that `result.json` is missing
+in the original records directory. Restore the original `stage`, `records`
+and `trial` paths. Use the saved Python files with the verified ZIP.
+
+```sh
+(unset JOBS_API_KEY && node "${trial%/*}/restore-answer.mjs" "${records:?}" \
+  "${stage:?}/input.json" < "$stage/result.json")
+```
+
+Expect `restored`. That only restores the local answer. Resume the read steps.
 
 ## Check your own totals
 

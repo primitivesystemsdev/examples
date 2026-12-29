@@ -14,8 +14,12 @@ from compare import (  # noqa: E402
 )
 
 
+NOVEMBER = {"payment": 125, "invoices": [50, 75, 200]}
+LARGE = {"payment": 250_000, "invoices": [2_500] * 98 + [125_000, 125_000]}
+
+
 def november():
-    sample = encode({"payment": 125, "invoices": [50, 75, 200]}).encode()
+    sample = encode(NOVEMBER).encode()
     expected = {"id": "november", "revision": REVISION, "state": "succeeded",
                 "inputSha256": digest(sample), "result": RESULT}
     if sys.stdin is None or sys.stdin.isatty():
@@ -37,7 +41,7 @@ def measure():
     from app_jobs.calculation import calculate
 
     # Two equal invoices suffice. No single invoice can cover the payment.
-    batch = {"payment": 250_000, "invoices": [2_500] * 98 + [125_000, 125_000]}
+    batch = LARGE
     start = perf_counter_ns()
     result = calculate(batch)
     elapsed = perf_counter_ns() - start

@@ -16,7 +16,7 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.62.1 installed. Choose the file and named export before setup.
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.63.0 installed. Choose the file and named export before setup.
 
 - **Fresh trial.** Save [the sample query](../../examples/postgres-report/README.md#try-a-query) as `bills.mts` in the root of a private trial app. Stop if that file already exists. The command below uses `./bills.mts#buildReport`.
 - **Existing report.** Use your reviewed module in place. Replace the last argument with its path and export, for example `./src/bills.mts#buildReport`. Don't copy the sample over it.
@@ -39,8 +39,8 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.62.1" || found !== script) {
-    console.error(`Need ${pkg}@0.62.1. Check ${file}.`)
+  if (name !== pkg || version !== "0.63.0" || found !== script) {
+    console.error(`Need ${pkg}@0.63.0. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&

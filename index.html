@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-dlA/dZnhkiFSgydI8YJhU3vnJR9YqVnznZzXCeVzgPo='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-jW8552qeR4EyBQz0qcWLDGESj2rD7aV6FMITeAjViAw='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -168,6 +168,13 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         </table>
         <p id="excerpt"></p>
         <p id="explain"></p>
+        <details id="save" hidden>
+          <summary>Save the full schedule as CSV</summary>
+          <p id="save-note">This saves every job in the current chart, including hidden rows. The file stays on this device. Timings can be sensitive, so keep it private.</p>
+          <button type="button" id="save-csv" aria-describedby="save-note">Save worker-schedule.csv</button>
+          <p id="save-error" role="alert" hidden></p>
+        </details>
+        <p id="save-unavailable" hidden>CSV download is unavailable in this browser. <a href="https://github.com/primitivesystemsdev/examples/blob/main/worker-pilot/README.md#when-does-each-export-start">Save the schedule from a terminal</a>.</p>
       </section>
       <details id="editor">
         <summary>Use your own timings</summary>
@@ -333,10 +340,25 @@ const demoTrace = `0,45000
 10000,15000
 `;
 
+// Only pass the validated integer rows and schedule from the same replay.
+function scheduleCsv(rows, schedule, deadlineMs) {
+  const lines = ["row,slot,arrivalMs,startMs,finishMs,dueMs,waitMs,runMs,totalMs,lateMs,outcome"];
+  for (const [i, job] of schedule.entries()) {
+    const [arrivalMs, runMs] = rows[i];
+    const dueMs = arrivalMs + deadlineMs;
+    const lateMs = Math.max(0, job.finishMs - dueMs);
+    const outcome = runMs > deadlineMs ? "run_too_long" : lateMs ? "queue_delay" : "on_time";
+    lines.push([i + 1, job.slot + 1, arrivalMs, job.startMs, job.finishMs, dueMs,
+      job.waitMs, runMs, job.totalMs, lateMs, outcome].join(","));
+  }
+  return lines.join("\n") + "\n";
+}
+
 
 const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
 const VISIBLE_JOBS = 10;
+const REVOKE_DELAY_MS = 40_000;
 
 const byId = (id) => document.getElementById(id);
 const [slotsInput, secondsInput, timingsInput] = ['slots', 'seconds', 'timings'].map(byId);
@@ -495,6 +517,10 @@ function refresh() {
   if (ready) aggregates = renderResults(slots, deadlineMs);
   else showFit('', null);
   byId('results').hidden = !ready;
+  showMessage('save-error', '');
+  byId('save-csv').textContent = ready
+    ? `Save ${usingCustom ? 'your' : 'the example'} schedule (${plural(activeRows.length, 'job')})`
+    : 'Save worker-schedule.csv';
   const sample = ready && !usingCustom;
   byId('agent').hidden = !sample;
   // Once each job can start immediately, more slots cannot improve the example.
@@ -544,6 +570,31 @@ function chooseSlots(slots) {
   slotsInput.value = String(slots);
   refresh();
 }
+
+// Builds the file from the current state on each click, so no old copy can be saved.
+function saveSchedule() {
+  const slots = readSlots();
+  const deadlineMs = readDeadlineMs();
+  if (!activeRows || !slots || !deadlineMs) return;
+  const { schedule } = replay(activeRows, { slots, deadlineMs });
+  const csv = scheduleCsv(activeRows, schedule, deadlineMs);
+  showMessage('save-error', '');
+  try {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    // Give the browser time to start reading the object URL.
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+    Object.assign(document.createElement('a'), { href: url, download: 'worker-schedule.csv' }).click();
+  } catch {
+    showMessage('save-error', 'Couldn’t create the CSV here. Keep the original timings and try the terminal command.');
+  }
+}
+
+const canSave = 'download' in document.createElement('a')
+  && typeof Blob === 'function' && typeof URL !== 'undefined'
+  && typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function';
+byId('save').hidden = !canSave;
+byId('save-unavailable').hidden = canSave;
+if (canSave) byId('save-csv').addEventListener('click', saveSchedule);
 
 byId('trial').addEventListener('input', showTrial);
 slotsInput.addEventListener('input', refresh);

@@ -89,6 +89,8 @@ Expect `"path":"local_worker"` for the sample 90-second report. The report must 
 
 ### Choose your function
 
+**Inside a Next.js route group or dynamic segment?** The pinned npm command below rejects `(dashboard)` and `[id]` directories. Keep the calculation in `src/report.mts` or [try the literal route path with the source checkout](README.md#keep-a-report-in-a-nextjs-route-folder).
+
 **Have a report already?** Skip the next block. Work in its package with a small synthetic `sample.json` it accepts. Replace `./report.mts#buildReport` at setup with your file and named export, such as `./src/latency.mjs#summarize`. Node must load the module directly. Export a function that takes one JSON value and returns a JSON value or a promise for one. Keep each under 256 KiB. The timed worker below passes no environment variables and treats extra stdout as a failure, so remove `console.log` calls and don't start other processes.
 
 **Starting from scratch?** Try this in a private directory. A count this small can stay inline in a real app. To try your own calculation, replace the function and sample before setup.

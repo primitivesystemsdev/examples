@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -65,6 +65,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           --timing adds calculationMs for one call including awaited work.
           It excludes module loading, JSON parsing and saving the result.
           Allow 120000 ms for a 90-second job. Default 30000, range 1-3600000.
+          In a Next.js app, quote (name) and [name] folders. This review runs no app code.
+          primitive-first-worker --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
+          [id] is a literal folder name and is never expanded. Put a synthetic id in
+          sample.json if needed. There is no Next.js runtime or path alias support. Export a
+          pure function from its own file. Keep pages and route handlers separate.
   --init  Create a new first-export directory with the SQLite worker and tests.
           In a new worker, work-checked ID YYYY-MM checks the saved month.
           Already requested a CSV? Skip setup. In the original trusted
@@ -101,6 +106,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           its ID to --stage-job. For HTTP, see forecast-worker/route-demo.mjs.
   --init --from './src/report.ts#buildReport'
           Create first-job for your trusted .ts, .mts or .mjs function.
+          For Next.js, quote './app/(dashboard)/reports/[id]/report.mts#buildReport'.
           Review your code first. check-module imports it without calling
           the function. preview, work-checked and work-next run your code.
           Request a job from Node with first-job/client.mjs. For a Fetch
@@ -182,13 +188,15 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           one line separated by spaces. Use --terminal for the terminal helper
           (up to 3600 seconds). The Next.js example stops at 120 seconds.
           Offline and read-only. This does not check a destination or approve a run.
-  --inspect-trial RECORDS_DIRECTORY
+  --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256]
           Lost a reply from the hosted terminal trial? Wait for the writer to stop.
           Read trial.sqlite offline without a key on macOS or Linux. Use the original
           private folder on the same machine and user account, without links or backups.
+          To check the folder against your original approval notes, pass --expect-review
+          with the 64 lowercase hex characters of the review SHA-256. A mismatch prints no ID.
           Exit 0 recovers a locally saved run ID. Keep it private. The hosted result
           remains unverified. Use the terminal helper's read step to check the answer.
-          Exit 1 means prepared, unknown or unreadable. Never submit again to check.
+          Exit 1 means prepared, unknown, unreadable or a mismatch. Never submit again to check.
   --help Print this help without running anything
 
   --run-free-sample [--save-csv NEW_FILE]
@@ -944,7 +952,7 @@ async function hostedSample(output) {
 
 // Read the original terminal.mjs ledger (hosted-trial-7958fa36). Never load the
 // runtime, the SDK or project code. Local hashes can only catch accidental changes.
-function inspectTrial(directory) {
+function inspectTrial(directory, expectedReview) {
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const digest = value => hash("sha256", JSON.stringify(value));
   const valid = (value, format) => typeof value === "string" && format.test(value);
@@ -1005,6 +1013,11 @@ function inspectTrial(directory) {
       !Object.hasOwn(row, "binding") && !Object.hasOwn(row, "createdAt"));
     process.exitCode = 1;
   }
+  if (expectedReview !== undefined && reviewSha256 !== expectedReview) {
+    console.error("The saved review does not match. Check the original folder and approval SHA-256. Do not submit again.");
+    process.exitCode = 1;
+    return;
+  }
   console.log(JSON.stringify(summary));
 }
 
@@ -1038,7 +1051,8 @@ const trying = args[0] === "--try-function" && args[1] && !args[1].startsWith("-
 const placing = args[0] === "--where";
 const sizing = args[0] === "--size";
 const trial = trials.get(args[0]);
-const inspect = args[0] === "--inspect-trial" && args.length === 2 && args[1] && !args[1].startsWith("-");
+const inspect = args[0] === "--inspect-trial" && args[1] && !args[1].startsWith("-") &&
+  (args.length === 2 || (args.length === 4 && args[2] === "--expect-review" && /^[0-9a-f]{64}$/.test(args[3])));
 const saveCsv = args.length === 3 && args[0] === "--run-free-sample" && args[1] === "--save-csv" &&
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const simple = saveCsv || inspect || !args.length || (args.length === 1 &&
@@ -1063,7 +1077,12 @@ function trialArguments({ count }) {
 }
 const validTrial = trial && trialArguments(trial);
 if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing && !trying))) {
-  console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
+  if (args[0] === "--inspect-trial" || args[0] === "--expect-review") {
+    console.error("Unexpected arguments. Use --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256]. " +
+      "Use 64 lowercase hex characters from the original approval. Do not submit again.");
+  } else {
+    console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
+  }
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
@@ -1091,7 +1110,7 @@ If you installed the npm package, reinstall it.`);
   await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000), timing);
 } else if (inspect) {
   try {
-    inspectTrial(args[1]);
+    inspectTrial(args[1], args[3]);
   } catch {
     console.error("Could not inspect the original private trial records. Keep the files. Do not submit again.");
     process.exitCode = 1;

@@ -267,7 +267,7 @@ Prepare the local record without sending input.
 (unset JOBS_API_KEY && node "${trial:?}" review "$records" "$local_id" < "${input_file:?}")
 ```
 
-Expect `prepared`. Check the IDs, version, digest, input and result hashes and estimate. Keep `trial.sqlite` with the original records. It holds the idempotency key. The helper checks price, available credit and the active version before submitting. Price and version can still change after those checks. Stop if you need a hard cap or version guarantee.
+Expect `prepared`. Check the IDs, version, digest, input and result hashes and estimate. Save the full `records` path and `reviewSha256` together in your private approval notes. Keep `trial.sqlite` with the original records. It holds the idempotency key. The helper checks price, available credit and the active version before submitting. Price and version can still change after those checks. Stop if you need a hard cap or version guarantee.
 
 Stay in the same shell. The block below checks the files against the hashes saved before upload. This matters for older downloads that can submit even when the local answer has gone missing. If the paths, hashes or answer are unavailable, stop.
 
@@ -287,29 +287,33 @@ Clear the write key immediately with `unset JOBS_API_KEY`. Keep the `runId` priv
 
 ## Read the original records
 
-Wait for the writer to stop. Use the original private folder on the same machine and user account, without symlinks. You don't need the app or stage. If you used a different path, restore it below. Keep `trial.sqlite` and `result.json` together. Never submit from a backup.
+Wait for the writer to stop. Keep `trial.sqlite` and `result.json` together in the original private folder on the same machine and user account, without symlinks. You don't need the app or stage. Never submit from a backup.
+
+Keep `records` from submission. In a new shell, restore the exact path from your private notes. For example, if you [changed folders](#check-the-destination-before-you-deploy) to `measure-trial-2`, restore `records="$HOME/measure-trial-2"` instead of resetting to `measure-trial`. Check the path before continuing.
 
 ```sh
 set +x
 unset JOBS_API_KEY
-records="$HOME/measure-trial"
+printf 'Reading %s\n' "${records:?Set records to the original submission folder first.}"
 ```
 
-**Check the receipt offline.** The [hosted-trial-7958fa36 download](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36) can print a `runId` from an incomplete receipt. Check the original records folder first. You don't need the helper or project IDs. Choose **one** command. Both read the original private folder and never submit or retry the job.
+**Check the receipt offline.** The [hosted-trial-7958fa36 download](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36) can print a `runId` from an incomplete receipt. Check the folder before using the helper. No project IDs or key needed.
 
-**Without GitHub CLI**, use npm 11 from a trusted directory, with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the package on first use. The inspection is local and needs no login or key.
+**Have the original approval?** Replace `REVIEW_SHA256` with the approved `reviewSha256` (64 lowercase hex characters) from your notes. Use npm 11 in a trusted directory with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the package. Inspection is local. Use the pinned npm version below for `--expect-review`. It checks the review before showing an ID.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --inspect-trial "${records:?}" --expect-review 'REVIEW_SHA256'
 ```
 
-**With GitHub CLI**, keep your installed gh-first-worker if it supports `inspect-trial` (v1.12.0 or later). [v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.16.0) also works. For a new install, [review the latest release](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) and pin its tag.
+**Lost the digest?** Only if you know the original folder, omit `--expect-review 'REVIEW_SHA256'` from the npm command or use [gh-first-worker](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) v1.12.0 or later as shown below. These path-only checks can't confirm the review. Compare the ID with the one you saved or reconcile in Runs before continuing. Two folders can both say `accepted`.
 
 ```sh
-gh first-worker inspect-trial "$records"
+gh first-worker inspect-trial "${records:?}"
 ```
 
-Exit 0 means `recordedStatus` is `accepted` and a local `runId` was found. Keep it private. Even then, `hostedResult` is `unverified`. Exit 1 means `prepared`, `unknown` or unreadable records. An npm error before any JSON tells you nothing about the run. Don't submit again to check. If the ledger is missing or damaged, stop and check Runs. Don't reconstruct it or guess a run ID. An empty list in Runs isn't approval to submit.
+- Exit 0 with `recordedStatus` of `accepted` recovers a private `runId`. The `hostedResult` is still `unverified`. Once you've identified the request, keep the same folder and use the read step below.
+- Review mismatch? Check the original path and approval notes. Never drop the check to get past a mismatch.
+- For `prepared`, `unknown`, missing or damaged records or any doubt about the request, stop and check Runs. An npm error before JSON tells you nothing about the run. Never submit again to check, even if Runs is empty.
 
 **Missing the charge on an accepted run?** If you used the [previous ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-68df1997), you can read the same records with the new one. After the offline check, run only the [download block](#get-the-terminal-helper) in a fresh tools directory. Come back here. Leave the old tools and records in place. Skip setup, deployment and submission.
 

@@ -412,6 +412,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
     const text = JSON.stringify(await read(step));
     assert.equal(text.includes("--run-free-sample"), step === "review_csv_launch");
     assert.equal(text.includes("--inspect-trial"), step === "inspect_terminal");
+    assert.equal(text.includes("--expect-review"), step === "inspect_terminal");
     if (["unsure", "check_csv"].includes(step)) assert.doesNotMatch(text, /npx|--save-csv/);
   }
   const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5";
@@ -428,7 +429,8 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.5 --inspect-trial "$records"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
+  assert.match(trial.review, /original approval notes.*Never copy.*If missing, stop/);
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();
   assert.equal(tools.size, 0);
@@ -440,6 +442,7 @@ test("the trial guide rejects extra data, accessors and unsupported steps withou
   const step = "review_csv_launch";
   for (const input of [
     undefined, null, [], {}, "private", { step: "private" }, { step: "constructor" },
+    { step: "inspect_terminal", reviewSha256: "private" },
     { step, records: "private" }, { step, [Symbol()]: "private" }, Object.create({ step }),
     { get step() { accessed = true; return step; } },
   ]) {

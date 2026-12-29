@@ -43,6 +43,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 | What you need | How to run it |
 | --- | --- |
+| Keep a calculation beside a Next.js route | [Run a report in `(dashboard)/reports/[id]`](#keep-a-report-in-a-nextjs-route-folder) with a local worker. |
 | Move your own calculation off a serverless route | [Build a job from a completed request](../bring-a-job/README.md) and check it locally before uploading code. |
 | Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |
 | Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
@@ -135,6 +136,42 @@ request handler in process. It starts no server and targets only the sample
 ID.
 Keep the SQLite file on this machine and out of source control.
 
+## Keep a report in a Next.js route folder
+
+Try a route group and a dynamic segment without installing Next.js. From
+`examples/own-function` in this checkout, review [the report](src/report.ts)
+and the [local CLI](../first-worker.mjs) first. This runs trusted code with
+your permissions. Use Bash or Zsh and Node 24.24+ on 24.x.
+
+```sh
+(
+  set -eu
+  umask 077
+  example=$(pwd -P)
+  demo=$(mktemp -d "${TMPDIR:-/tmp}/route-report.XXXXXXXX")
+  cd "$demo"
+  pwd -P
+  mkdir -p 'app/(dashboard)/reports/[id]'
+  cp "$example/src/report.ts" 'app/(dashboard)/reports/[id]/report.mts'
+  cp "$example/sample.json" sample.json
+  node "$example/../first-worker.mjs" --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport' > steps.txt
+  node first-job/worker.mjs check-module
+  node first-job/worker.mjs request demo-1 < sample.json
+  node first-job/worker.mjs work-checked demo-1 < sample.json
+  node first-job/worker.mjs result-checked demo-1 < sample.json
+)
+```
+
+Expect `pending`, then `succeeded`, then a report with `p95Ms` of 260 and
+`overBudget` of 2. To read it again, open the printed temporary folder and
+repeat just the `result-checked` command. Setup saved its instructions in
+`steps.txt`. You can discard the folder when done.
+
+In your app, quote the whole `'./path#export'` so the shell passes the
+parentheses and brackets literally. Point it at a pure calculation Node can
+import directly. Keep the route handler and Next.js imports in the app.
+For real requests, [use a private persistent disk](#keep-a-local-worker).
+
 ## Keep a local worker
 
 Already tried saving `sample-1`? [Check the save](#reopen-sample-1) before
@@ -146,7 +183,7 @@ uses an ESM export and TypeScript syntax Node can strip. Review the generated
 worker and use only trusted code. It runs with your local permissions.
 
 ```sh
-node ../first-worker.mjs --init --from ./src/report.ts#buildReport
+node ../first-worker.mjs --init --from './src/report.ts#buildReport'
 ```
 
 Review `first-job/job.json`, the entry and its imports. With permission,

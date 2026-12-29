@@ -43,7 +43,7 @@ try {
     signal: new AbortController().signal, progress: async n => assert.equal(n, 100),
   });
   assert.deepEqual(result, saved);
-  console.log(JSON.stringify({ mode: "local", matchesSavedResult: true, input, result }));
+  console.log(JSON.stringify({ mode: "local", matchesSavedResult: true, revision, input, result }));
 } catch {
   console.error(message);
   process.exitCode = 1;

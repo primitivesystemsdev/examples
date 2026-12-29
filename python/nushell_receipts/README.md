@@ -169,7 +169,7 @@ let compared = ^node $check $approved.revision $approved.stock | from json --str
 $compared | to json
 ```
 
-The check opens SQLite read-only, matches the shop’s answer to the worker’s copy and runs the TypeScript calculation once locally. Expect `matchesSavedResult: true` and your original `input.stock`. Stop on error. This checks one input. You can finish here without an account.
+The check opens SQLite read-only, matches the shop’s answer to the worker’s copy and runs the TypeScript calculation once locally. Expect `matchesSavedResult: true`, your approved `revision` and the original `input.stock`. Stop on error. This checks one input. You can finish here without an account.
 
 ## Check a returned forecast
 
@@ -189,18 +189,26 @@ For 335 units, expect `stock: 335`, `stockouts: 14135` and `matchesSavedResult: 
 
 Already submitted? Keep the original receipt and plan. Without a plan, use only the project, version, key, revision and count you saved before submitting. If any are missing, stop and inspect the original request. Never resubmit to recover a lost reply.
 
-For a **new** development run, keep `$compared` from the local comparison. Get approval to [upload the reviewed job](../README.md#deploy-the-reviewed-job-in-development). Once active, [check the hold](../README.md#check-the-hold-without-submitting-work) and get separate approval to spend credit. Set the project and version as in [Submit one calculation](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation). Save this plan once in the private shop folder. Its key uses the synthetic shop revision.
+For a **new** development run, keep `$compared` from the local comparison. Get approval to [upload the reviewed job](../README.md#deploy-the-reviewed-job-in-development). Once active, [check the hold](../README.md#check-the-hold-without-submitting-work) and get separate approval to spend credit. Set the project and version as in [Submit one calculation](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation). Save this plan once in the private shop folder.
+
+Two shops can have the same stock count. The revision in the comparison must match both the saved forecast and the folder you have open. If the comparison lacks `revision`, rerun the local comparison with the current `compare.mjs`.
 
 ```nu
-if $compared.input.stock != $shop.stock { error make {msg: 'Compare the approved shop first.'} }
-let plan = {
-    projectId: $env.PRIMITIVE_PROJECT_ID
-    versionId: $env.PRIMITIVE_VERSION_ID
-    key: $'stock/($shop.revision)'
-    revision: $shop.revision
-    stock: $compared.input.stock
+let plan = do {
+    let revision = (open --raw shop/revision)
+    if $compared.revision? != $revision or $shop.revision != $revision or $compared.input.stock != $shop.stock {
+        error make {msg: 'Return to the approved shop and compare its saved forecast again.'}
+    }
+    let request = {
+        projectId: $env.PRIMITIVE_PROJECT_ID
+        versionId: $env.PRIMITIVE_VERSION_ID
+        key: $'stock/($revision)'
+        revision: $revision
+        stock: $compared.input.stock
+    }
+    $request | save forecast-plan.json
+    $request
 }
-$plan | save forecast-plan.json
 ```
 
 Stop on any error. In the linked submission, use `$compared.input`, `$plan.versionId` and `$plan.key` instead of the sample values. Keep the returned receipt in a new `receipts.json`.

@@ -1,0 +1,30 @@
+# Did the report finish after the tab closed?
+
+**Already sent a real request?** Keep the original account, request ID and database. [Check that request](https://github.com/primitivesystemsdev/examples/blob/bcd4a25ac563140248aa6ed63c8b0414208deacd/examples/next-hosted-report/README.md#check-after-a-lost-approval-reply). Do not set up a second copy or approve again.
+
+For a new trial, start after the server saved a receipt but the browser missed the reply. The Next.js server helper reads the same row twice using the real SDK. The session, receipt and HTTP replies are synthetic. SQLite runs in memory. No app server, hosted account, credentials or paid submission.
+
+## One-time SDK setup
+
+Use macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review the seven files in the new `next-report-recovery/` directory. From the app root, download the SDK only with permission. The private prefix keeps the install separate from the app. Stop on error or an existing dependency directory.
+
+```sh
+(
+  set -e
+  cd next-report-recovery/bring-a-job
+  mkdir -m 700 node_modules
+  npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false --no-audit --no-fund @primitivesystemsdev/sdk@0.2.4
+)
+```
+
+## Rehearse offline
+
+Run this from the app root. It takes no input and checks the SDK file before importing it.
+
+```sh
+env -i PATH="$PATH" node --no-global-search-paths next-report-recovery/bring-a-job/recover-report.mjs
+```
+
+Expect `missing` for a different owner, then `pending` and `matched` for the original owner. The saved answer is 750 cents. The check must leave the receipt unchanged and submit zero jobs. It cannot tell you whether a real run succeeded.
+
+Stop here. A [hosted trial](https://github.com/primitivesystemsdev/examples/blob/bcd4a25ac563140248aa6ed63c8b0414208deacd/examples/next-hosted-report/README.md#prepare-your-report-once) is separate and can cost money. It needs an approved deployment, a durable private database, session checks and explicit approval of the reviewed input and cost. Use a fixed, non-sensitive snapshot. For live rows use a [database worker](https://github.com/primitivesystemsdev/examples/blob/bcd4a25ac563140248aa6ed63c8b0414208deacd/examples/next-postgres/README.md).

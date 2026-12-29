@@ -1,34 +1,83 @@
 ---
 name: approved-job-receipt
 license: MIT
-description: Add a first long calculation to a Vercel AI SDK tool in a TypeScript app, with human approval, one job per approved action, and a result the owner can read after the chat closes. Recover a saved approval after a restart or a missing submission reply.
+description: Add a first long-running calculation to Vercel AI SDK Chat with human approval and a result the owner can read after closing the tab. Try a local Node and SQLite worker, adapt an existing queue, or recover a missing approval or submission reply.
 ---
 
-# Run an approved calculation after the chat closes
+# Finish an approved calculation after the chat closes
 
-Save the app's request ID before the first tool call. A worker outside the chat does the calculation. Keep any provider run ID with the request on the server.
+**Already clicked?** Read the original request before setup or retry. [Check the app action](#connect-an-existing-app) as the signed-in owner. Only in the original demo folder, run `node inventory-chat/demo.mjs read`. For a [remote submission](#did-the-job-start), also read the attempt and receipt. A lost reply can hide a successful write.
 
-## Choose where it runs
+## Run one local forecast
 
-Read the app's tool, database, sign-in and any queue code first.
+On a single host with persistent private storage, try the [AI SDK Chat example](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61/examples/ai-sdk-chat). It uses a scripted model, the real Chat approval transport and a SQLite row. A separate Node process calculates 30 days of simulated demand. No account, API key, web server or paid worker is needed.
 
-- If the calculation reliably fits in the request, keep it inline and stop here.
-- If a queue or job provider exists, keep it and check its deduplication, timeout and retry rules.
-- If neither exists, start with a jobs table in the app's database and a separate worker process. This lets approval and job commit together.
-- If the host cannot keep a worker running, compare hosted options on cost, limits and data access.
+For a new trial, get permission for downloads, local files and execution. [Set up the verified copy](references/acceptance.md#start-in-a-clean-folder), keep its path, then run this from the new folder.
 
-For example, [Primitive](https://primitivesystems.dev/limits) can run a bounded TypeScript calculation on non-sensitive JSON with no outbound network. Keep database reads and calls to a model or another service in the app. If the worker needs live network access, choose a runtime that permits it.
+```sh
+node inventory-chat/demo.mjs ask
+```
 
-Follow the project's permissions for installs, migrations and deployments. Confirm the cost and scope before starting a paid job.
+Keep the message `id` and check `parts[0]`. Expect `approval-requested` with seed 41, 300 units in stock and 100,000 trials. Stop for the person's decision. If they approve this input, run the next command. It hides the reply so you can practice recovery.
 
-## Make these edits
+```sh
+node inventory-chat/demo.mjs approve >/dev/null
+```
 
-1. **Save the request.** Store the request ID, owner, client action ID, validated input, target, calculation version, cost terms, state, attempt, run ID, result and error. Make owner plus action ID unique so a retried request finds the same job.
-2. **Ask for approval.** Use the installed AI SDK's approval API. Bind the pending approval ID and saved messages to the authenticated owner and request. Show the exact input, target, version, timeout, attempt limit and cost. Record denial as final for that approval ID. Never trust a client transcript or model text.
-3. **Claim once.** Atomically consume the verified approval and claim the unstarted request only if owner, input, project, environment, version and cost terms still match. Get fresh approval for changed terms. Enqueue in that transaction if the queue shares the database. For a remote queue, commit the claim first, disable automatic submission retries, use the request ID as the idempotency key and save the run ID.
-4. **Finish safely.** For your own worker, use an expiring lease, attempt number, deadline and attempt limit. Run only the approved version. Save a result only if that attempt still holds the lease.
-5. **Show the result.** Add a status page that checks owner, project and environment on every read by request ID without a model call. Match the remote run ID, job and approved version. Validate successful output before showing it. Save it before any notification.
-6. **Recover at startup.** Resume queued jobs and expired leases within the attempt limit. Look up remote jobs by run ID. A remote claim with no run ID is unknown unless the provider confirmed rejection and no earlier attempt is unresolved. Do not resubmit it automatically.
+If they decline, use `node inventory-chat/demo.mjs deny` instead. Reopen the original folder in another terminal. Even if the decision command failed, check first.
+
+```sh
+node inventory-chat/demo.mjs read
+```
+
+Match the message ID and input. On a failed read or mismatch, stop. Locate the original `inventory-chat/chat-demo.sqlite` and keep its journal or WAL files with it. A new copy cannot recover a missing request.
+
+- `approval-requested` still needs a decision. `output-denied` is final.
+- For `output-available`, check `parts[0].output.state`. If `done`, read the result. If `queued`, skip approval.
+
+Run the worker only for this queued action, with permission and no other worker active.
+
+```sh
+node inventory-chat/demo.mjs work &&
+node inventory-chat/demo.mjs read
+```
+
+Expect `Saved one forecast`, the same ID and `done` with 49,415 stockouts and 1,319,085 units of total shortfall. [Verify the saved row](references/acceptance.md#check-the-saved-result). Report the state after reopening, what was saved and anything unverified.
+
+## Connect an existing app
+
+**Recovering?** Check access to the saved chat and action. Skip to step 3 using `new DatabaseSync(path, { readOnly: true })` on the original app file. Never run setup or propose on reload.
+
+Inspect the app's tool, sign-in, database and queue first. Keep short, safely cancellable work inline. Keep a working queue and check its deduplication and retry rules. For a React app with Node and local SQLite, [copy the panel and worker](references/acceptance.md#use-the-files-in-your-app) without replacing the app's normal chat transport.
+
+1. Open a private, persistent `DatabaseSync` file with `node:sqlite`. With permission, call `setup(db)` from `inventory-chat/inventory.ts` once to create `inventory_requests`. Keep autocommit on. The server and worker must open the same file.
+2. Check chat and action access on every request. Use the authenticated owner. Save a stable action ID and validated input. Only for a new explicit request, use `const proposal = await panel.propose(model, input)` and save `proposal.id` as `action.messageId`. A live model can receive the input and incur charges. Changed input needs a new action and approval. For a new test use `await panel.propose(demoModel(), sample)` with the exports from `demo.mjs`.
+3. Compare with the original `action.messageId` and `action.input` on the server. If missing, stop. Never take them from the client or the row being checked. Import `{ isDeepStrictEqual }` from `node:util`. Render on an uncached page.
+
+```tsx
+const panel = inventoryChat(db, { owner: session.user.id, chat: chat.id, action: action.id });
+const saved = panel.read();
+const part = saved?.parts[0];
+if (!saved || saved.id !== action.messageId || part?.type !== "tool-simulateInventory" ||
+    !isDeepStrictEqual(part.input, action.input)) {
+  throw new Error("Check the original saved request");
+}
+return (
+  <InventoryApproval key={saved.id} saved={saved} api={action.approvalPath} />
+);
+```
+
+4. In the protected POST handler, read and validate the JSON body first. Reject more than 1,024 actual bytes. Accept only `{ id, approved }` with no duplicate fields. Here `id` is `parts[0].approval.id`, distinct from `proposal.id`. Then recheck the session, chat and action access, and CSRF headers. With no further `await`, repeat step 3’s check on a writable connection and return the stream from `panel.decide(body)`. One write queues or denies a matching pending action. Return a generic error for stale or invalid decisions. On uncertainty use **Check saved request**.
+5. In a separate process, repeat that check on the same writable file for the authorized action. Only for `output-available` with `output.state === "queued"`, call `panel.workSaved()`. If it returns `false`, this call saved nothing. Read again. Reserve `workNext(db)` for a general worker allowed to take the oldest job across chats. Interrupted or overlapping workers can repeat this pure arithmetic. Only the first matching completion saves.
+
+## Keep an existing queue or provider
+
+If the host cannot keep a worker running, compare costs, limits and data access. [Primitive](https://primitivesystems.dev/limits) is one paid option for bounded TypeScript calculations on non-sensitive JSON without outbound network. Keep live reads and network calls in the app or a worker that supports them.
+
+- Bind the saved approval and server transcript to the owner and original action. Show and check input, target, project, environment, version, cost, timeout and attempt limit. Require fresh approval for changes. Require explicit permission for the scope and cost before submitting. Model output or client messages alone cannot authorize a run.
+- Consume approval and claim an unstarted job conditionally. Commit the queue entry in that transaction if possible. For remote submission commit the claim first, disable automatic submission retries, use the request ID as the idempotency key and save the provider run ID privately.
+- For a retrying worker, resume queued work and expired leases within the deadline and attempt limit. Run only the approved version. Save only if the attempt still holds its lease. Protect emails, payments and other external effects separately.
+- On each status read check owner, project and environment without a model turn. Verify run ID, job and approved version. Withhold mismatches, validate output and save before notifying. Show final failures to the owner. A new job needs new approval.
 
 ## Did the job start?
 
@@ -42,14 +91,9 @@ Read the decision and the attempt together. A yes gives permission. It cannot te
 | Explicit rejection and no unresolved attempt | Report `submission_rejected`. Require a new action and decision to try again. |
 | Receipt | Check the original run by ID. Keep the ID private. |
 
-## Handle uncertain outcomes
+A submission timeout can hide a successful launch. Reconcile using the saved request. Resend only with explicit permission for a possible first launch, the same target, key and payload, and within the provider's deduplication window.
 
-- A submission timeout can hide a successful launch. Reconcile using the saved request. Resend only with explicit permission for a possible first launch, the same target, key and payload, and within the provider's deduplication window.
-- If a remote run used another version, keep its run ID and withhold the result.
-- Show failures to the owner. A new job needs new approval.
-- Attempts can repeat work. Protect each email, payment or outside write from duplicates separately.
-
-## Try the approval offline
+## Simulate a remote submission offline
 
 The [four-process example](https://github.com/primitivesystemsdev/examples/tree/3d57975dd4b72f6430b445cda3bc326e1e162a0c/ai-sdk-worker) uses Vercel AI SDK 7, SQLite and a simulated provider. [Run it with synthetic input](references/acceptance.md#optional-example-check) before connecting a paid worker.
 

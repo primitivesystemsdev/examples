@@ -1,5 +1,74 @@
 # Acceptance checks
 
+## Start in a clean folder
+
+For a **new synthetic trial only**, use Bash or Zsh, Node 24.20+ on the 24.x line and npm. The skill archive has no executable files. With permission, open the root of [this examples source archive](https://github.com/primitivesystemsdev/examples/archive/73cca6a4f49a8f84ef3447b7687b9dc824446d61.zip) after extracting it, or the same reviewed checkout. Review [the files being copied](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61/examples/ai-sdk-chat) and root license. Leave the checkout untouched. Stop on any setup error.
+
+```sh
+src=$(pwd -P) &&
+app=$(mktemp -d "$HOME/inventory-check.XXXXXXXX") &&
+cd "$app" && pwd &&
+printf '%s\n' '{"name":"inventory-check","private":true,"type":"module"}' > package.json
+```
+
+Keep the printed path private for recovery. In this new folder install the example's direct dependencies. Keep the generated lockfile. The example itself ships without a lockfile.
+
+```sh
+npm install --workspaces=false --ignore-scripts --no-audit --no-fund --save-exact \
+  ai@7.1.18 @ai-sdk/react@4.0.214 react@19.3.1 react-dom@19.3.1 zod@4.6.7
+```
+
+Stay in the same shell and run the copy step below.
+
+## Use the files in your app
+
+In an existing TypeScript React app on Node 24.20+ (24.x), skip the clean folder. From the app package set `src` to the absolute path of the [reviewed examples root](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61). Use Bash or Zsh. Check compatibility with the versions above, TypeScript 5.9.3, React types 19.3.4 and Node types 24.19.5. Use the app's package manager to add missing dependencies with permission. Store the app's private database outside the source and public directories. Reserve `demo.mjs` commands and `chat-demo.sqlite` for the synthetic trial.
+
+For either setup, use a new `inventory-chat/` and check the eight files before running code. The digest covers the sorted files' SHA-256 hex strings in order.
+
+```sh
+mkdir -m 700 inventory-chat &&
+cp "$src/LICENSE" "$src"/examples/ai-sdk-chat/{.gitignore,README.md,InventoryApproval.tsx,approval.ts,inventory.ts,demo.mjs,check.mjs} inventory-chat/ &&
+node -e '
+  const { hash } = require("node:crypto")
+  const { readdirSync, readFileSync } = require("node:fs")
+  const files = readdirSync("inventory-chat").sort()
+  const hashes = files.map(f => hash("sha256", readFileSync("inventory-chat/" + f)))
+  require("node:assert/strict").equal(hash("sha256", hashes.join("")),
+    "a843ee4e6857657ea9e1f7f6cc58ce18d98ca2325ac523240e08740d37a23c76")
+' &&
+node --test inventory-chat/check.mjs
+```
+
+The seven tests use separate temporary databases. They cover explicit decisions, a lost response after commit, changed input, owner and chat isolation, concurrent proposals, selected work beside an older job and a denial. A failed copy or check needs inspection. Keep the directory guard on retry.
+
+For the clean trial continue at [Run one local forecast](../SKILL.md#run-one-local-forecast). In an app, import `setup` and `inventoryChat` from `inventory-chat/inventory.ts` on the server and `InventoryApproval` from `inventory-chat/InventoryApproval.tsx` for the panel. [Connect your app](../SKILL.md#connect-an-existing-app). Test access, no caching, a lost POST reply, and **Check saved request** after a worker restart with two signed-in test users. A different owner must see nothing. Check that ordinary chat messages never approve a request.
+
+## Check the saved result
+
+After the **clean trial** finishes, run this from its original folder. Compare the printed message ID to the proposal. It opens the file read-only and checks one result under the demo's exact owner, chat and action.
+
+```sh
+node --input-type=module <<'JS'
+import assert from "node:assert/strict"
+import { DatabaseSync } from "node:sqlite"
+const db = new DatabaseSync("inventory-chat/chat-demo.sqlite", { readOnly: true })
+const rows = db.prepare("SELECT id, state, result FROM inventory_requests WHERE owner=? AND chat=? AND action=?")
+  .all("demo-user", "warehouse", "month-one")
+db.close()
+assert.equal(rows.length, 1)
+assert.equal(rows[0].state, "done")
+assert.deepEqual(JSON.parse(rows[0].result), {
+  trials: 100000, stockouts: 49415, totalShortfall: 1319085
+})
+console.log("Saved result for", rows[0].id)
+JS
+```
+
+A second `node inventory-chat/demo.mjs work` in this trial should print `No work saved` and the same completed message. To test denial, use a separate new trial, run `node inventory-chat/demo.mjs deny` after `ask` and verify `read` returns `output-denied`. The CLI routes the SDK request and response stream in memory. It does not mount the React panel or test an app's authentication.
+
+## Check a separate queue or hosted provider
+
 Add these to the app's tests with synthetic data and a fake queue or provider.
 
 - Save a yes and stop before submission. Reopen the app. Verify zero sends, then have two continuations race for the same request. Expect one send.

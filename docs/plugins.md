@@ -583,6 +583,10 @@ You click Approve in a Vercel AI SDK chat and close the tab. There are two thing
 
 [Choose your coding agent](https://primitivesystemsdev.github.io/examples/skills/#approved-job-receipt) or review the [guide](../skills/approved-job-receipt/SKILL.md) and [acceptance checks](../skills/approved-job-receipt/references/acceptance.md). The checks cover an exit just after approval and a lost reply after dispatch. [Run the four-process demo](../ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) with synthetic inputs to see both cases without paying for a run.
 
+**Adding the first worker to an AI SDK app?** [Set up the local inventory example](../skills/approved-job-receipt/references/acceptance.md#start-in-a-clean-folder) and [try one forecast](../skills/approved-job-receipt/SKILL.md#run-one-local-forecast). Reopen the original folder after the decision and read the saved action before running the worker. If the app already has a queue, [check the handoff to that queue](../skills/approved-job-receipt/references/acceptance.md#check-a-separate-queue-or-hosted-provider).
+
+For this walkthrough, copy both files from the same checkout. The 1.48.0 download has the earlier approval guide.
+
 ### Copy both files from a checkout
 
 From the examples checkout that contains these instructions, set `project` to a trusted directory. This stops if the skill directory already exists.

@@ -671,13 +671,16 @@ test("names every stack in the description and distinguishes both AI guides in t
   assert(footer.includes(`Pydantic AI and AI SDK source at <code>${pin.slice(0, 8)}</code>`));
 });
 
+// The viewer still links to the 1.48.0 release, independently of the latest raw guide.
+const pinnedAcceptance = new URL("../../examples/fixtures/approved-job-receipt-acceptance-1.48.0.txt", import.meta.url);
+
 test("keeps the acceptance checks with the approved job through editor and guide changes", () => {
   const { get, pickClient, pickGuide, location } = openPage("#" + approval + "/codex");
   const checks = "skills/" + approval + "/references/acceptance.md";
   const url = "https://github.com/" + examplesRepo + "/blob/" + pin + "/" + checks;
   assert.equal(get("example").href, url + "#optional-example-check");
   assert.ok(page.includes('href="' + url + '"'));
-  assert.match(readFileSync(new URL("../../" + checks, import.meta.url), "utf8"), /^## Optional example check$/m);
+  assert.match(readFileSync(pinnedAcceptance, "utf8"), /^## Optional example check$/m);
   assert.match(get("prompt").textContent, /saved approval.*do not send a second/);
   pickClient("claude-code");
   assert.equal(location.hash, "#" + approval + "/claude-code");
@@ -708,7 +711,7 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
     "first-pydantic-ai-worker": "1dc30ddc2f327c2205aabffd978215e6003363cda0ad45077faf1ae9e8abdc8c",
     "first-postgres-worker": "b22b4a8cba61e09cad1cbc86cbaa185c9cde3b1a2d69b5b94411dfd283d3e7b7",
   };
-  const reference = readFileSync(new URL("../../skills/approved-job-receipt/references/acceptance.md", import.meta.url));
+  const reference = readFileSync(pinnedAcceptance);
   const acceptance = createHash("sha256").update(reference).digest("hex");
   let copied;
   const ui = openPage("#first-postgres-worker", { writeText: async value => { copied = value; } });

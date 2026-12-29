@@ -39,7 +39,17 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 2. Keep any JSON receipt. It tells you whether the hosted check passed.
 3. Check the exit status and stderr from that launch. Only [open the CSV after a confirmed save](#try-the-export-without-cloning-the-repo). A file with the right name could belong to another process. If confirmation is missing, leave the file alone and report what’s still unknown.
 
-**Using the Python or source client?** Let cleanup finish. Both request deletion. If a command exits without a result, stop. Running it again opens a new trial.
+**Running [hosted-export.mjs](../examples/hosted-export.mjs) from this checkout?** Keep the final error even if the terminal showed no progress. A 429 during cleanup can follow a worker failure or a fully checked download. Report both the last check and the cleanup outcome.
+
+| What the client printed | What you know |
+| --- | --- |
+| The client sent no job request | The client tried to open a trial. It stopped before submitting a job. |
+| The first receipt is unconfirmed | The service may have accepted the job. |
+| could not confirm the replay | The first submission returned a receipt. |
+| Both receipts named the same run | The replay matched. Verification stopped before all checks passed. |
+| verified one write and all 200 rows before cleanup | The client checked the CSV in memory. Cleanup remains unconfirmed. The client withheld the result. |
+
+The pinned npm command and Python client may print less detail. If a check is missing, leave it unconfirmed. Never run the sample again to recover a reply.
 
 **In your own API client**, keep the original trial token in memory and send it only to `https://primitivesystems.dev`. Use the run ID from the 202 receipt with `GET /v1/runs/{id}`. If the receipt went missing, use the trial ID with `GET /v1/trials/{id}` and check `runs`. Stop if you lost the token, access expired or the run is ambiguous.
 

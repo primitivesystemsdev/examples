@@ -224,6 +224,11 @@ try {
   const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
   assert.equal(placementDemo.path, "local_worker");
   assert.deepEqual(Object.keys(placementDemo).sort(), ["guide", "nextCheck", "path", "reason"]);
+  const csvDemo = JSON.parse(run(bin, "--where", "--demo", "csv"));
+  assert.equal(csvDemo.path, "local_worker");
+  assert.deepEqual(Object.keys(csvDemo).sort(), Object.keys(placementDemo).sort());
+  assert.match(csvDemo.nextCheck, /status november.*work-checked november 2026-11.*--check november 2026-11 november\.csv/);
+  assert(!readdirSync(dir).includes("first-export"), "The CSV preview created a worker");
   const forecastDemo = JSON.parse(run(bin, "--where", "--demo", "forecast"));
   assert.equal(forecastDemo.path, "compare_hosted");
   assert.deepEqual(Object.keys(forecastDemo).sort(), Object.keys(placementDemo).sort());
@@ -321,7 +326,10 @@ try {
   const delivered = join(csv, "november.csv");
   assert.throws(save, noCounts);
   assert(!readdirSync(csv).includes("november.csv"));
-  runIn(csv, "worker.mjs", "work", "november");
+  assert.throws(() => runIn(csv, "worker.mjs", "work-checked", "november", "2026-12"), noCounts);
+  assert.deepEqual(JSON.parse(runIn(csv, "worker.mjs", "status", "november")),
+    { id: "november", month: "2026-11", status: "pending" });
+  runIn(csv, "worker.mjs", "work-checked", "november", "2026-11");
   assert.deepEqual(nuxtReceipt(read), { status: "succeeded", rows: 100000 });
   assert.deepEqual(nuxtReceipt(requestExport), { status: "succeeded", rows: 100000 });
   const download = JSON.parse(save());

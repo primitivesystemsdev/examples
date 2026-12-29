@@ -88,9 +88,15 @@ If the local calculation uses a helper file or package, staging only copies the 
 node "$bring/../first-worker.mjs" --check-entry
 ```
 
-With no argument this reads `first-job/job.json` and checks the recorded source digest. For a named worker such as `first-job-v2/`, pass its exact export, for example `--check-entry ./src/report.ts#buildReport`. You can also do this before setup. In a CommonJS app, use a new `.mts` file for a TypeScript module with ESM exports. For example, pass `./src/report.mts#buildReport`. Leave the files for existing requests in place.
+With no argument this checks the source against `first-job/job.json`. For `first-job-v2/`, use the saved label so the check catches edits to the original file.
 
-A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
+```sh
+node "$bring/../first-worker.mjs" --check-entry --name v2
+```
+
+Before setup or when trying a separate file, use `--check-entry './src/report.mts#buildReport'`. A path checks the file alone. It can pass even if a saved worker needs an earlier version. In a CommonJS app, use `.mts` for TypeScript with ESM exports.
+
+A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it uses runtime imports, keep the original code and queue intact. Try a self-contained copy in a new file before setting up a separate worker with an unused label.
 
 If your job needs a helper, you can keep it local and [check a rule at pickup](#check-a-helper-at-pickup).
 

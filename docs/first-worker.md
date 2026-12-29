@@ -999,7 +999,7 @@ Both steps run on your machine. Nothing is uploaded or deployed. You can [check 
 
 ## Start a new Node.js project on GitHub
 
-Open the [Node background worker template](https://github.com/primitivesystemsdev/node-background-worker) and choose **Use this template → Create a new repository**. Clone your copy. The local worker uses Node 24.24+ on 24.x and SQLite. There are no dependencies to install.
+Open the [Node background worker template](https://github.com/primitivesystemsdev/node-background-worker) and choose **Use this template → Create a new repository**. Clone your copy. These steps were checked on [`525a9a06`](https://github.com/primitivesystemsdev/node-background-worker/tree/525a9a060545210f167651e5d3e15d797a813588) with Node 24.24+ on 24.x and SQLite. There are no dependencies to install.
 
 Use Bash or Zsh on macOS or Linux. From the project root, run `node --test first-export/worker.test.mjs`. Request November once. If you already tried, even if the reply was lost, skip to the next block in the original checkout.
 
@@ -1007,13 +1007,15 @@ Use Bash or Zsh on macOS or Linux. From the project root, run `node --test first
 node first-export/app.mjs request november 2026-11
 ```
 
-Close the terminal. In a new one, return to the same project root. With no other worker running, finish just November and verify the CSV. If the file already exists, this block only checks it.
+Close the terminal. Return to the same project root with no other worker running. `work-checked` checks the saved month before pickup or replay. If the file already exists, this block only verifies it.
+
+On an older checkout, run `node first-export/worker.mjs --help` first. If it omits `work-checked`, [follow the older copy instructions](https://github.com/primitivesystemsdev/node-background-worker#recover-an-export-after-a-lost-reply) instead.
 
 ```sh
 (
   if [ ! -e first-export/november.csv ] && [ ! -L first-export/november.csv ]; then
     node first-export/app.mjs status november 2026-11 || exit 1
-    node first-export/app.mjs work november || exit 1
+    node first-export/app.mjs work-checked november 2026-11 || exit 1
     node first-export/app.mjs save november 2026-11 november.csv || exit 1
   fi
   node first-export/app.mjs save --check november 2026-11 november.csv
@@ -1034,12 +1036,14 @@ For a Next.js 16 App Router project with sign-in and PostgreSQL, [preview the 18
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download. If your app already has a reports endpoint, [bind the next calculation to a separate path](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first).
 - For a CSV export and a 100,000-row retry check, follow the steps below.
 
-Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/app.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.24+ on 24.x and npm 11.
+**Already installed?** Keep the original folder and database. Skip installation and the demo. [Check your saved request](#finish-the-saved-export) first.
+
+For a fresh install, review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/first-export/app.mjs). From an npm app root with shadcn configured and `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.24+ on 24.x and npm 11.
 
 ```sh
-test ! -e first-export.sqlite &&
+test ! -e first-export.sqlite && test ! -L first-export.sqlite &&
 mkdir -m 700 first-export &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4 --yes &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#525a9a060545210f167651e5d3e15d797a813588 --yes &&
 node first-export/demo.mjs
 ```
 
@@ -1047,26 +1051,39 @@ Keep both checks. If the app already has a database or a directory with those na
 
 For a restart, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, run `node first-export/demo.mjs --finish` from a new terminal in the app root. Expect `succeeded` and 2,377,880 bytes. A retry returns the same receipt.
 
-To queue your own export, run these commands from the app root. Use a fresh ID for a different request.
+For a new request, use a fresh ID in the app root. Skip this step if you may already have requested the export.
 
 ```sh
-node first-export/app.mjs request weekly 2026-11 &&
+node first-export/app.mjs request weekly 2026-11
+```
+
+### Finish the saved export
+
+After closing the terminal or losing a reply, return to the same app root. Use the original ID and month throughout. Stop on any error.
+
+```sh
 node first-export/app.mjs status weekly 2026-11
 ```
 
-After you see `pending`, return to the same app root in a second terminal. On macOS or Linux with local hard link support, finish the export and save it.
+**Older install?** If `node first-export/worker.mjs --help` omits `work-checked` (including `7c1dfe0b`), skip the block below. For a matching `pending` request with no active worker, use `node first-export/app.mjs work weekly`. After success, use `node first-export/app.mjs save weekly 2026-11 weekly.csv` only for a new file. For an existing file, compare its byte count and SHA-256 with the saved receipt.
+
+With the current install and no other worker running, finish or replay just this request. On macOS or Linux with local hard link support, this saves a new file or checks the existing one.
 
 ```sh
-node first-export/app.mjs status weekly 2026-11 &&
-node first-export/app.mjs work weekly &&
-node first-export/app.mjs save weekly 2026-11 weekly.csv
+(
+  if [ ! -e first-export/weekly.csv ] && [ ! -L first-export/weekly.csv ]; then
+    node first-export/app.mjs work-checked weekly 2026-11 || exit 1
+    node first-export/app.mjs save weekly 2026-11 weekly.csv || exit 1
+  fi
+  node first-export/app.mjs save --check weekly 2026-11 weekly.csv
+)
 ```
 
-Look for `first-export/weekly.csv`. If you lose the reply, check for that file first. The save command only writes to a new name.
+Expect `verified`, 100,000 rows and 2,377,880 bytes for `first-export/weekly.csv`. Keep any mismatched file intact.
 
 If the status looks wrong, check for a second database. Running `worker.mjs` directly from the app root can create an unignored `first-export.sqlite` there. The helper stops if it sees that file.
 
-In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
+In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
 ## What if the request is a file upload or a webhook?
 

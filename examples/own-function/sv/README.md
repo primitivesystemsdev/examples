@@ -279,11 +279,11 @@ Stop Vite. Review the [add-on](index.mjs), [page](csv-import/+page.svelte)
 and [server actions](csv-import/+page.server.js). Start with a clean app
 and an unused `src/routes/csv-import`. If you already selected **Import an
 invoice CSV**, skip installation. Otherwise confirm only
-`@primitivesystemsdev/first-worker` at `0.64.0` when prompted.
+`@primitivesystemsdev/first-worker` at `0.65.0` when prompted.
 Svelte CLI can run your formatter.
 
 ```sh
-npx --ignore-scripts sv@1.12.1 add "@primitivesystemsdev/first-worker@0.64.0=page:import" --no-install --package-manager npm
+npx --ignore-scripts sv@1.12.1 add "@primitivesystemsdev/first-worker@0.65.0=page:import" --no-install --package-manager npm
 ```
 
 Releases through 0.63.0 lack the option. You can instead copy both linked

@@ -21,7 +21,7 @@ const FACTS = {
 };
 const JSON_FACTS = JSON.stringify(FACTS);
 
-const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query or --demo forecast.";
+const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast or --demo csv.";
 const READ = "Could not read JSON bytes from stdin. Check the source and try again.";
 const TOO_LARGE = "Input exceeds 4 KiB. Provide only the placement facts.";
 const SYNTAX = "Use one JSON value without a byte order mark or trailing commas.";
@@ -94,23 +94,67 @@ test("the forecast demo links to the README section with the same answer", async
   assert(section.includes('{"trials":10000,"stockouts":623,"totalShortfall":9774}'));
 });
 
-test("the CLI lists and runs the forecast demo and rejects a bad suffix", async () => {
+test("the CSV demo checks the original request before offering a new trial", async () => {
+  const result = await runPlacement(["--demo", "csv"], untouchable);
+  const facts = { ...FACTS, jobSize: "large" };
+  const plain = await runPlacement([], pipe(JSON.stringify(facts)));
+  assert.deepEqual(plain, choose(facts));
+  assert.deepEqual(Object.keys(result), ["path", "reason", "nextCheck", "guide"]);
+  assert.equal(result.path, "local_worker");
+  assert.match(result.reason, /one persistent private disk with no queue.*large synthetic CSV.*after the request ends.*no live database/);
+  assert(result.reason.endsWith(plain.reason));
+  assert.equal(result.guide, "https://github.com/primitivesystemsdev/examples/blob/2d901f87721efaf1c28bff29964a85e87a202a33/examples/first-worker-package/README.md#check-the-november-request");
+
+  const [resume, fresh] = result.nextCheck.split("For a new approved trial");
+  assert.match(resume, /^If a save is uncertain, skip setup and do not resubmit\./);
+  assert.match(resume, /worker\.mjs status november in the directory with the original first-export\.sqlite.*Stop if.*work-checked november 2026-11 only with permission, a matching pending ID and month.*Only after status reports succeeded, save/);
+  assert.match(resume, /--check november 2026-11 november\.csv and stop.*save to an unused filename/);
+  assert.doesNotMatch(resume, /--init|worker\.mjs request|work-next/);
+  assert.match(fresh, /--init and no other flags.*worker\.mjs request november 2026-11 from first-export\//);
+});
+
+test("the CSV demo returns the same output after a caller changes a result", async () => {
+  const first = await runPlacement(["--demo", "csv"], untouchable);
+  const saved = JSON.stringify(first);
+  first.nextCheck = "changed";
+  assert.equal(JSON.stringify(await runPlacement(["--demo", "csv"], untouchable)), saved);
+});
+
+test("the CSV demo uses commands from the first export README", async () => {
+  const { nextCheck } = await runPlacement(["--demo", "csv"], untouchable);
+  const readme = await readFile(new URL("../examples/first-export/README.md", import.meta.url), "utf8");
+  for (const command of [
+    "node worker.mjs status november",
+    "node worker.mjs work-checked november 2026-11",
+    "node save-csv.mjs --check november 2026-11 november.csv",
+    "node save-csv.mjs november 2026-11 november.csv",
+    "node worker.mjs request november 2026-11",
+  ]) {
+    assert(nextCheck.includes(command), command);
+    assert(readme.includes(command), command);
+  }
+});
+
+test("the CLI lists and runs the forecast and CSV demos and rejects bad suffixes", async () => {
   const cli = fileURLToPath(new URL("../examples/first-worker.mjs", import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000,
   });
   const help = run("--help");
   assert.equal(help.status, 0);
-  assert(help.stdout.includes("--where [--demo [query | forecast]]"));
+  assert.equal(help.stdout.split("--where [--demo [query | forecast | csv]]").length - 1, 2);
+  assert.match(help.stdout, /--demo csv.*first CSV export/);
 
-  const demo = run("--where", "--demo", "forecast");
-  assert.equal(demo.status, 0, demo.stderr);
-  assert.deepEqual(JSON.parse(demo.stdout), await runPlacement(["--demo", "forecast"], untouchable));
+  for (const name of ["forecast", "csv"]) {
+    const demo = run("--where", "--demo", name);
+    assert.equal(demo.status, 0, demo.stderr);
+    assert.deepEqual(JSON.parse(demo.stdout), await runPlacement(["--demo", name], untouchable));
 
-  const bad = run("--where", "--demo", "forecasts");
-  assert.equal(bad.status, 2);
-  assert.equal(bad.stdout, "");
-  assert.equal(bad.stderr, USAGE + "\n");
+    const bad = run("--where", "--demo", `${name}s`);
+    assert.equal(bad.status, 2);
+    assert.equal(bad.stdout, "");
+    assert.equal(bad.stderr, USAGE + "\n");
+  }
 });
 
 test("reads process.stdin by default", async (t) => {
@@ -170,6 +214,9 @@ test("rejects other arguments before touching stdin", async () => {
     ["forecast"], ["forecast", "--demo"], ["--demo=forecast"], ["--demo", "--forecast"],
     ["--demo", ""], ["--demo", "FORECAST"], ["--demo", "forecasts"], ["--demo", "forecast "],
     ["--demo", "forecast", "query"], ["--demo", "forecast", "private-value"],
+    ["csv"], ["csv", "--demo"], ["--demo=csv"], ["--demo", "--csv"],
+    ["--demo", "CSV"], ["--demo", "csvs"], ["--demo", "csv "],
+    ["--demo", "csv", "forecast"], ["--demo", "csv", "private-value"],
   ];
   // Pass null for undefined so the helper's default does not apply.
   for (const args of cases) await refuses(untouchable, USAGE, args ?? null);

@@ -26,7 +26,7 @@ function kind({ specifier }) {
 }
 
 // Return fixed advice if the entry cannot link on its own. Never echo its source or specifiers.
-function linkProblem(bytes, name) {
+function linkProblem(bytes, name, hint = "For runtime code, isolate the calculation in one file.") {
   let message = "Use valid UTF-8 and TypeScript that Node can strip and parse as ESM.";
   try {
     if (!isUtf8(bytes)) return message;
@@ -34,7 +34,7 @@ function linkProblem(bytes, name) {
     if (entry.moduleRequests.length) {
       const kinds = [...new Set(entry.moduleRequests.map(kind))];
       return "Runtime import or re-export (" + kinds.join(", ") + "). The trial expects a self-contained entry. " +
-        "Use import type or export type for types alone. For runtime code, isolate the calculation in one file.";
+        "Use import type or export type for types alone. " + hint;
     }
 
     // Match the generated adapter. The caller checked the export identifier.
@@ -70,13 +70,21 @@ function check(spec, directory = "first-job") {
     const bytes = readFileSync(file);
     if ((binding && binding.sha256 !== sha256) || hash("sha256", bytes) !== sha256) throw Error();
 
-    const problem = linkProblem(bytes, name);
+    // A saved worker still needs the original entry, even if a replacement links.
+    const hint = binding
+      ? `Keep ${directory}/ and its original code for local work.\n` +
+        "Check a separate file first. For example, use --check-entry './report-copy.mts#buildReport'\n" +
+        "For a new worker, choose a fresh label, e.g. --init --from './report-copy.mts#buildReport' --name trial-2" +
+        (binding.state === "separate" ? " --separate-state" : "")
+      : "A local worker can use helpers. For staging, isolate the calculation in a new file and keep the original intact.";
+    const problem = linkProblem(bytes, name, hint);
     if (problem) {
       message = problem;
       throw Error();
     }
     console.log("Static ESM link passed. Source SHA-256 " + sha256);
     if (binding) console.log(`Checked ${config} without opening the queue.`);
+    else console.log("File only. To verify the saved entry, omit the path for first-job/ or use --name LABEL.");
     console.log("Confirm the export is callable. Review dynamic import(), require() and side effects before running anything.");
   } catch {
     console.error(message);

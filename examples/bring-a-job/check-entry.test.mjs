@@ -62,6 +62,8 @@ test("report runtime links without loading dependencies or echoing specifiers", 
     const message = check(1, [spec]);
     assert.match(message, problem);
     assert.match(message, /import type or export type/);
+    assert.match(message, /local worker/);
+    assert.doesNotMatch(message, /--init/);
   }
 });
 
@@ -125,8 +127,19 @@ test("check a named worker's own source without falling back to a portable defau
   writeFileSync(config, JSON.stringify({
     spec: "./src/revised.mts#report", sha256: hash("sha256", changed), state: "separate", queue: "first-job-v2",
   }));
-  assert.match(check(1, selected), /relative file/);
+  const rejected = check(1, selected);
+  assert.match(rejected, /relative file/);
+  assert.match(rejected, /Keep first-job-v2\/ and its original code/);
+  assert.match(rejected, /--check-entry '\.\/report-copy\.mts#buildReport'/);
+  assert.match(rejected, /--name trial-2 --separate-state/);
+  writeFileSync(config, JSON.stringify({
+    spec: "./src/revised.mts#report", sha256: hash("sha256", changed),
+  }));
+  assert.doesNotMatch(check(1, selected), /--separate-state/);
   writeFileSync(file, source);
+  // The new file can link even though the saved worker still needs its original bytes.
+  const current = check(0, ["./src/revised.mts#report"]);
+  assert.match(current, /File only.*--name LABEL/);
   assert.match(check(1, selected), /differs from first-job-v2\/job\.json/);
   assert.match(check(2, ["--name", "../other"]), /From the app root/);
   assert.deepEqual(readdirSync(join(cwd, "first-job-v2")), ["job.json"]);

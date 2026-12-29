@@ -68,6 +68,8 @@ Save a local `timings.csv` with two numbers per line. Keep private data out of s
 
 Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
 
+**Local MCP server.** If you want to use Worker Planner without sharing rows in chat, [pipe up to 128 rows to its local client](../examples/worker-planner/TRACE.md). For a longer trace, use the extension or npm below.
+
 **GitHub CLI extension.** With v1.3.0 or later installed, run this in the folder that holds the file. Skip the npm steps.
 
 ```sh

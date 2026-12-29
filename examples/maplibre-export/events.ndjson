@@ -1,0 +1,5 @@
+{"id":"west","source":"markets","time":1796083200,"lon":179.5,"lat":-18,"note":"internal only"}
+{"id":"east","source":"markets","time":1796126400,"lon":-178.5,"lat":-17}
+{"id":"far","source":"markets","time":1796126400,"lon":20,"lat":-17}
+{"id":"later","source":"markets","time":1796169600,"lon":179.5,"lat":-18}
+{"id":"other","source":"sports","time":1796126400,"lon":179.5,"lat":-18}

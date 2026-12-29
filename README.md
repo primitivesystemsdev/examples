@@ -394,6 +394,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
 | Check a saved run from a later Langflow conversation | [Load two self-hosted components and try a receipt offline](examples/langflow/README.md) |
 | Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
+| Can I download GeoJSON after closing a MapLibre tab? | [Export the original bounds, time range and source on a Node.js worker](examples/maplibre-export/README.md) |
 | Which Playwright tests flake on more than one run? | [Count flaky runs by project from saved JSON reports](examples/playwright-history/README.md) |
 | How many Vitest shards fit my time budget? | [Simulate runner counts from JSON reports and use the plan in Vitest](examples/vitest-shards/README.md) |
 | A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |

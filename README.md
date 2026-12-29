@@ -363,6 +363,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Add a first worker to a Hono API | [Finish a stock report after the app exits](examples/stock-report/README.md) or [recover a lost SDK receipt](hono/README.md) |
 | Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
 | Let an agent check one job without seeing the result | [Give Codex or Claude Code a status-only MCP tool](examples/mcp-tasks/STATUS.md) |
+| My AI tool times out before a report is ready | [Return early and check the original job in AI SDK Chat, `generateText` or Mastra](docs/agent-tool-timeout.md) |
 | Let Mastra wait for an approved report | [Choose between the finished report and just its status](examples/mcp-tasks/mastra/README.md) without giving the agent a submit tool. |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |

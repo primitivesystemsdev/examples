@@ -25,7 +25,11 @@ Only the saved request survived the stop. A separate worker finished it.
 
 ## Recover one invoice match after a lost 202
 
-**For a real lost reply**, use the [starter’s read-only receipt check](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report) with your app’s authenticated owner and original approved snapshot. Stop after checking. Read a completed result through the original authenticated GET. Picking up a pending job requires a separate decision by the operator, the matching calculation and no other worker running.
+**For a real lost reply**, sign in as the original owner and GET the original report URL. Match the ID, revision and input digest to the server approval. If the receipt is missing or different, stop. Never POST again to check.
+
+**Copied `run_worker.py` into your app?** Check `python3 -EBS run_worker.py --help` in the original folder. If it lists `--check-approved`, [check one invoice report](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a97edf9c0cfdb3d38cf0616bfecfac47c74b7b35/README.md#finish-one-approved-report) with the original server approval. Leave older runners in place. A waiting worker can take a different customer’s report even with `--max-jobs 1`.
+
+In the [FastAPI starter](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report), use its own read-only receipt check. Stop after checking. Picking up a pending job requires a separate decision by the operator, the matching calculation and no other worker running.
 
 For the Full Stack template, [check the saved report from the dashboard](../../python/postgres_reports/full_stack/README.md#check-a-saved-report-from-the-dashboard) with the original account and database. The SQLite demo can return an identical receipt. Match the ID, revision and input digest to the approval before using the result.
 
@@ -49,7 +53,7 @@ For the real FastAPI test on macOS or Linux, [review the v1.7.1 example](https:/
 uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@6f191e4610bb060353eecd8ae3aa384805eccc94" --with fastapi==0.168.3 primitive-fastapi-worker recover
 ```
 
-Already using GitHub CLI? Check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.4.0 through v1.7.1 and confirm `gh fastapi-worker --help` lists `recover`. With FastAPI and Pydantic 2 on a trusted `python3` (3.11–3.14 with SQLite), run `gh fastapi-worker recover`. For any other source or version, leave it in place and use the pinned uvx command.
+Already using GitHub CLI? Check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.4.0 through [v1.9.0](#check-a-short-commit-id) and confirm `gh fastapi-worker --help` lists `recover`. With FastAPI and Pydantic 2 on a trusted `python3` (3.11–3.14 with SQLite), run `gh fastapi-worker recover`. For any other source or version, leave it in place and use the pinned uvx command.
 
 The trial approves two synthetic requests. It calls FastAPI over ASGI, discards owner 1’s reply and exits the submitting process before any worker runs. It needs no account, credentials or listening port. It never loads your app. The command takes no queue or owner arguments and removes its temporary SQLite queue on exit. Expect these fields.
 
@@ -69,6 +73,16 @@ The trial approves two synthetic requests. It calls FastAPI over ASGI, discards 
 
 The worker checks the original owner, ID, calculation revision and input digest before calling `work_request(1, "march")`. A fresh FastAPI process reads both receipts. Owner 1 gets a match with two invoices, without a second POST. Owner 2 must still be pending. A queue-wide worker limited to one job would have finished owner 2 first.
 
+### Check a short commit ID
+
+For `primitivesystemsdev/gh-fastapi-worker`, GitHub CLI can show `a97edf9c` in `gh extension list` after a v1.9.0 install. Verify the tag on GitHub before using that copy.
+
+```sh
+gh api repos/primitivesystemsdev/gh-fastapi-worker/commits/refs/tags/v1.9.0 --jq .sha
+```
+
+Expect `a97edf9c0cfdb3d38cf0616bfecfac47c74b7b35`. Check that the installed ID matches the start of that value. If the source or ID is uncertain, leave the extension in place and use the pinned uvx trial in a fresh directory.
+
 ## Compare BackgroundTasks with a saved request
 
 How few invoices explain a 125-cent payment when the invoices are 50 and 75 cents? Choose one way to compare two FastAPI routes on macOS or Linux. Neither opens a port.
@@ -79,7 +93,7 @@ How few invoices explain a 125-cent payment when the invoices are 50 and 75 cent
 uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@6f191e4610bb060353eecd8ae3aa384805eccc94" --with fastapi==0.168.3 primitive-fastapi-worker compare
 ```
 
-**With GitHub CLI**, check `gh extension list` first. For `compare`, use `primitivesystemsdev/gh-fastapi-worker` v1.1.0 through v1.7.1. Leave other versions and sources in place and use uvx above. If the extension is absent and you want to keep it, [review the install steps](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#install).
+**With GitHub CLI**, check `gh extension list` first. For `compare`, use `primitivesystemsdev/gh-fastapi-worker` v1.1.0 through [v1.9.0](#check-a-short-commit-id). Leave other versions and sources in place and use uvx above. If the extension is absent and you want to keep it, [review the install steps](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#install).
 
 With FastAPI and Pydantic 2 available to a trusted `python3` (3.11–3.14 with SQLite) on PATH, run
 
@@ -127,7 +141,7 @@ On macOS or Linux, [review v1.7.1](https://github.com/primitivesystemsdev/gh-fas
 )
 ```
 
-**With GitHub CLI**, if `gh extension list` shows `primitivesystemsdev/gh-fastapi-worker` v1.6.1 through v1.7.1, run this instead. Leave older installations and existing projects alone.
+**With GitHub CLI**, if `gh extension list` shows `primitivesystemsdev/gh-fastapi-worker` v1.6.1 through [v1.9.0](#check-a-short-commit-id), run this instead. Leave older installations and existing projects alone.
 
 ```sh
 gh fastapi-worker init &&

@@ -190,6 +190,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
   assert.match(help.stdout, /--init --postgres --tanstack\n +Create [\s\S]*never changes your app/);
+  assert.match(help.stdout, /^ +--plan-next-report\n +From your Next\.js 16 package root/m);
   assert.match(help.stdout, /^ +--init --postgres --nextjs$/m);
   assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
   assert.match(help.stdout, /After a timeout, confirm again/);
@@ -1190,6 +1191,66 @@ function contents(dir) {
     .filter(name => statSync(join(dir, name)).isFile())
     .map(name => [name, readFileSync(join(dir, name))]));
 }
+
+test("--plan-next-report matches the standalone planner without running or changing the app", (t) => {
+  const cwd = realpathSync(tempDir(t));
+  const app = join(cwd, "src/app");
+  const group = join(app, `(${canary})`);
+  mkdirSync(group, { recursive: true });
+  writeFileSync(join(cwd, "package.json"), "{}");
+  const trap = "throw new Error('app code ran');";
+  writeFileSync(join(group, "page.tsx"), trap);
+  writeFileSync(join(cwd, "next.config.mjs"), trap);
+  const standalone = fileURLToPath(new URL("./next-postgres/plan-route.mjs", import.meta.url));
+  const check = (status, heading) => {
+    const before = contents(cwd);
+    const result = spawnSync(process.execPath, [command, "--plan-next-report"], {
+      cwd, encoding: "utf8", timeout: 10_000, env: { npm_lifecycle_event: "npx", INIT_CWD: cwd },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, status);
+    assert.equal(status ? result.stdout : result.stderr, "");
+    assert.equal((result.stdout + result.stderr).split("\n")[0], heading);
+    assert.ok(!(result.stdout + result.stderr).includes(canary));
+    assert.deepEqual(contents(cwd), before);
+    assert.equal(existsSync(join(cwd, "postgres-worker")), false);
+    const direct = initIn(cwd, [], standalone);
+    assert.equal(result.status, direct.status);
+    assert.equal(result.stdout, direct.stdout);
+    assert.equal(result.stderr, direct.stderr);
+  };
+  check(0, "PLAN_REPORTS");
+  mkdirSync(join(app, "reports"));
+  writeFileSync(join(app, "reports/page.tsx"), trap);
+  check(0, "PLAN_API_REPORTS");
+  mkdirSync(join(group, "api/reports"), { recursive: true });
+  check(2, "REFUSED_UNCERTAIN_ROUTE");
+});
+
+test("--plan-next-report rejects extra flags and npm workspace changes before dispatch", (t) => {
+  const flag = "--plan-next-report";
+  const { script, marker, log } = withHostedMock(t); // No planner installed in this sparse package.
+  for (const args of [
+    [flag, canary], [flag, "--separate-state"], [flag, flag], [flag, "--init"],
+    [...nextjsInit, flag], ["--run-free-sample", flag], ["--stage-job", "id", "job", "out", "--timeout-seconds", flag],
+  ]) {
+    const result = run(t, args, script);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^REFUSED_USAGE\n/);
+  }
+  const cwd = tempDir(t);
+  const moved = spawnSync(process.execPath, [script, flag], {
+    cwd, encoding: "utf8", timeout: 10_000, env: { npm_lifecycle_event: "npx", INIT_CWD: join(cwd, canary) },
+  });
+  assert.equal(moved.status, 2);
+  assert.equal(moved.stdout, "");
+  assert.match(moved.stderr, /^REFUSED_WORKSPACE\n.*--workspaces=false/);
+  assert.ok(!moved.stderr.includes(canary));
+  assert.deepEqual(readdirSync(cwd), []);
+  assert.equal(existsSync(marker), false);
+  assert.equal(existsSync(log), false);
+});
 
 function checkAppGuide(output, section, alternate, revision) {
   const guide = `https://github.com/primitivesystemsdev/examples/blob/${revision}/examples/`;

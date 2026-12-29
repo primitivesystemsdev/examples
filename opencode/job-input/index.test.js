@@ -57,6 +57,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/first-export/jobs/csv-export.ts",
     "examples/first-export/jobs/csv-export.json",
     "examples/next-postgres/client.ts",
+    "examples/next-postgres/plan-route.mjs",
     "examples/next-postgres/route.ts",
     "examples/next-postgres/NovemberReport.tsx",
     "examples/tanstack-postgres/reports.$.ts",
@@ -429,7 +430,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.1 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
   assert.match(trial.review, /original approval notes.*Never copy.*If missing, stop/);
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();

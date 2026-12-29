@@ -16,6 +16,16 @@ Use an existing Next.js 16 TypeScript app with `app/` or `src/app/` and the Node
 
 In a workspace, the app root is the package containing Next.js, such as `apps/web`. Run the steps there. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
 
+**Which imports fit this app?** For a new report, run the [read-only planner](plan-route.mjs) from the Next.js package. Point Node at your local examples checkout.
+
+```sh
+node "/absolute/path/to/examples/next-postgres/plan-route.mjs"
+```
+
+It lists names without loading app code. Expect `PLAN_REPORTS` or, for an existing reports page, `PLAN_API_REPORTS`. Review configuration, middleware and ownership yourself. On `REFUSED_*` (exit 2), stop and inspect the conflict. The printed imports already include the path adjustments below.
+
+The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total, and stops at grouped `reports` or `api` folders and groups under `api`.
+
 **Using `src/app/`?** Keep `postgres-worker/` at the app root. Put every `app/` and `lib/` file below under `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root. Next.js would use it instead of your existing pages.
 
 **Already have a reports page?** For a new route, [keep your page by mounting at `/api/reports`](../postgres-worker/route.md#keep-an-existing-reports-page). Follow those steps before copying files. Use that path throughout. Older templates without `reportPath` require the default `/reports` subtree.

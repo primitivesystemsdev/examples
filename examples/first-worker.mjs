@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -88,6 +88,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Create the same postgres-worker with two inactive TanStack Start templates
           in postgres-worker/tanstack. Setup never changes your app. You review
           and place the route and browser client, then write the access checks.
+  --plan-next-report
+          From your Next.js 16 package root, check app/ or src/app/ before setup.
+          Print proposed paths and imports for /reports or /api/reports.
+          Reads names only. Runs no app code and writes nothing. Review config
+          and access checks yourself. On refusal (exit 2), stop and inspect.
   --init --postgres --nextjs
           Create the same postgres-worker with three inactive templates in
           postgres-worker/nextjs. Use Next.js 16 with TypeScript and either
@@ -220,7 +225,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Keep the JSON receipt even if saving fails. Do not run the trial again.
           Other commands need no hosted access. Review your own code before running it.
 
-Exit codes: 0 success, 1 command failed, 2 bad arguments`;
+Exit codes: 0 success, 1 command failed, 2 bad arguments or refused route plan`;
 
 const script = fileURLToPath(new URL("./worker-crash.mjs", import.meta.url));
 const guide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md";
@@ -1061,7 +1066,8 @@ const inspect = args[0] === "--inspect-trial" && args[1] && !args[1].startsWith(
   (args.length === 2 || (args.length === 4 && args[2] === "--expect-review" && /^[0-9a-f]{64}$/.test(args[3])));
 const saveCsv = args.length === 3 && args[0] === "--run-free-sample" && args[1] === "--save-csv" &&
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
-const simple = saveCsv || inspect || !args.length || (args.length === 1 &&
+const planNext = args.includes("--plan-next-report");
+const simple = planNext || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count }) {
@@ -1082,7 +1088,11 @@ function trialArguments({ count }) {
   return !extra.length || (command === "--check-preview" && extra.length === 2 && extra[0] === "--max-credit-micro-usd");
 }
 const validTrial = trial && trialArguments(trial);
-if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing && !trying))) {
+// Reject a mixed command before another mode can treat the flag as a value.
+if (planNext && (separate || args.length !== 1)) {
+  console.error("REFUSED_USAGE\nRun --plan-next-report alone from your Next.js package root.");
+  process.exitCode = 2;
+} else if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing && !trying))) {
   if (args[0] === "--inspect-trial" || args[0] === "--expect-review") {
     console.error("Unexpected arguments. Use --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256]. " +
       "Use 64 lowercase hex characters from the original approval. Do not submit again.");
@@ -1096,6 +1106,19 @@ if (!custom && !example && !forecast && !postgres && (separate || (!simple && !v
 } else if ((saveCsv || trial || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
+} else if (planNext) {
+  if (npmChangedDirectory()) {
+    console.error("REFUSED_WORKSPACE\nnpm changed directories. Retry from the app package root with npx --workspaces=false.");
+    process.exitCode = 2;
+  } else {
+    try {
+      const { runNextReportPlan } = await import("./next-postgres/plan-route.mjs");
+      process.exitCode = runNextReportPlan();
+    } catch {
+      console.error("Could not load the Next.js report planner. Check the installation.");
+      process.exitCode = 1;
+    }
+  }
 } else if (args[0] === "--mcp") {
   // The bundle starts serving on import. Stdout belongs to the protocol.
   try {

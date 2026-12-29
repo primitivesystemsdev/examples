@@ -331,7 +331,12 @@ try {
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
   const save = () => runIn(csv, "save-csv.mjs", "november", "2026-11", "november.csv");
   const delivered = join(csv, "november.csv");
+  // Assert on booleans and status only, so a failure never prints the CSV.
+  const stream = (month) => spawnSync(process.execPath, ["save-csv.mjs", "--stdout", "november", month], {
+    cwd: csv, env, timeout: 30000, maxBuffer: 4 * 1024 * 1024,
+  });
   assert.throws(save, noCounts);
+  assert(noCounts(stream("2026-11")), "--stdout did not refuse a pending export cleanly");
   assert(!readdirSync(csv).includes("november.csv"));
   assert.throws(() => runIn(csv, "worker.mjs", "work-checked", "november", "2026-12"), noCounts);
   assert.deepEqual(JSON.parse(runIn(csv, "worker.mjs", "status", "november")),
@@ -339,6 +344,9 @@ try {
   runIn(csv, "worker.mjs", "work-checked", "november", "2026-11");
   assert.deepEqual(nuxtReceipt(read), { status: "succeeded", rows: 100000 });
   assert.deepEqual(nuxtReceipt(requestExport), { status: "succeeded", rows: 100000 });
+  assert(noCounts(stream("2026-12")), "--stdout did not refuse the wrong month cleanly");
+  const streamed = stream("2026-11");
+  assert.equal(streamed.status, 0, "--stdout failed for a finished export");
   const download = JSON.parse(save());
   const expectedCsv = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
   assert.deepEqual(download, {
@@ -347,6 +355,7 @@ try {
   });
   assert.throws(save, noCounts);
   assert.equal(hash("sha256", readFileSync(delivered)), expectedCsv);
+  assert(streamed.stdout.equals(readFileSync(delivered)), "--stdout differs from the saved CSV");
   // After a lost reply, check the saved file without changing it or the queue.
   const kept = [delivered, join(csv, "first-export.sqlite")];
   const keptBytes = kept.map(path => readFileSync(path));

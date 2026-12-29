@@ -95,8 +95,32 @@ If the file is missing, differs or your older worker lacks `--check`, use an
 unused name to save a verified copy. The save command refuses to replace even
 an empty file. See `--help` for filename rules and temporary file cleanup.
 
-To stream a completed result to another program, use
-`node worker.mjs csv november` and check its exit status.
+### Pipe a verified CSV
+
+To send a finished CSV to another program, check that
+`node save-csv.mjs --help` lists `--stdout`. This mode verifies the ID, original
+month, saved bytes, UTF-8 and SHA-256, then writes the exact CSV with no receipt.
+After a lost reply, repeating it never starts an export.
+
+In Bash or Zsh, this prints a digest only if the whole pipeline succeeds.
+
+```bash
+(
+  set -o pipefail
+  digest=$(
+    node save-csv.mjs --stdout november 2026-11 |
+      node -e 'process.stdin.pipe(require("node:crypto").createHash("sha256")).setEncoding("hex").pipe(process.stdout)'
+  ) && printf '%s\n' "$digest"
+)
+```
+
+Compare it with `sha256` from `node worker.mjs status november`. On a nonzero
+exit, discard any partial stream. This checks the stored bytes. It doesn't recompute the export or count rows.
+
+The shell opens redirection files before verification, so `> november.csv` can
+empty an existing file. Use the save command above for files, or if help omits
+`--stdout`. The older `node worker.mjs csv november` streams a completed result
+without checking its month or bytes.
 
 ## Find a request after the app stops
 

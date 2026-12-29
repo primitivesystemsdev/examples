@@ -79,7 +79,7 @@ try again after it succeeds. The save command never runs a job.
 
 ### Did the file save?
 
-Using smolagents? [Check the selected export](../smolagents-export/README.md) without passing the path or rows to the model.
+Using smolagents? [Check the selected export](https://github.com/primitivesystemsdev/examples/blob/ce8bab07fa49b8b03393697b109f4f300c5cbb1c/examples/smolagents-export/README.md) without passing the path or rows to the model.
 
 If the terminal closed before you saw the receipt, stay in the same directory.
 Check `node save-csv.mjs --help`. If it lists `--check`, compare the file that

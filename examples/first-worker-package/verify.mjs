@@ -72,7 +72,7 @@ const files = [
   ...postgres.map(name => "examples/postgres-worker/" + name),
   ...service.map(name => "examples/postgres-service/" + name),
   ...appReport.map(name => "examples/postgres-report/" + name),
-  tanstackRoute, ...nextjs.map(nextSource),
+  tanstackRoute, ...nextjs.map(nextSource), nextSource("plan-route.mjs"),
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -228,6 +228,20 @@ try {
     cwd: dir, env, timeout: 10000, input: '{"orderId":"9007199254740993"}',
   });
   assert.equal(JSON.parse(input).ok, true);
+  // Use the installed binary in an app that already has a reports page.
+  {
+    const app = join(dir, "first report");
+    const page = join(app, "src/app/reports");
+    mkdirSync(page, { recursive: true });
+    writeFileSync(join(app, "package.json"), '{"private":true}');
+    writeFileSync(join(page, "page.tsx"), "throw new Error('page loaded');");
+    const output = execFileSync(bin, ["--plan-next-report"], { cwd: app, env, encoding: "utf8", timeout: 10000 });
+    assert.ok(output.startsWith("PLAN_API_REPORTS\n"));
+    assert.ok(output.includes("src/app/api/reports/[[...path]]/route.ts"));
+    assert.ok(output.includes("../../../../../postgres-worker/server/route.mjs"));
+    assert.deepEqual(readdirSync(app).sort(), ["package.json", "src"]);
+    assert.deepEqual(readdirSync(join(app, "src/app")), ["reports"]);
+  }
   const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
   assert.equal(placementDemo.path, "local_worker");
   assert.deepEqual(Object.keys(placementDemo).sort(), ["guide", "nextCheck", "path", "reason"]);

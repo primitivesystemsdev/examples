@@ -316,17 +316,17 @@ After `matchesSavedResult: true`, try both outcomes with your own **synthetic** 
 
 Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [terminal helper ZIP](TERMINAL.md#get-the-terminal-helper) includes [check-answer.mjs](check-answer.mjs). Download and verify it once, outside the app and stage. If your copy has no `check-answer.mjs`, get the new ZIP in a fresh directory and update `check` below. Keep your old files.
 
-For the npm CLI's `demo-1`, use the folder you compared. Look for `"job":"measure"` and `"timeoutSeconds":30` in either sample. Stop on a mismatch.
+Use the folder you compared. The npm CLI invoice and forecast both use `demo-1`. Expect `"job":"measure"` and `"timeoutSeconds":30` for those two samples. For other jobs, check the original name and timeout. Stop on a mismatch.
 
 - **Invoice** — Stay in `invoice-worker/` with `stage` still pointing at `$scratch/review`. If you reopened the terminal, set `stage` to that exact directory. A `review/` inside `invoice-worker/` can belong to a different job.
-- **Forecast** — From `forecast-worker/`, set `stage="$PWD/review"` if you compared the default copy.
+- **Forecast** — From `forecast-worker/`, set `stage="$PWD/review"` if you compared the default copy. For [the HTTP example](#compare-a-forecast-saved-through-http), change `local_id` below to `route-demo-1`. The [restart example](../../worker-pilot/where/README.md#no-shared-disk-in-production) uses that same ID with a 120-second limit.
 - **Your own report** — From the app root, set `stage` to the compared directory and edit the worker, ID and input below.
 
 ```sh
 (
   set -o pipefail
   unset JOBS_API_KEY
-  check="$HOME/hosted-trial-tools/hosted-trial/examples/bring-a-job/check-answer.mjs"
+  check="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/check-answer.mjs"
   worker=first-job/worker.mjs
   local_id=demo-1
   input_file=sample.json

@@ -16,27 +16,27 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 **Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
 
-For the other guides, check [the skills-v1.49.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.49.0) at commit [`c61a24f6`](https://github.com/primitivesystemsdev/examples/tree/c61a24f63b6d7fa58e99e22439ad52ece924ffad). Stop if the tag or selected asset is missing.
+For the other guides, check [the skills-v1.50.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.50.0) at commit [`72c59e32`](https://github.com/primitivesystemsdev/examples/tree/72c59e320719ce063c047ab6add305fd5f3c4b35). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Try a TypeScript function with local imports before choosing a queue, check a forecast or recover a lost reply | `first-node-csv-worker-1.49.0.zip` | `first-node-csv-worker` |
-| Add a long-running report to a Node, Next.js or TanStack Start app with PostgreSQL | `first-postgres-worker-1.49.0.zip` | `first-postgres-worker` |
-| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.49.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.49.0.zip` | `first-django-worker` |
-| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.49.0.zip` | `first-pydantic-ai-worker` |
-| Approve a local forecast in Vercel AI SDK Chat and check it after reopening | `approved-job-receipt-1.49.0.zip` | `approved-job-receipt` |
+| Try a TypeScript function with local imports before choosing a queue, check a forecast or recover a lost reply | `first-node-csv-worker-1.50.0.zip` | `first-node-csv-worker` |
+| Add a long-running report to a Node, Next.js or TanStack Start app with PostgreSQL | `first-postgres-worker-1.50.0.zip` | `first-postgres-worker` |
+| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.50.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.50.0.zip` | `first-django-worker` |
+| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.50.0.zip` | `first-pydantic-ai-worker` |
+| Approve a local forecast in Vercel AI SDK Chat and check it after reopening | `approved-job-receipt-1.50.0.zip` | `approved-job-receipt` |
 
-For a new TypeScript query, the [1.49.0 PostgreSQL guide](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md#run-your-own-typescript-query) uses first-worker 0.57.0. After an interrupted deploy, [check the original worker](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) before running it. Keep the original queue.
+For a new TypeScript query, the [1.50.0 PostgreSQL guide](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md#run-your-own-typescript-query) uses first-worker 0.57.0. After an interrupted deploy, [check the original worker](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) before running it. Keep the original queue.
 
 | ZIP | SHA-256 |
 | --- | --- |
-| `first-node-csv-worker-1.49.0.zip` | `2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9` |
-| `first-fastapi-worker-1.49.0.zip` | `17d25573d73a404571f1af6da9abd81368f1d5e935b4ce966db230c53f031a57` |
-| `first-django-worker-1.49.0.zip` | `69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e` |
-| `approved-job-receipt-1.49.0.zip` | `18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b` |
-| `first-pydantic-ai-worker-1.49.0.zip` | `74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c` |
-| `first-postgres-worker-1.49.0.zip` | `e8c5e747d75af316f91489fcded8b82fdd63921fd0271b1caafad58448d92606` |
+| `first-node-csv-worker-1.50.0.zip` | `ac1ac59549daf1e7b966a90e7d2f303f98dad163af9c348d8f5057c2f7962b7d` |
+| `first-fastapi-worker-1.50.0.zip` | `0f910094771438cb5af8b807aa6cf28a0383ec4b4d91a1a23b797133082b1d72` |
+| `first-django-worker-1.50.0.zip` | `69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e` |
+| `approved-job-receipt-1.50.0.zip` | `18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b` |
+| `first-pydantic-ai-worker-1.50.0.zip` | `74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c` |
+| `first-postgres-worker-1.50.0.zip` | `e8c5e747d75af316f91489fcded8b82fdd63921fd0271b1caafad58448d92606` |
 
 **Trying the AI SDK forecast offline?** The ZIP includes `SKILL.md`, `references/acceptance.md` and the license. For a new trial, [prepare the separate demo and npm dependencies](../skills/approved-job-receipt/references/acceptance.md#start-in-a-clean-folder) before disconnecting. Keep the folder on a private, persistent disk. [Run one forecast](../skills/approved-job-receipt/SKILL.md#run-one-local-forecast) on Node 24.20+ within 24.x without an API key.
 
@@ -63,7 +63,7 @@ Know what you have before you disconnect.
 - **In `postgres-worker.zip`** · The Node worker, its web routes and sample orders. It has both short and closed-month modes.
 - **Online examples** · The pg and Prisma approval code isn't in either ZIP. Save the pages you need, including the [Next.js setup for closed months](https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs) and the [guide to keeping a worker running](https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/postgres-service/README.md).
 
-For the full steps, read [Run a closed-month report](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md#run-a-closed-month-report) in the guide.
+For the full steps, read [Run a closed-month report](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md#run-a-closed-month-report) in the guide.
 
 ### Check the source and bring what you need
 
@@ -71,8 +71,9 @@ Check the repository owner, release and source before trusting the download. Run
 
 #### Node guide versions
 
-Keep each approved guide with its own tools. The ZIP contains the guide and license only. You can read the guide and [check which copy OpenClaw sees](#which-copy-can-my-openclaw-agent-see) without installing first-worker or a GitHub CLI extension. To run an example offline, prepare only the tools named by that example before disconnecting.
+Keep each approved guide with its own tools. The ZIP contains the guide and license only. The [OpenClaw check](#which-copy-can-my-openclaw-agent-see) still uses the 1.48.0 Node guide. To run an example offline, prepare only the tools named by that example before disconnecting.
 
+- [1.50.0](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) uses first-worker 0.69.0 to try a function and set up a local worker from a quoted Next.js path. The CSV and staging examples still use 0.51.0. Review every import and get separate approval before running code.
 - [1.49.0](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue), [1.48.0](https://github.com/primitivesystemsdev/examples/blob/fc52429e6555ad75d935feee54ed264aa3e76416/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) and [1.47.0](https://github.com/primitivesystemsdev/examples/blob/0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) use first-worker 0.61.2 for `--try-function` and 0.51.0 for its other npm commands. Review every import and get separate approval before running code. `--timing` measures one call, including waits. Skip staging if your entry imports a helper.
 - [1.46.0](https://github.com/primitivesystemsdev/examples/blob/6175c2f24b13a33bfbbb9f87a0e81e3489532afa/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) uses first-worker 0.60.0 for `--try-function` and 0.51.0 for its other npm commands. Get permission to install and run the CLI before disconnecting. Review every import and ask separately before running app code. The trial uses a fresh temporary queue. For an earlier request, recover it in its original folder.
 - [1.45.0](https://github.com/primitivesystemsdev/examples/blob/4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd/skills/first-node-csv-worker/SKILL.md) uses first-worker 0.51.0 for its npm commands. Its [VS Code invoice](https://github.com/primitivesystemsdev/examples/blob/4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) uses gh-first-worker v1.19.0.
@@ -84,7 +85,9 @@ To return 202 from your app, [connect the generated route](../skills/first-node-
 
 #### Python guides
 
-For a new install, the [1.49.0 FastAPI guide](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-fastapi-worker/SKILL.md#check-the-extension) pins gh-fastapi-worker v1.7.1. The [1.46.0 guide](https://github.com/primitivesystemsdev/examples/blob/6175c2f24b13a33bfbbb9f87a0e81e3489532afa/skills/first-fastapi-worker/SKILL.md#check-the-extension) pins v1.7.0. Bring the matching extension and README before disconnecting. Keep older installs with their own instructions.
+For a new install, the [1.50.0 FastAPI guide](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-fastapi-worker/SKILL.md#check-the-extension) pins gh-fastapi-worker v1.7.1. The [1.46.0 guide](https://github.com/primitivesystemsdev/examples/blob/6175c2f24b13a33bfbbb9f87a0e81e3489532afa/skills/first-fastapi-worker/SKILL.md#check-the-extension) pins v1.7.0. Bring the matching extension and README before disconnecting. Keep older installs with their own instructions.
+
+For the [March CSV example](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-fastapi-worker/SKILL.md#start-an-editable-app), also bring the [editable starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/246ff25fca3f6dec37aeba75d8c1fce34b72d191) and prepare its locked demo dependencies before disconnecting. Keep an existing report with its original starter and database.
 
 With [gh-fastapi-worker v1.6.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#install), try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. To [try a worker that waits for requests](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#try-it-in-two-terminals), bring the extension (v1.2.0 through v1.6.1) and its README before disconnecting. To [try losing a reply](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#recover-one-report-after-a-lost-202), bring v1.4.0 through v1.6.1 and install FastAPI and Pydantic 2 ahead of time. `gh fastapi-worker recover` runs a fresh trial with two customers. For a saved v1.5.0 through v1.6.1 sample, keep the original folder and the printed queue path. Follow [the receipt check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#read-the-sample-receipt) with the original approved inputs. The ZIP contains the guide and license only.
 
@@ -98,11 +101,18 @@ For Pydantic AI, the guide is enough to review your app with a coding agent. To 
 
 #### Node with PostgreSQL
 
-For Node with PostgreSQL, the [guide](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). It isn't part of skills-v1.49.0 and has its own digest.
+For Node with PostgreSQL, the [guide](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md) is enough to review your app or [check a request whose reply went missing](#recover-a-missing-postgresql-reply). If you also want the worker files or the [offline route test](#test-the-postgresql-routes-offline), bring `postgres-worker.zip` from [its separate release](https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed). It isn't part of skills-v1.50.0 and has its own digest.
 
-**Did a Drizzle approval go through?** Read [the original draft](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) with the same database and account. For the local exercise, bring the [Drizzle example](../examples/drizzle-report/README.md#try-it-locally), its PostgreSQL files and the packages in its setup steps. The guide ZIP contains instructions only.
+**Did a Drizzle approval go through?** Read [the original draft](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) with the same database and account. For the local exercise, bring the [Drizzle example](../examples/drizzle-report/README.md#try-it-locally), its PostgreSQL files and the packages in its setup steps. The guide ZIP contains instructions only.
 
-Keep older ZIPs with their own approved checksums. For [skills-v1.48.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.48.0) at [`fc52429e`](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416), `approved-job-receipt-1.48.0.zip` has SHA-256 `35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f`. It contains the earlier guide and checklist. Keep them together. The other five ZIPs match 1.49.0.
+Keep older ZIPs with their own approved checksums. For [skills-v1.49.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.49.0) at [`c61a24f6`](https://github.com/primitivesystemsdev/examples/tree/c61a24f63b6d7fa58e99e22439ad52ece924ffad), use these two checksums. The other four ZIPs match 1.50.0.
+
+| 1.49.0 ZIP | SHA-256 |
+| --- | --- |
+| `first-node-csv-worker-1.49.0.zip` | `2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9` |
+| `first-fastapi-worker-1.49.0.zip` | `17d25573d73a404571f1af6da9abd81368f1d5e935b4ce966db230c53f031a57` |
+
+For [skills-v1.48.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.48.0) at [`fc52429e`](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416), `approved-job-receipt-1.48.0.zip` has SHA-256 `35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f`. It contains the earlier guide and checklist. Keep them together. The other five ZIPs match 1.49.0.
 
 For [skills-v1.47.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.47.0) at [`0b5a9e61`](https://github.com/primitivesystemsdev/examples/tree/0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae), `first-postgres-worker-1.47.0.zip` has SHA-256 `27e25861101de297c1d0e7c507767b2c4a27c61ce9f9210625ae088b32587091`. The other five ZIPs match 1.48.0.
 
@@ -124,7 +134,7 @@ For [skills-v1.43.0](https://github.com/primitivesystemsdev/examples/releases/ta
 Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For AI SDK Chat, set `skill=approved-job-receipt`. For the PostgreSQL guide for Node, set `skill=first-postgres-worker`. For an older copy, such as 1.36.0 or 1.23.0, set `version` to match and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.49.0
+version=1.50.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"
@@ -200,7 +210,7 @@ Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](htt
 
 An [OpenClaw workspace skill](https://docs.openclaw.ai/tools/skills) in `skills/` takes priority over `.agents/skills/`. A ZIP can pass the comparison above while the agent sees a different guide. The agent's allowlist can also hide a guide that meets its requirements.
 
-This check covers the **skills-v1.48.0** Node guide in a private workspace on the same machine as your local Gateway. Keep the ZIP copy above or the unmodified `skills/first-node-csv-worker/` in a [checkout of that release](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416). No ClawHub account or global copy is needed. Leave other skills and access settings alone.
+This check covers the **skills-v1.48.0** Node guide in a private workspace on the same machine as your local Gateway. Use the unmodified `skills/first-node-csv-worker/` in a [checkout of that release](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416) or [verify](#verify-before-copying) `first-node-csv-worker-1.48.0.zip` from [that release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.48.0) with `version=1.48.0` and SHA-256 `2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9`. The 1.50.0 Node guide has different bytes. No ClawHub account or global copy is needed. Leave other skills and access settings alone.
 
 From the agent's workspace root, use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and an existing OpenClaw CLI. Replace `my-agent` with the intended agent ID. Bring the [reviewed checker](../examples/verify-skills.mjs) separately. Set `verify` to its path below. The example assumes the examples checkout is next to your workspace.
 
@@ -223,7 +233,7 @@ For a first request, ask “Using first-node-csv-worker, sketch a CSV export tha
 
 **Already sent a request and lost the reply?** Don't POST or approve it again. Sign in as the same owner and GET the same URL, such as `/api/reports/march`. Compare `id`, `revision` and `inputSha256` with the original approval. If they match and the report is pending, check again later. If it succeeded, use the saved result. If the receipt is missing or different, stop and investigate. For a job saved in SQLite, check its original store. Changing databases doesn't move jobs.
 
-For a new trial, get `fastapi-postgres-worker.zip` from [its own release](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) before disconnecting. It isn't part of the guide ZIP or the 1.49.0 release. The preview needs Python 3.11+ with SQLite support, but no packages or database.
+For a new trial, get `fastapi-postgres-worker.zip` from [its own release](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25) before disconnecting. It isn't part of the guide ZIP or the 1.50.0 release. The preview needs Python 3.11+ with SQLite support, but no packages or database.
 
 If you already have [v1.6.0 or v1.6.1 of the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#use-postgresql-without-a-shared-disk), put the ZIP in a fresh private folder, run `gh fastapi-worker init-postgres` there and follow the preview in its README.
 
@@ -283,7 +293,7 @@ Testing those saved requests takes a live database and the `pg` driver, which is
 
 These steps are for the Node worker. For FastAPI, [GET the original report URL](#try-fastapi-with-postgresql-offline) instead.
 
-**Your own query (`--report`)?** Skip the monthly routes below. After an interrupted deploy, stop writes and pickup. [Check the stopped worker](https://github.com/primitivesystemsdev/examples/blob/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) against the approved original before running any file. With the clean original worker and primary, recheck access and use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and original input. Don’t rerun setup or submit again.
+**Your own query (`--report`)?** Skip the monthly routes below. After an interrupted deploy, stop writes and pickup. [Check the stopped worker](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md#recover-a-lost-reply-first) against the approved original before running any file. With the clean original worker and primary, recheck access and use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and original input. Don’t rerun setup or submit again.
 
 **Did you save an approval with the report?** Don't approve it again or use the web routes below. Check the original draft with the [pg check](../examples/approve-report/README.md#check-the-original) or your app's [Prisma `check` action](../examples/prisma-report/README.md#use-two-nextjs-server-actions).
 

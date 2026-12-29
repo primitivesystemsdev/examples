@@ -49,6 +49,61 @@ Look for `p90` of **199 units** at four weeks and **484 units** at ten
 weeks. These are the 90th percentiles of 5,000 simulated totals with
 seed 7. Sampling weeks independently ignores seasonality and trends.
 
+## Would the forecast have covered last week's sales?
+
+For the week of February 9 the shop sold 55 units. The forecast from
+the five earlier weeks put the 90th percentile at 51. Run a
+[backtest](backtest.py) to see which weeks each forecast would have
+covered and what four extra units would have changed.
+
+From `python/` in a checkout, use Python 3.11+ with SQLite and a new
+private folder on local disk. The [worker](../first_worker/app_jobs/jobs.py)
+and [model](model.py) run offline. Keep the generated folder private.
+It holds the sales history, requests and results.
+
+```sh
+python3 -EBS -m stockroom.backtest stockroom/weeks.csv "$HOME/weekly-check" &&
+  cd "$HOME/weekly-check" &&
+  python3 -EBS -m backtest status
+```
+
+Expect eight unapproved weeks. Review `history.json` and the code in
+`backtest/`. These commands approve all eight and finish the first two.
+
+```sh
+python3 -EBS -m backtest approve &&
+  python3 -EBS -m backtest work --limit 2
+```
+
+Close the terminal. In a fresh one, check the two saved results.
+Once the original worker has stopped, finish the six pending weeks.
+
+```sh
+cd "$HOME/weekly-check" &&
+  python3 -EBS -m backtest status &&
+  python3 -EBS -m backtest work &&
+  python3 -EBS -m backtest status --interactive
+```
+
+Look for **7/8**. Type `4` and press Enter to see **8/8** without another
+simulation. Enter alone refreshes the table. Type `q` to exit. For a
+single comparison, run `python3 -EBS -m backtest status --reserve 4`.
+
+After a lost reply, run `status` in the original folder. If approval
+stopped partway, review the unchanged inputs before using `approve`
+to queue only missing periods. Use one worker at a time. Restarting
+`work` can repeat an unfinished calculation. It skips saved periods.
+If the folder changed, restore the original files and database.
+
+For your [own weekly CSV](#use-your-weekly-totals), end with a complete
+week and choose a new folder. Add `--horizon 2` to the first command
+for two-week periods. Use 1–12 weeks per period and at least four earlier weeks.
+The test works back from the final week to pick complete, non-overlapping
+periods. Each forecast draws 5,000 totals with seed 7 using only earlier
+weeks. The table compares the simulated 90th percentile plus your reserve
+with recorded sales. A handful of weeks can't establish future coverage.
+Sales can also understate demand when stock runs out.
+
 ## Check a browser download
 
 In Stockroom, choose the forecast period, run the simulation and select

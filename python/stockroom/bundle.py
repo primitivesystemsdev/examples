@@ -14,6 +14,10 @@ FOLDER = "stockroom-weekly/"
 FILES = {
     "LICENSE", "first_worker/__init__.py", "first_worker/bundle_batch.py",
     *SOURCES.values(),
+    # Importing Jobs reads the default calculation. Each backtest stages
+    # its own copy of jobs.py alongside the Stockroom model instead.
+    "first_worker/app_jobs/__init__.py", "first_worker/app_jobs/calculation.py",
+    "first_worker/app_jobs/jobs.py", "stockroom/backtest.py", "stockroom/scorecard.py",
     "forecast_routes.py", "first_worker/app.py", "stockroom/FASTAPI.md",
     "stockroom/__main__.py", "stockroom/model.py", "stockroom/weeks.csv",
 }

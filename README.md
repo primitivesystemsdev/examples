@@ -7,6 +7,8 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 > [!IMPORTANT]
 > **Already sent a request? Don’t resubmit or run setup again.** [Find your original job](#already-sent-a-request).
 
+**Want to see a worker crash and recover?** [Try a free export in your browser](docs/hosted-export.md#run-one-hosted-export-in-your-browser). The worker saves 200 synthetic rows, crashes and tries again. Check that the retry left one write. No install or signup.
+
 **Building your first CSV export?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Ignore the save reply and close the tab. Finish the export in a separate Node process, then reopen the app to download 100,000 rows. It uses synthetic data and SQLite on one machine. Run `node check.mjs` in the starter to try the same restart without installing anything.
 
 | What does your app have today? | Where to start |
@@ -29,6 +31,7 @@ Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The
 
 Keep the original ID, input and queue. If you signed in, use the same account.
 
+- For the browser trial, [check the original request](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [check the files you downloaded](docs/hosted-export.md#check-a-browser-download-after-expiry).
 - For the Vite starter, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover).
 - [Reopen the November export](#reopen-the-november-export) and check the month.
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)

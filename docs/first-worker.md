@@ -4,6 +4,8 @@ A customer asks for an export and closes the tab. Save the request with its owne
 
 **Already sent a request?** Skip setup. [Check the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a scheduled or hosted job, [check node-cron](#did-my-node-cron-task-save-the-request) or [read the hosted trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). [Recover an older CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
 
+**No setup yet?** [Run one free export in the browser](hosted-export.md#run-one-hosted-export-in-your-browser). See what happens when a worker crashes after writing 200 synthetic rows. If you already ran it, [check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [compare the saved CSV and evidence](hosted-export.md#check-a-browser-download-after-expiry).
+
 **Want a smaller starting point?** [Download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning). Both use one machine and a private disk that survives restarts.
 
 **Have the examples checkout?** From its root, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.

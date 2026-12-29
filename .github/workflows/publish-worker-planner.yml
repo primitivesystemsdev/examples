@@ -1,4 +1,4 @@
-name: Publish Worker Planner 1.3.1
+name: Publish Worker Planner 1.3.2
 on:
   workflow_dispatch:
 permissions: {}
@@ -20,17 +20,33 @@ jobs:
       id-token: write
     steps:
       # No checkout or project code runs with registry publishing privileges.
-      - name: Verify one public bundle and the exact registry record
+      - name: Verify both public packages and the exact registry record
         run: |
           set -euo pipefail
           download_public_file() {
             curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 9000000 "$1" -o "$2"
           }
           download_public_file "https://raw.githubusercontent.com/primitivesystemsdev/examples/$GITHUB_SHA/examples/worker-planner/server.json" server.json
-          echo "eb87b8c6f0798fc4dd7428f3e603320691bc0b7f845ca82ebd6ea990aeac26c8  server.json" | sha256sum -c -
-          jq -e '.name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.3.1" and (.packages | length) == 1 and .packages[0].registryType == "mcpb"' server.json
-          download_public_file "$(jq -r '.packages[0].identifier' server.json)" planner.mcpb
-          echo "$(jq -r '.packages[0].fileSha256' server.json)  planner.mcpb" | sha256sum -c -
+          echo "e34b3910b9ca771858b725ad4f80810c0e144d985748f228b800cc39d74157fa  server.json" | sha256sum -c -
+          jq -e '
+            .name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.3.2" and
+            (.packages | length) == 2 and
+            (.packages[0] | .registryType == "npm" and .identifier == "@primitivesystemsdev/first-worker" and
+              .version == "0.66.0" and .transport.type == "stdio" and
+              .packageArguments == [{"type":"positional","value":"--mcp"}]) and
+            .packages[1].registryType == "mcpb"
+          ' server.json
+          download_public_file "https://registry.npmjs.org/@primitivesystemsdev%2ffirst-worker/0.66.0" npm.json
+          jq -e --slurpfile record server.json '
+            .mcpName == $record[0].name and .name == $record[0].packages[0].identifier and
+            .version == $record[0].packages[0].version and
+            .dist.tarball == "https://registry.npmjs.org/@primitivesystemsdev/first-worker/-/first-worker-0.66.0.tgz" and
+            .dist.integrity == "sha512-xFnUPfO+RROaWgLEEhjdsPToER8ZIo91v00Cr8LDzM1h7/95S79ef4ebVRMiIf5X3sXd5fKl20+9Qr42ERozVQ=="
+          ' npm.json
+          download_public_file "$(jq -r '.dist.tarball' npm.json)" worker.tgz
+          echo "197296c05c4043bf9e40a96b0d689864d35488eb129152c87ab667be7a04dd6d  worker.tgz" | sha256sum -c -
+          download_public_file "$(jq -r '.packages[1].identifier' server.json)" planner.mcpb
+          echo "$(jq -r '.packages[1].fileSha256' server.json)  planner.mcpb" | sha256sum -c -
 
           download_public_file https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz publisher.tar.gz
           echo "f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  publisher.tar.gz" | sha256sum -c -

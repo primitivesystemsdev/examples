@@ -9,23 +9,23 @@ description: Compare FastAPI BackgroundTasks with a first background worker for 
 
 **Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.7.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
 
-For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
+For `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
-FastAPI background tasks run in the app process, so a deploy can interrupt them. Keep quick work in the request. Use `BackgroundTasks` for a short callback you can afford to lose. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
+Deploys can interrupt in-process `BackgroundTasks`. Use them for short, expendable callbacks. Keep quick work inline. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
 
-Reuse a worker if it fits. Use pure calculations that can repeat after a crash. SQLite needs the same persistent disk on one machine. For PDFs, [use the saved invoice report](#build-an-invoice-pdf).
+Reuse a suitable worker. Retry only pure calculations. SQLite needs shared persistent disk on one machine. For PDFs, [use the saved invoice report](#build-an-invoice-pdf).
 
 ## Run the sample
 
 Choose one path before downloading anything.
 
 - **Standalone PostgreSQL** — [verify the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25). Its offline preview returns `{"minimumInvoices":2}`. [Mount routes](https://github.com/primitivesystemsdev/examples/blob/6cdbca399261ebd15e180f1d6adec24918782b22/python/postgres_reports/README.md#mount-the-routes). Save approved inputs before 202. Get permission for schema changes and starting the worker, which serves all owners.
-- **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
-- **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
+- **New app** — [edit a starter](#start-an-editable-app) and test recovery offline after setup.
+- **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) after exit. Test NiceGUI 4.2.0 with simulated sessions and two owners sharing a key. Use that checkout. The wheel and Copier omit the panel.
 - **Full Stack FastAPI Template** — [recover or set up a worker](#use-the-full-stack-fastapi-template). The standalone ZIP lacks its adapter.
 - **First invoice match** — [try a local worker](#add-a-worker-to-an-existing-fastapi-app) with uvx or GitHub CLI, or mount its router in an authenticated app.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers. On a shared queue, [finish just one owner’s report](#finish-one-approved-report).
-- **Streamlit with a weekly CSV** — [compare two delivery dates](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit) before adding a worker. Get permission to download code, install Streamlit, read the file and open a local server. The planner queues nothing. Stop if the comparison is enough. If a job needs to finish after Streamlit stops, review the separate worker and get approval first.
+- **Streamlit with a weekly CSV** — [compare two delivery dates](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit) before adding a worker. Ask before downloading code, installing Streamlit, reading files or serving locally. The planner queues nothing. Stop if sufficient. For work beyond app exit, review the worker and get approval first.
 - **One batch without HTTP** — [use Python and SQLite](#try-one-batch-without-http) without uv, a checkout or package installs.
 - **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, stock PDF, standalone run or callback trial.** [Run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
@@ -46,20 +46,22 @@ After HTTP 202 expect 2 from a normal callback and `null` after a crash. The sav
 
 **Lost March reply?** In the original demo with its absolute `REPORT_DB`, run `uv run --locked --group demo python -B demo.py receipt march` and stop. Never reapprove.
 
-**New app.** Review the [starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/9b284293d4cc07d75f0fc6ef22a2c106a084828e). Test a lost reply from its root.
+**New app.** Review the [starter and queue steps](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/246ff25fca3f6dec37aeba75d8c1fce34b72d191/README.md#keep-your-own-queue). Test a lost reply at its root.
 
 ```sh
 uv run --locked --group demo python -B test_restart.py
 ```
 
-Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}`. The test removes its queue. Stop here for a trial.
+Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}`. Trial only. The queue is deleted.
 
-To [keep a demo queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/9b284293d4cc07d75f0fc6ef22a2c106a084828e/README.md#keep-your-own-queue), save the absolute `REPORT_DB`. For `pending`, require separate approval for that owner and report, the original worker and no active worker. `report_jobs work` can take another owner’s job.
+To keep March, follow the queue steps above. Restore the printed `REPORT_DB` in each shell. For `pending`, require separate approval for that owner and report, the original worker and no active worker. `report_jobs work` can take another owner’s job.
 
-- New starter demo only (`demo.py --help` lists `finish`). Run `uv run --locked --group demo python -EBS demo.py finish march`. Recheck with `receipt march` above.
+- Only if `demo.py --help` lists `finish`, run `uv run --locked --group demo python -EBS demo.py finish march`. Recheck with `receipt march` above.
 - [Older starter 8f8b6b38 or app handlers](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#finish-one-approved-report). Set `APPROVAL` to the original private approval JSON path. Check with `python3 -EBS finish_report.py "$REPORT_DB" < "$APPROVAL"`. Only for authorized `pending`, add `--work` before `<`. Recheck by GET. Stop if missing or mismatched.
 
-Owner 1 is fictional. Authenticate and verify approvals in `create_app` before real use. Test two owners sharing an ID. Only one finishes.
+**March demo CSV.** Require `succeeded` and `{"minimumInvoices": 2}`. Check `uv run --locked --group demo python -B demo.py --help`. With permission, append `--save-csv FILE` to the receipt command only if listed and the private path is new. Lost the save reply? With permission, append `--check-csv FILE` instead if listed. Otherwise compare the original regular file in Python with `b"payment_cents,matched,minimum_invoices\r\n125,yes,2\r\n"` for this sample only. Stop on error or mismatch. Never overwrite or resubmit.
+
+Owner 1 is fictional. Authenticate and verify approvals in `create_app`. Test two owners sharing an ID. Only one finishes.
 
 ```sh
 uv run --locked --group demo python -B test_finish_report.py
@@ -71,7 +73,7 @@ uv run --locked --group demo python -B test_finish_report.py
 uv run --locked --group demo python -EBS run_worker.py "$REPORT_DB" --max-jobs 1
 ```
 
-It waits indefinitely. After `Ready for approved jobs.` send one approved request from another terminal. Replace `--max-jobs 1` with `--until-stopped` only with permission for ongoing pickup across owners. Ctrl+C stops after the current job. Wait for exit before restarting.
+It waits indefinitely. After `Ready for approved jobs.` send one approved request from another terminal. Substitute `--until-stopped` only with permission for ongoing pickup across owners. Ctrl+C finishes the current job. Wait for exit before restarting.
 
 ### Use the Full Stack FastAPI Template
 
@@ -165,7 +167,7 @@ Initialize a private SQLite queue once for a new app, outside the release direct
 
 #### Finish one approved report
 
-Two owners can use `march`. The `work` command takes the oldest pending job for its revision across **all owners**. Even a worker limited to one job can finish someone else’s report. To recover a lost POST reply, read the original receipt as the same owner and stop.
+Two owners can use `march`. Even with a one-job limit, `work` takes the oldest pending job for its revision across **all owners**. Lost POST reply? Read the original receipt as that owner and stop.
 
 If the operator authorizes processing just that report, use this function in a separate worker with the original reviewed files (0.0.4 or 0.0.5). Use the original absolute database path. Take the owner, ID, revision and batch from the app’s trusted approval record. Pass the batch as a dictionary with the invoices in their original order. Keep this call out of the HTTP handler.
 
@@ -193,7 +195,7 @@ Read the original receipt again to verify the result. On failure, stop. Never sw
 python3 -EB -m unittest -v report_jobs.test_jobs.ReportsTest.test_pickup_by_owner_and_request_preserves_fifo
 ```
 
-**Only work for another revision is pending?** Workers 0.0.4 and 0.0.5 leave it pending, exit with status 1 and tell you to use the original release. Other errors also exit 1, so read the message. An empty or finished queue exits 0. The 0.0.3 worker can exit 0 even when work for another revision is pending. Check the original receipt before treating the queue as empty.
+**Only work for another revision is pending?** Workers 0.0.4 and 0.0.5 leave it pending and exit 1. Read the error. An empty or finished queue exits 0, but 0.0.3 can also exit 0 with other revisions pending. Check the original receipt first.
 
 To finish that work, keep the queue file. Do not run `init`, edit rows or approve again. [Restore the original reviewed release](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of its `report_jobs/calculation.py` must match `revision` on the pending receipt. Even a line-ending change alters it. Stop if they differ. Use `work` only with permission to pick up any owner’s pending job for that revision. For a single request, use the function above if the original release supports `work_request`. Otherwise stop. Make the same comparison before upgrading a worker with pending jobs.
 

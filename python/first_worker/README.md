@@ -50,6 +50,10 @@ this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
 
+Have your own calculation? Use the checkout setup below and
+[mount your own request model](app_jobs/README.md#adapt-the-calculation).
+Wheels through 0.0.7 expect the invoice model.
+
 ### Test a lost 202
 
 Try the [five recovery cases](../../examples/openspec-job-receipt/openspec/changes/add-invoice-match/receipt.md#recovery-cases) before setup. From the root
@@ -169,7 +173,8 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect five passing tests.
+Expect five passing tests with the wheel above. The checkout adds a
+sixth for custom request models.
 [Connect the router](app_jobs/README.md#connect-your-existing-app)
 only after wiring your own authentication and approval checks. Use a fresh,
 private SQLite file on one persistent local disk. Give both processes the

@@ -26,14 +26,14 @@ const stages = {
     happened: 'This app has no saved November request.',
     next: 'Save it, then build it. Run this from the app root. Other requests are left alone.',
     commands: `node --run worker -- request november 2026-11 &&
-node --run worker -- work november`,
+node --run worker -- work-checked november 2026-11`,
   },
   pending: {
     title: 'Request saved, CSV not saved yet',
     happened:
       'The November request is in the local database. You can close the terminal and pick it up later.',
-    next: 'Finish it from the app root. This works even if another request was queued first, and is safe to repeat. Two workers may both compute the CSV, but only one result is saved.',
-    commands: 'node --run worker -- work november',
+    next: 'If no worker is running, finish just November from the original app root. The command checks the month again before it starts.',
+    commands: 'node --run worker -- work-checked november 2026-11',
   },
   ready: {
     title: 'The November CSV is ready',

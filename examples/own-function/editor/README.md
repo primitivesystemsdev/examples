@@ -1,5 +1,7 @@
 # Run one saved job from your editor
 
+**Already saved a SvelteKit upload?** [Review the CSV after closing the app](../../csv-import-worker/stream/README.md#retry-one-approved-batch) in VS Code. Skip worker setup.
+
 **Already have a worker?** [Add a separate report](#add-a-report-alongside-an-invoice)
 using GitHub CLI. The original five tasks always use `first-job/`.
 

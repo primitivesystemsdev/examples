@@ -25,19 +25,23 @@ Invoice 5,001 repeats invoice 1. Its record starts on line 10,002 because the fi
 
 If the first 500 invoices committed and the reply went missing, repeating `work --once` can import the *next* 500. Use [approval.mjs](approval.mjs) when an operator needs to approve each batch separately. Repeating the same approval checks saved progress and stops once that range is covered.
 
-After [installing the 1.9.0 batch worker](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.9.0), review and copy this extra file into `csv-batch-worker/stream/`. Use one trusted operator, a private local disk with hard links and a [supported CSV](#file-contract). Keep the original, worker and databases outside the web root. These commands write to the example’s local SQLite database. They never charge customers.
+[Install the 1.10.0 batch worker](../../../docs/csv-batch-worker.md) in a fresh folder. It includes `stream/approval.mjs`. If you already use 1.9.0, keep the worker and databases in place. To use the helper, review and copy only [approval.mjs](approval.mjs) into `csv-batch-worker/stream/` if absent.
 
-From the app root, pick a fresh ID. Keep this ID and file together. **For an existing upload or a lost reply, skip to review.**
+Use one trusted operator, a private local disk with hard links and a [supported CSV](#file-contract). Keep the original, worker and databases outside the web root. These commands write to the example’s local SQLite database. They never charge customers.
+
+Run the commands below from the folder containing `csv-batch-worker/`. In the [SvelteKit example](../../own-function/sv/README.md#import-an-invoice-csv), that’s `$HOME/invoice-trial`, outside the app. **Already saved `april` or lost the reply? Skip to `review`.** Use `prepare` only for a new upload with an unused ID.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs prepare april "$HOME/Downloads/April invoices.csv"
 ```
 
-This stages the file, saves a request and previews the whole CSV. After a restart, check the original ID and file from the app root.
+This stages the file, saves a request and previews the whole CSV. After a restart, check the original ID and file from the same folder.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"
 ```
+
+**Review from VS Code.** Reopen the trusted local SvelteKit app with Node on your PATH. Vite can stay closed. Check the two paths and ID in [csv-review.json](../../own-function/editor/csv-review.json) against your upload. Save it as `.vscode/tasks.json` or merge just the task if the label is free. Choose **Tasks: Run Task → primitive-review-csv**. This reads the private files outside the app. The `approval` field proposes a range. The task never runs it.
 
 Stop on an error or `imported`. If preview fails, the [private preview command](INSTALL.md#verify-the-file) can locate a bad record. Check the total against your records. For 501 invoices, `april:0:500` means zero rows checkpointed and a proposed stop at row 500. Preview cannot detect existing billing conflicts. Only after approval, use the exact range returned.
 
@@ -48,6 +52,8 @@ node csv-batch-worker/stream/approval.mjs approve april "$HOME/Downloads/April i
 After a lost reply, review first. A committed batch can be ahead of its checkpoint. Reusing its original approval recovers the receipt. Starting invoice 501 requires a separate approval for `april:500:501`. Never run a second importer alongside this helper. If a crash left `stream/.approving`, confirm the helper and all child processes stopped before removing that empty directory.
 
 ### Show progress in your Node app
+
+**Worker outside the app?** Use the [Next.js progress button](next/README.md) to check the original upload in its private directory. The example below assumes the server module sits beside `csv-batch-worker/`.
 
 Pass the signed-in operator ID and the app’s authorized upload record with its private, absolute file path to this server function. Keep file paths and approvals out of browser requests. Check on demand because verification reads the original and staged files. The saved count can lag a commit.
 

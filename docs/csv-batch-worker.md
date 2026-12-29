@@ -1,6 +1,6 @@
 # Try the CSV worker without a frontend
 
-Try importing 5,001 invoices, including a duplicate in the last row. Use a fresh folder outside an existing app or npm workspace. You need Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private, persistent local disk that supports hard links on macOS or Linux. If an import already started, keep its original folder and [check the saved request](https://github.com/primitivesystemsdev/examples/blob/bdf80ee9f5d75783a28e0a49ed95bb53a9715f96/examples/csv-import-worker/stream/INSTALL.md#verify-the-file).
+Try importing 5,001 invoices, including a duplicate in the last row. Use a fresh folder outside an existing app or npm workspace. You need Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private, persistent local disk that supports hard links on macOS or Linux. If an import already started, keep its original folder and [check the saved request](https://github.com/primitivesystemsdev/examples/blob/registry-v1.10.0/examples/csv-import-worker/stream/INSTALL.md#verify-the-file).
 
 Create a minimal shadcn project. These settings let the CLI place the files. There is no frontend build.
 
@@ -12,14 +12,14 @@ printf '%s\n' '{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./*"]}}}' > ts
 printf '%s\n' '{"style":"new-york","tailwind":{"config":"","css":"globals.css","baseColor":"gray","cssVariables":true},"aliases":{"components":"@/components","utils":"@/lib/utils"}}' > components.json
 ```
 
-Stop if setup fails. From the new folder, preview the [1.9.0 batch worker](https://github.com/primitivesystemsdev/examples/blob/bdf80ee9f5d75783a28e0a49ed95bb53a9715f96/registry.json). The URL bundles all 14 files into one download. npm may download the CLI.
+Stop if setup fails. From the new folder, preview the [1.10.0 batch worker](https://github.com/primitivesystemsdev/examples/blob/registry-v1.10.0/registry.json). The 15 files include `stream/approval.mjs` for retrying one approved batch after a lost reply. npm may download the CLI.
 
 ```sh
-item='https://primitivesystemsdev.github.io/examples/r/1.9.0/csv-batch-worker.json'
+item='https://primitivesystemsdev.github.io/examples/r/1.10.0/csv-batch-worker.json'
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
-Expect 14 new files and `csv-parse@7.0.3`. If the preview says it would overwrite a file, stop even if the command exits with code 0. With approval, install in the same terminal.
+Expect 15 new files and `csv-parse@7.0.3`. If the preview says it would overwrite a file, stop even if the command exits with code 0. With approval, install in the same terminal.
 
 ```sh
 mkdir -m 700 csv-batch-worker &&
@@ -32,13 +32,34 @@ Review the installed files and lockfile. Try the duplicate check.
 node csv-batch-worker/stream/try.mjs
 ```
 
-The last invoice repeats the first. The preview catches it before billing and removes its temporary files. To stage your own file, open `csv-batch-worker/README.md` and follow “Stage a new file”.
+The last invoice repeats the first. The preview catches it before billing and removes its temporary files. For your own file, follow “Stage a new file” in `csv-batch-worker/README.md`. If you’re adding [the SvelteKit import page](../examples/own-function/sv/README.md#import-an-invoice-csv), return there before staging. The page saves the request and the operator approves each batch separately.
+
+## Try 501 invoices
+
+Want to see what happens if you lose the reply after invoice 500? Use a fresh trial and an unused `april` ID. With an existing Downloads folder and no file of that name, this creates 501 synthetic invoices worth 125 cents each. It stops if the file already exists.
+
+```sh
+node --input-type=module - "$HOME/Downloads/April invoices.csv" <<'JS'
+import { writeFileSync } from "node:fs";
+const rows = ["invoice_id,amount_cents,note"];
+for (let i = 1; i <= 501; i++) rows.push(`APR-${i},125,"April, test"`);
+writeFileSync(process.argv[2], rows.join("\n") + "\n", { flag: "wx", mode: 0o600 });
+JS
+```
+
+Choose one way to save the upload. If you already saved it, skip setup and check the original request.
+
+- [SvelteKit](../examples/own-function/sv/README.md#import-an-invoice-csv) saves it from a private development page.
+- [Next.js](../examples/csv-import-worker/stream/next/README.md) leaves the save to an operator and shows progress on request.
+- [Terminal or VS Code](../examples/csv-import-worker/stream/README.md#retry-one-approved-batch) lets you review a saved request with the app closed.
+
+Reusing the first approval should stop at 500 invoices and 62,500 cents. The final invoice needs a separate approval. All 501 add up to 62,625 cents.
 
 ## If the pinned GitHub source fails to load
 
 If the registry URL fails or shadcn suggests trying an older CLI, keep the current version. Check the app’s files and lockfile first. If an install partially completed, reconcile it before trying again. Keep any existing uploads, queues and billing database in their original folder.
 
-For a fresh install, save [csv-batch-worker.json](https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.9.0/csv-batch-worker.json) to Downloads. The [GitHub Pages copy](https://primitivesystemsdev.github.io/examples/r/1.9.0/csv-batch-worker.json) has the same bytes. In the app root, verify the file before previewing it.
+For a fresh install, save [csv-batch-worker.json](https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.10.0/csv-batch-worker.json) to Downloads. The [GitHub Pages copy](https://primitivesystemsdev.github.io/examples/r/1.10.0/csv-batch-worker.json) has the same bytes. In the app root, verify the file before previewing it.
 
 ```sh
 item="$HOME/Downloads/csv-batch-worker.json"
@@ -46,13 +67,13 @@ verify_csv_batch_item() {
   node --input-type=commonjs -e '
     const bytes = require("node:fs").readFileSync(process.argv[1])
     require("node:assert/strict").equal(require("node:crypto").hash("sha256", bytes), process.argv[2])
-  ' "$item" dda1199d44a109b2450dfae8fefa48031f967cd48659f1921f1ac26538762cb5
+  ' "$item" 7ae4cfbf7f434285c2d2cdf7aca2186fd0993c122fe31f0f24ed3f08067396d7
 }
 verify_csv_batch_item &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
-Expect 14 files and `csv-parse@7.0.3`. Stop on any error or overwrite warning. After approval, use the same shell.
+Expect 15 files and `csv-parse@7.0.3`. Stop on any error or overwrite warning. After approval, use the same shell.
 
 ```sh
 verify_csv_batch_item &&

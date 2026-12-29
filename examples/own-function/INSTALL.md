@@ -81,7 +81,7 @@ Otherwise, from the app root, adapt this path and export name. This downloads
 the generator with npm 11 and creates `first-job/` without running your code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from './src/report.ts#buildReport'
 ```
 
 If `first-job/` belongs to another function, append `--name next` to create
@@ -239,7 +239,7 @@ export function percentile(values: number[]) {
 Review the function, create its own queue and check `first-job-p95/job.json`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from ./src/percentile.mts#percentile --name p95
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from './src/percentile.mts#percentile' --name p95
 ```
 
 After reviewing the new code, with permission run

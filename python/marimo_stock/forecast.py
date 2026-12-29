@@ -27,11 +27,23 @@ def _():
 @app.cell
 def _(Path, closing, connect, current, local, record_stock, refresh, start):
     database = Path.cwd() / "stock-notebook.sqlite"
-    # One private demo shop. local.init seeds item 1 with 300 units.
-    items = {300: 1, 330: 2}
+
+    def valid_count(units):
+        return type(units) is int and 0 <= units <= 10_000
+
+    def saved_counts():
+        counts = {300, 330}
+        if database.exists():
+            with closing(connect(database)) as db:
+                rows = db.execute("SELECT item FROM stock WHERE owner=1 AND item>=3")
+                counts.update(row["item"] - 3 for row in rows)
+        return sorted(counts)
 
     def forecast(units, action="read"):
-        item = items[units]
+        if not valid_count(units):
+            raise ValueError("Choose a whole stock count from 0 to 10,000.")
+        # Keep the original two items. Each other count gets its own stable slot.
+        item = {300: 1, 330: 2}.get(units, units + 3)
         if not database.exists():
             if action != "approve":
                 return {"state": "ready"}
@@ -54,12 +66,14 @@ def _(Path, closing, connect, current, local, record_stock, refresh, start):
                 raise ValueError("Saved input changed. Use a new directory.")
             if action == "approve":
                 return start(db, job, 1, revision)
-            if action == "work" and saved["state"] == "pending":
-                local.work(database, revision)
+            if saved["state"] == "pending" and action in ("work", "refresh"):
+                if action == "work":
+                    local.work(database, revision)
+                # A worker may have saved its answer just before it stopped.
                 return refresh(db, job, 1, revision)
             return saved
 
-    return database, forecast, items
+    return database, forecast, saved_counts, valid_count
 
 
 @app.cell
@@ -73,41 +87,55 @@ def _(database, mo):
 
     In this directory run `uv run forecast.py --work 300`. Reopen the app or
     refresh the results. To compare 330 units, approve that level and run
-    `uv run forecast.py --work 330`. Moving the slider only changes the target.
+    `uv run forecast.py --work 330`. Try 335 units for an 85% target.
+    Editing the count or target never approves a calculation.
 
-    Synthetic data for one local user. Keep `{database.name}` private.
+    If the worker stopped before printing an answer, choose **Refresh results**
+    before running it again. Keep `{database.name}` private to one local user.
+    The sales data is synthetic.
     """)
     return
 
 
 @app.cell
-def _(forecast, mo):
-    approve_300 = mo.ui.button(
-        label="Approve 300", on_click=lambda _: forecast(300, "approve")
-    )
-    approve_330 = mo.ui.button(
-        label="Approve 330", on_click=lambda _: forecast(330, "approve")
-    )
-    read_again = mo.ui.run_button(label="Refresh results")
-    mo.hstack([approve_300, approve_330, read_again], justify="start")
-    return approve_300, approve_330, read_again
+def _(mo):
+    comparison = mo.ui.number(0, 10_000, step=1, value=330, label="Compare with")
+    comparison
+    return (comparison,)
 
 
 @app.cell
-def _(approve_300, approve_330, forecast, items, mo, read_again):
+def _(comparison, forecast, mo, valid_count):
+    _units = comparison.value
+    approve_300 = mo.ui.button(
+        label="Approve 300", on_click=lambda _: forecast(300, "approve")
+    )
+    approve_count = mo.ui.button(
+        label=f"Approve {_units}" if valid_count(_units) else "Enter a whole count",
+        disabled=not valid_count(_units) or _units == 300,
+        on_click=lambda _: forecast(_units, "approve"),
+    )
+    read_again = mo.ui.run_button(label="Refresh results")
+    mo.hstack([approve_300, approve_count, read_again], justify="start")
+    return approve_300, approve_count, read_again
+
+
+@app.cell
+def _(approve_300, approve_count, forecast, mo, read_again, saved_counts, valid_count):
     # Reading a button value makes this cell reactive. Only the click saves a request.
-    _ = approve_300.value, approve_330.value, read_again.value
+    _ = approve_300.value, approve_count.value
     if not mo.running_in_notebook() and "work" in mo.cli_args():
         _units = mo.cli_args()["work"]
-        if type(_units) is not int or _units not in items:
-            raise SystemExit("Choose --work 300 or --work 330.")
+        if not valid_count(_units):
+            raise SystemExit("Use --work with a whole count from 0 to 10,000.")
         _report = forecast(_units, "work")
         if _report["state"] != "succeeded":
             raise SystemExit(
                 f"No confirmed request for {_units}. Check the notebook before retrying."
             )
         print(f"{_units} units", _report["result"])
-    reports = {units: forecast(units) for units in items}
+    _action = "refresh" if read_again.value else "read"
+    reports = {units: forecast(units, _action) for units in saved_counts()}
     return (reports,)
 
 
@@ -133,6 +161,8 @@ def _(mo, reports, target):
             _value = "ready to approve"
         elif _report["state"] == "unconfirmed":
             _value = "unconfirmed. Retry the same approval within one hour."
+        elif _report["state"] == "pending":
+            _value = f"pending. Run `uv run forecast.py --work {_units}`"
         else:
             _value = _report["state"]
         _rows.append(f"- **{_units} units** — {_value}")

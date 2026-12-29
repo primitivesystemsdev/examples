@@ -682,7 +682,7 @@ cat "$stage/jobs/"*
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.6 --compare-job "$stage" < sample.json
 ```
 
-Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
+For the default name, expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. If you chose a different name, require that exact `job` instead. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
 
 For the latency report, a match means the staged code reproduced the saved answer locally. Nothing was uploaded. Stop here or [check the cost of one attempt](#check-the-cost-before-uploading-a-job) with this stage. Keep `sample-1` as the local ID.
 
@@ -731,13 +731,27 @@ Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any
 
 These commands use the 30-second default. For a 120-second match, [continue with your existing stage](../examples/bring-a-job/TERMINAL.md#start-with-the-local-match).
 
-Stay in the same terminal. Use Node 24.24+ on 24.x, npm 11 and the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) installed in a separate project. Set `cli` to its absolute path. The npm command downloads the builder and its platform binary. Review those packages before you proceed. Validation and the dry run build locally.
+Stay in the same terminal. Use Node 24.24+ on 24.x, npm 11 and the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) installed in a separate project. Replace the example CLI path below. The npm command downloads the builder and its platform binary. Review those packages before you proceed. Validation and the dry run build locally.
+
+Use the job name from the comparison. For example, if `sample-1` matched as `latency`, both commands need `jobs/latency.ts`. The block reads that path from the staged name and refuses to replace saved previews. If both previews already exist for this match, skip to the limit check.
 
 ```sh
 cli=/absolute/path/to/cli-project/node_modules/.bin/primitivectl
-npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
-(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
-(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json")
+(
+  set -C
+  unset CDPATH
+  test -x "$cli" && test "${stage:?}" = "${scratch:?}/review" || exit 1
+  entry=$(node --input-type=module -e '
+    import { readFileSync } from "node:fs";
+    const { name } = JSON.parse(readFileSync(process.argv[1], "utf8"));
+    if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation") process.exit(1);
+    console.log("jobs/" + name + ".ts");
+  ' "$stage/comparison.json") || exit 1
+  test -f "$stage/$entry" || exit 1
+  npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
+  (cd "$stage" && "$cli" validate "$entry" --json) > "$scratch/validate.json" &&
+  (cd "$stage" && "$cli" deploy --dry-run "$entry" --json) > "$scratch/preview.json"
+)
 ```
 
 Stop on any error. Keep the stage and the two JSON files together and private. To check the reservation for one run, choose a limit in microdollars. This example sets it to one US cent.

@@ -5,6 +5,7 @@ import { Jobs } from "@primitivesystemsdev/sdk";
 import { QueueClient } from "@vercel/queue";
 import { buildCsv } from "../first-export/worker.mjs";
 import { resultCallback, scheduleCheck } from "./consumer.mjs";
+import { resultStatus } from "./status.mjs";
 
 // Deliver each request explicitly, even in a development shell.
 process.env.NODE_ENV = "test";
@@ -29,6 +30,11 @@ function appStore(t) {
     .run(ticket, runId, versionId);
 
   return {
+    readForOwner(id, owner) {
+      const row = db.prepare(`SELECT ticket, owner, approvedOwner, summary FROM reports
+        WHERE ticket = ? AND owner = ? AND approvedOwner = owner`).get(id, owner);
+      return row && { ...row, summary: JSON.parse(row.summary) };
+    },
     open(id) {
       const row = db.prepare(`SELECT ticket, owner, runId, versionId, month FROM reports
         WHERE ticket = ? AND owner = approvedOwner AND summary IS NULL`).get(id);
@@ -104,6 +110,15 @@ async function fixture(t) {
   return controls;
 }
 
+async function reopen(store, viewer) {
+  const GET = resultStatus({ currentUserId: async () => viewer, store });
+  const result = await GET(new Request("https://app.invalid/api/exports/" + ticket), {
+    params: Promise.resolve({ ticket }),
+  });
+  assert.equal(result.headers.get("cache-control"), "private, no-store");
+  return [result.status, await result.json()];
+}
+
 const lookup = ["GET https://jobs.invalid/v1/me", "GET https://jobs.invalid/v1/runs/" + runId];
 const download = "GET https://jobs.invalid/v1/artifacts/" + file.id + "/download";
 
@@ -114,6 +129,7 @@ test("defer a pending run, then recover after saving the summary but losing the 
   assert.deepEqual(await f.deliver(), [...lookup, 30]);
   assert.equal(f.store.saved(), null);
 
+  assert.deepEqual(await reopen(f.store, "alice"), [202, { status: "awaiting_verification" }]);
   Object.assign(f.run, done);
   const competing = f.store.open(ticket);
   f.loseAck = true;
@@ -121,6 +137,10 @@ test("defer a pending run, then recover after saving the summary but losing the 
   const summary = { status: "succeeded", rows: 100_000, bytes: file.size, sha256: file.digest };
   assert.deepEqual(f.store.saved(), summary);
   assert.equal(f.store.finishIfCurrent(competing, summary), 0);
+  // The acknowledgement is still missing. The owner can already read the committed result.
+  assert.equal(f.store.open(ticket), undefined);
+  assert.deepEqual(await reopen(f.store, "alice"), [200, summary]);
+  assert.deepEqual(await reopen(f.store, "bob"), [404, { error: "not_found" }]);
   f.loseAck = false;
   assert.deepEqual(await f.deliver(), ["DELETE"]);
   assert.deepEqual(f.store.saved(), summary);
@@ -144,4 +164,7 @@ test("reject another version and recheck ownership when committing", async (t) =
   assert.deepEqual(await f.deliver(), [...lookup, download, "DELETE"]);
   assert.equal(f.store.saved(), null);
   assert.deepEqual(await f.deliver(), ["DELETE"]);
+  for (const viewer of ["alice", "bob"]) {
+    assert.deepEqual(await reopen(f.store, viewer), [404, { error: "not_found" }]);
+  }
 });

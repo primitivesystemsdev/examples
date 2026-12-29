@@ -428,6 +428,50 @@
         }
       ],
       "docs": "Start with node csv-batch-worker/stream/try.mjs for a synthetic duplicate. For your own file or a lost reply, follow csv-batch-worker/README.md. Verify the original file and check saved progress before resuming. Preview never applies invoices."
+    },
+    {
+      "name": "next-report-recovery",
+      "type": "registry:item",
+      "title": "Check a Next.js report after a lost reply",
+      "description": "Rehearse a serverless background worker check after the browser closes. Read one saved receipt with simulated HTTP replies and in-memory SQLite. Reserve a new next-report-recovery/ folder. Requires a separate local SDK install.",
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/LICENSE"
+        },
+        {
+          "path": "examples/next-hosted-report/REHEARSE.md",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/README.md"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/check-job-input.mjs"
+        },
+        {
+          "path": "examples/bring-a-job/hosted.mjs",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/bring-a-job/hosted.mjs"
+        },
+        {
+          "path": "examples/bring-a-job/recover-report.mjs",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/bring-a-job/recover-report.mjs"
+        },
+        {
+          "path": "examples/next-hosted-report/report.mjs",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/next-hosted-report/report.mjs"
+        },
+        {
+          "path": "examples/next-hosted-report/schema.sql",
+          "type": "registry:file",
+          "target": "~/next-report-recovery/next-hosted-report/schema.sql"
+        }
+      ],
+      "docs": "Read next-report-recovery/README.md before installing @primitivesystemsdev/sdk@0.2.4 in the rehearsal folder only. The offline check expects 750 cents and zero submissions. Never approve again to check an existing request."
     }
   ]
 }

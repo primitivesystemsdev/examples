@@ -1,8 +1,11 @@
+import { parseArgs } from "node:util";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { readJobResult, readJobStatusChecked, requestJobChecked } from "./first-job/client.mjs";
 import { report } from "./risk.ts";
+
+const { values } = parseArgs({ options: { "read-only": { type: "boolean" } } });
 
 // One approved request in a private queue. Both tools check this ID against these exact bytes.
 const stock = 320;
@@ -28,18 +31,20 @@ function unavailable(text: string) {
 
 serveStdio(() => {
   const server = new McpServer({ name: "local-stock", version: "1.0.0" });
-  server.registerTool(
-    "request_stock_report",
-    {
-      description: "Save the 320-unit stock simulation. Keep the ID for read_stock_report.",
-      inputSchema: z.strictObject({}),
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async () => {
-      const saved = await requestJobChecked(id, bytes);
-      return saved.ok ? reply(saved.receipt) : unavailable(failures[saved.outcome]);
-    },
-  );
+  if (!values["read-only"]) {
+    server.registerTool(
+      "request_stock_report",
+      {
+        description: "Save the 320-unit stock simulation. Keep the ID for read_stock_report.",
+        inputSchema: z.strictObject({}),
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async () => {
+        const saved = await requestJobChecked(id, bytes);
+        return saved.ok ? reply(saved.receipt) : unavailable(failures[saved.outcome]);
+      },
+    );
+  }
   server.registerTool(
     "read_stock_report",
     {

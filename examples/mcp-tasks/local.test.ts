@@ -23,10 +23,10 @@ async function setup(t: TestContext) {
   }
   run(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", "./risk.ts#runRisk");
 
-  async function session(use: (client: Client) => Promise<void>) {
+  async function session(use: (client: Client) => Promise<void>, ...args: string[]) {
     const client = new Client({ name: "plain-tools", version: "1.0.0" });
     try {
-      await client.connect(new StdioClientTransport({ command: process.execPath, args: ["local.ts"], cwd }));
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: ["local.ts", ...args], cwd }));
       await use(client);
     } finally {
       await client.close();
@@ -46,8 +46,10 @@ test("recover a stock report across stdio restarts without the Tasks extension",
     // Discard the receipt so the next client has to recover it.
   });
   await session(async (client) => {
+    assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name), [read.name]);
+    await assert.rejects(client.callTool(request), { code: -32602 });
     assert.deepEqual((await client.callTool(read)).structuredContent, pending);
-  });
+  }, "--read-only");
 
   // No client or MCP server is running while the worker picks up the saved ID.
   const receipt = JSON.parse(run("first-job/worker.mjs", "work-next", "--id", id));
@@ -56,6 +58,9 @@ test("recover a stock report across stdio restarts without the Tasks extension",
   assert.deepEqual(receipt, {
     id, status: "succeeded", bytes: Buffer.byteLength(json), sha256: hash("sha256", json),
   });
+  await session(async (client) => {
+    assert.deepEqual((await client.callTool(read)).structuredContent, { ...receipt, report });
+  }, "--read-only");
   await session(async (client) => {
     assert.deepEqual((await client.callTool(read)).structuredContent, { ...receipt, report });
     assert.deepEqual((await client.callTool(request)).structuredContent, receipt);

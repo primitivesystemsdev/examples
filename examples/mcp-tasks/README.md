@@ -119,9 +119,9 @@ SHA-256 digest. Expect 26,805 shortages in 100,000 simulated months. A second
 test saves the same ID and JSON value with extra spaces. Both tools reject it
 as a conflict, even after a report exists. The temporary queues are removed.
 
-To use your own stdio client, review [the calculation](risk.ts) and create
-a dedicated queue once with the [local CLI](../first-worker-package/README.md),
-using worker 0.11.0.
+For a new setup, review [the calculation](risk.ts) and create a dedicated
+queue with the [local CLI](../first-worker-package/README.md) from this
+checkout. Keep an existing queue and skip this command when resuming.
 
 ```sh
 node ../first-worker.mjs --init --from './risk.ts#runRisk'
@@ -133,15 +133,20 @@ node ../first-worker.mjs --init --from './risk.ts#runRisk'
    does not ask for approval, so your client or operator must.
 2. Once you have a pending receipt for `stock-320`, you can close the client.
    From the same directory run `node first-job/worker.mjs work-next --id stock-320`.
-3. Reconnect and call `read_stock_report` with `{"id":"stock-320"}`.
-   It returns `pending` or the checked report. Reading never starts the worker.
+3. [Reconnect in read-only mode](#recover-a-lost-reply) and call
+   `read_stock_report` with `{"id":"stock-320"}`. It returns `pending` or the
+   checked report. Reading never starts the worker.
 
 ### Recover a lost reply
 
-Do not call `request_stock_report` again. Reconnect and call
-`read_stock_report` with the original ID, `{"id":"stock-320"}`. The read tool
-checks that ID against the exact request bytes fixed in `local.ts`. It never
-submits or replays the request.
+Do not call `request_stock_report` again. Close the original session and
+reconnect with `--read-only` after the path to `local.ts`. This starts a
+server with just one tool, `read_stock_report`. Check the tool list first.
+Older copies ignore the flag. Stop if you still see the request tool.
+
+Call `read_stock_report` with `{"id":"stock-320"}`. It checks the original
+request bytes before returning a receipt or the full report. For a client
+that should see only the status, use the [status tool](STATUS.md) instead.
 
 - For `pending`, continue from step 2. You know the original request is saved.
 - For `succeeded`, use the returned report.
@@ -176,8 +181,9 @@ python stock_client.py request
 ```
 
 Save the returned ID. If the reply is lost, do not run `request` again. Run
-`python stock_client.py read stock-320`. If the status is `pending`, quit the
-app and run the worker in another terminal from `examples/mcp-tasks`.
+`python stock_client.py read stock-320`. This starts the read-only server and
+checks its tool list. If the status is `pending`, quit the app and run the
+worker in another terminal from `examples/mcp-tasks`.
 
 ```sh
 node first-job/worker.mjs work-next --id stock-320

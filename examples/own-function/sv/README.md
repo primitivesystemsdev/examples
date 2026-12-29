@@ -290,14 +290,18 @@ Releases through 0.63.0 lack the option. You can instead copy both linked
 page files into the unused route and add `@types/node` 24 if missing.
 Check both files exist, review the changes and run `npm install --ignore-scripts`.
 
-[Install the 1.9.0 worker](../../../docs/csv-batch-worker.md) separately
-or keep your existing reviewed copy. Also review and copy
-[approval.mjs](../../csv-import-worker/stream/approval.mjs) to
-`csv-batch-worker/stream/`. The 1.9.0 item does not include that helper.
+From `$HOME`, [install the 1.10.0 worker](../../../docs/csv-batch-worker.md)
+in a separate `invoice-trial` folder. It includes `stream/approval.mjs`.
+With 1.10.0, skip the add-on’s suggestion to copy the helper.
+Return here before staging. If you already use 1.9.0, keep the original
+folder and databases. Review and copy only the missing
+[approval.mjs](../../csv-import-worker/stream/approval.mjs) into
+`csv-batch-worker/stream/`.
 
 **New upload only.** In `invoice-trial/csv-batch-worker/`, stage a
 [supported file](../../csv-import-worker/stream/INSTALL.md#stage-a-new-file)
-under the unused ID `april`. Adjust the example paths throughout.
+under the unused ID `april`. You can [create 501 sample invoices](../../../docs/csv-batch-worker.md#try-501-invoices)
+first. Adjust the example paths throughout.
 
 ```sh
 CSV_IMPORT_FILE="$HOME/Downloads/April invoices.csv"

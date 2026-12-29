@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "primitive-review-csv",
+      "detail": "Check the saved April import and preview the next range. No batch runs.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "${userHome}/invoice-trial/csv-batch-worker/stream/approval.mjs",
+        "review",
+        "april",
+        "${userHome}/Downloads/April invoices.csv"
+      ],
+      "presentation": { "echo": false },
+      "problemMatcher": [],
+      "inAgents": true
+    }
+  ]
+}

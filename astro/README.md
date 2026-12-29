@@ -99,7 +99,7 @@ node first-job-links/worker.mjs prepare-state &&
   node queued.mjs
 ```
 
-1. Open the printed URL in a fresh browser session. Click **Start link review**. Under **Review in progress**, copy the `node finish-review.mjs …` command. Stop Astro with Ctrl+C.
+1. Open the printed URL in a fresh browser session. Click **Start link review**. Under **Review queued**, copy the `node finish-review.mjs …` command. Stop Astro with Ctrl+C.
 2. With no other worker running, run the copied command in the original app directory. It checks the pending request and runs only that review with the saved input. Avoid `work-next`, which can pick up an older request.
 3. Run `node queued.mjs` again, even if the command’s reply was lost. Open the new URL in the same session and check status. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
 

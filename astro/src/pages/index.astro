@@ -36,9 +36,14 @@ const { state, pair } = report;
             <input type="hidden" name="review" value={formId(row)} />
             <button>{state === "ready" ? "Start link review" : "Recover this request"}</button>
           </form>}
-        {state === "pending" && <p>Review in progress. You can leave this page.</p>}
-        {report.command && <p>To finish just this review, stop Astro and run this in the app directory:
-          <br /><code style="overflow-wrap:anywhere">{report.command}</code></p>}
+        {state === "pending" && (report.command ?
+          <>
+            <p><strong>Review queued.</strong> Skip work-next in older guides. It can pick up another session’s review.</p>
+            <p>Copy this command, stop Astro and run it in the original app directory with no other worker running.</p>
+            <code style="overflow-wrap:anywhere">{report.command}</code>
+            <p>Restart with <code>node queued.mjs</code> and open the new URL in this browser session.</p>
+          </> :
+          <p>Review in progress. You can leave this page.</p>)}
         {state === "done" && (pair ?
           <><h2>{pair.left} ↔ {pair.right}</h2><p>Shared topics: {pair.tags.join(", ")}</p></> :
           <p>No unlinked pair shares two topics.</p>)}

@@ -1,0 +1,88 @@
+diff --git a/queue.mjs b/queue.mjs
+--- a/queue.mjs
++++ b/queue.mjs
+@@ -112,3 +112,5 @@
+   FROM next_job AS n WHERE j.owner = n.owner AND j.id = n.id
+-  RETURNING j.owner, j.id, j.claim_token, j.status`;
++  RETURNING j.owner, j.id, j.claim_token, j.status, j.attempts,
++    floor(extract(epoch FROM j.created_at) * 1000)::text AS arrived_ms,
++    floor(extract(epoch FROM clock_timestamp()) * 1000)::text AS started_ms`;
+
+@@ -137,3 +139,3 @@
+     result = $4, claim_token = NULL, lease_until = NULL${unexpired}
+-  RETURNING j.status`;
++  RETURNING j.status, floor(extract(epoch FROM clock_timestamp()) * 1000)::text AS finished_ms`;
+
+@@ -250,2 +252,5 @@
+   const { rows: [saved] } = await pool.query(finish, [...lease, result]);
++  if (!long && job.attempts === 1 && saved?.status === "succeeded") {
++    return { status: "succeeded", times: [job.arrived_ms, job.started_ms, saved.finished_ms] };
++  }
+   return { status: saved?.status ?? "lost" };
+diff --git a/sample.mjs b/sample.mjs
+new file mode 100644
+--- /dev/null
++++ b/sample.mjs
+@@ -0,0 +1,62 @@
++// Disposable local trial only. This actually finishes the pending demo reports.
++import { closeSync, openSync, writeFileSync } from "node:fs";
++import { workOne } from "./queue.mjs";
++import { buildReport } from "./report.mts";
++
++function stamp(value) {
++  if (typeof value !== "string" || !/^[1-9]\d{0,15}$/.test(value) ||
++      !Number.isSafeInteger(Number(value))) throw Error();
++  return Number(value);
++}
++
++async function measure(pool) {
++  const { rows: [batch] } = await pool.query(`
++    SELECT count(*)::int AS n,
++      current_database() = 'primitive_worker_demo' AND inet_server_addr() IS NULL AS local_demo,
++      bool_and(owner = 'demo-alice' AND id ~ '^sample-[1-9][0-9]{0,4}$'
++        AND input = '{"month":"2026-11"}' AND status = 'pending' AND attempts = 0) AS fresh
++    FROM primitive_reports.jobs`);
++  if (!batch.local_demo || !batch.fresh || !Number.isInteger(batch.n) ||
++      batch.n < 1 || batch.n > 10_000) throw Error();
++
++  const lines = [];
++  let first, lastArrival = 0, lastFinish = 0;
++  for (let i = 0; i < batch.n; i++) {
++    const pass = await workOne(pool, (input, key) => buildReport(pool, input, key));
++    if (pass.status !== "succeeded" || !pass.times) throw Error();
++    const [arrivedAtMs, startedAtMs, finishedAtMs] = pass.times.map(stamp);
++    first ??= arrivedAtMs;
++    if (arrivedAtMs > startedAtMs || startedAtMs >= finishedAtMs ||
++        arrivedAtMs < lastArrival || startedAtMs < lastFinish ||
++        finishedAtMs - first > 86_400_000) throw Error();
++    lastArrival = arrivedAtMs;
++    lastFinish = finishedAtMs;
++    lines.push(JSON.stringify({ arrivedAtMs, startedAtMs, finishedAtMs }));
++  }
++  return lines.join("\n") + "\n";
++}
++
++async function run() {
++  if (process.argv.length !== 3) throw Error();
++  const fd = openSync(process.argv[2], "wx", 0o600);
++  try {
++    const { pool } = await import("./pool.mjs");
++    let text;
++    try {
++      pool.on("error", () => console.error("Idle demo connection closed."));
++      text = await measure(pool);
++    } finally {
++      await pool.end();
++    }
++    writeFileSync(fd, text);
++  } finally {
++    closeSync(fd);
++  }
++}
++
++try {
++  await run();
++} catch {
++  console.error("Discard this sample. Check the original requests before doing more work.");
++  process.exitCode = 1;
++}

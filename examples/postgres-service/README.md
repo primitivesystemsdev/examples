@@ -16,6 +16,9 @@ The first finishes the report. The second finds the queue empty.
 For one report per scheduled run, see [Railway cron](RAILWAY.md#run-one-report-per-railway-cron-job)
 or [Azure Container Apps Jobs](azure/README.md).
 
+When several people ask at once, [time three reports on a local database](LOCAL.md#time-three-reports-in-a-burst).
+Check how much time they spent waiting before adding a worker.
+
 For faster pickup, keep a worker running on the host you already use.
 Check pricing first. These services stay up even when the queue is empty.
 

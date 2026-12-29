@@ -102,7 +102,7 @@ node csv-batch-worker/stage.mjs april "$HOME/Downloads/April invoices.csv" --ver
 node csv-batch-worker/stream/import.mjs check april
 ```
 
-Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, [preview the file](../examples/csv-import-worker/stream/INSTALL.md#verify-the-file) before approving another batch. Earlier batches stay committed. Preview cannot detect conflicts with existing invoices.
+Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, switch to `csv-batch-worker/` and [preview the saved file with 1.9.0](https://github.com/primitivesystemsdev/examples/blob/registry-v1.9.0/examples/csv-import-worker/stream/INSTALL.md#verify-the-file). This version has no `stream/approval.mjs`. Repeating `work --once` can start the next batch. Check progress and get approval before each batch.
 
 ## Try a Next.js report offline
 

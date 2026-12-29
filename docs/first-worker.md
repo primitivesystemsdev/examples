@@ -522,7 +522,9 @@ For the example report, expect a `succeeded` receipt with 64 bytes, then the sav
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
 
-For a serverless app, [compare this saved answer with a standalone TypeScript job](#take-the-finished-calculation-to-a-serverless-app) before choosing a host.
+**Finished `sample-1` in `latency-report/`?** A report this small can stay inline. To try it as a standalone Primitive job, [compare the saved answer locally](#compare-sample-1-locally). Keep the worker you already have and skip setup and submission.
+
+For other reports on a serverless app, [compare this saved answer with a standalone TypeScript job](#take-the-finished-calculation-to-a-serverless-app) before choosing a host.
 
 If the calculation throws, the request stays pending. List up to 20 waiting IDs with `node first-job/worker.mjs pending` (0.2.1+). If `more` is true, append `--after LAST_ID` with the last ID on the page (0.3.0+). You can [run a later report by ID](../examples/first-job.md) while you investigate.
 
@@ -662,21 +664,27 @@ The hosted limit of 256 KiB includes the `{"input":…}` wrapper and the `items`
 
 If your installed gh-first-worker supports your input, [stage and compare with GitHub CLI](#stage-and-compare-with-github-cli) instead.
 
+#### Compare sample-1 locally
+
+For the [latency report](#start-a-report-inside-your-app-without-cloning), stay in the original `latency-report/` with `first-job/`, `report.mts` and `sample.json`. Use Bash or Zsh and npm 11 with permission to download First Worker. The first command checks the input and the export saved in `first-job/job.json` against the completed request. It makes a copy for review without rerunning the report. Leave `report.mts` where it is.
+
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.6 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
-**Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
+**Stop on any error. Read all three files.** Check for secrets, network calls and file access. The next command runs the staged calculation with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.60.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.6 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
+
+For the latency report, a match means the staged code reproduced the saved answer locally. Nothing was uploaded. Stop here or [check the cost of one attempt](#check-the-cost-before-uploading-a-job) with this stage. Keep `sample-1` as the local ID.
 
 #### If a match shows hostedTrialIssue
 
@@ -1066,7 +1074,11 @@ For a Next.js 16 App Router project with sign-in and PostgreSQL, [preview the 18
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download. If your app already has a reports endpoint, [bind the next calculation to a separate path](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first).
 - For a CSV export and a 100,000-row retry check, follow the steps below.
 
-**Already installed?** Keep the original folder and database. Skip installation and the demo. [Check your saved request](#finish-the-saved-export) first.
+**Already installed?** Skip setup. If you may have sent a request, return to the original app root with the same database. Run only the check for that request. Stop on any error or if you’re unsure which request you sent.
+
+- **TypeScript report demo** — Run `node report-worker/report-demo.mjs confirm` with the original `report-worker/sample.json` bytes. The temporary `check-approved.mjs` test leaves no request here. For your own app, [check the handler you used](../examples/own-function/README.md#install-the-report-in-an-existing-app).
+- **CSV demo** — After `first-export/demo.mjs`, including `--request-only`, run `node first-export/app.mjs status demo-november 2026-11`. If it’s still pending and you’re ready to run the export, use `node first-export/demo.mjs --finish`.
+- **CSV requested with `app.mjs`** — [Check the saved export](#finish-the-saved-export) with your original ID and month. The example uses `weekly`.
 
 For a fresh install, review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/525a9a060545210f167651e5d3e15d797a813588/first-export/app.mjs). From an npm app root with shadcn configured and `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.24+ on 24.x and npm 11.
 

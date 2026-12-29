@@ -63,3 +63,54 @@ if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === 
 } else {
   get("download-note").textContent = "File downloads are unavailable here. You can check the same data with the local worker below.";
 }
+
+// The hosted export has a different schema and size from the two local retries.
+// Compare raw bytes, then offer only fixed synthetic values and reviewed code.
+const picker = get("sample-file");
+const sampleStatus = get("sample-status");
+const files = get("sample-files");
+const report = `export function summarize(totals: number[]) {
+  const large = totals.filter(n => n > 1000);
+  return { count: large.length, total: large.reduce((sum, n) => sum + n, 0) };
+}
+`;
+const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
+const expected = "id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join("");
+let selection = 0;
+
+picker.addEventListener("change", async () => {
+  const current = ++selection;
+  const file = picker.files[0];
+  picker.value = "";
+  files.hidden = true;
+  get("totals").removeAttribute("href");
+  get("report").removeAttribute("href");
+  sampleStatus.textContent = "";
+  if (!file) return;
+  const mismatch = "This file differs from the default export. Check the original download. Don’t start another trial.";
+  if (file.size !== expected.length) {
+    sampleStatus.textContent = mismatch;
+    return;
+  }
+  try {
+    sampleStatus.textContent = "Checking the saved file…";
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (current !== selection) return;
+    if (bytes.length !== expected.length || bytes.some((byte, i) => byte !== expected.charCodeAt(i))) {
+      sampleStatus.textContent = mismatch;
+      return;
+    }
+    get("totals").href = "data:application/json," + encodeURIComponent(JSON.stringify(totals) + "\n");
+    get("report").href = "data:application/octet-stream," + encodeURIComponent(report);
+    get("report-source").textContent = report;
+    files.hidden = false;
+    sampleStatus.textContent = "All 200 rows match, including the final newline. Both files are ready.";
+  } catch {
+    if (current === selection) sampleStatus.textContent = "Couldn’t check the file here. Keep the original download.";
+  }
+});
+if (typeof Blob === "function" && typeof Blob.prototype.arrayBuffer === "function" &&
+    "download" in document.createElement("a")) {
+  get("sample-help").hidden = true;
+  get("sample-picker").hidden = false;
+}

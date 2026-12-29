@@ -8,6 +8,8 @@ Your worker saves a November report, then crashes before it can tell the queue t
 
 [Check the attempts and the saved file](https://primitivesystemsdev.github.io/examples/retry/#hosted). The optional hosted trial runs a smaller job with 200 synthetic rows. The browser exercise above stays local. If a hosted reply went missing, [look up that trial](../../docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) before starting another.
 
+Kept the default browser export? [Check all 200 rows and download a TypeScript calculation](https://primitivesystemsdev.github.io/examples/retry/#sample). The page compares all 1,593 bytes locally. It gives you the same `sample.json` and `report.mts` as the [terminal example](../../docs/hosted-export.md#how-many-totals-exceed-1000). A matching CSV alone can’t tell you which run made it.
+
 ## Check a retry with Python
 
 Open [the Python section](https://primitivesystemsdev.github.io/examples/retry/#python) to download a standalone script. This is a different exercise from the 100,000-row Node worker. It compares two retries of a smaller 200-row CSV using temporary SQLite files.

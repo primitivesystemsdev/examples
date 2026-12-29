@@ -6,7 +6,7 @@ weeks of sample sales. The Python calculation uses the same draws. It
 needs Python 3.11+ and the standard library. No Node install, account or
 network connection is needed to run it.
 
-To try this without cloning the repository, [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0)
+To try this without cloning the repository, [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.3.0)
 and follow its [short guide](../stockroom-weekly.md). On macOS or Linux,
 you can check the download from that folder with Python 3.11+.
 
@@ -14,7 +14,7 @@ you can check the download from that folder with Python 3.11+.
 python3 -I -c 'from pathlib import Path; import hashlib; print(hashlib.sha256(Path("stockroom-weekly.zip").read_bytes()).hexdigest())'
 ```
 
-Compare the output with `b80ab5a22ad02eed1131368e1a1abcff8fcfd72f7488e3c1f6ce0684b9872430`
+Compare the output with `646cdb317e86550ac6919cf38537be27c17ae74dffc9d6a542cf08903fcc0ba4`
 before extracting it. Stop if they differ. The ZIP contains the Python
 source, worker, sample, guide and license. Use the checkout for the notebooks
 and the optional Streamlit app.
@@ -56,8 +56,11 @@ the five earlier weeks put the 90th percentile at 51. Run a
 [backtest](backtest.py) to see which weeks each forecast would have
 covered and what four extra units would have changed.
 
-From `python/` in a checkout, use Python 3.11+ with SQLite and a new
-private folder on local disk. The [worker](../first_worker/app_jobs/jobs.py)
+Use `python/` in this checkout or `stockroom-weekly/` in the
+[0.3.0 download](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.3.0).
+Older ZIPs can finish existing work. Keep those folders intact and
+extract 0.3.0 separately for a new backtest. Use Python 3.11+ with
+SQLite and a new private folder on local disk. The [worker](../first_worker/app_jobs/jobs.py)
 and [model](model.py) run offline. Keep the generated folder private.
 It holds the sales history, requests and results.
 
@@ -103,6 +106,37 @@ periods. Each forecast draws 5,000 totals with seed 7 using only earlier
 weeks. The table compares the simulated 90th percentile plus your reserve
 with recorded sales. A handful of weeks can't establish future coverage.
 Sales can also understate demand when stock runs out.
+
+### Compare a four-week delivery
+
+What would the shop have expected on March 2, before seeing March sales?
+In a fresh terminal, return to `python/` or `stockroom-weekly/`. Use the
+same sample with a four-week lead time and a fresh folder.
+
+```sh
+python3 -EBS -m stockroom.backtest stockroom/weeks.csv "$HOME/four-week-check" --horizon 4 &&
+  cd "$HOME/four-week-check" &&
+  python3 -EBS -m backtest status
+```
+
+Expect two unapproved periods. Review the weekly sales and horizon
+in `history.json` and the code in `backtest/`. If you accept both
+forecasts, run the worker in this folder.
+
+```sh
+python3 -EBS -m backtest approve &&
+  python3 -EBS -m backtest work &&
+  python3 -EBS -m backtest status
+```
+
+| Four weeks starting | Earlier weeks used | Simulated P90 | Recorded sales |
+| --- | ---: | ---: | ---: |
+| February 2 | 4 | 191 | 188 |
+| March 2 | 8 | 197 | 190 |
+
+The March forecast uses only January and February. The **199** in
+[the original sample](#start-with-the-sample) uses all 12 weeks to
+forecast a later period.
 
 ## Check a browser download
 
@@ -170,7 +204,7 @@ and omit `--horizon 10`. Use a new folder for each new request.
 Open `$HOME/weekly-api/README.md` for the [approval and restart steps](FASTAPI.md).
 Only the server needs FastAPI and Uvicorn. If you have the original v0.1.0
 ZIP, use [`--batch`](#finish-in-another-python-process). For a new FastAPI
-project, use the 0.2.0 ZIP or this checkout.
+project, use a 0.2.0 or newer ZIP or this checkout.
 Each folder has its own queue. Resume approved work in the original folder.
 
 ## Reopen a finished forecast in Streamlit

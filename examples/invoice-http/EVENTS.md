@@ -22,6 +22,8 @@ node --test examples/invoice-http/events.test.mjs examples/invoice-http/watch.te
 
 The HTTP test creates a new SQLite queue and a private UNIX socket. It submits 50, 75 and 125 cents, reads two pending replies, drops the session and checks that access stops. After restoring access it runs the selected job and reads `ready`. The original GET then returns three entries totaling 250 cents. The page test simulates reconnects, late events and the Back button. It doesn’t launch a browser.
 
+To see one client reconnect to the HTTP route, [run the local EventSource check](../watch-invoice/SKILL.md#try-one-open-tab). A separate process finishes the job between requests. The check uses Node’s experimental EventSource and simulates the page.
+
 ## Add a status route to Node
 
 Use this for a Node server and worker on one private, persistent disk. Use the checkout setup in [Try it with curl](README.md#try-it-with-curl) and copy [events.mjs](events.mjs) beside [server.mjs](server.mjs) and the generated `invoice-worker/` folder. In an existing app, review the generated files against your app’s version first. Keep the original queue and worker together.

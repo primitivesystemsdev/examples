@@ -5,7 +5,16 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
 - **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
-- **Check on [Primitive Systems](https://primitivesystems.dev/try).** The hosted command uses 200 synthetic rows. It checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export). No signup, wallet or project key is required.
+- **[Run one hosted export in your browser](#run-one-hosted-export-in-your-browser).** Save the CSV and check it after the trial expires. No signup, wallet or project key is required.
+- **[Use the command line](#try-the-export-without-cloning-the-repo).** The hosted command uses 200 synthetic rows. It checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export).
+
+## Run one hosted export in your browser
+
+**Already tried it or unsure?** [Check the original request](#keep-the-csv-or-recover-a-lost-reply). If you saved both files, [check them locally](#check-a-browser-download-after-expiry).
+
+For a new job, open [Try](https://primitivesystems.dev/try) with first-party cookies enabled. Under **Private trial / Remote**, leave **Synthetic rows** at 200. With approval to use one shared trial slot, choose **Run worker crash** once. Keep the tab open and note the run ID privately. The separate **Browser fixture** can show `one_confirmed` before you start a job.
+
+When your run succeeds, [save both files](#save-both-files). If the reply goes missing, check the same request below. If the trial is full, stop submitting jobs.
 
 ## Keep the CSV or recover a lost reply
 
@@ -16,7 +25,11 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 **Run worker crash** starts a new job. Even **Retry same request** can start a job if the first request never arrived. Use it only with the original row count while the request is valid and you still have approval to start that job.
 
-Look for `succeeded` on your run ID, exits 42 then 0 and one confirmed write. The offline inspector can show `one_confirmed` before you start a job. On your successful run, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
+### Save both files
+
+Wait for `succeeded` on your ID, exits 42 then 0 and `one_confirmed`. Before expiry or deletion, choose **Verify & download** and **Export evidence**. **Bytes match digest** means the browser checked the response. Check your downloads for both `report.csv` and `evidence.json`. To keep all runs, use **Export trial** for `trial.json` and download each CSV separately. Keep the originals private. [Compare them after expiry](#check-a-browser-download-after-expiry).
+
+### Recover a command-line or API request
 
 **With the [Python client](../python/README.md#verify-a-free-hosted-export-from-python) or npm command**, decide before launch whether to [save the CSV](#try-the-export-without-cloning-the-repo). Once cleanup runs, a receipt can’t reopen the hosted file.
 
@@ -29,6 +42,16 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 **Using the Python or source client?** Let cleanup finish. Both request deletion. If a command exits without a result, stop. Running it again opens a new trial.
 
 **In your own API client**, keep the original trial token in memory and send it only to `https://primitivesystems.dev`. Use the run ID from the 202 receipt with `GET /v1/runs/{id}`. If the receipt went missing, use the trial ID with `GET /v1/trials/{id}` and check `runs`. Stop if you lost the token, access expired or the run is ambiguous.
+
+## Check a browser download after expiry
+
+1. Check the original `runId` in your saved JSON. The [local retry inspector](https://primitivesystems.dev/tools/retry-inspector) starts with a built-in example. Use **Open JSON** to load `evidence.json`. If you used **Export trial**, open `trial.json` and select your **Trial run**. The picker shows the last eight characters of each run ID. Stop if you can’t identify yours.
+2. Look for **One confirmed write**, complete coverage and no conflict warning. The trace should show **Committed** then **Skipped** for the same record. [What can the ledger prove?](retry-trace.md#can-i-check-a-saved-trial-after-it-expires)
+3. Under **Check a saved file**, select the record and use **Choose saved file** to open the original CSV. **File matches** means the size and SHA-256 agree with the saved record. Two runs with the same row count can produce identical bytes. A match can’t authenticate the JSON or tell you which run made the file.
+
+**Only have the CSV?** For the default 200 rows on macOS or Linux with `shasum`, run `shasum -a 256 "report.csv"` in the download folder, using the actual filename. Expect `276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179`. This checks the sample bytes alone. You can also [use the 200 totals in a local calculation](#check-all-200-rows-and-stage-your-own-calculation-offline).
+
+**Only have the JSON?** You can still inspect the ledger. It can’t restore a missing CSV. Don’t launch again to check.
 
 ## Try the export without cloning the repo
 
@@ -117,7 +140,9 @@ For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3
 
 ## Check all 200 rows and stage your own calculation offline
 
-Use your confirmed CSV from first-worker (including 0.33.0) or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python). If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it. Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` For browser downloads, [use the evidence inspector](retry-trace.md#can-i-check-a-saved-trial-after-it-expires).
+**Browser download?** [Check the saved evidence](#check-a-browser-download-after-expiry) first if you have it. For the 200-row sample, use the CSV alone. Omit `receipt.json` from either command below. The browser’s `evidence.json` and `trial.json` use a different format. Replace `report.csv` throughout with the actual filename in quotes, for example `"report (1).csv"`. For other row counts, stick with the inspector.
+
+**First-worker (including 0.33.0) or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python)?** Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it.
 
 Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [14 KB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/sample-totals-f9f7a805) contains [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. Read both, then choose one way to run them. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
 
@@ -153,7 +178,7 @@ Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. Wit
 
 ### How many totals exceed 1,000?
 
-The hosted receipt covers the export. The next commands create the completed local request that staging needs. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
+The next commands create the completed local request that staging needs. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
 
 If you already checked the file with the ZIP, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
 

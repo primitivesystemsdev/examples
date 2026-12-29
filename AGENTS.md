@@ -184,7 +184,11 @@ For Epic Stack or inventory simulation [try the 13 KB download](worker-pilot/sto
 
 ### Try one hosted export
 
-From a reviewed checkout run `node examples/first-worker.mjs --json` locally. Require exit 0, one record for `same` and two for `changed`. No checkout? Use [one pinned npm client](docs/hosted-export.md#try-the-export-without-cloning-the-repo) for both steps instead.
+**Already launched or unsure?** [Recover the original trial](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply). For a browser download, [check the CSV and browser evidence](docs/hosted-export.md#check-a-browser-download-after-expiry) locally. Keep the files private. Never send the JSON or CSV to chat.
+
+**No local setup?** With approval for one job on shared capacity, the user can [try the free 200-row export in a browser](docs/hosted-export.md#run-one-hosted-export-in-your-browser). Check their run ID, both attempts and the confirmed write. The inspector opens with sample data. Skip the CLI if they used the browser.
+
+**Using the CLI?** From a reviewed checkout run `node examples/first-worker.mjs --json` locally. Require exit 0, one record for `same` and two for `changed`. No checkout? Use [one pinned npm client](docs/hosted-export.md#try-the-export-without-cloning-the-repo) for both steps instead.
 
 **Get approval for one real job on shared trial capacity.** Review [the client](examples/hosted-export.mjs). It requests a synthetic 200-row CSV twice with one key to check replay. It sends the row count and the preset choice. Never retry the command automatically.
 

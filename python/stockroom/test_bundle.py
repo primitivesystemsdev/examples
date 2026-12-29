@@ -26,6 +26,9 @@ EXPECTED = [
     "first_worker/__init__.py",
     "first_worker/__main__.py",
     "first_worker/app.py",
+    "first_worker/app_jobs/__init__.py",
+    "first_worker/app_jobs/calculation.py",
+    "first_worker/app_jobs/jobs.py",
     "first_worker/bundle_batch.py",
     "first_worker/calculation.py",
     "first_worker/example_model.py",
@@ -36,7 +39,9 @@ EXPECTED = [
     "inventory_api.py",
     "stockroom/FASTAPI.md",
     "stockroom/__main__.py",
+    "stockroom/backtest.py",
     "stockroom/model.py",
+    "stockroom/scorecard.py",
     "stockroom/weeks.csv",
 ]
 
@@ -75,6 +80,20 @@ class BundleTest(unittest.TestCase):
                 source = (PYTHON / ("stockroom-weekly.md" if name == "README.md" else name)).read_bytes()
                 self.assertEqual(archive.read(info), source)
 
+    def test_resume_backtest_from_zip(self):
+        with ZipFile(io.BytesIO(bundle.build())) as archive:
+            archive.extractall(self.tmp)
+        root, check = self.tmp / "stockroom-weekly", self.tmp / "weekly check"
+        self.run_module("stockroom.backtest", "stockroom/weeks.csv", check, cwd=root)
+        self.assertIn("Unapproved 8.", self.run_module("backtest", "status", cwd=check))
+        self.run_module("backtest", "approve", cwd=check)
+        self.run_module("backtest", "work", "--limit", "2", cwd=check)
+        self.assertIn("Saved 2/8. Pending 6.", self.run_module("backtest", "status", cwd=check))
+        self.run_module("backtest", "work", cwd=check)
+        self.assertIn("Covered 7/8", self.run_module("backtest", "status", cwd=check))
+        reserve = self.run_module("backtest", "status", "--reserve", "4", cwd=check)
+        self.assertIn("Covered 8/8", reserve)
+
     def test_fastapi_folder_from_zip_uses_only_the_selected_counts(self):
         with ZipFile(io.BytesIO(bundle.build())) as archive:
             archive.extractall(self.tmp)
@@ -103,7 +122,7 @@ class BundleTest(unittest.TestCase):
     def test_reject_symlinked_source(self):
         for name in bundle.FILES | {"stockroom-weekly.md"}:
             path = self.tmp / name
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"data")
         with mock.patch.object(bundle, "ROOT", self.tmp):
             bundle.build()

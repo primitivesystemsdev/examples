@@ -7,7 +7,8 @@ needs two additional packages.
 
 ## Extract into a new folder
 
-[Download the ZIP and verify its checksum](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0).
+From [Stockroom weekly releases](https://github.com/primitivesystemsdev/examples/releases?q=stockroom-weekly),
+download `stockroom-weekly.zip` and check its SHA-256 against that release.
 If you already extracted it, enter `stockroom-weekly/` and start with the sample.
 To extract a new copy, start in the download folder in Bash or Zsh on macOS
 or Linux. If `my-stockroom` exists, choose a fresh folder.
@@ -50,6 +51,57 @@ Both formats require regular UTF-8 files of at most 16,384 bytes.
 ```sh
 python3 -EBS -m stockroom "$HOME/private/weeks.csv" --horizon 10
 ```
+
+## Would the forecast have covered last week's sales?
+
+Use the 0.3.0 ZIP or newer, Python with SQLite and a fresh private
+folder on local disk. Each test predicts sales from earlier weeks
+alone. The sample has eight weeks to check, starting on February 2.
+
+From `stockroom-weekly/` in Bash or Zsh on macOS or Linux, prepare the
+requests. This saves the sales history. It leaves all eight weeks
+unapproved.
+
+```sh
+python3 -EBS -m stockroom.backtest stockroom/weeks.csv "$HOME/weekly-check" &&
+  cd "$HOME/weekly-check" &&
+  python3 -EBS -m backtest status
+```
+
+Review `history.json` and the code in `backtest/`. If you accept those
+inputs and that calculation, approve all eight and finish just two.
+
+```sh
+python3 -EBS -m backtest approve &&
+  python3 -EBS -m backtest work --limit 2
+```
+
+Close the terminal. In a new one, confirm six are pending. Once the
+first worker has exited, finish the rest and compare stock levels.
+
+```sh
+cd "$HOME/weekly-check" &&
+  python3 -EBS -m backtest status &&
+  python3 -EBS -m backtest work &&
+  python3 -EBS -m backtest status --interactive
+```
+
+Stocking each week's simulated 90th percentile would have covered
+**7/8 weeks**. For February 9 it was 51 units and sales were 55. Type
+`4` and press Enter to add four units each week. The table now shows
+**8/8** without running another simulation. Type `q` to exit. This small
+sample can't establish future coverage. A stockout can hide unmet demand.
+
+For your own CSV, end with a complete week and choose a new folder.
+Add `--horizon 2` to the first command to check two-week periods. Choose
+1–12 weeks per period. The backtest works back from the last week in
+non-overlapping periods, leaving at least four weeks for training.
+
+After an interruption, run `python3 -EBS -m backtest status` in the
+original folder. If approval was partial, review the unchanged inputs
+before running `approve` to queue only the remaining weeks. Run one
+worker at a time. Restarting `work` skips saved results and can repeat
+an unfinished calculation. Keep the folder private and unchanged.
 
 ## Run a weekly forecast after FastAPI stops
 

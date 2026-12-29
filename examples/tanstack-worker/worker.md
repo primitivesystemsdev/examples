@@ -35,6 +35,12 @@ node --run save:csv -- --check november 2026-11 november.csv
 
 A `verified` result means the bytes match. This reads the existing file and leaves it in place. To get another copy, change only the filename in the save command.
 
+To pipe a CSV to another command, check that `node --run save:csv -- --help`
+lists `--stdout`. Use `node --run save:csv -- --stdout november 2026-11` as
+the producer. It verifies the month and stored bytes before sending the CSV.
+Check both exit codes and discard partial output on failure. For files, use
+the save command above. Shell redirection can truncate an existing CSV.
+
 ## Pick up work without an ID
 
 `work-next` finishes the oldest pending request, whoever saved it. Skip this section if you share the demo. In a new app that only you use, save `november` as the only request. Before running `work november`, check the queue.

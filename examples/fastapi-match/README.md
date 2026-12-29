@@ -10,6 +10,9 @@ For the local check you need macOS or Linux, Python 3.11+ with SQLite,
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You can run it offline
 without installing packages or creating an account.
 
+Have a completed sales report or your own calculation?
+[Compare your saved totals](#check-your-own-totals) with your TypeScript port.
+
 Using the SQLite report worker pack? [Check your saved November report
 or time a 100-invoice match](WORKER.md) from the checkout.
 
@@ -171,3 +174,103 @@ If you decide to [run it on Primitive](../django-match/README.md#optional-separa
 you’ll need a project, credit and separate approval to spend it. Only the
 TypeScript job runs there. Keep the hosted request separate from the original receipt.
 A local match grants no permission to upload or spend credit.
+
+## Check your own totals
+
+A port that returns 41 instead of 40 can still pass its own replay.
+Compare it with the [FastAPI sales worker](../../python/first_worker/app_jobs/README.md#adapt-the-calculation)
+before considering a hosted run. Use the examples checkout. The March ZIP
+only checks the invoice example.
+
+**No receipt yet?** From the checkout root, run
+`python3 -ISB examples/fastapi-match/test_sales_pair.py`. This [offline test](test_sales_pair.py)
+uses both workers in a temporary folder without starting an API. Both get
+40 for 17 and 23. Reversing the input still gives 40 but fails the receipt
+check. A port that gives 41 also fails. All three pass their own TypeScript
+replay. The test removes its queues when it finishes.
+
+For a report you've already run, use the original receipt.
+
+1. Check the original account, owner, queue and approval. The receipt
+   doesn't identify them. Save just the completed JSON body of
+   `GET /api/reports/may` as a private file. Don't POST again.
+2. Use the exact approved `report_jobs/calculation.py`. Its revision
+   doesn't cover installed packages or an imported `sales.py`.
+3. Work with synthetic data and trusted, side-effect-free code. Keep
+   secrets out. For a fresh TypeScript comparison, start at the checkout root.
+
+```sh
+umask 077
+ex="$PWD/examples"
+bring="$ex/bring-a-job"
+receipt='/absolute/path/to/may.json'
+calc='/absolute/path/to/report_jobs/calculation.py'
+app=$(mktemp -d "$HOME/sales-port.XXXXXXXX") &&
+cd "$app" &&
+printf '%s\n' "$app" &&
+printf '%s\n' '{"amounts":[17,23]}' > sample.json
+```
+
+Save the TypeScript port as `total.mts` there. For a different calculation,
+use its approved `model_dump()` dictionary in `sample.json` including defaults
+and field names, change the port and replace `may` below. Use integers for
+numbers and return an object of named safe integer totals without `artifactId`.
+
+```ts
+export function total({ amounts }: { amounts: number[] }) {
+  if (!amounts.length || amounts.length > 100 ||
+      amounts.some(n => !Number.isInteger(n) || Math.abs(n) > 1_000_000_000)) {
+    throw new Error("Check the amounts")
+  }
+  return { total: amounts.reduce((sum, n) => sum + n, 0) }
+}
+```
+
+Review the code before running it with your permissions. This creates one
+local TypeScript request. Save the app and scratch paths. If interrupted,
+use `node first-job/worker.mjs confirm report-1 < sample.json` in that app
+and follow `first-job/README.md` before continuing.
+
+```sh
+scratch=$(mktemp -d "$HOME/sales-review.XXXXXXXX") &&
+stage="$scratch/review" &&
+printf '%s\n' "$scratch" &&
+node "$ex/first-worker.mjs" --init --from './total.mts#total' &&
+node first-job/worker.mjs request report-1 < sample.json &&
+node first-job/worker.mjs work-checked report-1 < sample.json &&
+node "$bring/stage.mjs" report-1 measure "$stage" < sample.json &&
+cat "$stage/jobs/calculation.ts" "$stage/jobs/measure.ts" "$stage/jobs/measure.json"
+```
+
+Review all three staged files. Replay runs the staged port once. The
+[second check](check_port.py) reads the saved results without running
+either calculation. It checks the Python ID, revision and input, then
+the exact TypeScript input and answer against the stage.
+
+```sh
+(
+  set -o pipefail
+  node "$bring/replay.mjs" "$stage" < sample.json &&
+  node first-job/worker.mjs result-checked report-1 < sample.json |
+    python3 -ISB "$ex/fastapi-match/check_port.py" may "$calc" "$receipt" sample.json "$stage"
+)
+```
+
+For May both workers should return `{"total":40}`. Expect
+`matchesSavedResult` and `matchesPythonResult` both true. Stop on any error
+or difference. A match covers one input.
+Keep the original receipt, files and queue. For a corrected port, use a
+new private folder.
+
+Keep small sums local. If your calculation must outlive the machine, you
+can [check the bundle and estimate](../bring-a-job/README.md#check-your-own-stage)
+in the same shell with [Node 24 and the verified CLI](../bring-a-job/README.md#check-the-bundle).
+Only the TypeScript job runs on Primitive. For one development run,
+[use the terminal helper](../bring-a-job/TERMINAL.md#get-the-terminal-helper)
+with `report-1` and `sample.json`. Deployment and spending credit each need
+separate approval.
+
+After a possible submission, [read the original records](../bring-a-job/TERMINAL.md#read-the-original-records).
+Don't submit again. Look for `matched` to confirm the hosted answer agrees
+with the TypeScript result you checked against Python. A different result
+can still cost credit.

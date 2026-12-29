@@ -1,7 +1,7 @@
 // Fixed instructions only. Nothing here runs, and no caller input is interpolated.
 // Key order is reading order: describeExample prints the values as they appear.
 const cli = version => `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
-const forecastCli = cli("0.42.1");
+const forecastCli = cli("0.64.0");
 const worker = action => `node forecast-worker/first-job/worker.mjs ${action} demo-1 < forecast-worker/sample.json`;
 const permission = "For a new demo, ask permission to create an empty private folder, download the CLI, run these commands and run the generated code. " +
   "Use that folder for every command, with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.";
@@ -14,9 +14,9 @@ const forecast = {
   setup: `${forecastCli} --init --forecast`,
   review: "Review forecast.ts, sample.json and first-job/job.json in forecast-worker/. Then save demo-1 once.",
   save: worker("request"),
-  reopen: "Reopen the same folder and confirm the saved job.",
+  reopen: "Reopen the folder containing forecast-worker/ to confirm. A bare first-job/ can point to a different queue.",
   confirm: worker("confirm"),
-  pending: "If pending, wait for any active worker. Only if pending with no active worker, run work-checked once and confirm again. If succeeded, skip work-checked. After an interruption, confirm first.",
+  pending: "If succeeded, skip work-checked. If pending, wait for any active worker. Only if pending with no active worker, run work-checked once and confirm again even if work-checked fails. After an interruption, confirm first.",
   run: worker("work-checked"),
   succeeded: "Only after confirm reports succeeded, read the result.",
   result: worker("result-checked"),

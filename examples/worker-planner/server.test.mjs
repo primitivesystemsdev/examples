@@ -234,7 +234,7 @@ test("only an explicit request adds a local walkthrough in both response formats
           for (const key of ["save", "run", "stage", "compare"]) assert.ok(!(key in example));
           continue;
         }
-        assert.equal(example.setup, cli + "0.42.1 --init --forecast");
+        assert.equal(example.setup, cli + "0.64.0 --init --forecast");
         for (const [key, action] of Object.entries({
           save: "request", confirm: "confirm", run: "work-checked", result: "result-checked",
         })) {
@@ -242,12 +242,14 @@ test("only an explicit request adds a local walkthrough in both response formats
             " demo-1 < forecast-worker/sample.json");
         }
         assert.match(example.pending, /If succeeded, skip work-checked/);
+        assert.match(example.reopen, /forecast-worker\/.*different queue/);
+        assert.match(example.pending, /confirm again even if work-checked fails/);
         assert.match(example.expected, /623 stockouts/);
         if (path === "compare_hosted") {
           assert.equal(example.stage, "(cd ./forecast-worker && " + cli +
-            "0.42.1 --stage-job demo-1 measure review < sample.json)");
+            "0.64.0 --stage-job demo-1 measure review < sample.json)");
           assert.equal(example.compare, cli +
-            "0.42.1 --compare-job forecast-worker/review < forecast-worker/sample.json");
+            "0.64.0 --compare-job forecast-worker/review < forecast-worker/sample.json");
           assert.match(example.beforeStage, /already exists or if staging fails/);
           assert.match(example.match, /matchesSavedResult true/);
         } else {

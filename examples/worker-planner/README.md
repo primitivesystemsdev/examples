@@ -7,7 +7,7 @@ A monthly report has to finish after the user closes the tab. Where should it ru
 | Where should it run? | `choose_worker_placement` | [Try a local worker on one machine](#choose-where-a-job-runs) |
 | How many workers? | `compare_worker_counts` | [The six sample reports need three workers to finish in a minute](#try-the-example) |
 
-For a report that [queries live PostgreSQL tables](#does-the-worker-need-the-database), [download 1.3.0](#use-the-desktop-bundle) or [build from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
+For a report that [queries live PostgreSQL tables](#does-the-worker-need-the-database), [download 1.3.1](#use-the-desktop-bundle) or [build from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
 
 With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
 
@@ -23,11 +23,11 @@ Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://gemini
 
 ## Use the desktop bundle
 
-[Download the 1.3.0 MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.0/primitive-worker-planner-1.3.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
+[Download the 1.3.1 MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
 
 ```sh
-shasum -a 256 primitive-worker-planner-1.3.0.mcpb
-# f77c2fd1e14670c03c6dddae2fc69a3958033bff17506755ad53b89ff431b4de
+shasum -a 256 primitive-worker-planner-1.3.1.mcpb
+# ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1
 ```
 
 In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, [choose where a job runs](#choose-where-a-job-runs) or [compare worker counts](#try-the-example).
@@ -36,35 +36,35 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
-You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.3.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
+You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.3.1) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.0/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.0/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.3.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.3.1 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
 ### Get the files
 
-Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built 1.3.0 from source](#build-from-source), [skip to the client commands](#print-one-configuration). From `examples/worker-planner`, use the helper in that checkout and append `dist` to your command. The 1.3.0 helper lists both tools in the Codex, Copilot and Zed permissions. If you need 1.2.0, [keep the matching helper](#keep-an-older-bundle).
+Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built 1.3.1 from source](#build-from-source), [skip to the client commands](#print-one-configuration). From `examples/worker-planner`, use the helper in that checkout and append `dist` to your command. The 1.3.1 helper lists both tools in the Codex, Copilot and Zed permissions. If you need 1.3.0 or 1.2.0, [keep the matching helper](#keep-an-older-bundle).
 
 ```sh
 (
   set -e
   umask 077
-  mkdir worker-planner-1.3.0 || exit 1
-  cd worker-planner-1.3.0 || exit 1
-  file=primitive-worker-planner-1.3.0.mcpb
+  mkdir worker-planner-1.3.1 || exit 1
+  cd worker-planner-1.3.1 || exit 1
+  file=primitive-worker-planner-1.3.1.mcpb
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.0/$file"
+    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.3.0/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.3.1/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
     fi
   }
   printf '%s\n' \
-    'f77c2fd1e14670c03c6dddae2fc69a3958033bff17506755ad53b89ff431b4de  primitive-worker-planner-1.3.0.mcpb' \
-    'faefba7beef68c599788aaca1a4a33844dc3409ec554137536985725b83d1076  connect.mjs' | check_files || exit 1
+    'ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1  primitive-worker-planner-1.3.1.mcpb' \
+    '1897d5eb6677baa826e7a87b46d982a89581b1f1f1348025b68bf984d931b994  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -72,7 +72,11 @@ Start in a private directory where you can leave the new folder in place. Stop i
 
 ### Try a 90-second report before connecting
 
-For the [unpacked 1.3.0 desktop bundle](#get-the-files), [download and verify `smoke-1.3.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline). Save it next to the `worker-planner-1.3.0` folder. From that parent directory, run this with Node 22.24 or later.
+With 1.3.1, [call the verified bundle with MCPorter](#call-worker-planner-with-mcporter) or run the [source demo](#build-from-source). Both work without a model or account.
+
+#### Keep an older bundle
+
+For the [1.3.0 bundle and matching helper](https://github.com/primitivesystemsdev/examples/blob/9d715cdacf1a2fa57d91de73dcea68170e370915/examples/worker-planner/README.md#get-the-files), [download and verify `smoke-1.3.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline). Save it next to the `worker-planner-1.3.0` folder. From that parent directory, run this with Node 22.24 or later.
 
 ```sh
 node smoke-1.3.mjs "$PWD/worker-planner-1.3.0" --report mcpb
@@ -80,9 +84,7 @@ node smoke-1.3.mjs "$PWD/worker-planner-1.3.0" --report mcpb
 
 Look for `database_queue` under `choices.liveOrders`. The query needs access to live PostgreSQL tables after the request ends. Compare that with `choices.fixedSnapshot` and read each `nextCheck` before deciding where to run the job. No job starts.
 
-For the [Gemini ZIP](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline), pass its extracted folder and use `--report gemini`. You can also [use MCPorter](#call-worker-planner-with-mcporter) or run the [source demo](#build-from-source). These checks need no model or account.
-
-#### Keep an older bundle
+For the [Gemini ZIP](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline), pass its extracted folder and use `--report gemini`.
 
 Use [the 1.2.0 download and matching helper](https://github.com/primitivesystemsdev/examples/blob/11b84ae228c3c6dcb1814a2a06a9943e940d44a8/examples/worker-planner/README.md#get-the-files). In a new private folder, [download and verify `smoke-1.2.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.2.0/README.md#try-a-90-second-report-offline) for the 1.2.0 bundle. Pass the absolute path to the verified 1.2.0 folder. Using 1.1.0? Keep the [previous script and instructions](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a2d9e74851394b98aa3041d4969326581b22f8d8/README.md#try-a-90-second-report-offline) with that version.
 
@@ -96,7 +98,7 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From the unpacked `worker-planner-1.3.0` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
+From the unpacked `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -162,7 +164,7 @@ A report takes 90 seconds. The request times out after 10. The report reads live
 
 You can check from the terminal without a model or an editor change. Start with [MCPorter 0.20.1](https://github.com/openclaw/mcporter/tree/v0.20.1) with Node 24 or newer and the [verified files](#get-the-files). [OpenClaw’s MCPorter skill](https://github.com/openclaw/openclaw/blob/d934de53e56341668599b605d857d6d532c8cb7d/skills/mcporter/SKILL.md) uses the same CLI.
 
-From the private `worker-planner-1.3.0` folder, create a new file. Stop on any error. Keep it outside your project.
+From the private `worker-planner-1.3.1` folder, create a new file. Stop on any error. Keep it outside your project.
 
 ```sh
 (umask 077 && set -C && node connect.mjs mcporter > planner.mcporter.json)
@@ -304,7 +306,15 @@ Expect `database_queue`. The planner returns instructions in plain text and in `
 
 To save and finish a report, [try a disposable PostgreSQL database](../postgres-service/LOCAL.md) separately.
 
-**What if the worker needs only a saved input?** Try `"includeExample": true` with the [first prompt](#choose-where-a-job-runs). The local example uses [First Worker 0.42.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.42.1) to save one forecast and check it from a fresh process. Expect 623 stockouts in 10,000 simulated months. For a `compare_hosted` answer you can compare that result locally. Stop if the staging folder already exists, staging fails or the results differ. Nothing is uploaded.
+**What if the worker needs only a saved input?** Try `"includeExample": true` with the [first prompt](#choose-where-a-job-runs). Worker Planner 1.3.1 uses [First Worker 0.64.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.64.0) to save one forecast and check it from a fresh process. Expect 623 stockouts in 10,000 simulated months. For a `compare_hosted` answer you can compare that result locally. Stop if the staging folder already exists, staging fails or the results differ. Nothing is uploaded.
+
+**Did the terminal close or the worker fail?** For the forecast’s `demo-1`, skip setup and save. From the original folder containing `forecast-worker/`, check the unchanged input against the saved request. If you started with Worker Planner 1.3.0, keep the generated files. Ignore any suggestion to run a bare `node first-job/worker.mjs status demo-1` there. It can report success for a different queue.
+
+```sh
+node forecast-worker/first-job/worker.mjs confirm demo-1 < forecast-worker/sample.json
+```
+
+If it succeeded, use the planner’s `result` command. If it’s pending, fix the cause and check that no worker is active before using `run` once. Confirm again, even after a failure. Stop if confirmation fails, the ID is missing or the input conflicts.
 
 An existing queue, the browser or the request itself may already be enough. Those decisions have no example. Omit `includeExample` for a decision alone or when using 1.1.0.
 
@@ -322,7 +332,7 @@ the request ends and the tab closes. Keep unknowns until I confirm.
 Show path and nextCheck. Stop before running a job.
 ```
 
-Expect `database_queue`. If a save is uncertain, [check the original request](../postgres-report/README.md#check-the-request) first. For a new report, the 1.3.0 planner distinguishes two cases.
+Expect `database_queue`. If a save is uncertain, [check the original request](../postgres-report/README.md#check-the-request) first. For a new report, planners from 1.3.0 onward distinguish two cases.
 
 - **Your own TypeScript query.** [Use the PostgreSQL worker](../postgres-report/README.md#use-your-own-tables) if the worker can read the same primary and the result fits 64 KiB. Each attempt reads current rows. If the answer must reflect the original approval, save a snapshot instead.
 - **Sample orders.** [Try the generated route](../tanstack-postgres/README.md#try-the-route-before-changing-your-app) to see which user can read the result.

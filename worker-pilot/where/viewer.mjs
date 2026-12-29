@@ -171,6 +171,8 @@ function refresh() {
   element("trial").hidden = !compare;
   element("rehearsal").hidden = !compare;
   element("handoff").hidden = path !== "local_worker";
+  // The import example keeps its files and SQLite databases on one machine.
+  element("csv-import").hidden = path !== "local_worker";
   const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
   element("local-function").hidden = !localTypeScript;
   element("workspace-worker").hidden = !localTypeScript && !compare;

@@ -50,14 +50,26 @@ node stream/import.mjs preview april
 
 Require `previewed` and the expected row count. Preview leaves billing and progress alone. It cannot detect conflicts with existing invoices. On failure, reconcile any prior commits before staging a correction under a fresh ID.
 
-## Import one batch
+## Approve one batch
 
-Only with approval and no active importer, commit up to 500 invoices.
+If you saved the request in SvelteKit, start here. Use the original folder, ID and file. Stop other importers first. Review checks the source and previews the entire staged file without importing it.
 
 ```sh
-node first-job/worker.mjs check-module &&
-node stream/import.mjs work april --once &&
-node stream/import.mjs check april
+node stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"
 ```
 
-On `partial` or a lost reply, [verify again](#verify-the-file) before another batch. Earlier batches stay committed on failure.
+Stop on an error, `imported` or an unexpected total. With 501 invoices, `april:0:500` means 0 rows saved and a proposed stop at 500. Only after approval, use the exact range returned.
+
+```sh
+node stream/approval.mjs approve april "$HOME/Downloads/April invoices.csv" april:0:500
+```
+
+**Lost the reply?** Review first. A commit can be ahead of the checkpoint. Retry only the same approved range. Repeating `work --once` could start the next batch. If a crash left `stream/.approving`, confirm the helper and its child processes stopped before removing that empty directory.
+
+When review shows 500 rows saved and `april:500:501`, get separate approval for the final invoice.
+
+```sh
+node stream/approval.mjs approve april "$HOME/Downloads/April invoices.csv" april:500:501
+```
+
+Expect `imported` and 501 rows. Earlier batches stay committed on failure.

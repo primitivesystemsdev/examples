@@ -1148,7 +1148,7 @@ If the export finished but Nx still says `pending`, check whether the status tar
 Queue two reports, close the terminal and finish November while October stays pending. Start in a private app directory with no `first-export` entry. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.63.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --init &&
 cd first-export &&
 pwd -P &&
 node --test --test-name-pattern=work-checked worker.test.mjs &&
@@ -1187,7 +1187,7 @@ Plain `--init` creates a new `first-export` directory with the worker, CSV saver
 
 `node worker.mjs work-next` [takes the oldest pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops). Here it would start October. Don't use it to recover a lost reply. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
-[Return this CSV from a private Node API](#return-a-saved-csv-from-node) using the same queue. Expect 202 for October and 200 for November.
+[Check the November total in Python](#check-the-november-total-in-python) without saving another file. [Return this CSV from a private Node API](#return-a-saved-csv-from-node) using the same queue. Expect 202 for October and 200 for November.
 
 If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md). Only have the downloaded sample? [Check every row with Node](verify-a-job-output.md#check-a-download-on-another-machine).
 
@@ -1196,6 +1196,20 @@ Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scr
 Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
 
 Using Pi? [Load the extension for one session](../examples/pi-first-export/README.md#use-the-pinned-git-extension), then choose `/first-job` from the slash menu to save one input for your function. After reopening Pi, [check the original save](../examples/pi-first-export/README.md#check-the-save-after-reopening-pi) with `/check-first-job`. Run the worker from a fresh terminal only if the request matches and is pending. Choose `/first-export` for the full CSV example with a retry.
+
+### Check the November total in Python
+
+Say the order ledger shows 49,796,904 cents. Does the finished export add up to that? Use Python 3.11+ on macOS or Linux with the [local worker above](#keep-a-worker-you-can-edit). If you already have an export, keep its original directory. Skip setup and pickup.
+
+In that private `first-export/` directory, check that `node save-csv.mjs --help` lists `--stdout`. Older copies that lack it can't run this check. Read and copy [month_end_total.py](../python/month_end_total.py) beside the trusted `save-csv.mjs`.
+
+```sh
+python3 -I month_end_total.py november 2026-11 49796904
+```
+
+Expect `rows=100000 total_cents=49796904` and exit 0. Try 49796905 instead. The check fails and prints no total on stdout. If the worker's reply went missing, repeat the check with the original amount. It never picks up a job or opens a downloaded CSV. To see whether the request is still pending, run `node worker.mjs status november` in that directory.
+
+Node checks the saved month, size and SHA-256 before sending any CSV. Python waits for Node to exit successfully. It then checks the unedited starter’s header, account, month and all 100,000 row numbers in order. Both processes hold the CSV in memory. For your own export, adapt those checks and get the expected cents independently. A matching total alone can't tell you that every order is correct.
 
 ### Return a saved CSV from Node
 

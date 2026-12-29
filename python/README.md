@@ -68,7 +68,7 @@ Building a Solara dashboard? [Recover a forecast after restarting the server](#h
 
 [Why does a Django request still wait after `enqueue()`?](django_invoice/request.md) Compare the task, transaction and response in a real test client. [`django-invoice-request.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7) includes this test and the `work_invoice` and `record_match` commands.
 
-Starting with Django Tasks? [Review the Django worker skill](../skills/first-django-worker/SKILL.md) or [try `django-invoice.zip` (36 KB) without a checkout](django_invoice/README.md#start-from-an-empty-folder). [Queue a local invoice calculation and read the result after a restart](django_invoice/README.md). A separate Python worker finishes one approved request on the same disk.
+Starting with Django Tasks? [Review the Django worker skill](../skills/first-django-worker/SKILL.md) or [try `django-invoice.zip` (39,002 bytes) without a checkout](django_invoice/README.md#start-from-an-empty-folder). [Queue a local invoice calculation and read the result after a restart](django_invoice/README.md). After a read shows `march-close READY`, [finish only that approved request](django_invoice/README.md#create-a-queue) with `--work-demo` on the same disk.
 
 Do several customers have a December review? [Queue each approved invoice batch under its owner](django_billing/README.md) and read the result after a restart.
 

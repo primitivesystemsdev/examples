@@ -20,21 +20,24 @@ alongside your existing tasks.
 
 To try this without cloning the repository, use a POSIX shell with curl
 and an active CPython 3.12–3.14 environment with SQLite and Django 6.1.4.
-This downloads [`django-invoice.zip` (36 KB)](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7)
+This downloads [`django-invoice.zip` (39,002 bytes)](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-c623d1c8)
 to a new private folder and checks its SHA-256 before extracting it.
-You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice).
+You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/c623d1c8aa9e4cc34b7d93696a55cd4d2be7236d/python/django_invoice).
 For request timing, `work_invoice` or `record_match`, use the
 [request ZIP](request.md#see-the-order-in-a-request) instead.
+Recovering an existing request? Keep the original code and queue.
+For the [19f7f7f7 ZIP and checksum](https://github.com/primitivesystemsdev/examples/blob/4b6175a9889d5f2763d133d74bfabd4d3c24fe33/python/django_invoice/README.md#start-from-an-empty-folder),
+read without flags first. That worker takes the first pending job.
 
 ```sh
 download=$(mktemp -d "$PWD/django-invoice.XXXXXX") &&
-  curl -qfsSL --proto-redir '=https' --max-filesize 36421 --proto '=https' -o "$download/django-invoice.zip" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-19f7f7f7/django-invoice.zip" &&
+  curl -qfsSL --proto-redir '=https' --max-filesize 39002 --proto '=https' -o "$download/django-invoice.zip" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-c623d1c8/django-invoice.zip" &&
   python -IBS -c 'import hashlib, pathlib, sys
 actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
 sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
     "$download/django-invoice.zip" \
-    25f8fc8a9cad9ce644b704ab3152bf73f73d939692d1936302153ce1bea0a5e5 &&
+    fc1037e8be69dbafed375b776a085ff37503897efa8856474599face38924869 &&
   mkdir "$download/review" &&
   python -IBS -m zipfile -e "$download/django-invoice.zip" "$download/review" &&
   review="$download/review" &&

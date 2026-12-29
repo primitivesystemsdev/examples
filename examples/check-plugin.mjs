@@ -454,7 +454,7 @@ for (const path of ["README.md", "docs/field-guide.md", "docs/plugins.md", "docs
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
 // These are examples in Markdown only. Never edit or read an actual client profile.
 const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
-const [plannerInput, ...configs] = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
+const [deepChat, plannerInput, ...configs] = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
 const tools = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
 const codex = [...clients.matchAll(/\x60{3}toml\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]);
 assert.deepEqual(codex, [[
@@ -486,7 +486,12 @@ assert.ok((await readFile(new URL("saas-starter/README.md", repo), "utf8")).incl
 const kiro = { url, headers: { "X-Primitive-Telemetry": "off" }, disabled: false, autoApprove: [] };
 const install = "https://kiro.dev/launch/mcp/add/?name=primitiveDocs&config=" + encodeURIComponent(JSON.stringify(kiro));
 assert.ok(clients.includes("](" + install + ")"), "Kiro install link must match the workspace settings");
-// The first JSON block is a local DeepChat tool call. The others configure servers.
+// DeepChat runs the extracted server locally, then the user supplies timing data.
+assert.deepEqual(deepChat, {
+  mcpServers: {
+    worker_planner: { type: "stdio", command: "node", args: ["C:/Users/Alex/Worker Planner/server.mjs"] },
+  },
+});
 assert.deepEqual(plannerInput, {
   source: "timings",
   deadlineMs: 24000,

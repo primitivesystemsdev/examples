@@ -62,6 +62,17 @@ def items(value):
     return value if type(value) is list else []
 
 
+# What the client had confirmed when each stage failed. Matches examples/hosted-export.mjs.
+STEPS = {
+    "admission": "The client sent no job request. ",
+    "before_submit": "The client sent no job request. ",
+    "submission": "The first receipt is unconfirmed. The job may have started. ",
+    "replay": "The client received a job receipt but could not confirm the replay. ",
+    "verification": "Both receipts named the same run. ",
+    "cleanup": "The client verified one write and all 200 rows before cleanup. ",
+}
+
+
 def failure_message(error):
     known = isinstance(error, TrialError)
     status = error.status if known else None
@@ -71,18 +82,24 @@ def failure_message(error):
         cleanup = "The client did not accept a trial token."
     else:
         cleanup = "Cleanup remains unconfirmed."
-    if status == 429 or (known and error.cleanup_limited):
-        return (
-            "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. "
-            f"{cleanup} Stop submitting jobs. Do not open a new trial, switch keys or buy credits to "
-            "retry. Run python3 python/test_free_export.py for simulated API checks and "
-            "report them as offline results. The hosted check is incomplete."
-        )
     code = f" (HTTP {status})" if type(status) is int else ""
-    reason = f" {error}." if known else ""
+    reason = f"{error}. " if known and status != 429 else ""  # The limit warning covers 429.
+    step = STEPS.get(error.stage, "") if known else ""
+    summary = f"Free trial verification incomplete{code}. {reason}{step}"
+    if status == 429 or (known and error.cleanup_limited):
+        if error.cleanup_limited and error.stage != "cleanup":
+            summary += "Cleanup also returned HTTP 429. "
+        return (
+            f"{summary}A request or capacity limit was reached. "
+            f"{cleanup} Stop submitting jobs. Do not open a new trial, switch keys or buy credits to "
+            "retry. In the folder with this script, run python3 -ISB free_export.py --check-local "
+            "for the SQLite example. From the examples repository root, run "
+            "python3 -ISB python/test_free_export.py for simulated API checks. "
+            "Report these as offline results. The hosted check is incomplete."
+        )
     return (
-        f"Free trial verification incomplete{code}.{reason} {cleanup} Do not resubmit blindly. "
-        "Check service status and trial capacity. Unclaimed access expires within one hour."
+        f"{summary}{cleanup} Do not run the sample again. "
+        "A new launch opens a new trial. Unclaimed access expires within one hour."
     )
 
 
@@ -180,9 +197,11 @@ def run_free_sample_with_csv(send=None, wait=None, clock=time.monotonic, show=No
     routes.add(trial_path)
 
     def verify():
+        nonlocal stage
         check(exact(trial.get("chargeMicroUsd"), 0) and count(trial.get("remaining"), 1, 10),
               "A free run is unavailable")
         submission = {"body": b'{"input":{"rows":200}}', "key": str(uuid.uuid4())}
+        stage = "submission"
         first = fetch("POST", JOB, 202, **submission)
         check(is_id(first.get("id"), "run") and first.get("job") == "worker-crash"
               and is_id(first.get("versionId"), "ver")
@@ -191,8 +210,10 @@ def run_free_sample_with_csv(send=None, wait=None, clock=time.monotonic, show=No
         def same_run(response):
             return all(response.get(k) == first[k] for k in ("id", "job", "versionId", "createdAt"))
         # The second POST is a deliberate replay with the same key and body, never a second job.
+        stage = "replay"
         replay = fetch("POST", JOB, 202, **submission)
         check(same_run(replay), "Replay changed the run")
+        stage = "verification"
         note("Replay returned the same run. Waiting for it to finish.")
         run_path = "/v1/runs/" + first["id"]
         routes.update({run_path, run_path + "/evidence"})
@@ -245,9 +266,10 @@ def run_free_sample_with_csv(send=None, wait=None, clock=time.monotonic, show=No
             "elapsedMs": round((clock() - start) * 1000),
         }, data
 
-    start, error, result = clock(), None, None
+    start, error, result, stage = clock(), None, None, "before_submit"
     try:
         result = verify()
+        stage = "cleanup"
     except TrialError as caught:
         error = caught
     finally:
@@ -264,7 +286,7 @@ def run_free_sample_with_csv(send=None, wait=None, clock=time.monotonic, show=No
             error.cleanup_limited = caught.status == 429
         token = None
     if error:
-        error.revoked = revoked
+        error.revoked, error.stage = revoked, stage
         raise error
     receipt, data = result
     return {**receipt, "deletionRequested": True, "tokenRevoked": True}, data

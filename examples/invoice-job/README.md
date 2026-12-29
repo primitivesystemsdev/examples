@@ -22,6 +22,8 @@ Building a Node API? [Generate the HTTP handler](../../docs/first-worker.md#star
 and [check a lost save reply](../../docs/first-worker.md#recover-a-lost-http-reply)
 without installing the SDK. The steps below compare a completed CLI job with the SDK job.
 
+Using Elysia? [Recover a lost Eden reply](../invoice-elysia/README.md) without parsing the invoice body twice.
+
 **Strict TypeScript server?** Look for `invoice-worker/route.d.mts` next to `route.mjs`.
 If the import reports TS7016 on the unmodified 0.19.3 example and the declaration is missing,
 copy [route.d.mts](route.d.mts) there. Leave the existing worker and queue in place.

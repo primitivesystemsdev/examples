@@ -1,0 +1,19 @@
+{
+  "name": "saved-invoice-elysia",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "scripts": {
+    "test": "node --test invoices.test.mjs"
+  },
+  "dependencies": {
+    "elysia": "1.4.34"
+  },
+  "devDependencies": {
+    "@elysiajs/eden": "1.4.9",
+    "@elysiajs/node": "1.4.5",
+    "@primitivesystemsdev/first-worker": "0.66.0"
+  }
+}

@@ -39,7 +39,9 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref150 = "72c59e320719ce063c047ab6add305fd5f3c4b35";
-const guide150 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide150 = name => ["first-node-csv-worker", "first-django-worker", "first-postgres-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.50.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref149 = "c61a24f63b6d7fa58e99e22439ad52ece924ffad";
 const guide149 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.49.0.txt", import.meta.url)
@@ -419,6 +421,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide144("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide145("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide150("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide149("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -977,6 +981,8 @@ test("check only raw Django guides at the selected project paths", t => {
   const dir = join(project, ".claude", "skills", "first-django-worker");
   const file = join(dir, "SKILL.md");
   const original = readFileSync(file);
+  cpSync(guide150("first-django-worker"), file);
+  assert.notEqual(verifyDjango().status, 0);
   const changed = Buffer.from(original);
   changed[0] ^= 1;
   writeFileSync(file, changed);
@@ -991,7 +997,12 @@ test("an existing Next.js reports page can keep its URL", () => {
   const current = readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
   const previous = readFileSync(guide147(name), "utf8");
   assert.ok(previous.includes("first-worker@0.43.0 --init --postgres --nextjs"));
-  assert.ok(current.includes("first-worker@0.49.0 --init --postgres --nextjs"));
+  const manual = readFileSync(guide150(name), "utf8");
+  assert.ok(manual.includes("first-worker@0.49.0 --init --postgres --nextjs"));
+  const plan = current.indexOf("first-worker@0.70.0 --plan-next-report");
+  const init = current.indexOf("first-worker@0.70.0 --init --postgres --nextjs");
+  assert.ok(plan > current.indexOf("## Add the files for a separate report queue") && init > plan);
+  assert.match(current.slice(plan, init), /PLAN_REPORTS[\s\S]*PLAN_API_REPORTS[\s\S]*REFUSED_/);
   assert.ok(current.includes("/api/reports") && current.includes("src/app/"));
   assert.ok(current.includes("reportPath"));
   const offline = readFileSync(new URL("../docs/offline-skills.md", import.meta.url), "utf8");
@@ -1011,6 +1022,8 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
 
   const file = join(project, ".claude", "skills", name, "SKILL.md");
   const changed = readFileSync(file);
+  cpSync(guide150(name), file);
+  assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide143(name), file);
   assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide142(name), file);
@@ -1881,9 +1894,12 @@ test("the two PostgreSQL recovery paths precede setup in the standalone guides",
   const node = current("first-node-csv-worker");
   const fastapi = current("first-fastapi-worker");
   const recovery = beforeNewWork(node);
-  assert.ok(recovery.includes("node demo.mjs confirm"));
+  assert.ok(recovery.includes("monthly CLI demo only → `node demo.mjs confirm`"));
   assert.ok(recovery.includes("POST /reports/requests/confirm"));
-  assert.ok(node.includes("/skills/first-postgres-worker/SKILL.md"));
+  assert.ok(recovery.includes("`/api` prefix"));
+  assert.ok(node.includes("--plan-next-report"));
+  // The earlier PostgreSQL guide required a root app and an unused /reports.
+  assert.ok(node.includes("/blob/" + ref150 + "/skills/first-postgres-worker/SKILL.md"));
   assert.ok(fastapi.split("## Run the sample")[0].includes("/api/reports/march"));
   assert.ok(fastapi.split("## Run the sample")[0].includes("/api/v1/reports/march"));
   assert.ok(fastapi.includes("/releases/tag/fastapi-postgres-worker-e0ca0c25"));
@@ -1904,4 +1920,17 @@ test("check a custom PostgreSQL request before generating another worker", () =>
   assert.ok(setup.includes("first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'"));
   assert.match(setup, /server\/report\.mjs[\s\S]*server\/job\.json[\s\S]*Stop on mismatch/);
   assert.doesNotMatch(setup, /--nextjs|--tanstack/);
+});
+
+test("Django pickup targets the saved March request and reads back the result", () => {
+  const name = "first-django-worker";
+  const guide = readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+  const recovery = guide.split("## Finish one saved request")[1].split("## If the view still waits")[0];
+  assert.ok(guide.includes("/releases/download/django-invoice-c623d1c8/django-invoice.zip"));
+  const actions = recovery.split("```sh\n").slice(1).map(block => block.split("\n```")[0]);
+  assert.equal(actions.length, 2);
+  assert.doesNotMatch(actions[0], /--approve-demo|--work| init /);
+  assert.match(actions[1], /--work-demo >\/dev\/null &&[\s\S]*saved=\$\(python -B -m django_invoice "\$queue"\)/);
+  assert.match(actions[1], /march-close SUCCESSFUL\n\{"minimumInvoices": 2\}/);
+  assert.doesNotMatch(actions.join("\n"), /--approve-demo|--work(?:\s|$)/);
 });

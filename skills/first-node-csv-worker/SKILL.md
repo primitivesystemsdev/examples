@@ -6,14 +6,14 @@ description: Try a TypeScript function with local imports before choosing a queu
 # Run a Node.js calculation or CSV export after a restart
 
 1. **Restored?** Stop app and workers. Found `-journal`, `-wal` or `-shm` without `requests.sqlite` or `first-export.sqlite`? Run nothing. Keep files together. Find the original or a consistent backup. [Check exports](#check-the-monthly-csv) before pickup.
-2. **Saved or unsure?** Never resubmit. For PostgreSQL use `node demo.mjs confirm` in the original `postgres-worker/server/` on the same DB or `POST /reports/requests/confirm` with the same body and user. [Other jobs](#recover-a-saved-job). Stop if missing or mismatched.
+2. **Saved or unsure?** Never resubmit. PostgreSQL monthly CLI demo only → `node demo.mjs confirm` in the original `postgres-worker/server/` (same DB). Reports app → `POST /reports/requests/confirm` (same user, body and any `/api` prefix). [Other jobs](#recover-a-saved-job). Stop if missing or mismatched.
 3. **New?** Keep a queue that meets the deadline. Fix slow queries. Stay inline if safe and fast enough.
 
 Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). Ask before downloads, writes, upgrades or runs. Stop on errors or mismatches. Never overwrite. Bash/Zsh, npm 11, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Use Node 24 for 0.6.x. CLI upgrades leave workers unchanged.
 
 ## Try an app function before choosing a queue
 
-Trusted pure export. Quote Next.js segments `(reports)` and `[id]`. Substitute your path and export throughout. No framework APIs or aliases.
+Trusted pure export only. No aliases or framework APIs. Replace path and export throughout. Quote Next.js `(reports)` and `[id]`.
 
 `app/(reports)/[id]/sum.mts`
 ```ts
@@ -29,11 +29,11 @@ In the app package, get explicit approval to install and run this CLI. Piped JSO
 ```sh
 printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport'
 ```
-Expect `review` and `inputBytes: 11`. This checks the path and JSON without loading code or creating a queue. It cannot verify exports or types. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logging, network or side effects. Get separate approval to run with your privileges, write temporary files and print the result.
+Expect `review` and `inputBytes: 11`. It checks path and JSON without loading code, checking types or exports, or creating a queue. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logs, network or side effects. Get separate approval to run as you, write temp files and print results.
 ```sh
 printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000
 ```
-Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` includes waits, excludes startup, parsing and saving. One call cannot establish CPU use or typical latency. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before deleting leftovers. Stop. For a requested [new worker](#use-an-existing-typescript-or-javascript-function), reuse the entry.
+Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` includes waits, excludes startup, parsing and saving. One run can’t show CPU use or typical latency. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Keep `.first-worker-try-*` out of Git and builds. Ask before cleanup. Stop unless asked to set up this entry.
 
 ## Choose a queue
 
@@ -41,11 +41,11 @@ Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending an
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"unknown","data":"unknown"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --where
 ```
-Expect `local_worker` with shared disk, `database_queue` otherwise. Explain `path` and offer `nextCheck`. Save owner and approved input once before HTTP 202.
+Expect `local_worker` on shared disk, else `database_queue`. Explain `path`, offer `nextCheck`. Save owner and approved input once before 202.
 
-- `database_queue` or live orders → [PostgreSQL](https://github.com/primitivesystemsdev/examples/blob/a5c707171dc189ed91200d9091129af3f9a1a26d/skills/first-postgres-worker/SKILL.md) with a shared primary.
+- `database_queue` or live orders → [shared PostgreSQL primary](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md). For a new Next.js monthly report, use `--plan-next-report` in the installed `first-postgres-worker` if available.
 - Local CSV → [retry](#try-a-csv-retry-before-changing-the-project), then [set up](#create-the-worker-only-when-requested).
-- [TypeScript sample](#start-with-an-editable-typescript-example) if starting fresh.
+- [Start fresh in TypeScript](#start-with-an-editable-typescript-example).
 - Own function → [set up](#use-an-existing-typescript-or-javascript-function) on persistent disk, then add a [route](#return-202-from-your-own-server).
 - [Nuxt 4 CSV](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/nuxt) needs persistent disk, app authorization and separate pickup.
 - Serverless sample → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
@@ -277,7 +277,7 @@ Match `demo-1` to preview. Add a [route](#return-202-from-your-own-server) or [c
 
 ### Check a text file
 
-For text [confirm](#did-the-request-save) `succeeded` in the original app. Keep the same worker. For `first-job-v2/` run `node first-job-v2/worker.mjs confirm demo-1 < sample.json`. For `first-job/` replace the folder throughout and omit `--name v2`.
+[Confirm](#did-the-request-save) `succeeded` in the original app and worker. Run `node first-job-v2/worker.mjs confirm demo-1 < sample.json` for v2. For `first-job/` replace the folder throughout and omit `--name v2`.
 
 **Save attempted?** [Check](https://github.com/primitivesystemsdev/examples/blob/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-job.md#save-a-text-result-as-a-file) exact input and original file read-only (0.47.0+).
 ```sh

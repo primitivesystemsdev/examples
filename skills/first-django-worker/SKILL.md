@@ -1,187 +1,82 @@
 ---
 name: first-django-worker
-description: Add a first long calculation behind a Django request with Django Tasks. Use when enqueue() still blocks a view, when deciding if Django 6 needs a worker or Celery, or when a task must wait for commit, survive a restart or finish one saved request after a lost reply.
+description: Run a first Django 6 report outside the request with Django Tasks and SQLite, without Redis or a broker. Use when enqueue() blocks a view, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.
 ---
 
 # Run a first Django task outside the request
 
-Django's `ImmediateBackend` runs tasks inline. Keep quick work there. For longer work, [use the project's existing queue](#use-an-existing-model-or-queue) when available.
+**Already submitted or unsure?** [Read the original request](#finish-one-saved-request) before downloading anything, setting up a queue or starting a worker.
 
-Try this example in development on one persistent private disk with one worker. Use synthetic inputs. Ask before any download, edit or code run outside the user's authorization. The demo needs no migration.
+[Check the task backend](#if-the-view-still-waits) first. Keep quick calculations inline and use an existing worker when available. For a first worker on one machine, try this synthetic report on private, persistent local disk. It matches a 125-cent payment to two invoices of 50 and 75 cents. No project, migration or account is needed.
 
-Already submitted the synthetic `march-close` request or unsure it saved? [Read it first](#finish-one-saved-request) before creating a queue or starting a worker.
+## Try one report
 
-## If the view still waits
+Stay within the developer's permission to download, edit and run code. Use a POSIX shell, curl and an active CPython 3.12–3.14 virtual environment with SQLite and Django 6.1.4. In a fresh environment, install Django if needed with `python -m pip install Django==6.1.4`. Keep the printed paths private for recovery. Stop on failure or a digest mismatch.
 
-Check the task’s backend in `TASKS`. Inside the example’s transaction, `on_commit()` postpones the work until commit. With `ImmediateBackend`, the view still waits for the calculation. With the example queue, the callback saves a request and a separate worker finishes it later.
-
-To see the order, use CPython 3.12–3.14 with SQLite and Django 6.1.4. Start at the root of an examples checkout that includes [request_order.py](https://github.com/primitivesystemsdev/examples/blob/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice/request_order.py).
+Download the [reviewed example](https://github.com/primitivesystemsdev/examples/tree/c623d1c8aa9e4cc34b7d93696a55cd4d2be7236d/python/django_invoice) into a new folder. Verify its SHA-256 before extraction.
 
 ```sh
-(cd python && python -B -m django_invoice.request_order)
+trial=$(mktemp -d "${HOME:?}/django-invoice.XXXXXX") &&
+  zip_file="$trial/django-invoice.zip" &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' --max-filesize 39002 -o "$zip_file" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-c623d1c8/django-invoice.zip" &&
+  python -IBS -c 'import hashlib, pathlib, sys
+actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
+sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
+    "$zip_file" fc1037e8be69dbafed375b776a085ff37503897efa8856474599face38924869 &&
+  review="$trial/review" &&
+  mkdir "$review" &&
+  python -IBS -m zipfile -e "$zip_file" "$review" &&
+  printf 'review=%s\n' "$review"
 ```
 
-The test sends four POSTs in process with temporary data. Look for `OK`. Without a checkout, verify [`django-invoice-request.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7) against its published SHA-256 before extracting. Review both packages. Run `python -B -m django_invoice.request_order` from the extracted root. The smaller `django-invoice.zip` below omits this test and both management commands. The separate `django-billing-csv.zip` is for the admin export.
+Review both packages in the printed folder, especially `django_invoice/backend.py` and `first_worker/app_jobs/calculation.py`. In the same shell, run the offline check.
 
-Rollback discards the callback. When the test drops the response to a committed request, a fresh process reads `march-close READY`. After the worker exits, another reads `march-close SUCCESSFUL`. In your app, recover the original ID and approved input before considering a retry.
+```sh
+cd "${review:?}" && python -B -m django_invoice.check
+```
 
-For an existing payment model, start with the [billing example](https://github.com/primitivesystemsdev/examples/blob/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice/request.md#record-the-result-in-your-own-app). Adapt its review relation, result field and permission checks. Keep payment details out of task arguments and logs. The web and queue commits are separate, so a crash between them can leave a row without a receipt.
+`OK` covers rollback, a lost reply and picking March while April and another owner's March stay pending. Those test queues are temporary. Stop here if the developer only wanted a test.
+
+For a **new** approved demo, stay in this folder. Create the queue and submit owner 1's `march-close` once. Keep the printed queue path even if the reply is lost.
+
+```sh
+queue="${trial:?}/jobs.sqlite" &&
+  python -EBS -m first_worker.app_jobs init "$queue" &&
+  printf 'queue=%s\n' "$queue" &&
+  python -B -m django_invoice "$queue" --approve-demo
+```
 
 ## Finish one saved request
 
-Never use `init` or `--approve-demo` for recovery. Work beside `manage.py`, or in the folder containing `django_invoice/`, with the original environment and OS account. In an app, the queue path is `DATABASE` in the `invoices` backend's `OPTIONS`.
+After submission, a restart or any uncertain reply, read without flags. Use the original code, environment and OS account. Return to the folder containing both packages (beside `manage.py` for an app). Restore `queue` to the original absolute path, the `invoices` backend's `OPTIONS["DATABASE"]` in an app. Never run `init` or `--approve-demo` for recovery.
 
 ```sh
-queue="/absolute/path/to/original/jobs.sqlite"
-python -B -m django_invoice "$queue"
+python -B -m django_invoice "${queue:?Set the original queue path}"
 ```
 
-This reads only owner 1’s `march-close`. It never starts work or lists other jobs.
+- If the read succeeds with `march-close SUCCESSFUL` and `{"minimumInvoices": 2}`, report the saved answer and stop.
+- `march-close READY` means no answer has been saved yet. A worker may still be running. A failed worker can leave the same status. Never retry automatically.
+- For a missing, unavailable or mismatched receipt, stop. Check the path, reviewed code and whether the web transaction committed.
 
-- For `march-close SUCCESSFUL`, use the printed result and stop.
-- For `march-close READY`, no result is saved yet. Check for a running worker first.
-- If missing or unavailable, stop. Check the path and whether the web transaction committed.
-
-For `READY`, confirm permission to finish that request. If this demo is the only pending job on its dedicated queue, [finish it once](#finish-the-dedicated-queue). If other jobs may be waiting, stop before running `first_worker.app_jobs work`. It picks the first pending job at this revision.
-
-For [targeted pickup](https://github.com/primitivesystemsdev/examples/blob/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice/request.md#finish-one-invoice-request-with-managepy) in an existing development app, use one operator and the original reviewed calculation.
-
-1. Check that `first_worker/app_jobs/jobs.py` has `Jobs.work_request`. Use the matching `django_invoice/work_invoice.py` from the same checkout or request ZIP. Stop if either is missing. Never overwrite the installed packages to recover a receipt.
-2. Review the command and copy it to `management/commands/work_invoice.py` in an installed app if the name is free. Add missing `__init__.py` files.
-3. Set `APPROVE_DEMO` to `False`, reload and confirm `DATABASE` is the path you just read. Beside `manage.py`, run once.
+Only for `READY`, with approval to run and no active worker, finish owner 1's March request. Unless using the exact ZIP above, check `python -B -m django_invoice --help` first. If `--work-demo` is absent, stop. The general worker can take another job. Never replace the original packages to recover a request.
 
 ```sh
-python manage.py work_invoice &&
-  python -B -m django_invoice "$queue"
+python -B -m django_invoice "${queue:?}" --work-demo >/dev/null &&
+  saved=$(python -B -m django_invoice "$queue") &&
+  test "$saved" = 'march-close SUCCESSFUL
+{"minimumInvoices": 2}' &&
+  printf '%s\n' "$saved"
 ```
 
-Expect `march-close SUCCESSFUL` and `{"minimumInvoices": 2}`. If the reply is lost, repeat only the read. An interruption before saving can repeat the calculation.
+Only the separate read confirms completion. If the worker's reply is lost, repeat only the read. Check the worker's exit before considering a retry. An interruption before saving can cause the calculation to run again.
 
-For a billing app with `InvoiceReview` and `InvoiceMatch`, the optional `record_match` command checks approval and permissions before saving the completed count. It can repeat after a lost reply. It cannot finish a pending job.
+## If the view still waits
 
-## Run the smoke test
-
-Use a POSIX shell and a CPython 3.12–3.14 virtual environment with SQLite and Django 6.1.4. Only the download needs curl. Review the [source](https://github.com/primitivesystemsdev/examples/tree/19f7f7f750fab62fa7cf61f7ac758c6f289ddb0d/python/django_invoice). Already have the ZIP? Set `zip_file` and skip the download. In a new shell, reactivate the environment and restore the printed paths.
-
-```sh
-download=$(mktemp -d "$HOME/django-invoice-zip.XXXXXX") &&
-  zip_file="$download/django-invoice.zip" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' --max-filesize 36421 -o "$zip_file" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-19f7f7f7/django-invoice.zip" &&
-  printf '%s\n' "$zip_file"
-```
-
-Verify before extracting.
-
-```sh
-python -IBS -c 'import hashlib, pathlib, sys
-actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
-sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
-  "$zip_file" 25f8fc8a9cad9ce644b704ab3152bf73f73d939692d1936302153ce1bea0a5e5 &&
-  review=$(mktemp -d "$HOME/django-invoice-review.XXXXXX") &&
-  python -IBS -m zipfile -e "$zip_file" "$review" &&
-  printf '%s\n' "$review"
-```
-
-Review both extracted packages. Run the offline check.
-
-```sh
-cd "$review" && python -B -m django_invoice.check
-```
-
-Expect `OK` for rollback, a discarded reply and a separate worker. The check removes its temporary queue. Stop here for a trial or skip to [an existing app](#connect-a-development-project).
-
-## Keep one request
-
-From `$review`, create a queue once. Already submitted? Restore `queue` to the original path and skip to the read command.
-
-```sh
-queue_dir=$(mktemp -d "$HOME/django-invoice.XXXXXX") &&
-  queue="$queue_dir/jobs.sqlite" &&
-  python -EBS -m first_worker.app_jobs init "$queue" &&
-  printf '%s\n' "$queue"
-```
-
-Review `django_invoice/backend.py` and `first_worker/app_jobs/calculation.py`. Only after the developer approves, submit `march-close` once for local owner 1. It matches a 125-cent payment against invoices of 50 and 75 cents.
-
-```sh
-python -B -m django_invoice "$queue" --approve-demo
-```
-
-Read from that folder without the approval flag, even after a lost reply.
-
-```sh
-python -B -m django_invoice "$queue"
-```
-
-## Finish the dedicated queue
-
-Use the saved result for `march-close SUCCESSFUL`. Run the following only for `march-close READY` on this dedicated queue, with approval, no other pending work and no active worker.
-
-```sh
-python -EBS -m first_worker.app_jobs work "$queue" &&
-  python -B -m django_invoice "$queue"
-```
-
-Expect `march-close SUCCESSFUL` and `{"minimumInvoices": 2}`.
+Inspect the task's backend in `TASKS`. Inside a transaction, `transaction.on_commit()` defers enqueueing until commit. With `ImmediateBackend` the view still waits. Outside a transaction the callback runs immediately. [Follow four requests](https://github.com/primitivesystemsdev/examples/blob/711bca1e8e9e6bc501797d19ba1877bcf94c7a07/python/django_invoice/request.md#see-the-order-in-a-request) to compare direct execution, deferred execution, rollback and a queued request. That separate test is absent from the ZIP above.
 
 ## Connect a development project
 
-Use a development copy on the same versions. Restore `review` to the verified folder's absolute path. Stop if either package or the `invoices` alias exists.
+For a development copy, follow **Connect an existing development project** in the extracted `django_invoice/README.md`. Keep the reviewed packages unchanged. Preserve existing task backends. Use a fresh app queue and a free `invoices` alias. Inside the default database transaction, use `transaction.on_commit(partial(match.enqueue, batch))` with `functools.partial` and the reviewed batch. Set `APPROVE_DEMO` back to `False` and reload after submission. The web and queue commits are separate, so a crash between them can leave no receipt.
 
-```sh
-app="/absolute/path/to/development-copy"
-test -n "${review:-}" && test -f "$review/django_invoice/backend.py" &&
-  test -f "$review/first_worker/app_jobs/jobs.py" &&
-  cd "$app" && test -f manage.py &&
-  python -B -c 'from importlib.util import find_spec
-if any(find_spec(name) for name in ("django_invoice", "first_worker")):
-    raise SystemExit("Package name already in use")' &&
-  test ! -e django_invoice && test ! -L django_invoice &&
-  test ! -e first_worker && test ! -L first_worker &&
-  mkdir django_invoice first_worker &&
-  cp -R "$review/django_invoice/." django_invoice/ &&
-  cp -R "$review/first_worker/." first_worker/
-```
-
-Exclude both folders from formatters. Beside `manage.py`, repeat the `init` block for a fresh app queue. After the developer approves this synthetic request, append the following to development settings with the new path.
-
-```python
-from django.conf import global_settings
-from django.core.exceptions import ImproperlyConfigured
-
-TASKS = dict(globals().get("TASKS", global_settings.TASKS))
-if "invoices" in TASKS:
-    raise ImproperlyConfigured("The invoices task backend name is already in use.")
-
-TASKS["invoices"] = {
-    "BACKEND": "django_invoice.backend.InvoiceBackend",
-    "OPTIONS": {
-        "DATABASE": "/absolute/path/to/jobs.sqlite",
-        "APPROVE_DEMO": True,  # Only for the approved synthetic request.
-    },
-}
-```
-
-Register the callback in trusted code inside the default database transaction. A rollback discards it. Outside a transaction `on_commit()` runs immediately.
-
-```python
-from functools import partial
-from django.db import transaction
-from django_invoice.tasks import match
-
-batch = {"invoices": [50, 75], "payment": 125}
-transaction.on_commit(partial(match.enqueue, batch))
-```
-
-Reload the development app and run the request once. Set `APPROVE_DEMO` to `False` and reload again so running processes pick up the change. Beside `manage.py`, [read and finish that request](#finish-one-saved-request) using the app's queue and OS account.
-
-In Django, recover with `result = match.get_result("march-close")`. Call `result.refresh()` before reading `result.return_value` after success. A crash between the two commits can leave no receipt.
-
-## Use an existing model or queue
-
-For model rows, enqueue the saved primary key with `transaction.on_commit()` on a suitable backend. Load the row and save the result in the task. Make repeats safe. This demo rejects model rows.
-
-## When to stop
-
-Stop once a new process reads `SUCCESSFUL`, or on any failed command, digest mismatch or missing receipt. Never replace the queue or pinned hash to continue. Real inputs and production need a different backend. Report files changed and anything untested.
+In Django, use `result = match.get_result("march-close")`. Call `result.refresh()` before reading `result.return_value` after success. This backend accepts only the fixed synthetic report. For real model rows, use a suitable backend, enqueue the approved row ID after commit, recheck access and make repeat execution safe.

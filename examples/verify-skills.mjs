@@ -21,9 +21,9 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "dabbe89004f07869953324091883b47dff587ed50aa6e885d8bdd2eda0f6641b";
+const workerSource = "1cc3da88656e234f47fbfb0062639a3002f441e89b09c993f17a82e901da9eb6";
 const django = "first-django-worker";
-const djangoSource = "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba";
+const djangoSource = "fe70a0185217f73034f6be8f7ef91296d97782abdb772a2f6801b1fa083382bd";
 const approval = "approved-job-receipt";
 const approvalSource = "420a18fb4770756d44f551135fc65a775d3b75daf7554cecc154217de70c0747";
 const approval148 = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b";
@@ -35,7 +35,7 @@ const approvalChecks = new Map([
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929";
+const postgresSource = "05c2daba12aceb75201ef77b1df8a130d95d58ab310d1779caad127678449133";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -2571,6 +2571,9 @@ const githubCopies = new Map([
 // FastAPI 1.42.0 through 1.46.0 share the 1.46.0 source.
 // PostgreSQL 1.44.0 through 1.47.0 share the 1.47.0 source.
 const sharedFixtures = new Map([
+  ["d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929", "1.50.0"],
+  ["93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba", "1.50.0"],
+  ["dabbe89004f07869953324091883b47dff587ed50aa6e885d8bdd2eda0f6641b", "1.50.0"],
   // Both approval files were identical from 1.29.0 through 1.48.0.
   [approval148, "1.48.0"],
   // The Node and FastAPI guides were unchanged from 1.47.0 through 1.49.0.

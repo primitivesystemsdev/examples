@@ -5,8 +5,8 @@
       "name": "first-node-csv-worker",
       "description": "Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
       "type": "archive",
-      "url": "./first-node-csv-worker-16eeaf912885d9ec2351972e6858770a9a5485f41acf9a113301b2aded3178f2.zip",
-      "digest": "sha256:16eeaf912885d9ec2351972e6858770a9a5485f41acf9a113301b2aded3178f2"
+      "url": "./first-node-csv-worker-92f9c341ca714b1e06011d1a8d53120f85e74f07906db382dc73155d8ef544ce.zip",
+      "digest": "sha256:92f9c341ca714b1e06011d1a8d53120f85e74f07906db382dc73155d8ef544ce"
     },
     {
       "name": "first-fastapi-worker",
@@ -17,10 +17,10 @@
     },
     {
       "name": "first-django-worker",
-      "description": "Add a first long calculation behind a Django request with Django Tasks. Use when enqueue() still blocks a view, when deciding if Django 6 needs a worker or Celery, or when a task must wait for commit, survive a restart or finish one saved request after a lost reply.",
+      "description": "Run a first Django 6 report outside the request with Django Tasks and SQLite, without Redis or a broker. Use when enqueue() blocks a view, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.",
       "type": "archive",
-      "url": "./first-django-worker-dd1848a241775bb422cca5a8f485a664a98d16682c184c346bafbe8638dbd56b.zip",
-      "digest": "sha256:dd1848a241775bb422cca5a8f485a664a98d16682c184c346bafbe8638dbd56b"
+      "url": "./first-django-worker-a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13.zip",
+      "digest": "sha256:a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13"
     },
     {
       "name": "approved-job-receipt",
@@ -40,8 +40,8 @@
       "name": "first-postgres-worker",
       "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-89932a12b06fdc30b51db64b9837ef0327336c70e7fbbd5fadf1b84e0d09300b.zip",
-      "digest": "sha256:89932a12b06fdc30b51db64b9837ef0327336c70e7fbbd5fadf1b84e0d09300b"
+      "url": "./first-postgres-worker-42a88a36890c6f4a62261d40cb2018dea01d09d8892663bf316861b60a20acd6.zip",
+      "digest": "sha256:42a88a36890c6f4a62261d40cb2018dea01d09d8892663bf316861b60a20acd6"
     }
   ]
 }

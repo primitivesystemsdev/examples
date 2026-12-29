@@ -21,6 +21,12 @@ Keep an existing queue if it already meets the deadline.
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
 
+### Can the app and worker share SQLite? Try Cherry Studio
+
+[Open the 90-second orders export](https://primitivesystemsdev.github.io/examples/where/#orders). Expand **Take these answers to a coding agent** → **Would a shared disk change the answer? Try Cherry Studio**. The preview contains only the [server configuration](../examples/worker-planner/cherry-studio.json). Your answers stay out of the install link.
+
+Follow the [Cherry Studio setup](https://www.cherryai.com/docs/en/advanced-basic/extensions/mcp/) for one Agent. Send the shorter prompt in the Cherry Studio section. Check both tool calls. On two machines, look for `database_queue`. With one private, persistent disk on the same machine, look for `local_worker`. Disable the server in Extensions → MCP when done.
+
 ### Add Worker Planner to Cursor with Tuff
 
 Start in a trusted project where [Tuff](https://tuffcli.dev/primitives/mcp-servers/) already manages Cursor. Skip setup if the planner is connected under any name. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x.

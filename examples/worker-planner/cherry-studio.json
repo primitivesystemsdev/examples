@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "primitive-worker-planner": {
+      "type": "stdio",
+      "command": "npm",
+      "args": [
+        "exec",
+        "--workspaces=false",
+        "--ignore-scripts",
+        "--engine-strict",
+        "--yes",
+        "--package=@primitivesystemsdev/first-worker@0.67.0",
+        "--",
+        "primitive-first-worker",
+        "--mcp"
+      ]
+    }
+  }
+}

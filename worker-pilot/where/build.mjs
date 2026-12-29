@@ -11,7 +11,12 @@ const model = read("../../examples/worker-planner/placement.mjs").replace(/^expo
 const code = [model, view.slice(imports.length)].join("\n");
 const css = read("chooser.css");
 if (/<\/script/i.test(code) || /<\/style/i.test(css)) throw new Error("Unexpected closing tag.");
+// Encode only the fixed server configuration. Answers stay out of the install link.
+const cherry = read("../../examples/worker-planner/cherry-studio.json").trim();
+const servers = Buffer.from(JSON.stringify(JSON.parse(cherry))).toString("base64");
 const page = read("index.template.html")
+  .replace("CHERRY_CONFIG", () => cherry.replaceAll("&", "&amp;").replaceAll("<", "&lt;"))
+  .replace("CHERRY_SERVERS", () => encodeURIComponent(servers))
   .replace("SCRIPT_HASH", () => hash(code))
   .replace("STYLE_HASH", () => hash(css))
   .replace("/* STYLES */", () => css)

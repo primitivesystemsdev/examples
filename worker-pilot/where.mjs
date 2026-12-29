@@ -51,6 +51,27 @@ function forecastDemo() {
   };
 }
 
+// Only this preset promises the first-export starter and its November request.
+function csvDemo() {
+  const plan = choose({ ...DEMO, jobSize: "large" });
+  return {
+    ...plan,
+    reason: "This sample assumes a local Node app on one persistent private disk with no queue. " +
+      "A large synthetic CSV should finish after the request ends. It needs no live database. " + plan.reason,
+    nextCheck: "If a save is uncertain, skip setup and do not resubmit. " +
+      "Run node worker.mjs status november in the directory with the original first-export.sqlite. " +
+      "Stop if the read fails, the ID isn't november or the month isn't 2026-11. " +
+      "Run node worker.mjs work-checked november 2026-11 only with permission, " +
+      "a matching pending ID and month and no active worker. " +
+      "Check status again after pickup. If the file might already exist, " +
+      "use node save-csv.mjs --check november 2026-11 november.csv and stop. " +
+      "Only after status reports succeeded, save to an unused filename with node save-csv.mjs november 2026-11 november.csv. " +
+      "For a new approved trial, run First Worker with --init and no other flags in an empty private folder. " +
+      "Review the generated code. Run node worker.mjs request november 2026-11 from first-export/ once and then make the same checks.",
+    guide: "https://github.com/primitivesystemsdev/examples/blob/2d901f87721efaf1c28bff29964a85e87a202a33/examples/first-worker-package/README.md#check-the-november-request",
+  };
+}
+
 async function readFacts(input) {
   if (input.isTTY) throw new Error("Pipe or redirect one JSON object to stdin, or use --demo.");
 
@@ -85,6 +106,7 @@ export async function runPlacement(args, input = process.stdin) {
     if (args.length === 1 && args[0] === "--demo") return choose(DEMO);
     if (args.length === 2 && args[0] === "--demo" && args[1] === "query") return queryDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "forecast") return forecastDemo();
+    if (args.length === 2 && args[0] === "--demo" && args[1] === "csv") return csvDemo();
   }
-  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query or --demo forecast.");
+  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast or --demo csv.");
 }

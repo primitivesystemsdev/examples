@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -26,13 +26,15 @@ then repeats the exercise with a changed ID.
 Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
   --json  Print one JSON observation for CI
-  --where [--demo [query | forecast]]
+  --where [--demo [query | forecast | csv]]
           Check where a job can run. Print a suggestion and next test as JSON.
           Try --demo for a report on shared disk, or --demo query for a
           90-second PostgreSQL report with no queue or shared disk.
           Use --demo forecast for a 90-second standalone TypeScript forecast
           with no queue or shared disk. It shows the first step to a local match.
-          All three use sample answers. None writes files or connects to a database.
+          Use --demo csv to check a first CSV export on one persistent private
+          disk, including how to recover the original request or saved file.
+          These demos use sample answers. None writes files or connects to a database.
           Or pipe the seven answers from https://primitivesystemsdev.github.io/examples/where/
           as one UTF-8 JSON object (4 KiB max). No code or customer data.
   --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...]

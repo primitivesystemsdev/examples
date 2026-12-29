@@ -135,8 +135,8 @@ use `node check.mjs rows --csv` after that job succeeds.
 
 ### Export a UTF-8 CSV
 
-Use the completed report from step 4 and trusted build filenames. npm may
-download [@mrodrig/json-2-csv-cli 5.7.5](https://github.com/mrodrig/json-2-csv-cli/tree/809506ad691d4af3c4c64f67af939810476b2682)
+Use the completed report from step 4 and trusted build filenames. Review the
+download before running this. npm may fetch and run [@mrodrig/json-2-csv-cli 5.7.6](https://github.com/mrodrig/json-2-csv-cli/tree/45afed447ba983c020c813f887c634878c92bcc8)
 on the first run. Each export gets a fresh private folder.
 
 ```sh
@@ -150,7 +150,7 @@ on the first run. Each export gets a fresh private folder.
     if (!/^[\p{L}\p{N}_.][^\p{C}]*$/u.test(file)) throw Error("Keep these filenames in JSON")
     if (!Number.isSafeInteger(deltaBytes) || deltaBytes <= 0) throw Error("Check the report")
   }' &&
-  npm exec --ignore-scripts --yes --package=@mrodrig/json-2-csv-cli@5.7.5 -- \
+  npm exec --ignore-scripts --package=@mrodrig/json-2-csv-cli@5.7.6 -- \
     json2csv rows.json --keys file,deltaBytes --output growth.part &&
   mv growth.part growth.csv &&
   printf '%s\n' "$out/growth.csv"
@@ -172,6 +172,34 @@ underscore. Keep the JSON if you need other names.
 Lost the worker reply? [Inspect the same request](#3-inspect-or-recover).
 Once it says `succeeded`, you can repeat just the export. For the separate
 form upload below, use `node check.mjs rows --csv` in the block instead.
+
+### Send a CSV without a header
+
+If the receiving app treats the first row as data, open the folder containing
+the `growth.csv` you just exported. Keep `rows.json` unchanged. With no increases,
+keep the headed file. If you used 5.7.5, repeat only the export above to cache
+5.7.6. It adds [column names for headerless input](https://github.com/mrodrig/json-2-csv-cli#csv2json).
+
+```sh
+(
+  convert_rows() {
+    npm exec --offline --no --ignore-scripts --package=@mrodrig/json-2-csv-cli@5.7.6 -- "$@"
+  }
+  node -e 'if (!require("./rows.json").length) throw Error("No increases. Keep the headed CSV.")' &&
+  out=$(mktemp -d ./handoff.XXXXXXXX) &&
+  cd "$out" &&
+  convert_rows json2csv ../rows.json --keys file,deltaBytes --without-header --output growth.part &&
+  convert_rows csv2json growth.part --header-fields file,deltaBytes --output returned.json &&
+  node -e 'if (!require("node:util").isDeepStrictEqual(require("../rows.json"), require("./returned.json"))) {
+    throw Error("CSV changed the report. Keep rows.json.")
+  }' &&
+  mv growth.part growth.csv &&
+  printf '%s\n' "$PWD/growth.csv"
+)
+```
+
+Use only the printed file. The comparison stops if importing the CSV changes
+a filename like `1e3` into a number. Keep the JSON in that case.
 
 ## Upload a CSV from a form
 

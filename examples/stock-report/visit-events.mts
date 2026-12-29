@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { Hono } from "hono";
 import { stockReportEvents } from "./events.mts";
 import { stockReport } from "./reports.mts";
@@ -10,10 +11,11 @@ if (!["before", "after"].includes(action) || !/^[1-9]\d{0,8}$/.test(revision)) {
 
 // Test sessions only. Use the same route for the receipt, the event and the download.
 const app = new Hono();
-let shop: string | null = "shop-a";
+const demoShop = "shop-a";
+let shop: string | null = demoShop;
 const report = stockReport({
   authenticate: async () => shop,
-  readCount: async owner => owner === "shop-a" ? 300 : null,
+  readCount: async owner => owner === demoShop ? 300 : null,
 });
 app.on(["POST", "GET"], "/stock/:revision", stockReportEvents(report));
 
@@ -40,9 +42,14 @@ assert.equal((await watch()).status, 404);
 shop = null;
 assert.equal((await watch()).status, 401);
 if (action === "after") {
-  shop = "shop-a";
+  shop = demoShop;
   const file = await app.request(path);
   assert.equal(file.status, 200);
   assert.equal(await file.text(), '{"stock":300,"stockouts":49173}');
 }
 console.log("data:", state);
+if (action === "before") {
+  // Match reports.mts without exposing a worker ID in the HTTP response.
+  const id = hash("sha256", JSON.stringify([demoShop, revision]), "hex");
+  console.log("node first-job-stock/worker.mjs work-next --id", id);
+}

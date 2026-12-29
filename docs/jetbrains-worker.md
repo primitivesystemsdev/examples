@@ -6,11 +6,11 @@ Try both cases in **JetBrains AI Assistant** with Junie in the IDE. You need no 
 
 ## Connect just this project
 
-Start with Node 22.24.0 or newer, the unsigned [Worker Planner](../examples/worker-planner/README.md#get-the-files) 1.3.0 bundle and its matching `connect.mjs`. Check the versions before downloading and ask permission first. Follow your organization’s rules and stop if only an older version is available. Review both files. Compare their SHA-256 digests before unpacking or running anything.
+Start with Node 22.24.0 or newer, the unsigned [Worker Planner](../examples/worker-planner/README.md#get-the-files) 1.3.1 bundle and its matching `connect.mjs`. Check the versions before downloading and ask permission first. Follow your organization’s rules and stop if only an older version is available. Review both files. Compare their SHA-256 digests before unpacking or running anything.
 
 ```text
-f77c2fd1e14670c03c6dddae2fc69a3958033bff17506755ad53b89ff431b4de  primitive-worker-planner-1.3.0.mcpb
-faefba7beef68c599788aaca1a4a33844dc3409ec554137536985725b83d1076  connect.mjs
+ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1  primitive-worker-planner-1.3.1.mcpb
+1897d5eb6677baa826e7a87b46d982a89581b1f1f1348025b68bf984d931b994  connect.mjs
 ```
 
 Unpack the bundle as a ZIP in a new private folder outside the project. Put the helper next to `server.mjs` and `comparison.html`. Run the helper from that folder.
@@ -52,6 +52,6 @@ Check the actual tool response. Expect a local worker. Save the request and owne
 - Change only `sharedPrivateDisk` to `false`. Expect a durable database queue for this export. A worker needs access to the orders and the queued request.
 - Set `existingQueueMeetsDeadline` to `true` in either case. Expect to keep that queue.
 
-**Want a walkthrough?** Ask Junie to repeat the original call with `"includeExample": true` and show the instructions only. Version 1.3.0 returns a synthetic stock forecast to practice saving and reopening a job. The tool runs nothing from the example. Downloads, file creation and running code each need separate permission.
+**Want a walkthrough?** Ask Junie to repeat the original call with `"includeExample": true` and show the instructions only. Version 1.3.1 returns a synthetic stock forecast to practice saving and reopening a job. The tool runs nothing from the example. Downloads, file creation and running code each need separate permission.
 
 When finished, restore the forwarding setting if you changed it. In MCP settings, deselect the server you added and click **Apply** to stop it.

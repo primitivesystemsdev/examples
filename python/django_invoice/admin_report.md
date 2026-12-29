@@ -51,12 +51,10 @@ class InvoiceReviewAdmin(admin.ModelAdmin):
    the first reply, use this action before considering another submission.
    Expect `READY`. A 404 means no saved match and a 503 means the receipt
    could not be verified. Check the original queue path in either case.
-3. From the folder containing `manage.py`, run
-   `python -EBS -m first_worker.app_jobs work "$queue"` with the same
-   absolute file path on the fresh, dedicated queue. This runs the next
-   pending job. If other requests are waiting, stop and follow the targeted
-   `work_invoice` steps in the request example's `django_invoice/request.md`.
-   The smaller invoice ZIP omits that command.
+3. Only for `READY`, with approval to run and no other worker running,
+   set `queue` to the same absolute file path. Beside `manage.py`, run
+   `python -B -m django_invoice "$queue" --work-demo` to finish just the
+   saved demo. If the reply is lost, repeat step 2 before trying again.
 4. Read again for `SUCCESSFUL` and `{"minimumInvoices": 2}`. Reading
    requires current view permission. Another staff account with identical
    model permissions still gets 403.

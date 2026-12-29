@@ -69,6 +69,39 @@ class InvoiceTest(unittest.TestCase):
             self.assertEqual(submit().id, KEY)
             self.assertFalse(Jobs(queue).work_one())
 
+    def test_targeted_pickup(self):
+        with TemporaryDirectory() as directory:
+            queue = Path(directory) / "March invoices.sqlite"
+            jobs = Jobs(queue)
+            jobs.init()
+            other = jobs.submit(2, KEY, json.loads(BATCH))
+            april = jobs.submit(1, "april-close", json.loads(BATCH))
+
+            def run(*args):
+                return subprocess.run(
+                    [sys.executable, "-B", "-m", "django_invoice", str(queue), *args],
+                    capture_output=True, text=True, timeout=30,
+                )
+
+            self.assertNotEqual(run("--work-demo").returncode, 0)
+            self.assertNotEqual(run("--approve-demo", "--work-demo").returncode, 0)
+            self.assertIsNone(jobs.read(1, KEY))
+            self.assertEqual(run("--approve-demo").returncode, 0)
+            self.assertEqual(run().stdout, "march-close READY\n")
+            for args in [("--work-demo",), (), ("--work-demo",)]:
+                result = run(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, 'march-close SUCCESSFUL\n{"minimumInvoices": 2}\n')
+            self.assertEqual(jobs.read(2, KEY), other)
+            self.assertEqual(jobs.read(1, "april-close"), april)
+
+            queue = Path(directory) / "different input.sqlite"
+            jobs = Jobs(queue)
+            jobs.init()
+            changed = jobs.submit(1, KEY, {"invoices": [50], "payment": 50})
+            self.assertNotEqual(run("--work-demo").returncode, 0)
+            self.assertEqual(jobs.read(1, KEY), changed)
+
 
 if __name__ == "__main__":
     unittest.main()

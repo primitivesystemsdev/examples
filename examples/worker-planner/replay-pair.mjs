@@ -6,6 +6,7 @@ import { runSizing } from "../../worker-pilot/size.mjs";
 const MAX_MS = 86_400_000;
 const MAX_BYTES = 512;
 const USAGE = "Use node replay-pair.mjs [--mcp] [DEADLINE_MS] < pair.json or node replay-pair.mjs --ask 3< pair.json";
+const SPACING_USAGE = "Use node replay-pair.mjs --spacing [DEADLINE_MS] < pair.json without --mcp or --ask";
 const INVALID = "Use only the unchanged output of --size MS 2 --trial-arrivals 0,0. Keep raw trial results private.";
 const valid = n => Number.isInteger(n) && n >= 1 && n <= MAX_MS;
 const deadline = text => /^[1-9][0-9]{0,7}$/.test(text) && valid(Number(text)) ? Number(text) : null;
@@ -40,8 +41,8 @@ async function openPair(bytes) {
   const first = comparisons[0].maxWaitMs;
   const second = comparisons[0].lastFinishMs - first;
   if (![deadlineMs, first, second].every(valid)) return;
-  const rows = Buffer.from(`0,${first}\n0,${second}\n`);
-  const size = ms => runSizing([String(ms), "2"], [rows]);
+  const size = (ms, gap = 0) =>
+    runSizing([String(ms), "2"], [Buffer.from(`0,${first}\n${gap},${second}\n`)]);
   // Require exact CLI bytes, including order, all statistics and the final LF.
   const expected = { basis: "modeled arrivals, calculation time only", ...await size(deadlineMs) };
   if (text !== JSON.stringify(expected) + "\n") return;
@@ -54,6 +55,34 @@ async function compare(pair, ms) {
   const answer = firstOnTimeSlots === 1 ? "One worker fits." :
     firstOnTimeSlots === 2 ? "Two workers needed." : "Run time alone is too long.";
   console.log(`${ms} ms. ${answer} Late reports with one worker ${one.late}/2, with two ${two.late}/2.`);
+}
+
+async function showSpacing({ first, second, size }, ms) {
+  const tooLong = [first, second].filter(runMs => runMs > ms).length;
+  // The second report waits max(0, first - gap), then runs. Both must fit in ms.
+  const gap = tooLong ? 0 : Math.max(0, first + second - ms);
+  const at = await size(ms, gap);
+  const before = gap ? await size(ms, gap - 1) : null;
+  if (at.lateEvenWithoutWaiting !== tooLong || at.firstOnTimeSlots !== (tooLong ? null : 1) ||
+      (before && before.firstOnTimeSlots !== 2)) {
+    return "Spacing check failed. No gap reported.";
+  }
+
+  console.log(`Rounded calculation times ${first} then ${second} ms. Each report has ${ms} ms from its own arrival.`);
+  if (tooLong) {
+    const which = tooLong === 2 ? "Both reports need" : `The ${first > ms ? "first" : "second"} report needs`;
+    console.log(`No gap works. ${which} a shorter calculation even with a dedicated worker.`);
+  } else {
+    if (gap) {
+      console.log(`Minimum gap ${gap} ms between arrivals for one worker. At ${gap - 1} ms the second report is late.`);
+    } else {
+      console.log("Minimum gap 0 ms. One worker fits both even if they arrive together.");
+    }
+    const wait = first - gap;
+    console.log(`The second report waits ${wait} ms and runs for ${second} ms. Total time from arrival ${wait + second} ms.`);
+  }
+  console.log("This estimate covers two reports. It assumes an idle worker, arrival order and repeatable times.");
+  console.log("Excludes startup, saving, retries and contention.");
 }
 
 async function askDeadlines(pair) {
@@ -82,11 +111,14 @@ async function askDeadlines(pair) {
 async function main(args) {
   const ask = args[0] === "--ask";
   const mcp = args[0] === "--mcp";
-  if (ask || mcp) args.shift();
-  if (args.length > (ask ? 0 : 1) || (args.length && !deadline(args[0]))) return USAGE;
+  const spacing = args[0] === "--spacing";
+  const usage = args.includes("--spacing") ? SPACING_USAGE : USAGE;
+  if (ask || mcp || spacing) args.shift();
+  if (args.length > (ask ? 0 : 1) || (args.length && !deadline(args[0]))) return usage;
   const pair = await openPair(await readSummary(ask));
   if (!pair) return INVALID;
   const ms = args.length ? deadline(args[0]) : pair.deadlineMs;
+  if (spacing) return showSpacing(pair, ms);
   const { first, second } = pair;
   if (mcp) {
     const jobs = [first, second].map(runMs => ({ arrivalMs: 0, runMs }));

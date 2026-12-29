@@ -68,6 +68,18 @@ If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `t
 
 **Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials. If the model suggests a second slot, [measure two real runs](#how-long-do-two-real-runs-take).
 
+**Does the report produce CSV?** With v1.29.0 of the GitHub CLI extension, follow the [checked CSV example](https://github.com/primitivesystemsdev/gh-first-worker/tree/7a8e6e03a868336248d0cf25fb8c687095bad634#time-the-same-csv-twice). It checks the CSV inside each timed function, so a wrong row stops sizing.
+
+**Can the second report arrive later?** One worker may be enough. [Save the final summary](../examples/worker-planner/TRACE.md#try-a-new-deadline-for-two-customers) from `--size DEADLINE 2 --trial-arrivals 0,0` and leave it unmodified. Raw trials and `measure-pair.mjs` output won't work here. In the same shell, run this from the root of the examples checkout. It finds the minimum gap for one worker with a 100-second deadline per report, without running your function again.
+
+```sh
+node examples/worker-planner/replay-pair.mjs --spacing 100000 < "$pair"
+```
+
+Say the first report runs for 90 seconds and the second for 45. The minimum gap is 35 seconds. The second report then waits 55 seconds, runs for 45 and finishes exactly on its deadline. If either report runs longer than 100 seconds, no gap helps.
+
+If you schedule both reports, you can set that gap yourself. Holding back a customer's request doesn't help, because their deadline starts when they ask. If two customers ask together, one worker still finishes the second report 35 seconds late, so compare a second worker. For a steady stream of reports, replay a longer trace. Allow extra time for startup, saving, retries and contention.
+
 **Need the report after the terminal closes?** If you already sent a request, [check the original ID and file](../examples/first-worker-package/README.md#did-my-request-save). The two timing trials discard their queues. To keep a result, you'll run the calculation once more.
 
 Use the same app, npm cache and synthetic `sample.json` you used for the two trials. Keep them on a private, persistent disk. If you haven’t created `first-job/` yet, run this from the app folder. The quotes protect the `#` in Zsh.

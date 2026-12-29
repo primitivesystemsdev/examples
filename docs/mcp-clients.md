@@ -6,7 +6,7 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
 
-[Preview the query and connect one project in VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
+[Connect VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) or [try Worker Planner for one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
 
 ```text
 Call only choose_worker_placement on worker_planner. Don't read files or run commands.
@@ -117,7 +117,19 @@ From that directory, run `codex mcp get primitive_docs --json` to check the URL 
 
 ### Claude Code
 
-Run these commands from the project root. Local scope keeps the connection private to you in this project.
+**Planning a report?** Check `/mcp` for `choose_worker_placement`. Worker Planner provides this tool. The HTTP server below only answers documentation questions. If the planner is already connected, skip setup and use its name in the [report prompt](#where-should-my-slow-report-run).
+
+For [one Claude Code session](https://code.claude.com/docs/en/cli-reference), start in a trusted folder with Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Skip this command if `worker_planner` is taken. Review [First Worker](../examples/first-worker-package/README.md#choose-a-worker-with-mcp) first. `npx --yes` can download and run it without asking.
+
+```sh
+claude --mcp-config '{"mcpServers":{"worker_planner":{"command":"npx","args":["--workspaces=false","--ignore-scripts","--yes","@primitivesystemsdev/first-worker@0.66.1","--mcp"]}}}'
+```
+
+Check `/mcp` for `choose_worker_placement` under `worker_planner`. Try the [report prompt](#where-should-my-slow-report-run) with synthetic facts. Expect `database_queue` on separate disks and `local_worker` on shared private disk. Exit the session to disconnect.
+
+**Got `local_worker`?** For a fresh trial with one request, [queue the November CSV](../examples/first-worker-package/README.md#keep-a-worker) in an empty private folder. Close the terminal after `pending`. Already tried it or missed the reply? [Check November in the original folder](../examples/first-worker-package/README.md#check-the-november-request) before pickup. After `work-checked`, expect `succeeded` and 100,000 synthetic rows.
+
+**Looking up prices or limits?** `primitive_docs` connects to the public documentation server over HTTP. Local scope keeps the setting private to you in this project. Run these commands from the project root.
 
 ```sh
 claude mcp add --transport http --scope local primitive_docs https://primitivesystems.dev/mcp

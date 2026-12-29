@@ -32,6 +32,19 @@ milliseconds. Press Enter on a blank line to finish. For 70 and 30 ms
 of work, try 100, 99 and 69. One worker fits at 100, two are needed at
 99 and the first report alone misses 69.
 
+Could one worker meet 99 if the second report arrived later? This
+checkout-only option finds the smallest gap between the two arrivals.
+
+```sh
+node examples/worker-planner/replay-pair.mjs --spacing 99 < "$pair"
+```
+
+For the same rounded pair, 70 then 30 ms, the minimum gap is 1 ms. With no
+gap, the second report is 1 ms late. Each deadline counts from that report's
+own modeled arrival. If either report alone exceeds the deadline, no gap helps.
+Use the gap when setting a schedule. For a customer request, the deadline
+starts when they ask. Time spent waiting to enter the queue counts too.
+
 To open the comparison in an MCP Apps host, print the arguments for
 `compare_worker_counts`. Use a new deadline or omit `99` for the original.
 

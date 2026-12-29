@@ -17,7 +17,7 @@ Check the message ID and the first tool part in `parts[0]`.
 - For `output-available`, look at `output.state`. If it's `queued`, skip approval. If nobody has started the demo worker, use the `work` command below. Otherwise check again later. For `done`, read the result.
 - If the read fails or the ID is wrong, stop. Locate the original `inventory-chat/chat-demo.sqlite`. Running `ask` in a fresh copy can create a different request.
 
-In your app, use **Check saved request** or call `panel.read()` under the original owner, chat and action. If the lookup returns `null`, check those IDs and the database path before doing anything else.
+In your app, use **Check saved request**. The chat can still show a local decision after the reply is lost. [Check the original message and input on the server](#wire-the-panel-into-a-chat) before showing a result or retrying. If either is missing or different, stop and check the saved action and database path.
 
 ## Add it to an existing app
 
@@ -66,26 +66,35 @@ node inventory-chat/demo.mjs read
 
 Look for the same message ID and `done` with 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from the [inventory example](https://github.com/primitivesystemsdev/examples/blob/main/jobs/inventory.ts). The demo worker picks up only this action. A second `work` leaves other chats alone. `ask` reopens this one saved action. Keep `inventory-chat/chat-demo.sqlite` private.
 
+To rehearse a lost reply without touching the demo database, run the tests from the app root. The recovery test drops the reply after approval, opens a fresh Chat with the saved request and checks the result after a restart.
+
 ```sh
 node --test inventory-chat/check.mjs
 ```
 
 ## Wire the panel into a chat
 
+For a working GET and POST handler and a separate worker, [add the approval route](https://github.com/primitivesystemsdev/examples/tree/main/examples/ai-sdk-chat/route). It uses the action record from steps 1–4 and implements the decision and pickup checks in steps 5–6. Copy it separately from the same revision. The registry item includes only the panel and demo.
+
 1. On your Node server, call `setup(db)` from `inventory.ts` once on a private persistent `node:sqlite` database. Use the same local file for the worker. Leave autocommit on.
-2. Get the owner from the authenticated session. Check access to the chat and its saved action on every request. Allocate the action ID once per deliberate request. Use a new one for changed inputs. Keep these IDs and the original parameters in your app.
-3. Only on a new explicit request, call `await panel.propose(model, input)`. The demo uses `demoModel()` and `sample` from `demo.mjs`. Substituting a live model can send the parameters to a provider and incur charges.
-4. When opening the page, read the saved message on the server. Skip response caching and keep the approval panel separate from the conversation’s normal transport.
+2. Get the owner from the authenticated session. Check access to the chat and its saved action on every request. Allocate the action ID once per deliberate request. Use a new one for changed inputs. Create the scoped `panel` as below.
+3. Only on a new explicit request, call `const proposal = await panel.propose(model, input)`. Before showing it, save `proposal.id` as `action.messageId` and a copy of the validated seed, stock and trials as `action.input` in your app’s own action record. Never refill those fields from the chat on recovery. The demo uses `demoModel()` and `sample` from `demo.mjs`. A live model can send parameters to a provider and incur charges.
+4. On each page load, read that original action and compare it with the saved message on the server. Import `isDeepStrictEqual` from `node:util`. Skip response caching and keep the panel separate from the conversation’s normal transport.
 
 ```tsx
 const panel = inventoryChat(db, { owner: session.user.id, chat: chat.id, action: action.id });
 const saved = panel.read();
-return saved && (
+const part = saved?.parts[0];
+if (!saved || saved.id !== action.messageId || part?.type !== "tool-simulateInventory" ||
+    !isDeepStrictEqual(part.input, action.input)) {
+  return <p>Could not confirm this request. Check the original saved action.</p>;
+}
+return (
   <InventoryApproval key={saved.id} saved={saved} api={action.approvalPath} />
 );
 ```
 
-5. In the app’s protected POST handler at that path, resolve the same scope again and enforce your usual request forgery protections. Return `panel.decide(await request.json())`. The panel sends only `{ id, approved }`. Return a generic error for invalid or stale decisions. On a lost response, reload the saved request before taking any further action.
-6. In a separate process, use `panel.workSaved()` for one authorized action. It returns `false` if nothing was saved by this call. Use `workNext(db)` only for a general worker that should take the oldest queued row across chats. Check the saved request again to see the result. The worker can repeat interrupted arithmetic, and only the first completion updates the row. This assumes a single host, persistent storage and a calculation without external effects.
+5. In the app’s protected POST handler at that path, enforce your usual request forgery protections. Parse the body, then recheck access and the same message and input before calling `panel.decide(body)`. Return its response. The panel sends only `{ id, approved }`. Return a generic error for invalid or stale decisions. On a lost response, reload the saved request before taking any further action.
+6. In a separate process, repeat the access, message and input checks before calling `panel.workSaved()` for that one action. It returns `false` if nothing was saved by this call. Use `workNext(db)` only for a general worker that should take the oldest queued row across chats. Check the saved request again to see the result. The worker can repeat interrupted arithmetic, and only the first completion updates the row. This assumes a single host, persistent storage and a calculation without external effects.
 
 For the separate hosted-job pattern, see [save a run ID and recover a missing response](https://github.com/primitivesystemsdev/examples/tree/main/ai-sdk-worker).

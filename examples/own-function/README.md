@@ -24,6 +24,7 @@ Expect `succeeded`, `p95Ms` of 260 and `overBudget` of 2. The command removes it
 
 If an agent starts the report, these examples run without a model or API key.
 
+- [AI SDK 7](ai-sdk/README.md) resumes the same approved tool call twice and queues one latency report.
 - [AgentOS](../agentos-forecast/README.md) checks the same stock forecast from a fresh tool call. The owner and plan revision identify the request.
 - [LangGraph.js](langgraph/README.md) pauses for approval and records the exact input. Reopen the graph after a lost reply and check the same request.
 - [Strands](strands/README.md) gives the next process a read-only tool. Check the result without giving it permission to submit.

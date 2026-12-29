@@ -1,5 +1,7 @@
 # Add a long-running report tool to Mastra
 
+If the Mastra tool should start an approved report, [use a direct tool with a local worker](../../own-function/mastra/README.md). The app stores the approval and only the first call can save the request.
+
 A report job can outlast the tool call that asked for it. If a reply is lost,
 the job may still have been accepted, and sending it again can run it twice.
 Have your app submit once and save the receipt. Give Mastra a tool that only

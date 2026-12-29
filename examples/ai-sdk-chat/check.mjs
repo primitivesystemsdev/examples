@@ -63,10 +63,26 @@ test("recover after dropping the response and reopening the database twice", asy
   const server = inventoryChat(db, scope);
   const saved = await server.propose(model, sample);
   const id = saved.parts[0].approval.id;
-  server.decide({ id, approved: true }); // Lose the HTTP reply after commit.
+  const chat = new Chat({
+    id: saved.id, messages: [saved],
+    transport: approvalTransport("/approval", async (_url, init) => {
+      const reply = server.decide(JSON.parse(init.body));
+      await reply.body.cancel();
+      throw new Error("Lost reply");
+    }),
+  });
+  await chat.addToolApprovalResponse({ id, approved: true });
+  await chat.sendMessage();
+  assert.equal(chat.error?.message, "Lost reply");
+  assert.equal(chat.messages.at(-1).parts[0].state, "approval-responded");
   const observer = new DatabaseSync(file, { readOnly: true });
   try {
-    assert.equal(inventoryChat(observer, scope).read().parts[0].output.state, "queued");
+    const receipt = inventoryChat(observer, scope).read();
+    const fresh = new Chat({ id: receipt.id, messages: [receipt] });
+    const recovered = fresh.messages.at(-1);
+    assert.equal(recovered.id, saved.id);
+    assert.deepEqual(recovered.parts[0].input, sample);
+    assert.deepEqual(recovered.parts[0].output, { state: "queued" });
   } finally {
     observer.close();
   }
@@ -76,7 +92,7 @@ test("recover after dropping the response and reopening the database twice", asy
   const reopened = inventoryChat(db, scope);
   assert.equal(reopened.read().parts[0].output.state, "queued");
   assert.throws(() => reopened.decide({ id, approved: true }), /pending/);
-  assert.equal(workNext(db), true);
+  assert.equal(reopened.workSaved(), true);
   db.close();
 
   db = new DatabaseSync(file, { readOnly: true });

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-CdwWG91jFau3YYUQ3Npu1sNENOyZOq0OTiiXwoJxJ78='; script-src 'sha256-tm6ZqA79RAOQZq76hoBRiyQbWhGQzYwH0RzhsMEcZJA='">
+  <title>What will my background jobs cost? | Primitive Systems</title>
+  <meta name="description" content="Use one finished Primitive run to estimate a month of charges and how much credit a burst of queued jobs could reserve. Try the calculator locally.">
+  <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #161a18;
+  --quiet: #474e49;
+  --paper: #fbf6e8;
+  --field: #fffdf7;
+  --teal: #005c52;
+  --line: #c9c3b0;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Text", Georgia, serif;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 71rem; padding: 0 clamp(1rem, 4vw, 3rem) 3rem; overflow-wrap: anywhere }
+h1, h2, p { margin: 0 }
+a, button { color: var(--teal); text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover, button:hover { text-decoration-thickness: 3px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+header, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1.5rem; padding: 1.4rem 0 }
+header { border-bottom: 1px solid var(--line) }
+.source { display: inline-flex; gap: .5rem; align-items: center; font-weight: 600; color: var(--ink); text-decoration: none }
+.source:hover { text-decoration: underline }
+header a, footer a { padding: .55rem 0 }
+h1, h2 { font-family: var(--slab); line-height: 1.12; text-wrap: balance }
+h1 { max-width: 23ch; font-size: clamp(2.3rem, 5.9vw, 4.5rem); letter-spacing: -.036em; margin: .62em 0 .38em }
+h2 { font-size: 1.38rem }
+.intro { max-width: 63ch; font-size: clamp(1.1rem, 2.2vw, 1.32rem) }
+.local { margin: .75rem 0 1.85rem; color: var(--quiet) }
+.sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 2px solid var(--ink) }
+.inputs { padding: 2rem clamp(1rem, 4vw, 3rem) 1.5rem 0 }
+#unit { margin-top: .55rem; color: var(--quiet); font-size: .95rem }
+.pair { margin-top: 1rem; display: grid; grid-template-columns: 1fr minmax(8rem, 34%); align-items: center; gap: 1rem }
+.pair + h2 { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.5rem }
+label { font-weight: 600 }
+small { display: block; font: .85rem/1.5 ui-monospace, monospace; color: var(--quiet) }
+.hint { font: inherit; font-size: .94rem; font-weight: 400 }
+input, button { min-height: 2.85rem; font: inherit; border-radius: .2rem }
+input { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); background: var(--field); padding: .5rem .65rem; width: 100%; border: 1px solid #726e60; text-align: right }
+input[aria-invalid="true"] { border: 2px solid #94250b }
+button { display: inline-block; margin-top: 1rem; padding: 0; background: none; border: 0; cursor: pointer; text-decoration: underline }
+.ledger { background: #e6efe7; padding: clamp(1.2rem, 4vw, 2.4rem); border-left: 1px solid #b5ccbf; font-variant-numeric: tabular-nums }
+.sum { font-size: clamp(2rem, 4.7vw, 3.95rem); letter-spacing: -.045em; font-weight: 600; line-height: 1.13; color: var(--teal); margin: .23em 0 .16em }
+.sum.long { font-size: clamp(1.28rem, 2.2vw, 1.7rem); letter-spacing: -.02em; margin-block: .5em }
+hr { margin: 1.7rem 0; border: 0; border-top: 1px dashed #6c8d82 }
+.note { margin-top: 1.4rem; color: #30463d }
+#error { font-weight: 600; color: #812109 }
+.next { display: grid; grid-template-columns: minmax(12rem, 1fr) 2fr; gap: 1.5rem; padding: 2rem 0; border-bottom: 1px solid var(--line) }
+.next p + p { margin-top: .85rem }
+@media (max-width: 52rem) {
+  .sheet, .next { grid-template-columns: minmax(0, 1fr) }
+  .inputs { padding-right: 0 }
+  .ledger { border-left: 0; border-top: 1px solid #b5ccbf }
+}
+@media (max-width: 25rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); gap: .5rem }
+  input { text-align: left }
+  input + label { margin-top: .35rem }
+}
+@media print {
+  button, header > a:not(.source), footer { display: none }
+  .sheet { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#005c52" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <a href="https://primitivesystemsdev.github.io/examples/where/#stateless">Choose a worker</a>
+  </header>
+  <main>
+    <h1>What will my background jobs cost?</h1>
+    <p class="intro">Suppose one report costs $0.006 to run. How much would 300 cost this month? And how much credit could four reports reserve while they wait?</p>
+    <p class="local">Try the sample or enter four numbers. This page calculates locally. Keep your receipt, IDs and keys private.</p>
+    <noscript>JavaScript is off. At the sample rate, 300 reports cost $1.80. Four holds of $0.018 reserve $0.072 until the runs settle. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/compare.md#compare-a-month-of-charges-with-overlapping-holds">Run the calculation in Node</a>.</noscript>
+    <section class="sheet" id="sheet" hidden aria-label="Background job calculator">
+      <div class="inputs">
+        <h2>One finished report</h2>
+        <p id="unit">Use whole micro-USD. One dollar is 1,000,000 micro-USD.</p>
+        <div class="pair">
+          <label for="charge">Verified charge <small>verifiedCostMicroUsd</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="charge" value="6000" aria-describedby="unit">
+          <label for="limit">Approved maximum <small>maxCreditMicroUsd</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="limit" value="18000" aria-describedby="unit">
+        </div>
+        <h2>A month of reports</h2>
+        <div class="pair">
+          <label for="runs">Total runs this month</label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="runs" value="300">
+          <label for="holds">Most holds at once <small class="hint">Include queued runs.</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="holds" value="4">
+        </div>
+        <button type="button" id="reset">Restore sample numbers</button>
+      </div>
+      <div class="ledger" aria-live="polite" aria-atomic="true">
+        <p id="error" hidden></p>
+        <div id="totals" hidden>
+          <h2>Estimated monthly charge</h2>
+          <p class="sum" id="month"></p>
+          <p id="monthly-math"></p>
+          <hr>
+          <h2>Maximum credit held at once</h2>
+          <p class="sum" id="peak"></p>
+          <p id="peak-math"></p>
+          <p class="note">Keep these amounts separate. A hold sets credit aside until the run settles. The actual hold can be lower than the approved maximum.</p>
+        </div>
+      </div>
+    </section>
+    <section class="next">
+      <h2>Before you choose a worker</h2>
+      <div>
+        <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md#read-the-original-records">Read the original receipt</a> if you tried a run. Use the numbers from the same matched job and its approved one-attempt review. Never submit again to look up a charge.</p>
+        <p>Try a typical run, then a slow one. This assumes every run costs the same. It can’t verify a receipt, check your balance or set a spending limit.</p>
+        <p>Four holds can mean one active job and three waiting. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/mcp.md#can-300-exports-finish-overnight">Check the deadline</a> and <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/compare.md#what-300-exports-would-cost">compare other ways to run the work</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/cost">Source and offline instructions</a>
+    <a href="https://primitivesystems.dev/pricing">Primitive pricing</a>
+  </footer>
+  <script>"use strict";
+function requireCount(ok, message) {
+  if (!ok) throw new RangeError(message);
+}
+
+// Scenario from caller-supplied evidence. This does not verify a receipt.
+function compareChargeAndHold({
+  verifiedCostMicroUsd,
+  maxCreditMicroUsd,
+  runs,
+  overlappingHolds,
+}) {
+  for (const n of [verifiedCostMicroUsd, maxCreditMicroUsd, runs, overlappingHolds])
+    requireCount(Number.isSafeInteger(n) && n >= 0, "Pass four nonnegative safe whole numbers.");
+  requireCount(
+    maxCreditMicroUsd > 0 && runs > 0 && overlappingHolds > 0,
+    "The review maximum and run counts must be positive.",
+  );
+  requireCount(overlappingHolds <= runs, "overlappingHolds cannot exceed runs.");
+  requireCount(
+    verifiedCostMicroUsd <= maxCreditMicroUsd,
+    "The verified charge cannot exceed the review maximum.",
+  );
+  const periodChargeMicroUsd = verifiedCostMicroUsd * runs;
+  const overlappingCreditMicroUsd = maxCreditMicroUsd * overlappingHolds;
+  requireCount(
+    Number.isSafeInteger(periodChargeMicroUsd) &&
+      Number.isSafeInteger(overlappingCreditMicroUsd),
+    "The result exceeds the safe whole-number range.",
+  );
+  return { periodChargeMicroUsd, overlappingCreditMicroUsd };
+}
+
+// Parse a whole number typed as plain ASCII digits. Surrounding whitespace is fine.
+function parseCount(raw) {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  if (!/^[0-9]+$/.test(text))
+    throw new RangeError("Enter a whole number using digits only, such as 300.");
+  const count = Number(text);
+  if (!Number.isSafeInteger(count))
+    throw new RangeError("That number is too large. Enter 9007199254740991 or less.");
+  return count;
+}
+
+// Format whole micro-USD exactly, with 2 to 6 fractional digits.
+function dollars(microUsd) {
+  if (!Number.isSafeInteger(microUsd) || microUsd < 0)
+    throw new RangeError("Pass a nonnegative safe whole number of micro-USD.");
+  const digits = String(microUsd).padStart(7, "0");
+  const whole = digits.slice(0, -6).replace(/\B(?=(\d{3})+$)/g, ",");
+  const fraction = digits.slice(-6).replace(/0{1,4}$/, "");
+  return `$${whole}.${fraction}`;
+}
+
+
+const element = id => document.getElementById(id);
+const inputs = ["charge", "limit", "runs", "holds"].map(element);
+const invalid = (field, message) => {
+  field.setAttribute("aria-invalid", "true");
+  throw new RangeError(message);
+};
+
+function setAmount(field, amount) {
+  field.textContent = dollars(amount);
+  field.classList.toggle("long", field.textContent.length > 10);
+}
+
+function recalculate() {
+  const totals = element("totals");
+  const error = element("error");
+  for (const field of inputs) field.removeAttribute("aria-invalid");
+  try {
+    const [charge, limit, runs, holds] = inputs.map(field => {
+      const label = field.labels[0].firstChild.textContent.trim();
+      try {
+        const n = parseCount(field.value);
+        if (n === 0 && field.id !== "charge") throw new RangeError("Enter at least 1.");
+        return n;
+      } catch (problem) {
+        if (!(problem instanceof RangeError)) throw problem;
+        invalid(field, label + " — " + problem.message);
+      }
+    });
+    if (charge > limit)
+      invalid(element("charge"), "The charge exceeds the approved maximum. Check the two amounts on the same run.");
+    if (holds > runs)
+      invalid(element("holds"), "The most holds at once can’t exceed total runs this month.");
+    const result = compareChargeAndHold({
+      verifiedCostMicroUsd: charge, maxCreditMicroUsd: limit, runs, overlappingHolds: holds,
+    });
+    setAmount(element("month"), result.periodChargeMicroUsd);
+    setAmount(element("peak"), result.overlappingCreditMicroUsd);
+    const count = (n, noun) => n.toLocaleString("en-US") + " " + noun + (n === 1 ? "" : "s");
+    element("monthly-math").textContent = count(runs, "run") + " × " + dollars(charge) + " per run";
+    element("peak-math").textContent = count(holds, "hold") + " × " + dollars(limit) + " per hold";
+    error.hidden = true;
+    error.textContent = "";
+    totals.hidden = false;
+  } catch (problem) {
+    totals.hidden = true;
+    for (const id of ["month", "peak", "monthly-math", "peak-math"]) element(id).textContent = "";
+    if (!(problem instanceof RangeError)) throw problem;
+    error.textContent = problem.message;
+    error.hidden = false;
+  }
+}
+
+for (const field of inputs) field.addEventListener("input", recalculate);
+element("reset").addEventListener("click", () => {
+  for (const field of inputs) field.value = field.defaultValue;
+  recalculate();
+});
+window.addEventListener("pageshow", recalculate);
+recalculate();
+element("sheet").hidden = false;
+</script>
+</body>
+</html>

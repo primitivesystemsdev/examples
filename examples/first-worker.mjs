@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report | --init --postgres [--tanstack | --nextjs [--fit-app] | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -100,6 +100,10 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           app routes, dependencies, access controls and database alone.
           You review and place the route, browser client and report button,
           then write the access checks. The output lists each destination.
+  --init --postgres --nextjs --fit-app
+          For a new worker only, use the names-only plan to fit the inactive
+          templates to app/ or src/app/ and /reports or /api/reports.
+          Refusal writes nothing. Keep the original worker for saved requests.
   --init --example
           Create invoice-worker with a TypeScript function, sample input and worker.
           Use route.mjs to save a job and return 202 from your own server.
@@ -628,7 +632,7 @@ const postgresTemplates = {
   ],
 };
 
-function installPostgres(framework) {
+async function installPostgres(framework, fitApp) {
   // Read the ZIP contents and the additional service files before creating anything.
   const root = "postgres-worker";
   const server = [
@@ -650,7 +654,23 @@ function installPostgres(framework) {
     ["package.json", JSON.stringify(manifest, null, 2) + "\n"],
   ];
   // The .template suffix keeps the app from compiling these before they are connected.
-  if (framework) {
+  let fit;
+  if (fitApp) {
+    const { fitNextReport } = await import("./next-postgres/plan-route.mjs");
+    const templates = Object.fromEntries(postgresTemplates.nextjs.map(([name, source]) =>
+      [name, readFileSync(new URL("./" + source, import.meta.url), "utf8")]));
+    fit = fitNextReport(templates);
+    if (!fit.ok) {
+      console.error(fit.message.trimEnd());
+      process.exitCode = 2;
+      return;
+    }
+    for (const [name] of postgresTemplates.nextjs) {
+      const data = fit.templates[name];
+      if (typeof data !== "string" || !data) throw Error("Missing template");
+      files.push([`nextjs/${name}.template`, data]);
+    }
+  } else if (framework) {
     files.push(...postgresTemplates[framework].map(([name, source]) =>
       [`${framework}/${name}.template`, readFileSync(new URL("./" + source, import.meta.url))]));
   }
@@ -671,6 +691,32 @@ before running node postgres-worker/server/service.mjs --once.
 block under "From the ZIP" to install the driver, then follow "Set up the local
 database" with a new disposable local PostgreSQL 17 database.
 For fixed orders, try work-closed-month after confirming the saved request.`);
+    return;
+  }
+  if (fit) {
+    console.log(`Your app has no new route. Review these inactive templates for ${fit.reportPath}.
+Check basePath, trailingSlash, pageExtensions, redirects, rewrites and middleware
+or proxy before copying. Keep existing files. Quote the route path in a shell.
+
+  postgres-worker/nextjs/route.ts.template -> ${fit.route}
+  postgres-worker/nextjs/client.ts.template -> ${fit.client}
+  postgres-worker/nextjs/NovemberReport.tsx.template -> ${fit.panel}
+
+Write ${fit.access} on the server before connecting the route. Export:
+  authorizedReportOwner  Check session, membership and report permission on
+                         every request, including reads. Return a stable account
+                         and user key or null. Never accept a browser owner.
+  reportOrigin           Exact public origin from trusted server settings, no
+                         trailing slash. Never use Host. Keep the POST origin check.
+  pool                   Server-side pg.Pool on the worker's primary database.
+
+Keep postgres-worker/ at the package root. In postgres-worker/server/README.md,
+use the shell block under "From the ZIP" to install the driver. Set up a disposable
+PostgreSQL 17 database through demo-orders.sql. Stop there. Submit only from the app.
+Use pg and @types/pg. Run the worker separately from Next.js.
+Lost a reply? Keep the original worker, database and path. Signed in to
+the same account, leave the box unchecked and choose Check report with the
+original ID and month. Do not submit again.`);
     return;
   }
   console.log(`Reserve /reports and its children by default. Keep the original path for
@@ -1047,7 +1093,10 @@ if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const forecast = args.length === 2 && args[0] === "--init" && args[1] === "--forecast";
-const framework = args.length === 3 && ["--tanstack", "--nextjs"].includes(args[2]) && args[2].slice(2);
+const fitApp = !separate && args.length === 4 && args[0] === "--init" && args[1] === "--postgres" &&
+  args[2] === "--nextjs" && args[3] === "--fit-app";
+const framework = fitApp ? "nextjs" :
+  args.length === 3 && ["--tanstack", "--nextjs"].includes(args[2]) && args[2].slice(2);
 const appReport = args.length === 4 && args[2] === "--report" && !args[3].startsWith("-");
 const postgres = !separate && (args.length === 2 || framework || appReport) && args[0] === "--init" && args[1] === "--postgres";
 const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -1091,6 +1140,9 @@ const validTrial = trial && trialArguments(trial);
 // Reject a mixed command before another mode can treat the flag as a value.
 if (planNext && (separate || args.length !== 1)) {
   console.error("REFUSED_USAGE\nRun --plan-next-report alone from your Next.js package root.");
+  process.exitCode = 2;
+} else if (args.includes("--fit-app") && !fitApp) {
+  console.error("REFUSED_USAGE\nUse --init --postgres --nextjs --fit-app from your Next.js package root.");
   process.exitCode = 2;
 } else if (!custom && !example && !forecast && !postgres && (separate || (!simple && !validTrial && !sizing && !placing && !trying))) {
   if (args[0] === "--inspect-trial" || args[0] === "--expect-review") {
@@ -1175,7 +1227,7 @@ If you installed the npm package, reinstall it.`);
     if (postgres && appReport) {
       const { installReport } = await import("./postgres-report/install.mjs");
       installReport(args[3]);
-    } else if (postgres) installPostgres(framework);
+    } else if (postgres) await installPostgres(framework, fitApp);
     else if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {

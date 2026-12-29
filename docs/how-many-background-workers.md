@@ -64,6 +64,8 @@ If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `t
 
 ## Use your own timings
 
+**Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials.
+
 Save a local `timings.csv` with two numbers per line. Keep private data out of shell history.
 
 Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.

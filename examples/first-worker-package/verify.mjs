@@ -561,9 +561,16 @@ try {
   };
   assert.deepEqual(JSON.parse(local(bin, [...attempt, "--run-trusted", "--timeout-ms", "120000"], original)), expectedTrial);
   const timedTrialArgs = [...attempt, "--run-trusted", "--timing", "--timeout-ms", "120000"];
-  const { calculationMs, ...observed } = JSON.parse(local(bin, timedTrialArgs, original));
+  const timedTrialOutput = local(bin, timedTrialArgs, original);
+  const { calculationMs, ...observed } = JSON.parse(timedTrialOutput);
   assert(Number.isFinite(calculationMs) && calculationMs >= 0);
   assert.deepEqual(observed, expectedTrial);
+  const replay = JSON.parse(local(bin, [
+    "--size", String(Math.max(1, Math.ceil(calculationMs))), "2", "--trial-arrivals", "0,0",
+  ], Buffer.concat([timedTrialOutput, timedTrialOutput])));
+  assert.equal(replay.firstOnTimeSlots, 2);
+  assert.equal(replay.comparisons[0].late, 1);
+  assert(!Object.hasOwn(replay, "result"));
   assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
   assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const stage = ["--stage-job", "total-1", "measure", "review"];

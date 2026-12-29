@@ -19,7 +19,7 @@ The sizing tool compares one to 64 workers using [Primitive’s queue replay](ht
 
 [Plan a 90-second report in Cursor](../../docs/cursor-planner.md) · [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
-Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.3.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
+Using Gemini CLI? [Check where the 1.3.1 extension is enabled](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#install-for-a-project) before starting a chat. If it must stay in one project, use the [offline check](#try-a-90-second-report-before-connecting). The [extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list an older version. Check for both tools with `/mcp` after installation.
 
 ## Use the desktop bundle
 
@@ -72,9 +72,25 @@ Start in a private directory where you can leave the new folder in place. Stop i
 
 ### Try a 90-second report before connecting
 
-With 1.3.1, [call the verified bundle with MCPorter](#call-worker-planner-with-mcporter) or run the [source demo](#build-from-source). Both work without a model or account.
+Save [smoke-1.3.1.mjs](https://raw.githubusercontent.com/primitivesystemsdev/primitive-worker-planner/3a5bfd87e06ee8743f25065c488dc4767d53c8be/smoke-1.3.1.mjs) beside the `worker-planner-1.3.1` folder from [Get the files](#get-the-files). Leave the archive and helper inside. Review the script. In the parent folder, run `shasum -a 256 smoke-1.3.1.mjs` on macOS or `sha256sum smoke-1.3.1.mjs` on Linux. Stop unless the digest matches.
+
+`78df14e78592b5df76ce7380f2f9c35d90557c724f094a4d3f467c77c6b7713e`
+
+Run either check offline. Each starts the verified server, makes local calls and exits without running a job or using a model.
+
+```sh
+node smoke-1.3.1.mjs "$PWD/worker-planner-1.3.1" --report mcpb
+node smoke-1.3.1.mjs "$PWD/worker-planner-1.3.1" --forecast mcpb
+```
+
+- `--report` shows why the 90-second query misses a ten-second deadline even with an empty queue. Compare `choices.liveOrders.path` (`database_queue`) with `choices.fixedSnapshot.path` (`compare_hosted`).
+- `--forecast` prints a walkthrough for one machine. Review the commands individually. If you already tried saving `demo-1`, skip both `setup` and `save`. Run `confirm` from the original folder containing `forecast-worker/` with the unchanged input. Read the JSON even if the command exits successfully. Stop on an error, missing ID or conflict.
+
+For the [1.3.1 Gemini ZIP](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#verify-the-release-offline), pass its unpacked folder and replace `mcpb` with `gemini`.
 
 #### Keep an older bundle
+
+Keep the script, helper and unpacked files from the same release. The 1.3.0 script supports `--report`. The forecast walkthrough requires 1.3.1.
 
 For the [1.3.0 bundle and matching helper](https://github.com/primitivesystemsdev/examples/blob/9d715cdacf1a2fa57d91de73dcea68170e370915/examples/worker-planner/README.md#get-the-files), [download and verify `smoke-1.3.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline). Save it next to the `worker-planner-1.3.0` folder. From that parent directory, run this with Node 22.24 or later.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Default: run the two local cases in worker-crash.mjs. --init, --stage-job and --save-csv
 // write files. --compare-job runs reviewed code. Only --run-free-sample
-// loads the hosted client.
+// loads the hosted client. Only --mcp loads the bundled Worker Planner server.
 import { ok } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash, randomUUID } from "node:crypto";
@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -46,6 +46,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           --trial-arrivals 0,0 models two simultaneous reports. Supply 1-128
           ordered offsets in ms (0-86400000). Only calculation time is replayed,
           rounded up to at least 1 ms. Excludes startup and saving results.
+  --mcp   Serve the bundled Worker Planner to a local MCP host over stdio.
+          Compare worker counts or choose where a job runs. Takes no other
+          arguments. Starts no jobs, writes no files and uses no network.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
@@ -1036,7 +1039,7 @@ const inspect = args[0] === "--inspect-trial" && args.length === 2 && args[1] &&
 const saveCsv = args.length === 3 && args[0] === "--run-free-sample" && args[1] === "--save-csv" &&
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const simple = saveCsv || inspect || !args.length || (args.length === 1 &&
-  ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
+  ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count }) {
   const [command, ...values] = args;
@@ -1065,6 +1068,21 @@ if (!custom && !example && !forecast && !postgres && (separate || (!simple && !v
 } else if ((saveCsv || trial || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
+} else if (args[0] === "--mcp") {
+  // The bundle starts serving on import. Stdout belongs to the protocol.
+  try {
+    await import("./worker-planner/dist/server.mjs");
+  } catch (error) {
+    // ENOENT means the server is there but its comparison.html is not.
+    if (error.code !== "ERR_MODULE_NOT_FOUND" && error.code !== "ENOENT") throw error;
+    console.error(`The Worker Planner bundle is missing or incomplete.
+In a source checkout, review and build it from examples/worker-planner.
+
+  npm ci --ignore-scripts --workspaces=false && npm run build
+
+If you installed the npm package, reinstall it.`);
+    process.exitCode = 1;
+  }
 } else if (trying) {
   const { tryFunction } = await import("./try-function.mjs");
   await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000), timing);

@@ -5,25 +5,40 @@ Can the customer close the tab if there's no queue or shared disk?
 
 ## Try it before connecting Cursor
 
-Use Node 22.24.0 or later, curl and unzip on macOS or Linux.
-Worker Planner is unsigned. Check your team's policy and review the
-server and helper. [Get and verify the 1.3.0 files][files] in a fresh private
-folder outside the project. Stop on any error.
+Already have 1.3.0? [Run its matching report check][older], then jump to
+[Cursor settings](#ask-cursor-in-one-trusted-project). Use
+`worker-planner-1.3.0` in that command. Keep the matching helper.
 
-Save [smoke-1.3.mjs][check] next to the `worker-planner-1.3.0` folder.
-Read the script. From that parent folder, run `shasum -a 256 smoke-1.3.mjs`
-on macOS or `sha256sum smoke-1.3.mjs` on Linux. Stop unless the hash is
+For a fresh check, use Node 22.24.0 or later, curl and unzip on macOS or Linux.
+Worker Planner is unsigned. Check your team’s policy, review the server
+and helper, and [get the 1.3.1 files][files] in a private folder outside
+the project. Stop on any error.
 
-`cc877f047fdc8140f0a83d93b4a31c37d45d4f51c1e3b45cc3feb4ef83e69512`
+Save [smoke-1.3.1.mjs][check] beside the `worker-planner-1.3.1` folder.
+Review it. From that parent folder, run `shasum -a 256 smoke-1.3.1.mjs`
+on macOS or `sha256sum smoke-1.3.1.mjs` on Linux. Stop unless the hash is
+
+`78df14e78592b5df76ce7380f2f9c35d90557c724f094a4d3f467c77c6b7713e`
 
 ```sh
-node smoke-1.3.mjs "$PWD/worker-planner-1.3.0" --report mcpb
+node smoke-1.3.1.mjs "$PWD/worker-planner-1.3.1" --report mcpb
 ```
 
 Expect `"lateEvenWithoutWaiting": 1`. More workers can't make one
 90-second query finish in ten. Look for `database_queue` under
-`choices.liveOrders`. This check runs locally without a model, account
-or database and starts no jobs.
+`choices.liveOrders`. For a report that needs only a saved input,
+preview the steps for one machine before configuring Cursor.
+
+```sh
+node smoke-1.3.1.mjs "$PWD/worker-planner-1.3.1" --forecast mcpb
+```
+
+Both checks run locally without a model, account or database. The second
+prints the steps for a forecast with 623 stockouts in 10,000 simulated
+months. It runs no jobs. Already tried saving the sample?
+Skip both `setup` and `save`. Use `confirm` in the original folder containing
+`forecast-worker/`. Stop on an error, missing ID or input conflict, even
+if the command exits successfully.
 
 ## Ask Cursor in one trusted project
 
@@ -31,7 +46,7 @@ Print the stdio settings from the same parent folder. `claude` selects
 Cursor's JSON format without starting Claude.
 
 ```sh
-(cd worker-planner-1.3.0 && node connect.mjs claude)
+(cd worker-planner-1.3.1 && node connect.mjs claude)
 ```
 
 1. Check **Agents → Approvals & Execution**. [Auto-review][approval] and
@@ -70,8 +85,9 @@ the request and its owner. A separate worker reads current rows at pickup.
 
 To disconnect, remove only the entry you added.
 
-[files]: https://github.com/primitivesystemsdev/examples/blob/fce29af429c2030d625591dd95323ed5e98e5de8/examples/worker-planner/README.md#get-the-files
-[check]: https://raw.githubusercontent.com/primitivesystemsdev/primitive-worker-planner/cff343983f9e3db94dce6395ca2f8af908d85ee5/smoke-1.3.mjs
+[files]: https://github.com/primitivesystemsdev/examples/blob/0d83501aa1efb54b003da192a4af6bd976ea7340/examples/worker-planner/README.md#get-the-files
+[check]: https://raw.githubusercontent.com/primitivesystemsdev/primitive-worker-planner/3a5bfd87e06ee8743f25065c488dc4767d53c8be/smoke-1.3.1.mjs
+[older]: ../examples/worker-planner/README.md#keep-an-older-bundle
 [cursor]: https://cursor.com/guides/coding-agent-mcp
 [approval]: https://cursor.com/changelog/auto-review
 [query]: ../examples/postgres-report/README.md#use-your-own-tables

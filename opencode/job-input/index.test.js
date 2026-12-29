@@ -91,8 +91,12 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   assert.ok(worker.keywords.includes("opencode-plugin"));
   // Only the Git package includes the type declaration for the input checker.
   const runtime = manifest.files.filter(file => file !== "examples/check-job-input.d.mts");
-  // Only npm exposes Intent guides, Nuxt module and Svelte CLI add-on.
+  // The Git package omits the released planner bundle and npm integrations.
   const npmOnly = [
+    "examples/worker-planner/dist/server.mjs",
+    "examples/worker-planner/dist/comparison.html",
+    "examples/worker-planner/dist/THIRD-PARTY-NOTICES.txt",
+    "examples/worker-planner/dist/LICENSE",
     "skills/primitive-local-forecast/SKILL.md",
     "skills/primitive-compare-forecast/SKILL.md",
     "skills/primitive-tanstack-postgres/SKILL.md",

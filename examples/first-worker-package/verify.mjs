@@ -58,6 +58,8 @@ const files = [
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
+  ...["server.mjs", "comparison.html", "THIRD-PARTY-NOTICES.txt", "LICENSE"]
+    .map(name => "examples/worker-planner/dist/" + name),
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
   ...["index.mjs", "files/+page.svelte", "files/+page.server.js", "files/invoice.server.js",
     "my-report/+page.svelte", "my-report/+page.server.js",
@@ -74,6 +76,7 @@ const files = [
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
+assert.equal(pkg.mcpName, "io.github.primitivesystemsdev/worker-planner");
 assert.equal(pkg.license, "MIT");
 assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
@@ -137,6 +140,10 @@ try {
   assert.deepEqual([...expected.keys()], [], "Missing archive files");
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
+  const installedRoot = join(dir, "node_modules", pkg.name);
+  run(process.execPath, join(import.meta.dirname, "mcp.check.mjs"), join(installedRoot, cli));
+  // Every non-MCP command below must work without loading the server.
+  writeFileSync(join(installedRoot, "examples/worker-planner/dist/server.mjs"), "process.exit(98);\n");
   // Optional integrations do not install their frameworks.
   run(process.execPath, "--input-type=module", "-e", `
     import assert from "node:assert/strict";

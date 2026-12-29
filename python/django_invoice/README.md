@@ -49,9 +49,10 @@ same shell. It starts a worker on temporary data.
 cd "$review" && python -B -m django_invoice.check
 ```
 
-After `OK`, [create a queue](#create-a-queue) in this shell or
-[connect your development app](#connect-an-existing-development-project).
-Keep the `review` variable for the copy step.
+After `OK`, follow the extracted `django_invoice/README.md`. Keep the
+`review` variable for the copy step. If `python -B -m django_invoice --help`
+lacks `--work-demo`, that copy runs the first pending job. Only use its
+worker on a dedicated queue with no other pending requests.
 <!-- /checkout-only -->
 
 ## Try the handoff
@@ -90,19 +91,22 @@ for owner 1, submit `march-close` once.
 python -B -m django_invoice "$queue" --approve-demo
 ```
 
-If you missed the reply, **leave off the flag**. This checks the saved
-request without granting approval or starting work.
+Read the receipt before pickup. After a restart or a lost reply to either
+command, return to the same folder and set `queue` to the original absolute
+path. Read without flags. Do not initialize another queue or approve again.
 
 ```sh
 python -B -m django_invoice "$queue"
 ```
 
-Expect `march-close READY`. If the queue is unavailable or the request is
-missing, stop and check the original path. Once confirmed, run one worker
-and read the completed result from a new Django process.
+If already `SUCCESSFUL`, use the saved answer. If missing, unavailable or
+mismatched, stop and check the original path and code. Only for
+`march-close READY`, with approval to run and no other worker running,
+finish owner 1's saved request and read it from a new process. Other
+pending requests stay queued.
 
 ```sh
-python -EBS -m first_worker.app_jobs work "$queue" &&
+python -B -m django_invoice "$queue" --work-demo &&
   python -B -m django_invoice "$queue"
 ```
 
@@ -240,16 +244,14 @@ queue="/absolute/path/to/jobs.sqlite"
 python -B -m django_invoice "$queue"
 ```
 
-Stop if the receipt is missing or the queue is unavailable. Recheck the
-original path. If the result is already `SUCCESSFUL`, read it in the
-app. Only for `march-close READY`, start one worker. The command below
-takes the first pending job at this revision. Use it on the fresh,
-dedicated queue. If other jobs may be waiting, stop. Target just this
-request with the matching command in the request example or checkout.
-See `django_invoice/request.md` there.
+After an uncertain reply to submission or pickup, repeat just the read
+above. Stop on a missing or mismatched receipt or an unavailable queue.
+Check the original path and code. If already `SUCCESSFUL`, read the result
+in the app. Only for `march-close READY`, with approval to run and no
+other worker running, finish just owner 1's saved `march-close`.
 
 ```sh
-python -EBS -m first_worker.app_jobs work "$queue" &&
+python -B -m django_invoice "$queue" --work-demo &&
   python -B -m django_invoice "$queue"
 ```
 

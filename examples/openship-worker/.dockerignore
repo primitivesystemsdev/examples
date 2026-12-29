@@ -1,0 +1,12 @@
+**
+!server.mjs
+!report.ts
+!sample.json
+!first-job/
+first-job/**
+!first-job/client.mjs
+!first-job/check-job-input.mjs
+!first-job/worker.mjs
+!first-job/_serve.mjs
+!first-job/LICENSE
+!first-job/job.json

@@ -16,7 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function ./file.ts#exportName [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report ./file.mts#exportName] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,...] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY | --run-free-sample [--save-csv NEW_FILE] | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -47,7 +47,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
-  --try-function ./src/report.ts#buildReport [--run-trusted [--timing] [--timeout-ms N]]
+  --try-function './src/report.ts#buildReport' [--run-trusted [--timing] [--timeout-ms N]]
           Pipe synthetic JSON from sample.json. Review the entry digest and
           input size without loading the app or creating a queue. This checks
           neither the export nor its imports. Read the source and imports first.
@@ -63,7 +63,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Includes a TypeScript report, HTTP routes and an optional worker
           for closed months that take longer than five minutes.
           Setup only copies files. It never installs pg or connects to a database.
-  --init --postgres --report ./bills.mts#buildReport
+  --init --postgres --report './bills.mts#buildReport'
           Copy one self-contained TypeScript query for live PostgreSQL data.
           Use a dedicated worker and a new schema. Setup never runs your code
           or connects to pg. Keep the original worker for existing requests.
@@ -88,7 +88,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Create forecast-worker with a .ts calculation, sample input and worker.
           Setup never runs the forecast. Finish one request locally, then pass
           its ID to --stage-job. For HTTP, see forecast-worker/route-demo.mjs.
-  --init --from ./src/report.ts#buildReport
+  --init --from './src/report.ts#buildReport'
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code first. check-module imports it without calling
           the function. preview, work-checked and work-next run your code.
@@ -120,7 +120,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Add this last, after --init --example, --init --forecast or --init --from,
           to keep the queue in state/ inside the generated worker directory. Mount that folder,
           then run prepare-state once for a new queue. Never prepare on restart.
-  --check-entry [./path/to/file.mts#exportName | --name LABEL]
+  --check-entry ['./path/to/file.mts#exportName' | --name LABEL]
           Optional check before staging. Link a .ts or .mts export as ESM without
           running it, loading its imports, writing files or uploading anything.
           Omit the argument to check the entry in first-job/job.json.
@@ -480,7 +480,7 @@ use --stage-job inside invoice-worker with the same ID and sample.json.
 See invoice-worker/first-job/README.md for time limits and how to stop the worker.
 Commands in that guide run inside invoice-worker.
 To edit report.mts, finish pending work first. After editing, rerun this installer
-inside invoice-worker with --init --from ./report.mts#buildReport ${namedOptions("v2", separate)}.
+inside invoice-worker with --init --from './report.mts#buildReport' ${namedOptions("v2", separate)}.
 See invoice-worker/first-job-v2/README.md for setup. The example route still
 points to first-job. Keep earlier IDs on their original queue.`);
 }

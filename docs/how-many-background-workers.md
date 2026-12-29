@@ -66,7 +66,19 @@ If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `t
 
 **Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials.
 
-Save a local `timings.csv` with two numbers per line. Keep private data out of shell history.
+**Need the report after the terminal closes?** If you already sent a request, [check the original ID and file](../examples/first-worker-package/README.md#did-my-request-save). The two timing trials discard their queues. To keep a result, you'll run the calculation once more.
+
+Use the same app, npm cache and synthetic `sample.json` you used for the two trials. Keep them on a private, persistent disk. If you haven’t created `first-job/` yet, run this from the app folder. The quotes protect the `#` in Zsh.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from './src/report.ts#buildReport'
+```
+
+On success, skip `demo-1` and [continue from the module check](../examples/first-worker-package/README.md#check-the-module-and-save-one-report). Save `report-1` once and close the terminal. If you lose the reply from `request` or `work-checked`, use `confirm` with the same ID and file. For `succeeded`, read the saved answer with `result-checked`. For `pending`, only start work after confirming no worker is active and you have approval. Stop on any other outcome.
+
+This saves one report. The sizing command starts no workers.
+
+**Have a longer trace?** Save a local `timings.csv` with two numbers per line. Keep private data out of shell history.
 
 Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
 

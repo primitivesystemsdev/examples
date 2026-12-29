@@ -382,8 +382,10 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--inspect-trial RECORDS_DIRECTORY\n[\s\S]*unverified[\s\S]*Never submit again/);
-  assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName \| --name LABEL\]\n +Optional/);
-  assert.match(help, /--try-function \.\/src\/report\.ts#buildReport \[--run-trusted \[--timing\] \[--timeout-ms N\]\]/);
+  assert.match(help, /--check-entry \['\.\/path\/to\/file\.mts#exportName' \| --name LABEL\]\n +Optional/);
+  assert.ok(help.includes("--init --from './src/report.ts#buildReport'"));
+  assert.ok(help.includes("--init --postgres --report './bills.mts#buildReport'"));
+  assert.match(help, /--try-function '\.\/src\/report\.ts#buildReport' \[--run-trusted \[--timing\] \[--timeout-ms N\]\]/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],

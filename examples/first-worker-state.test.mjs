@@ -201,6 +201,9 @@ test("following the printed revision command keeps a separate queue in state/", 
   const instruction = setup.match(/inside invoice-worker with (--init --from [^\n]+)\.$/m);
   assert.ok(instruction, "Print the revision command with its working directory");
   const args = instruction[1].split(" ");
+  // spawnSync takes argv directly. A shell removes the quotes around the entry.
+  assert.equal(args[2], "'./report.mts#buildReport'");
+  args[2] = args[2].slice(1, -1);
   ok(node(app, [command, ...args]));
   const occupied = node(app, [command, ...args]);
   assert.equal(occupied.status, 1);

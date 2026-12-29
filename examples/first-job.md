@@ -50,7 +50,7 @@ The worker checks the input and entry file before importing your module. It prin
 
 Before saving a new ID, `request` checks the entry file against `job.json` without importing it. If the file changed or went missing, an exact retry of a saved request can still recover its receipt. The check covers only the entry file. Keep its dependencies stable too.
 
-Review pending IDs before switching. Finish them only with the code intended for them. For a second function or a revised entry, review the new code and repeat the installer command with an unused label. For example, adding `--name v2` after `--init --from ./src/report.ts#buildReport` creates `first-job-v2`. Use the matching `./first-job-v2/client.mjs` and `node first-job-v2/worker.mjs`.
+Review pending IDs before switching. Finish them only with the code intended for them. For a second function or a revised entry, review the new code and repeat the installer command with an unused label. For example, adding `--name v2` after `--init --from './src/report.ts#buildReport'` creates `first-job-v2`. Use the matching `./first-job-v2/client.mjs` and `node first-job-v2/worker.mjs`.
 
 Installing a new worker leaves existing workers unchanged. Each directory has its own queue. Keep the directory, ID and original input bytes together for retries. The same ID in another queue starts independent work.
 

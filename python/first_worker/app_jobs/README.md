@@ -23,6 +23,10 @@ How few invoices could explain a payment of 125 cents? With invoices for
 answer is one. Each request can supply a different batch. The API saves
 the approved inputs to SQLite. A second process does the search.
 Both run locally. You can test this with synthetic data and no account.
+The default model accepts up to 100 invoices and amounts up to 250,000
+cents. No exact match returns `{"minimumInvoices":null}`.
+
+Already have a pure function? [Use your own request model](#adapt-the-calculation).
 
 ## Try two owners offline
 
@@ -37,10 +41,12 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect five passing tests. One submits different batches for two
+Expect six passing tests before replacing `calculation.py`. Four depend
+on the invoice example. One submits different batches for two
 synthetic owners (`1` and `UUID(int=1)`) using the same request ID.
 It drops the approval grants and reads the results after two separate
-worker processes finish. The others check request pickup and that
+worker processes finish. Another queues a sales report with a custom
+request model. The others check request pickup and that
 replacement code, even with only new line endings, leaves old work
 pending and reports it. None opens a port or uses a real account.
 
@@ -118,9 +124,9 @@ Return `True` only for an existing, explicit operator approval of **all
 four values**. Check trusted server records. Neither a user field nor
 possession of the URL grants permission. The revision is the SHA-256 of
 the reviewed `calculation.py` bytes. A batch is a validated dictionary
-with whole cents. Acceptance authorizes later work even if the grant is
-removed. Removing the grant blocks another POST, even for an exact replay.
-See `test_jobs.py` for a synthetic policy.
+of whole cents for the default invoice model. Acceptance authorizes
+later work even if the grant is removed. Removing the grant blocks another
+POST, even for an exact replay. See `test_jobs.py` for a synthetic policy.
 
 1. Save a unique ID before sending anything. After approval, POST
    `{"invoices":[50,75],"payment":125}` to `/api/reports/march`.
@@ -185,13 +191,14 @@ Use the release that accepted the original work.
    compare its `revision` with the output of this command. Stop if they differ.
 
    ```sh
-   python3 -ISB -c 'import hashlib, pathlib
-   print(hashlib.sha256(pathlib.Path("report_jobs/calculation.py").read_bytes()).hexdigest())'
+   python3 -ISB -c 'import hashlib, pathlib; print(hashlib.sha256(pathlib.Path("report_jobs/calculation.py").read_bytes()).hexdigest())'
    ```
 
-4. From that same directory, run
-   `python3 -EBS -m report_jobs work "$REPORT_DB"` once per job, using the
-   original absolute path. Then return to the new release.
+4. From that same directory, run the original worker once per job with
+   the original absolute path. For the invoice example, run
+   `python3 -EBS -m report_jobs work "$REPORT_DB"`. If your calculation
+   imports installed packages, use the restored virtual environment and
+   `python3 -EsB -m report_jobs work "$REPORT_DB"`. Then return to the new release.
 
 Older releases can report no work and exit successfully while jobs for a
 different revision remain pending. Check the saved receipts again. Run
@@ -199,12 +206,48 @@ newer work from its own reviewed release.
 
 ## Adapt the calculation
 
-Change the bounded `Batch` model in `routes.py` and the self-contained pure
-function in `calculation.py` together. Return a nonempty JSON object.
-Each encoded input and output must fit in 64 KiB. The example accepts up
-to 100 invoices and amounts up to 250,000 cents. No exact match returns
-`{"minimumInvoices":null}`. The worker command uses `-S`, which skips
-site-packages. Keep this example self-contained with the standard library.
+Already have a pure function such as `sales.total(amounts)`? Use a fresh
+queue for the new calculation. Replace the invoice router mount above
+with your own bounded Pydantic request model and the same access checks.
+For copies generated with 0.0.7 or earlier, compare your router with
+[routes.py](routes.py) first. Those versions lack `batch_model`.
+
+```python
+import os
+from pydantic import BaseModel, ConfigDict, Field
+from report_jobs.routes import reports
+
+class Sales(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    amounts: list[int] = Field(min_length=1, max_length=100)
+
+app.include_router(
+    reports(os.environ["REPORT_DB"], current_owner, approved, batch_model=Sales),
+    prefix="/api",
+)
+```
+
+Replace `report_jobs/calculation.py` with this adapter. Only the worker
+imports it. For a local example, put `def total(amounts): return sum(amounts)`
+in a new `sales.py` beside `report_jobs/`.
+
+```python
+from sales import total
+
+def calculate(batch):
+    return {"total": total(batch["amounts"])}
+```
+
+Approve the validated `model_dump()` dictionary, including any defaults.
+Use those keys in `calculate`. They can differ from the input aliases.
+Input and result must each be a nonempty JSON object up to 64 KiB.
+Use JSON types in the model. For example, after approval POST
+`{"amounts":[17,23]}` to `/api/reports/may`. Stop the app after 202.
+From the app directory, using the project's virtual environment, run
+`python3 -EsB -m report_jobs work "$REPORT_DB"`. Lowercase `-s` keeps
+installed project dependencies available. Uppercase `-S` skips them.
+Restart the app and GET the same URL as the same owner. If `total` sums
+the list, expect `{"total":40}` in `result`.
 
 Only `calculation.py` is hashed. Keep each release immutable, including
 its Python runtime. A changed helper or dependency with unchanged

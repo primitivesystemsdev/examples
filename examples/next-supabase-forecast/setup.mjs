@@ -4,14 +4,28 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [appPath, sdkPath] = process.argv.slice(2);
-if (!appPath || !sdkPath) throw new Error("Usage: node setup.mjs APP_ROOT TYPESCRIPT_SDK_ROOT");
-const app = realpathSync(appPath);
-const sdk = realpathSync(sdkPath);
 const source = dirname(fileURLToPath(import.meta.url));
 const stat = path => lstatSync(path, { throwIfNoEntry: false });
-if (!stat(join(app, "lib/supabase/server.ts"))?.isFile() || !stat(join(app, "app"))?.isDirectory())
-  throw new Error("Expected the root of a with-supabase App Router project");
+
+function resolveRoot(path, name) {
+  try {
+    return realpathSync(path);
+  } catch {
+    throw new Error("Cannot resolve " + name);
+  }
+}
+
+// Check every component below the root so a copied source never comes through a symlink.
+function readSource(root, relative) {
+  const parts = relative.split("/");
+  for (let length = 1; length <= parts.length; length++) {
+    const path = parts.slice(0, length).join("/");
+    const info = stat(join(root, path));
+    if (!(length < parts.length ? info?.isDirectory() : info?.isFile()))
+      throw new Error("Missing source, unexpected type or symlink " + path);
+  }
+  return readFileSync(join(root, relative));
+}
 
 // Git blob IDs from primitivesystemsdev/typescript-sdk at fc89986f7a673adbba8b2076a2131806273d8d9f
 const pins = {
@@ -36,28 +50,70 @@ const template = [
   "app/forecasts/[id]/page.tsx",
   "lib/primitive-forecast/routes.test.mts"
 ];
-const output = new Map();
-for (const [relative, expected] of Object.entries(pins)) {
-  const bytes = readFileSync(join(sdk, relative));
-  const actual = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
-  if (actual !== expected) throw new Error("Expected pinned SDK bytes for " + relative);
-  output.set("lib/primitive-forecast/sdk/" + relative.replace(/^examples\//, ""), bytes);
-}
-for (const relative of template) {
-  const file = relative.replace("/[id]/", "/by-id/");
-  output.set(relative, readFileSync(join(source, "overlay", file)));
+let writing = false;
+
+function setup(args) {
+  const usage = "Usage: node setup.mjs APP_ROOT TYPESCRIPT_SDK_ROOT [--check]";
+  if (args.length === 1 && args[0] === "--help") {
+    console.log(usage);
+    console.log("Use --check to list files without installing them.");
+    return;
+  }
+  const [appPath, sdkPath, option] = args;
+  const check = args.length === 3 && option === "--check";
+  if ((args.length !== 2 && !check) || [appPath, sdkPath].some(path => !path || path.startsWith("-")))
+    throw new Error(usage);
+
+  const app = resolveRoot(appPath, "APP_ROOT");
+  const sdk = resolveRoot(sdkPath, "TYPESCRIPT_SDK_ROOT");
+  for (const parent of ["app", "lib", "lib/supabase"]) {
+    if (!stat(join(app, parent))?.isDirectory())
+      throw new Error("Expected a with-supabase App Router project. Check " + parent);
+  }
+  if (!stat(join(app, "lib/supabase/server.ts"))?.isFile())
+    throw new Error("Expected lib/supabase/server.ts in the app");
+  const src = stat(join(app, "src"));
+  if (src && (!src.isDirectory() || stat(join(app, "src/app"))))
+    throw new Error("Check src. Use a single app/ at the package root.");
+  const api = stat(join(app, "app/api"));
+  if (api && !api.isDirectory()) throw new Error("Unexpected path or symlink app/api");
+
+  const output = new Map();
+  for (const [relative, expected] of Object.entries(pins)) {
+    const bytes = readSource(sdk, relative);
+    const actual = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+    if (actual !== expected) throw new Error("Expected pinned SDK bytes for " + relative);
+    output.set("lib/primitive-forecast/sdk/" + relative.replace(/^examples\//, ""), bytes);
+  }
+  for (const relative of template) {
+    const file = relative.replace("/[id]/", "/by-id/");
+    output.set(relative, readSource(source, "overlay/" + file));
+  }
+
+  for (const root of ["app/forecasts", "app/api/forecasts", "lib/primitive-forecast"]) {
+    if (stat(join(app, root))) throw new Error("Refusing to overwrite " + root);
+  }
+
+  if (check) {
+    for (const relative of [...output.keys()].sort()) console.log(relative);
+    console.log("Check passed. Setup would add", output.size, "files. No files were written.");
+    return;
+  }
+
+  writing = true;
+  for (const [relative, bytes] of output) {
+    const destination = join(app, relative);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(destination, bytes, { flag: "wx" });
+  }
+  console.log("Added", output.size, "files under app/forecasts, app/api/forecasts and lib/primitive-forecast.");
 }
 
-for (const parent of ["app", "app/api", "lib"]) {
-  const info = stat(join(app, parent));
-  if (info && !info.isDirectory()) throw new Error("Unexpected path or symlink " + parent);
+try {
+  setup(process.argv.slice(2));
+} catch (error) {
+  // Filesystem errors and stack traces can contain absolute paths.
+  console.error(error.code ? "Filesystem error " + error.code : error.message);
+  console.error(writing ? "Setup stopped while writing. Some files may have been added." : "No files were written.");
+  process.exitCode = 1;
 }
-for (const root of ["app/forecasts", "app/api/forecasts", "lib/primitive-forecast"]) {
-  if (stat(join(app, root))) throw new Error("Refusing to overwrite " + root);
-}
-for (const [relative, bytes] of output) {
-  const destination = join(app, relative);
-  mkdirSync(dirname(destination), { recursive: true });
-  writeFileSync(destination, bytes, { flag: "wx" });
-}
-console.log("Added", output.size, "files under app/forecasts, app/api/forecasts and lib/primitive-forecast.");

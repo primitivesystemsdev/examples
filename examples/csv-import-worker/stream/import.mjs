@@ -6,8 +6,7 @@ import { open } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { parse } from "csv-parse";
-import { applyImport, requestImport } from "../app.mjs";
+import { CsvError, parse } from "csv-parse";
 
 const worker = fileURLToPath(new URL("../first-job/worker.mjs", import.meta.url));
 const batchSize = 500;
@@ -72,6 +71,8 @@ async function confirmReceipts(state) {
 }
 
 async function saveBatch(state, lines) {
+  // Preview and recovery work before the developer generates a worker.
+  const { applyImport, requestImport } = await import("../app.mjs");
   // A crash after apply but before checkpointing must find the same batch.
   const batch = batchId(state.digest, state.offset);
   const input = Buffer.from("invoice_id,amount_cents\n" + lines.join("\n") + "\n");
@@ -88,25 +89,13 @@ async function saveBatch(state, lines) {
   if (result.status !== "imported" || result.rows !== lines.length) throw new Problem("Unconfirmed batch.");
 }
 
-async function work(file, db, state, once, check) {
-  const start = state.offset;
-  let width = state.width;
+// Read the same logical CSV records for preview and pickup. A snapshot starts at
+// the header. A saved work checkpoint starts at the next complete record.
+async function batches(file, { size, offset: start = 0, rows = 0, width = 0 }, visit) {
   const lines = [];
-  const pause = new Error();
-  async function commit(offset) {
-    await check();
-    await saveBatch(state, lines);
-    const update = db.prepare(`UPDATE uploads SET offset = ?, rows = rows + ?, width = ?
-      WHERE id = ? AND offset = ?`).run(offset, lines.length, width, state.id, state.offset);
-    if (!update.changes) throw new Problem("Checkpoint moved. Stop and check status.");
-    state.offset = offset;
-    state.rows += lines.length;
-    lines.length = 0;
-  }
-
   try {
     await pipeline(
-      file.createReadStream({ start, end: state.size - 1, autoClose: false }),
+      file.createReadStream({ start, end: size - 1, autoClose: false }),
       parse({ info: true, max_record_size: 8192 }),
       async records => {
         let offset = start;
@@ -118,43 +107,85 @@ async function work(file, db, state, once, check) {
             }
             continue;
           }
-          if (state.rows >= 100_000) throw new Problem("Limit of 100,000 invoices reached.");
+          if (rows >= 100_000) throw new Problem("Limit of 100,000 invoices reached.");
           const [id, cents] = record;
           // Only project two simple fields into the existing unquoted importer.
           if (record.length !== width || id.length > 32 || cents.length > 9 || /[,\r\n\0]/.test(id + cents)) {
-            throw new Problem(`Invalid data record ${state.rows + lines.length + 1}.`);
+            throw new Problem(`Invalid data record ${rows + lines.length + 1}.`);
           }
           lines.push(`${id},${cents}`);
           // The parser can read ahead. Keep the position of this complete record.
           offset = start + info.bytes;
           if (lines.length === batchSize) {
-            await commit(offset);
-            if (once) throw pause;
+            await visit(lines, offset, width);
+            rows += lines.length;
+            lines.length = 0;
           }
         }
-        if (lines.length) await commit(offset);
-        if (!state.rows) throw new Problem("Expected at least one invoice.");
+        if (lines.length) await visit(lines, offset, width);
+        else if (!rows) throw new Problem("Expected at least one invoice.");
       },
     );
   } catch (error) {
-    if (error === pause) return;
-    if (error.code?.startsWith("CSV_")) throw new Problem("Invalid CSV. Check the format and record size.");
+    if (error instanceof CsvError) {
+      // csv-parse counts completed records, including the header.
+      const where = Number.isSafeInteger(error.records) && error.records > 0 ? ` at data record ${error.records}` : "";
+      throw new Problem(`Invalid CSV${where}. Check the format and record size.`);
+    }
     throw error;
+  }
+}
+
+async function preview(file, snapshot) {
+  const { parseInvoices } = await import("../invoices.mjs");
+  const seen = new Map();
+  await batches(file, snapshot, lines => {
+    for (const line of lines) {
+      const number = seen.size + 1;
+      // Use the worker's validation rules even for the last partial batch.
+      const { rows } = parseInvoices(`invoice_id,amount_cents\n${line}\n`);
+      if (!rows) throw new Problem(`Invalid data record ${number}.`);
+      const id = rows[0][0];
+      if (seen.has(id)) {
+        throw new Problem(`Duplicate invoice at data record ${number}. First seen at data record ${seen.get(id)}.`);
+      }
+      seen.set(id, number);
+    }
+  });
+  await snapshot.check();
+  return { status: "previewed", rows: seen.size };
+}
+
+async function work(file, db, state, once, check) {
+  const pause = new Error();
+  try {
+    await batches(file, state, async (lines, offset, width) => {
+      await check();
+      await saveBatch(state, lines);
+      const update = db.prepare(`UPDATE uploads SET offset = ?, rows = rows + ?, width = ?
+        WHERE id = ? AND offset = ?`).run(offset, lines.length, width, state.id, state.offset);
+      if (!update.changes) throw new Problem("Checkpoint moved. Stop and check status.");
+      state.offset = offset;
+      state.rows += lines.length;
+      if (once && lines.length === batchSize) throw pause;
+    });
+  } catch (error) {
+    if (error !== pause) throw error;
   }
 }
 
 async function main([command, id, flag, ...extra]) {
   const once = command === "work" && flag === "--once";
-  if (!["request", "status", "check", "work"].includes(command) || !/^[a-z0-9_-]{1,48}$/.test(id ?? "") ||
+  if (!["request", "status", "check", "preview", "work"].includes(command) || !/^[a-z0-9_-]{1,48}$/.test(id ?? "") ||
       (flag !== undefined && !once) || extra.length) {
-    throw new Problem("Use request ID, status ID, check ID or work ID [--once].");
+    throw new Problem("Use request ID, status ID, check ID, preview ID or work ID [--once].");
   }
   const progress = new URL("./progress.sqlite", import.meta.url);
   let db;
   try {
     // Only request can create the database. SQLite mode=rw requires an existing file.
     db = new DatabaseSync(command === "work" ? `${progress.href}?mode=rw` : progress, {
-      readOnly: command === "status" || command === "check",
+      readOnly: command === "status" || command === "check" || command === "preview",
     });
   } catch {
     throw new Problem("Cannot open stream/progress.sqlite. Check the original import folder.");
@@ -177,6 +208,7 @@ async function main([command, id, flag, ...extra]) {
     const state = db.prepare("SELECT * FROM uploads WHERE id = ?").get(id);
     if (!state) throw new Problem("Unknown upload.");
     if (snapshot && state.digest !== snapshot.digest) throw new Problem("Snapshot changed. Restore the original file.");
+    if (command === "preview") return await preview(file, snapshot);
     await confirmReceipts(state);
     if (command === "work" && state.offset < state.size) await work(file, db, state, once, snapshot.check);
     const { rows, offset, size } = state;

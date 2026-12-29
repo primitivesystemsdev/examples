@@ -4,6 +4,8 @@ A saved upload, a validated file and a committed import are three different thin
 
 Keep small imports inline when that works. Use this pattern when validation and writes need to finish after an upload request ends. The three synthetic rows here make the result easy to check.
 
+Have a file already? [Preview your own invoice file before importing](#preview-your-own-invoice-file-before-importing).
+
 ## Try one batch without keeping any files
 
 No checkout? [Download the three-invoice demo and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/csv-import-worker-d9aeff63). Verify the archive and its contents as described on the release page, then open `START.md` in the extracted folder. Use a fresh folder and keep any existing queue separate.
@@ -67,6 +69,63 @@ Expect `{"id":"apr","status":"imported","rows":3}` for three invoices totaling 2
 A bad row gives `rejected`, a line number and an error code. No rows are applied. Correct the file and use a fresh batch ID. The [test](import.test.mjs) also exits immediately after the commit and checks the actual invoice table after replay.
 
 For larger files or quoted fields, the [optional streaming importer](stream/README.md) resumes at a saved record boundary. It commits one batch at a time.
+
+## Preview your own invoice file before importing
+
+Already started or unsure? Return to the original folder and skip to `--verify`.
+For a new setup on macOS or Linux, use a private checkout on a disk with
+hard links. [Install the parser](stream/README.md#find-a-duplicate-before-importing).
+Review [stage.mjs](stage.mjs), the [importer](stream/import.mjs) and the
+[validator](invoices.mjs). Preview runs this local code before you need a worker.
+Use one trusted operator in `examples/csv-import-worker`. Stop on any error.
+
+**New upload only.** Pick a fresh ID and a regular [invoice CSV](stream/README.md#file-contract).
+With permission, stage a private copy. Existing names are never replaced.
+
+```sh
+node stage.mjs april "$HOME/Downloads/April invoices.csv"
+```
+
+**After copying or restarting**, verify the same file and ID without writing.
+
+```sh
+node stage.mjs april "$HOME/Downloads/April invoices.csv" --verify
+```
+
+Require `matches`. Run this next command only if you know you never saved this request.
+
+```sh
+node stream/import.mjs request april
+```
+
+Check the saved request, including after a lost reply.
+
+```sh
+node stream/import.mjs check april
+```
+
+Stop on `imported`. For `pending` or `partial`, preview the whole file.
+
+```sh
+node stream/import.mjs preview april
+```
+
+Require `previewed` and the expected row count. Report only the upload ID,
+status, counts and record numbers. Existing billing conflicts can still stop pickup.
+
+If preview fails, keep the original. Before any work, stage a corrected file
+under a new ID. If work may have started, reconcile the existing batches first.
+
+**Ready to import?** [Generate the worker](stream/README.md#stop-after-500-invoices)
+once if this is a new setup. Skip the sample. Review `first-job/job.json`.
+With approval and no active importer, commit up to 500 invoices.
+
+```sh
+node stream/import.mjs work april --once &&
+node stream/import.mjs check april
+```
+
+Return to verification before another batch. Earlier batches stay committed on failure.
 
 ## Use it in an app
 

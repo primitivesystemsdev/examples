@@ -2,7 +2,7 @@
 
 Use this when a file is too large for [one request](../README.md) or includes quoted fields. Each group of up to 500 invoices commits independently. If the whole file must succeed or fail together, stage the rows and publish them in a separate transaction instead.
 
-## Stop after 500 invoices
+## Find a duplicate before importing
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private checkout. From the repository root, install [csv-parse](https://csv.js.org/parse/) only in this optional directory. The other commands run locally.
 
@@ -10,6 +10,20 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private checkout. From
 cd examples/csv-import-worker &&
 npm install --prefix ./stream --workspaces=false --ignore-scripts --no-save --package-lock=false csv-parse@7.0.3
 ```
+
+Try this before generating a worker. The [demo](try.mjs) makes a temporary copy of the importer, stages a synthetic file and checks the saved request after preview.
+
+```sh
+node stream/try.mjs
+```
+
+Invoice 5,001 repeats invoice 1. Its record starts on line 10,002 because the file has a header and every note spans two lines. The request stays pending. Nothing reaches billing. The demo removes its temporary folder.
+
+[Preview your own file](../README.md#preview-your-own-invoice-file-before-importing) or try the sample below.
+
+## Stop after 500 invoices
+
+Install the [parser](#find-a-duplicate-before-importing) first. From `examples/csv-import-worker`, set up the worker.
 
 If you completed the [small import](../README.md), reuse its generated worker and databases. The sample here uses different invoice IDs. Otherwise create the same worker once.
 
@@ -26,7 +40,17 @@ node stream/import.mjs request demo
 
 The sample creates `stream/demo.csv` without overwriting a file. Its 1,001 invoices include multiline notes. The request records the file digest and returns `pending`. Close the terminal.
 
-From the same directory, review `invoices.mjs` and `first-job/job.json` before running the worker with your permissions. Run one batch and let the process exit.
+From the same directory, review `invoices.mjs` and `first-job/job.json` before running code with your permissions.
+
+**Optional before pickup.** If invoice 5,001 repeats invoice 1, ten batches could commit before the conflict surfaces. Check the whole staged file first.
+
+```sh
+node stream/import.mjs preview demo
+```
+
+Expect `{"status":"previewed","rows":1001}`. Preview verifies the saved digest and runs the local invoice validator. It reports both data record numbers for a duplicate, counting from 1 after the header. A quoted note can span lines. On failure, stop. Before any pickup, stage a corrected file under a fresh upload ID. If work already started, reconcile prior commits first.
+
+Preview leaves progress and billing alone. It doesn't check existing invoices or reserve IDs. After a lost reply, use `check` to verify progress. When you're ready to import, run one batch and let the process exit.
 
 ```sh
 node stream/import.mjs work demo --once

@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.65.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.65.0.tgz
+  VERSION: '0.66.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.66.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -73,6 +73,17 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
+
+      - name: Stage the released Worker Planner for the offline pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/worker-planner-1.3.1.mcpb"
+          curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 2000000 \
+            "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb" -o "$archive"
+          printf '%s  %s\n' ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1 "$archive" | sha256sum -c -
+          mkdir examples/worker-planner/dist
+          unzip -q "$archive" server.mjs comparison.html THIRD-PARTY-NOTICES.txt LICENSE -d examples/worker-planner/dist
 
       - name: Pack the reviewed CLI and test it without credentials
         shell: bash
@@ -162,6 +173,12 @@ jobs:
             examples/postgres-worker/route.test.mjs
             examples/postgres-worker/schema.sql
           )
+          planner=(
+            examples/worker-planner/dist/server.mjs
+            examples/worker-planner/dist/comparison.html
+            examples/worker-planner/dist/THIRD-PARTY-NOTICES.txt
+            examples/worker-planner/dist/LICENSE
+          )
           tooling=(
             examples/first-worker-package/nuxt/package.json
             examples/first-worker-package/README.md
@@ -176,6 +193,7 @@ jobs:
             examples/first-worker-package/manifest.json
             examples/first-worker-package/pack.mjs
             examples/first-worker-package/verify.mjs
+            examples/first-worker-package/mcp.check.mjs
             worker-pilot/where.test.mjs
             examples/first-worker.test.mjs
             examples/postgres-report/install.test.mjs
@@ -192,6 +210,9 @@ jobs:
             git show "$EXPECTED_SHA:$file" > "$stage/$file"
             chmod 0644 "$stage/$file"
           done
+          for file in "${planner[@]}"; do
+            install -D -m 0644 "$file" "$stage/$file"
+          done
           clean=(env -i PATH="$PATH" HOME="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP"
             npm_config_offline=true npm_config_ignore_scripts=true npm_config_update_notifier=false)
           cd "$stage"
@@ -205,7 +226,7 @@ jobs:
           (cd "$out" && "${clean[@]}" node "$stage/examples/first-worker-package/pack.mjs")
           tarball="$out/$ARCHIVE"
           [[ -f "$tarball" && ! -L "$tarball" ]]
-          printf 'package/%s\n' LICENSE README.md package.json skills/primitive-local-forecast/SKILL.md skills/primitive-compare-forecast/SKILL.md skills/primitive-tanstack-postgres/SKILL.md skills/primitive-postgres-report/SKILL.md skills/primitive-nextjs-postgres/SKILL.md skills/primitive-period-report/SKILL.md skills/primitive-period-report/orders.mts skills/primitive-period-report/november.json "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
+          printf 'package/%s\n' LICENSE README.md package.json skills/primitive-local-forecast/SKILL.md skills/primitive-compare-forecast/SKILL.md skills/primitive-tanstack-postgres/SKILL.md skills/primitive-postgres-report/SKILL.md skills/primitive-nextjs-postgres/SKILL.md skills/primitive-period-report/SKILL.md skills/primitive-period-report/orders.mts skills/primitive-period-report/november.json "${payload[@]}" "${planner[@]}" | LC_ALL=C sort > "$out/allowed.txt"
           tar -tzf "$tarball" | LC_ALL=C sort > "$out/files.txt"
           diff -u "$out/allowed.txt" "$out/files.txt"
           "${clean[@]}" node --test --test-concurrency=1 worker-pilot/where.test.mjs examples/first-worker.test.mjs examples/postgres-report/install.test.mjs examples/postgres-report/read.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/function-save-text.test.mjs examples/function-route.test.mjs examples/check-job-input.test.mjs

@@ -59,6 +59,8 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 
 **When would I use Primitive?** If the forecast takes 90 seconds and your request gets ten, your app can save a small demand snapshot and let Primitive run the calculation. Try the [stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) locally first. To see what happens when the response disappears, [try the Start handler offline](../examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). For a paid development comparison, use the [TanStack Start route](../examples/tanstack-hosted-report/README.md) or [Next.js Server Action](../examples/next-hosted-report/README.md).
 
+**Using Nhost with Next.js?** [Check whether four workers can finish an 8,000-row import in time](../examples/nhost-batch/README.md). Run the simulation locally, then use the starter’s account page to reopen a saved request after closing the tab.
+
 **Approval saved but no report?** Check the original draft before writing anything. Follow the recovery steps for [node-postgres](../examples/approve-report/README.md#check-the-original), [Drizzle with postgres.js](../examples/drizzle-report/README.md#check-the-original) or [Prisma 8 and Next.js](../examples/prisma-report/README.md#use-two-nextjs-server-actions). For new requests, save the approval and job in one transaction.
 
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.

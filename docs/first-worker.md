@@ -348,6 +348,7 @@ To keep the result, [run each step yourself](../python/async-stock.md#try-a-loca
 **Already sent a request?** [Check the original](#did-my-request-save) before setup. For a new report, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and private local storage that survives restarts. If yours takes minutes, [add a deadline](#run-a-15-minute-calculation).
 
 - **Have a function?** [Save a request in its own app](#save-and-finish-one-request). Substitute your path, named export and synthetic input. You can [try a function with local imports](#try-the-report-in-your-app) first.
+- **What if the caller exits?** [Recover a CSV after a lost reply](#recover-the-agent-skill-exchange-csv) with four sample timings and a local Node worker.
 - **Have the examples checkout?** Open `examples/own-function` in a fresh copy. Review the [worker](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts), then [try the function](#try-your-function-before-setup) or [save a request](#save-and-finish-one-request). On Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary test from the repository root.
 
 ### Start a report inside your app without cloning
@@ -553,6 +554,17 @@ Without that file, workers from 0.20.0 onward can still read a completed request
 
 This preserves line endings and refuses to overwrite `report.csv`. Use the file only after exit 0. Keep it out of Git. Review untrusted values as text before opening a spreadsheet. On error, [check the original request](#did-my-request-save) before doing anything else.
 
+#### Recover the Agent Skill Exchange CSV
+
+For a fresh trial, open [Recover a Node CSV export after a lost reply](https://github.com/agentskillexchange/skills/blob/2915ae84a6967a49b18f795a1afa5debd2392e9c/skills/recover-a-node-csv-export-after-a-lost-reply/SKILL.md) on GitHub. With approval, run the First Worker 0.46.0 example in a new private folder through **Check the receipt from the caller**. You can skip **Installation**.
+
+**Already started?** Return to the original `csv-replay` folder. Skip setup and submission.
+
+- **0.46.0** — Run `node first-job/worker.mjs confirm report-1 --input-file sample.json`. Stop on an error, a different ID or any status other than `pending` or `succeeded`. For `pending`, follow the guide’s pickup steps.
+- **0.3.0** — Keep the original worker. Only a [completed sample](#optional-file-for-the-030-agent-skill-exchange-exercise) can use the older instructions below.
+
+After `succeeded` on 0.46.0, skip the save if `slow.csv` exists. [Compare it with the saved result](https://github.com/agentskillexchange/skills/blob/2915ae84a6967a49b18f795a1afa5debd2392e9c/skills/recover-a-node-csv-export-after-a-lost-reply/SKILL.md#check-the-receipt-from-the-caller) before using it. Changing `225` to `226` leaves the file at 23 bytes.
+
 ##### Optional file for the 0.3.0 Agent Skill Exchange exercise
 
 Already finished the synthetic slow-requests exercise? In the original `csv-replay` folder on Node 24, this reads `report-1` and saves a new `slow.csv` only if every character matches the known answer. Skip setup and submission.
@@ -571,6 +583,8 @@ node --input-type=module -e '
 The receipt counts 28 bytes of JSON. The file has 23 bytes, including the final newline. Use it only after exit 0. This checks the sample output alone. Version 0.3.0 cannot confirm the original input, so stop here for any other request.
 
 ### Return 202 from a Node route
+
+**Can two shops use the same URL?** [Queue the same month for two shops](https://github.com/agentskillexchange/skills/tree/af7d05c25381c0af0a507bc13961497a75e786be/skills/queue-a-node-report-for-two-shops). Both open `/reports/restock/2026-11`. The server gives each shop a separate key. When only North’s report is ready, North gets 11 units and South still gets 202. The [Hono example](../examples/hono-forecast/README.md) checks the signed-in user before loading an approved revision.
 
 On one machine with persistent disk, import `createJobHandler` from `./first-job/route.mjs`. A worker generated with 0.22.0 or later includes the [handler and types](../examples/first-job.md#let-a-web-request-start-work). If that file is missing, keep the old worker and queue. Try the [forecast walkthrough](../examples/first-worker-package/README.md#return-202-for-your-own-function) in a new folder.
 

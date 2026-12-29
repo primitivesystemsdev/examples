@@ -113,6 +113,8 @@ class FakeService:
                 return reply({**RECEIPT, "status": "retry_wait"})
             if "redirect" in f:
                 return 302, b""
+            if "poll-error" in f:
+                return reply({"error": SECRET}, 503)
             return reply({**RECEIPT, "status": "failed" if "terminal" in f else "succeeded",
                           "output": {"artifactId": RUN if "mismatch" in f else FILE},
                           "costMicroUsd": False if "bool-cost" in f else 0, "queueMs": 12, "executionMs": 340,
@@ -205,6 +207,20 @@ class FreeExportTest(unittest.TestCase):
             self.assertEqual(service.events[-1], CLEANUP[0])
             self.assertIn("Cleanup remains unconfirmed", message)
             self.assertEqual("HTTP 429" in message, "cleanup-limit" in faults)
+
+    def test_failure_reports_the_last_confirmed_step(self):
+        for fault, step in (
+                ("bad-token", "sent no job request"),
+                ("price", "sent no job request"),
+                ("bad-id", "first receipt is unconfirmed"),
+                ("version", "could not confirm the replay"),
+                ("corrupt", "Both receipts named the same run"),
+                ("revocation", "verified one write and all 200 rows before cleanup")):
+            with self.subTest(fault=fault):
+                _, message = self.fail_with(fault)
+                self.assertIn(step, message)
+                self.assertIn("Do not run the sample again", message)
+                self.assertEqual("verified one write" in message, fault == "revocation")
 
     def test_untrusted_backend_is_not_printed(self):
         service = FakeService(self, "echo")
@@ -461,6 +477,26 @@ class SaveCsvTest(unittest.TestCase):
                 code, text, _, events = self.invoke(self.flags + [self.target], fault)
                 self.assertEqual((code, text, os.listdir()), (1, "", []))
                 self.assertEqual(events.count("POST /v1/trials"), 1)
+
+    def test_cleanup_limit_keeps_first_failure_and_last_step(self):
+        polled = ["POST /v1/trials", f"POST {JOB}", f"POST {JOB}", f"GET {RUN_PATH}", f"GET {RUN_PATH}"]
+        checked = [*polled, f"GET {RUN_PATH}/evidence", f"GET {DOWNLOAD}", f"GET {DOWNLOAD}"]
+        for faults, requests, summary in (
+                (("poll-error", "cleanup-limit"), polled,
+                 "(HTTP 503). Unexpected HTTP status. Both receipts named the same run. "
+                 "Cleanup also returned HTTP 429. "),
+                (("cleanup-limit",), checked,
+                 "(HTTP 429). The client verified one write and all 200 rows before cleanup. ")):
+            with self.subTest(faults=faults):
+                code, text, message, events = self.invoke(self.flags + [self.target], *faults)
+                self.assertEqual((code, text, os.listdir()), (1, "", []))
+                self.assertEqual(events, [*requests, CLEANUP[0]])
+                self.assertTrue(message.startswith(f"Free trial verification incomplete {summary}"), message)
+                for part in ("Cleanup remains unconfirmed", "Stop submitting jobs",
+                             "python3 -ISB free_export.py --check-local", "offline results"):
+                    self.assertIn(part, message)
+                self.assertEqual("HTTP 503" in message, "poll-error" in faults)
+                self.assertEqual("verified one write" in message, "poll-error" not in faults)
 
     def test_late_collision_keeps_receipt_and_existing_file(self):
         path = Path(self.target)

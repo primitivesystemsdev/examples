@@ -177,6 +177,16 @@
             <span id="copy-status" role="status"></span>
           </div>
           <pre id="prompt" tabindex="0"></pre>
+          <details id="cherry-disk" hidden>
+            <summary>Would a shared disk change the answer? Try Cherry Studio</summary>
+            <p>Check Extensions → MCP in Cherry Studio 2.2.12. Already using Worker Planner? Skip setup and use the short prompt below.</p>
+            <p>Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.67.0">First Worker 0.67.0</a> and the command. Enabling the server can download and run code without another npm prompt.</p>
+            <pre id="cherry-config" tabindex="0">CHERRY_CONFIG</pre>
+            <p><a id="cherry-preview" href="cherrystudio://mcp/install?servers=CHERRY_SERVERS">Preview in Cherry Studio</a>. If the link doesn’t open, use Add → Import from JSON with the same configuration. Install once, only if the command matches.</p>
+            <p>Enable the server. When healthy, add it under Work → your Agent’s menu → Edit → MCP. Copy the prompt below. The planner runs locally without a Primitive account. Your model provider can see the prompt and results and may charge for calls.</p>
+            <pre id="cherry-prompt" tabindex="0"></pre>
+            <p>Expect <code>database_queue</code>, then <code>local_worker</code>. Both processes need the same private disk on one machine. It has to survive a restart.</p>
+          </details>
           <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">Review Worker Planner</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/check-job-input.md#choose-a-worker-in-opencode">try the OpenCode plugin</a>.</p>
         </details>
 

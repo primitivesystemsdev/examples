@@ -198,6 +198,37 @@ test("the CSV import handoff separates saved, committed, retried and continued w
   for (const path of ["csv-import-worker", "own-function/sv"]) assert.ok(!outside.includes(path), path);
 });
 
+test("Cherry Studio previews the displayed command without sending the chooser answers", async (t) => {
+  const build = fileURLToPath(new URL("build.mjs", import.meta.url));
+  const source = execFileSync(process.execPath, [build], { encoding: "utf8" });
+  const page = await openPage(t, { hash: "#orders", source });
+  const url = new URL(page.element("cherry-preview").href);
+  assert.equal(url.href.split("?")[0], "cherrystudio://mcp/install");
+  assert.deepEqual([...url.searchParams.keys()], ["servers"]);
+  const config = JSON.parse(Buffer.from(url.searchParams.get("servers"), "base64").toString("utf8"));
+  assert.deepEqual(config, JSON.parse(source.match(/<pre id="cherry-config"[^>]*>(.*?)<\/pre>/s)[1]));
+  assert.deepEqual(Object.keys(config), ["mcpServers"]);
+  assert.deepEqual(Object.keys(config.mcpServers), ["primitive-worker-planner"]);
+  assert.deepEqual(config.mcpServers["primitive-worker-planner"], {
+    type: "stdio", command: "npm", args: [
+      "exec", "--workspaces=false", "--ignore-scripts", "--engine-strict", "--yes",
+      "--package=@primitivesystemsdev/first-worker@0.67.0", "--", "primitive-first-worker", "--mcp",
+    ],
+  });
+  for (const preset of ["orders", "private"]) {
+    page.goTo(`#${preset}`);
+    assert.equal(page.element("cherry-disk").hidden, false);
+    const facts = JSON.parse(page.element("cherry-prompt").textContent.split("\n")[1]);
+    assert.deepEqual(facts, JSON.parse(page.element("prompt").textContent.split("\n\n")[1]));
+    assert.equal(choose(facts).path, "database_queue");
+    assert.equal(choose({ ...facts, sharedPrivateDisk: true }).path, "local_worker");
+    assert.equal(page.element("cherry-preview").href, url.href);
+  }
+  page.select("sharedPrivateDisk", "true");
+  assert.equal(page.element("cherry-disk").hidden, true);
+  assert.equal(page.element("cherry-prompt").textContent, "");
+});
+
 test("the built page offers the CSV import only for a local worker", async (t) => {
   assert.equal(buildElements().get("csv-import").hidden, true);
   const page = await openBuiltPage(t, { hash: "#orders" });
@@ -720,6 +751,8 @@ test("the terminal and setup commands retain their reviewed CLI versions", () =>
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
   const compare = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
+  const cherry = html.match(/<details id="cherry-disk" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(cherry);
   assert.ok(setup);
   assert.ok(recipe);
   assert.ok(compare);
@@ -727,7 +760,8 @@ test("the terminal and setup commands retain their reviewed CLI versions", () =>
     ["PostgreSQL setup", setup, version],
     ["local function recipe", recipe, recipeVersion],
     ["local comparison", compare, compareVersion],
-    ["rest of the page", html.replace(setup, () => "").replace(recipe, () => "").replace(compare, () => ""), version],
+    ["Cherry Studio", cherry, "0.67.0"],
+    ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(compare, "").replace(cherry, ""), version],
     ["viewer.mjs", read("viewer.mjs"), version, compareVersion],
     ["README.md", read("README.md"), version, compareVersion],
   ]) {

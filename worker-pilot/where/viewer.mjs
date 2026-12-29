@@ -185,6 +185,12 @@ function refresh() {
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
+  element("cherry-disk").hidden = path !== "database_queue";
+  element("cherry-prompt").textContent = path === "database_queue" ? [
+    "Call only choose_worker_placement on Worker Planner with these facts. Stop if unavailable. Don’t read files, run commands or start jobs.",
+    JSON.stringify(facts),
+    "Call it again changing only sharedPrivateDisk to true. Show both paths and explain what must survive a restart.",
+  ].join("\n") : "";
   element("summary").textContent = title;
   element("prompt").textContent = promptFor(facts, choice);
   resetCopy();

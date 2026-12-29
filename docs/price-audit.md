@@ -49,6 +49,53 @@ For a build check, add `--strict`. Exit 0 means all rows compared and agreed, 1 
 
 The SKU must begin with a letter, number or underscore. Additional characters may include combining marks, spaces, periods, slashes, colons and hyphens. Keep it within 128 UTF-16 code units without surrounding whitespace. The same check applies to its compatibility-normalized form. Keys that could introduce spreadsheet formulas or extra fields stay out of CSV output. The comparison uses the original text.
 
+### Try it with two SQLite tables
+
+Run this from the examples repository root in Bash or Zsh with Node 24.24+ in the 24.x line or 26.15.1+ in the 26.x line. It builds two synthetic tables in memory, exports each to its own file and compares them. Each run uses a fresh private directory.
+
+```sh
+sample="$(mktemp -d "${TMPDIR:-/tmp}/prices.XXXXXXXX")" &&
+SAMPLE="$sample" node --input-type=module <<'EOF' &&
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync(":memory:");
+db.exec(`
+  CREATE TABLE catalog (sku TEXT NOT NULL, price_cents INTEGER NOT NULL) STRICT;
+  CREATE TABLE offers (sku TEXT NOT NULL, price_cents INTEGER NOT NULL) STRICT;
+  INSERT INTO catalog VALUES ('001', 1400), ('MUG-02', 1895);
+  INSERT INTO offers VALUES ('001', 1400), ('MUG-02', 1995);
+`);
+for (const table of ["catalog", "offers"]) {
+  const rows = db.prepare(`SELECT sku, price_cents FROM ${table} ORDER BY sku`).all();
+  writeFileSync(
+    join(process.env.SAMPLE, `${table}.jsonl`),
+    rows.map((row) => JSON.stringify(row)).join("\n"),
+    { flag: "wx", mode: 0o600 },
+  );
+}
+db.close();
+EOF
+node examples/price-audit.mjs \
+  --catalog "$sample/catalog.jsonl" \
+  --feed "$sample/offers.jsonl" \
+  --currency USD --out "$sample/check" --write-job-input &&
+cat "$sample/check/feed-audit.csv" "$sample/check/input.json" &&
+printf '\n%s\n' "$sample"
+```
+
+The summary should show `compared` 2, `unchanged` 1, `changed` 1 and `review` 0. Then check both items.
+
+- **Unchanged.** `001,1400` appears on both sides of `input.json` with its leading zeros. It is absent from `feed-audit.csv`.
+- **$1 difference.** `feed-audit.csv` has one data row, `MUG-02,1895,1995`.
+
+Keep one flat object per line and one table per file. Export JSON Lines. A single array fails the import. A mixed-table file loses the catalog and offer sides and can repeat SKUs. Nested values are rejected.
+
+For your own exports, replace the in-memory setup and open each database with `readOnly: true`. Select only the SKU as text and the price as integer cents. Leave customer data out.
+
+Nothing is uploaded. Keep `input.json` in the printed directory for local review. The two synthetic records match by SKU and fit the size limit. Check sensitivity and approve any hosted run separately.
+
 ## What to investigate
 
 | Reason | Next check |

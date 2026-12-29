@@ -171,7 +171,7 @@ Expect `approved` and then `ok`. If the operation is still pending, wait and res
 
 Back in the app, choose **one** check. Keep `--development-project` last. If your version rejects the flag, stop. Only the deploy preview needs a destination. The earlier validation can have a blank target.
 
-With [gh-first-worker v1.12.2](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.2) installed, run
+With GitHub CLI, use your installed gh-first-worker if it supports `--development-project` (v1.12.0 or later). You can keep [v1.12.2](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.2). For a new install, [review the latest release](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) and pin its tag.
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
@@ -271,7 +271,7 @@ records="$HOME/measure-trial"
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.38.0 --inspect-trial "$records"
 ```
 
-**With GitHub CLI**, use [gh-first-worker v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.16.0) for a new installation. Existing v1.12.0 through v1.12.2 installations also support this check.
+**With GitHub CLI**, keep your installed gh-first-worker if it supports `inspect-trial` (v1.12.0 or later). [v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.16.0) also works. For a new install, [review the latest release](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) and pin its tag.
 
 ```sh
 gh first-worker inspect-trial "$records"
@@ -313,7 +313,7 @@ If you see `Helper not started`, make the read key available to Node in the same
 | `unknown` | Check Runs before doing anything else. A `reconcileId` is only a lead. |
 | `failed` or `different` | Inspect the run and compare the version and input. Any new run needs a separate decision. |
 
-**Check the charge.** The [new ZIP](#get-the-terminal-helper) and [checkout helper](README.md#test-one-hosted-run-from-the-terminal) return `verifiedCostMicroUsd` alongside `matched` or `different`. A different answer can still cost credit. Compare the amount with the review’s `maxCreditMicroUsd`. Older downloads can omit the charge. If it’s missing, check the same run in Runs. Keep the answer file intact. After a match, [compare a month of charges with overlapping holds](../../docs/compare.md#compare-a-month-of-charges-with-overlapping-holds) using just the two amounts.
+**Check the charge.** The [new ZIP](#get-the-terminal-helper) and [checkout helper](README.md#test-one-hosted-run-from-the-terminal) return `verifiedCostMicroUsd` alongside `matched` or `different`. A different answer can still cost credit. Compare the amount with the review’s `maxCreditMicroUsd`. Older downloads can omit the charge. If it’s missing, check the same run in Runs. Keep the answer file intact. After a match, [estimate a month of runs](https://primitivesystemsdev.github.io/examples/cost/) or [use Node offline](../../docs/compare.md#compare-a-month-of-charges-with-overlapping-holds). Copy only the two amounts. Leave the receipt, run ID and keys in the private folder.
 
 If the helper reports `"reason":"saved-result"`, it couldn't verify the local answer. On an accepted run, `verifiedCostMicroUsd` means the charge passed the evidence checks. The answer is still unverified. Older downloads can stop without JSON. Keep the receipt. Never submit again to recover a file.
 

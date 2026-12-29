@@ -32,6 +32,8 @@ A hold reserves credit until the run settles. From a [matched development run](.
 
 Suppose each run costs 6,000 micro-USD. You plan 300 runs this month. Four can be waiting or running at the same time, each with a reviewed maximum of 18,000 micro-USD. Four overlapping holds can include queued runs. Check [how many attempts can run at once](mcp.md#can-300-exports-finish-overnight) separately.
 
+[Try these numbers in your browser](https://primitivesystemsdev.github.io/examples/cost/) without a checkout. Keep `verifiedCostMicroUsd` at 6000 and `maxCreditMicroUsd` at 18000, then change **Most holds at once** from 4 to 1. The maximum held falls from $0.072 to $0.018, while the estimated monthly charge stays at $1.80.
+
 Try these synthetic inputs from the checkout root with Node 24.
 
 ```sh

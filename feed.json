@@ -13,6 +13,142 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/7a3074c19f8302bb48ddd2fdae49395f7e06d8a4",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/7a3074c19f8302bb48ddd2fdae49395f7e06d8a4/examples/stock-report/EVENTS.md",
+      "title": "How do I show a stock report when someone comes back to the tab?",
+      "content_text": "Use a normal GET when the page opens and server-sent events while it stays open. Queue two counts. Finish the one the app confirmed, then reopen it and check that a late event for the other count can’t change the answer.",
+      "date_published": "2026-12-29T00:23:22Z",
+      "tags": [
+        "hono",
+        "typescript",
+        "server-sent-events",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/005e8030e05e79769320b809dade58a034556dfe",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/005e8030e05e79769320b809dade58a034556dfe/docs/mcp-clients.md",
+      "title": "Can I finish November’s export with October still waiting?",
+      "content_text": "Try the two questions from the MCPM listing. Run the CSV worker by request ID, close the terminal and verify the same 100,000 rows from a fresh shell. Then check the difference between a retry allowance and actual usage in the pricing example.",
+      "date_published": "2026-12-29T00:16:11Z",
+      "tags": [
+        "mcp",
+        "csv",
+        "sqlite",
+        "worker"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4949af2a3f4e5d6fb237eceee26e77857dfde4f7",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4949af2a3f4e5d6fb237eceee26e77857dfde4f7/python/marimo_stock/README.md",
+      "title": "Did my marimo forecast finish while the notebook was closed?",
+      "content_text": "Open the original stock plan and refresh its result. A 335-unit order falls short in 14,135 of the 100,000 simulated months. Leave a different order pending and check that the notebook still shows the one you picked.",
+      "date_published": "2026-12-29T00:07:16Z",
+      "tags": [
+        "marimo",
+        "python",
+        "sqlite",
+        "forecasting"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/584603196e431185ba590f1e30b059a1bc8ad0ae",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/584603196e431185ba590f1e30b059a1bc8ad0ae/worker-pilot/cost/README.md",
+      "title": "How much credit would I need to run 300 reports a month?",
+      "content_text": "Start with one completed report that costs $0.006. The estimate is $1.80 for 300 runs. Dropping from four overlapping $0.018 holds to one changes how much credit is tied up at once. Try your own amounts offline.",
+      "date_published": "2026-12-29T00:00:04Z",
+      "tags": [
+        "background-jobs",
+        "cost",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/d9d13a17b69395f42056b80f0125dc5407f2a8f3",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/d9d13a17b69395f42056b80f0125dc5407f2a8f3/examples/bring-a-job/TERMINAL.md",
+      "title": "How do I check a development run after the terminal closes?",
+      "content_text": "Keep the original records. Use the terminal download to read the same run and compare its answer with the one you saved locally. A different answer can still cost credit. Check the verified charge before deciding what to do next.",
+      "date_published": "2026-12-28T23:51:55Z",
+      "tags": [
+        "typescript",
+        "terminal",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9450f6d7211462097454ccf12b328f8f42c486f0",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9450f6d7211462097454ccf12b328f8f42c486f0/docs/check-job-input.md",
+      "title": "Did the forecast change after I saved it in OpenCode?",
+      "content_text": "Check the original input and source before replaying the forecast. Try changing the calculation after staging it and see where the check stops. Keep the saved answer for comparison.",
+      "date_published": "2026-12-28T23:45:37Z",
+      "tags": [
+        "opencode",
+        "typescript",
+        "forecasting"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/42c8fcb37872bd64edde44851949fa18ba0b7d16",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/42c8fcb37872bd64edde44851949fa18ba0b7d16/python/first_worker/README.md",
+      "title": "Can I try one Python job before I add an HTTP server?",
+      "content_text": "Download the verified wheel and save a batch in SQLite. Run the calculation from a separate terminal. If the reply goes missing, check the original request and answer before doing more work.",
+      "date_published": "2026-12-28T23:28:41Z",
+      "tags": [
+        "python",
+        "sqlite",
+        "fastapi"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/644738205cde0d262b0c5cbbd28e83a31d199d59",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/644738205cde0d262b0c5cbbd28e83a31d199d59/examples/react-admin-export/EXPRESS.md",
+      "title": "How do I reopen a React-admin export in Express?",
+      "content_text": "Recover the original month and sort order after losing the response. Finish that selection and check the downloaded CSV, even with an older export in the queue.",
+      "date_published": "2026-12-28T23:21:58Z",
+      "tags": [
+        "react-admin",
+        "express",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/7f18d75f01d74804aa31081bbc73bb99a9fd5de3",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/7f18d75f01d74804aa31081bbc73bb99a9fd5de3/python/nushell_receipts/README.md",
+      "title": "Which stock count did my worker use?",
+      "content_text": "Check the saved revision and the number of units in Nushell. Compare the forecast for the 335 units you approved with the guide’s 300-unit example. Repeating the read keeps the same answer.",
+      "date_published": "2026-12-28T23:08:48Z",
+      "tags": [
+        "nushell",
+        "python",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/b7d3d2bedde02be0d7b252a8248e645f097e8b4f",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/b7d3d2bedde02be0d7b252a8248e645f097e8b4f/examples/vite-export/README.md",
+      "title": "How do I keep a CSV export running when a React tab closes?",
+      "content_text": "Start with the Vite template. Request November, close the tab and finish the 100,000-row file with a separate process. Come back to the same folder and open the original download.",
+      "date_published": "2026-12-28T23:02:02Z",
+      "tags": [
+        "vite",
+        "react",
+        "csv",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/752ab88e3c2fc55423bc7158558a49abcfa8e844",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/752ab88e3c2fc55423bc7158558a49abcfa8e844/examples/invoice-openapi/ORVAL.md",
+      "title": "Did the invoice worker save the amounts my client sent?",
+      "content_text": "Generate a fetch client with Orval. Lose the first response, then confirm the amounts on the saved request. Try using the same ID with a different invoice and check that you stop before pickup.",
+      "date_published": "2026-12-28T22:46:56Z",
+      "tags": [
+        "orval",
+        "openapi",
+        "typescript"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/a1e28e47e81c2ed725bb45c7f183b2f37acf68db",
       "url": "https://github.com/primitivesystemsdev/examples/blob/a1e28e47e81c2ed725bb45c7f183b2f37acf68db/examples/openai-agents-forecast/README.md",
       "title": "What if permission changes while an OpenAI agent is waiting for approval?",

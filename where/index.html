@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-Pa57nZoGDzrar/5sF9TeCK6Jvc2twT2YenqmE2l0IJM='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-uO5lpqNy36u53xd3BiMv97WyywvB29WCoU/Xboml7lE='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
@@ -301,6 +301,34 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <span id="copy-status" role="status"></span>
           </div>
           <pre id="prompt" tabindex="0"></pre>
+          <details id="cherry-disk" hidden>
+            <summary>Would a shared disk change the answer? Try Cherry Studio</summary>
+            <p>Check Extensions → MCP in Cherry Studio 2.2.12. Already using Worker Planner? Skip setup and use the short prompt below.</p>
+            <p>Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.67.0">First Worker 0.67.0</a> and the command. Enabling the server can download and run code without another npm prompt.</p>
+            <pre id="cherry-config" tabindex="0">{
+  "mcpServers": {
+    "primitive-worker-planner": {
+      "type": "stdio",
+      "command": "npm",
+      "args": [
+        "exec",
+        "--workspaces=false",
+        "--ignore-scripts",
+        "--engine-strict",
+        "--yes",
+        "--package=@primitivesystemsdev/first-worker@0.67.0",
+        "--",
+        "primitive-first-worker",
+        "--mcp"
+      ]
+    }
+  }
+}</pre>
+            <p><a id="cherry-preview" href="cherrystudio://mcp/install?servers=eyJtY3BTZXJ2ZXJzIjp7InByaW1pdGl2ZS13b3JrZXItcGxhbm5lciI6eyJ0eXBlIjoic3RkaW8iLCJjb21tYW5kIjoibnBtIiwiYXJncyI6WyJleGVjIiwiLS13b3Jrc3BhY2VzPWZhbHNlIiwiLS1pZ25vcmUtc2NyaXB0cyIsIi0tZW5naW5lLXN0cmljdCIsIi0teWVzIiwiLS1wYWNrYWdlPUBwcmltaXRpdmVzeXN0ZW1zZGV2L2ZpcnN0LXdvcmtlckAwLjY3LjAiLCItLSIsInByaW1pdGl2ZS1maXJzdC13b3JrZXIiLCItLW1jcCJdfX19">Preview in Cherry Studio</a>. If the link doesn’t open, use Add → Import from JSON with the same configuration. Install once, only if the command matches.</p>
+            <p>Enable the server. When healthy, add it under Work → your Agent’s menu → Edit → MCP. Copy the prompt below. The planner runs locally without a Primitive account. Your model provider can see the prompt and results and may charge for calls.</p>
+            <pre id="cherry-prompt" tabindex="0"></pre>
+            <p>Expect <code>database_queue</code>, then <code>local_worker</code>. Both processes need the same private disk on one machine. It has to survive a restart.</p>
+          </details>
           <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">Review Worker Planner</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/check-job-input.md#choose-a-worker-in-opencode">try the OpenCode plugin</a>.</p>
         </details>
 
@@ -714,6 +742,12 @@ function refresh() {
   element("postgres-setup").hidden = path !== "database_queue";
   element("drizzle-worker").hidden = path !== "database_queue";
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
+  element("cherry-disk").hidden = path !== "database_queue";
+  element("cherry-prompt").textContent = path === "database_queue" ? [
+    "Call only choose_worker_placement on Worker Planner with these facts. Stop if unavailable. Don’t read files, run commands or start jobs.",
+    JSON.stringify(facts),
+    "Call it again changing only sharedPrivateDisk to true. Show both paths and explain what must survive a restart.",
+  ].join("\n") : "";
   element("summary").textContent = title;
   element("prompt").textContent = promptFor(facts, choice);
   resetCopy();

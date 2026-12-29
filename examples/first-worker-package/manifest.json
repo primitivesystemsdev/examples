@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.67.0",
+  "version": "0.68.0",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
   "description": "Node.js background workers for slow reports on PostgreSQL or SQLite. CSV export, CSV import, Next.js, TanStack Start, Nuxt, Fetch, SvelteKit dev, OpenCode and a local MCP planner. After install, try npx --offline @primitivesystemsdev/first-worker --where --demo csv",
   "license": "MIT",
@@ -74,6 +74,7 @@
     "examples/worker-planner/dist/THIRD-PARTY-NOTICES.txt",
     "examples/worker-planner/dist/LICENSE",
     "worker-pilot/size.mjs",
+    "worker-pilot/log-trace.mjs",
     "worker-pilot/replay.mjs",
     "worker-pilot/scenarios.mjs",
     "examples/bring-a-job/stage.mjs",

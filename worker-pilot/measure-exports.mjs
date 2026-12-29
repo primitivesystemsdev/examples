@@ -1,5 +1,6 @@
 // Measure six exports. With --compare, also run two isolated queues.
 // Report the ideal shared queue, the same split as the real workers, and the measured split.
+// With --timing-log, print the single worker's measured times as NDJSON instead of CSV.
 //
 // The model assumes one FIFO feeding two slots, so a free slot takes the next job.
 // Split lanes fix each job's queue up front, so they can become imbalanced.
@@ -17,8 +18,8 @@ import { parseTrace, replay } from './replay.mjs';
 import { createWindow } from './observe.mjs';
 
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 1 || args[0] !== '--compare')) {
-  throw Error('Use node worker-pilot/measure-exports.mjs [--compare]');
+if (args.length && (args.length !== 1 || !['--compare', '--timing-log'].includes(args[0]))) {
+  throw Error('Use node worker-pilot/measure-exports.mjs [--compare | --timing-log]');
 }
 
 const deadlineMs = 200;
@@ -49,21 +50,40 @@ async function stage(dir, lane) {
   return { dir, lane };
 }
 
-// One job at a time. finishMs is measured from the shared batch origin.
+// One job at a time. All times are measured from the shared batch origin.
+// finishMs stops when the reply is parsed. checked stops after it also matches.
 async function drain({ dir, lane }, origin, arrivals) {
   const results = [];
   for (const expected of lane) {
     const next = () => runWorker(dir, 'work-next');
+    const start = performance.now();
     const record = arrivals ? await arrivals[results.length].run(next) : await next();
     const end = performance.now();
     deepStrictEqual(record, expected);
-    results.push({ record, finishMs: toMs(end - origin) });
+    const checked = performance.now();
+    results.push({
+      record, finishMs: toMs(end - origin), started: start - origin, checked: checked - origin,
+    });
   }
   return results;
 }
 
+// The origin is the shared release, so every arrival is 0.
+// Flooring every reading the same way keeps one worker's jobs from appearing to overlap.
+function timingLog(results) {
+  return results.map(({ started, checked }) => {
+    const startedAtMs = Math.floor(started);
+    const finishedAtMs = Math.floor(checked);
+    if (finishedAtMs <= startedAtMs) throw Error('A job was too short to time in whole milliseconds');
+    return JSON.stringify({ arrivedAtMs: 0, startedAtMs, finishedAtMs }) + '\n';
+  }).join('');
+}
+
 async function compare(root) {
   const single = await stage(join(root, 'single'), jobs);
+  // This clock reading releases all six staged jobs together.
+  if (args[0] === '--timing-log') return timingLog(await drain(single, performance.now()));
+
   // Mark all six arrivals after staging. Waiting for earlier reports is excluded.
   const batch = createWindow();
   const arrivals = jobs.map(() => batch.arrive());

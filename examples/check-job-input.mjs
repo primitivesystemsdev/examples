@@ -185,12 +185,16 @@ async function readStdin() {
   return bytes.subarray(0, size);
 }
 
-// Conservative sample check for the first-worker CLI. Never save the input.
+// Both CLI sample checks reject unsafe integers. A bounded read returns null
+// for oversized input. Never include raw input in the summary.
+export function checkSampleInput(input) {
+  return input === null ? tooLarge() : inspect(input, false, true);
+}
+
 export async function checkStdinSample() {
   if (process.stdin.isTTY)
     return fail("usage", "Pipe one synthetic JSON value to --check-input.");
-  const input = await readStdin();
-  return input ? inspect(input, false, true) : tooLarge();
+  return checkSampleInput(await readStdin());
 }
 
 async function main() {

@@ -21,6 +21,37 @@ node worker-pilot/measure-exports.mjs | node examples/first-worker.mjs --size 20
 
 Both commands use synthetic data in private temporary folders, then remove them. Expect different timings on your machine. You can also try the [browser demo](https://primitivesystemsdev.github.io/examples/) or read the [source](measure-exports.mjs).
 
+## Replay a measured timing log
+
+From the root of your checkout, time one real worker and compare one to four slots against a 200 ms deadline. You don't need an external account.
+
+```sh
+set -o pipefail
+node worker-pilot/measure-exports.mjs --timing-log | node examples/first-worker.mjs --size 200 4 --timing-log
+```
+
+To see the log itself, run the first command alone.
+
+```sh
+node worker-pilot/measure-exports.mjs --timing-log
+```
+
+It prints six JSON lines after every reply has been checked and the temporary files are gone. Each line has only these three integers, with no IDs or filenames.
+
+| Field | What it records |
+| --- | --- |
+| `arrivedAtMs` | The shared release of all six staged jobs, always `0` because the clock starts there |
+| `startedAtMs` | Just before the job's worker process launches |
+| `finishedAtMs` | After the process exits and its reply passes the check |
+
+**Clock precision.** Times come from a monotonic clock and count from the release, so they are not dates. Each reading is rounded down to a whole millisecond. A run time can therefore be off by just under 1 ms either way. The CSV mode rounds each run up and stops before the reply check, so its numbers can differ slightly.
+
+**Measured wait.** `startedAtMs - arrivedAtMs` is how long a job really waited behind the others with one worker. `finishedAtMs - startedAtMs` is its real run time.
+
+**Simulated wait.** The replay calculates waits for one to four slots from the arrivals and run times. No second, third or fourth worker runs.
+
+The replay cannot predict how run times change when workers compete for CPU, disk or a database. It also cannot tell you about other arrival patterns or steps this program doesn't time. Use `--compare` to measure two real workers.
+
 ## What we timed
 
 Each batch had six monthly CSVs of 100,000 rows, all ready at once. One worker ran them first, using a fresh Node process per export. We timed each run through process exit and reply parsing, rounded up to a whole millisecond, and gave those times to the replay.

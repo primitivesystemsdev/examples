@@ -6,12 +6,13 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const hash = text => createHash("sha256").update(text).digest("base64");
 const view = read("viewer.mjs");
-const imports = 'import { parseTrace, replay } from "../replay.mjs";\nimport { demoTrace } from "../scenarios.mjs";\nimport { scheduleCsv } from "../schedule-csv.mjs";\n';
+const imports = 'import { parseTrace, replay } from "../replay.mjs";\nimport { demoTrace } from "../scenarios.mjs";\nimport { scheduleCsv } from "../schedule-csv.mjs";\nimport { logTrace } from "../log-trace.mjs";\n';
 if (!view.startsWith(imports)) throw new Error("Check the guide's local imports.");
 const code = [
   read("../replay.mjs").replace(/^export function /gm, "function "),
   read("../scenarios.mjs").replace(/^export const /gm, "const "),
   read("../schedule-csv.mjs").replace(/^export function /gm, "function "),
+  read("../log-trace.mjs").replace(/^export (function|const) /gm, "$1 "),
   view.slice(imports.length)
 ].join("\n");
 const css = read("guide.css");

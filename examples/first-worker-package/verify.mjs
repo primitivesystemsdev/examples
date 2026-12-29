@@ -60,7 +60,7 @@ const files = [
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
   ...["server.mjs", "comparison.html", "THIRD-PARTY-NOTICES.txt", "LICENSE"]
     .map(name => "examples/worker-planner/dist/" + name),
-  "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
+  "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/log-trace.mjs", "worker-pilot/scenarios.mjs",
   ...["index.mjs", "files/+page.svelte", "files/+page.server.js", "files/invoice.server.js",
     "my-report/+page.svelte", "my-report/+page.server.js",
     "csv-import/+page.svelte", "csv-import/+page.server.js"]
@@ -264,6 +264,30 @@ try {
     cwd: dir, env, timeout: 10000, input: "0,2000\n500,2000\n",
   });
   assert.equal(JSON.parse(measured).firstOnTimeSlots, 2);
+  {
+    // Synthetic offsets are arrival, start and finish. The earliest arrival is last in the log.
+    const jobs = [[100, 2300, 5300], [200, 2600, 4100], [0, 50, 2050]].map(offsets => {
+      const [arrivedAtMs, startedAtMs, finishedAtMs] = offsets.map(ms => 1_800_000_000_000 + ms);
+      return { arrivedAtMs, startedAtMs, finishedAtMs };
+    });
+    const sizeLog = log => spawnSync(bin, ["--size", "3000", "3", "--timing-log"], {
+      cwd: dir, env, timeout: 10000, encoding: "utf8", input: log.map(job => JSON.stringify(job) + "\n").join(""),
+    });
+    const sized = sizeLog(jobs);
+    assert.equal(sized.status, 0, "Timing log sizing failed");
+    // This prefix matches every epoch time in the log and any simulated one.
+    assert(!(sized.stdout + sized.stderr).includes("180000000"), "Timing log output has an absolute time");
+    const { observed, firstOnTimeSlots, comparisons } = JSON.parse(sized.stdout);
+    assert.deepEqual(observed, { maxWaitMs: 2400, maxTotalMs: 5200, lastFinishMs: 5300 });
+    assert.equal(firstOnTimeSlots, 3);
+    assert.deepEqual(comparisons.map(c => c.late), [2, 1, 0]);
+    const secret = "private-log-marker";
+    const rejected = sizeLog([{ ...jobs[0], note: secret }, ...jobs.slice(1)]);
+    assert(!(rejected.stdout + rejected.stderr).includes(secret), "Timing log error leaked a private value");
+    assert.equal(rejected.status, 2);
+    assert.match(rejected.stderr, /^row 1: expected only arrivedAtMs/);
+    assert(rejected.stdout === "", "Rejected timing log wrote to stdout");
+  }
   run(bin, "--init");
   for (const name of starter) {
     assert(readFileSync(join(dir, "first-export", name)).equals(

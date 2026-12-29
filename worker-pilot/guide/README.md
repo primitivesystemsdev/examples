@@ -19,6 +19,20 @@ the [FIFO calculation](../replay.mjs), the [six demo jobs](../scenarios.mjs),
 the controls and the styles. The charts run on your machine. The source
 and guide links open GitHub if you follow them.
 
+## Compare a timing log with the replay
+
+Expand **Use your own timings**, paste the three example lines and select
+**Replay timings**. At two slots
+the maximum wait is 200 ms, just as it was in the log. Change to one slot
+and replay. The predicted wait grows to 1,000 ms. The observed wait stays
+at 200 ms.
+
+For a real example, [time six local exports](../measure-exports.md#replay-a-measured-timing-log).
+Paste only the three numeric timestamps for each completed attempt. Use the
+same clock throughout. The log can be in completion order. Arrivals tied to
+the same millisecond keep their line order. The chart, plan and schedule
+leave out the original timestamps. They can still reveal patterns of demand.
+
 ## Save all rows
 
 Select **Save the full schedule as CSV** under the chart, then check

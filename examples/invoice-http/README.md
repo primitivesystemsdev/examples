@@ -6,6 +6,8 @@ can check it by hand. In a real app, keep a sum this small in the request.
 
 **Is the report ready yet?** A returning customer can check the original GET. For an open tab, [show when the result is ready](EVENTS.md) with server-sent events. Each check reads the same job and ends.
 
+Showing several invoices? [Watch two rows and clear late replies when accounts change](EVENTS.md#show-two-invoices-on-the-same-page).
+
 [server.mjs](server.mjs) connects Node’s `IncomingMessage` and `ServerResponse` to
 the [generated invoice route](../invoice-job/route.mjs). It uses Node’s built-in
 HTTP server and a UNIX socket in a private directory. It opens no TCP port.

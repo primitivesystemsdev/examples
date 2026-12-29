@@ -7,6 +7,8 @@ without the first agent’s conversation, checkpoint or tool call ID.
 **Already saved a forecast or lost the reply?** Go to [Check the original job](#check-the-original-job).
 Do not generate another worker.
 
+Already using the Responses API? [Replay a completion and a lost save reply](#queue-one-forecast-after-a-responses-api-completion) without an account.
+
 [The TypeScript example](forecast.mts) uses the OpenAI Agents SDK with a
 scripted model and tracing off. It needs no provider or API key. The SDK
 pauses for approval, serializes the run and restores it with a fresh agent.
@@ -140,6 +142,54 @@ permission at that moment. The owner keeps read access.
 Close the terminal. Even if you lost the reply, [check the original job](#check-the-original-job)
 in the same project. Don’t repeat the test. If `route-demo-1` is pending and
 you still want the sample result, follow the worker step there. Expect 6.23%.
+
+## Queue one forecast after a Responses API completion
+
+A shop approves a forecast after reviewing an assistant’s restocking note.
+Your poller and a webhook can both report the same completion. [The adapter](after-response.mjs)
+uses one saved request key for the approved revision, even after the app exits.
+
+Try the [offline replay](after-response.test.mjs) from the checkout root. Use Node
+24.24+ on 24.x or 26.15.1+ on 26.x. No SDK or API key is needed. The replay
+creates a temporary SQLite worker and deletes its own files on exit.
+
+```sh
+node --test examples/openai-agents-forecast/after-response.test.mjs
+```
+
+Expect two passing tests and `{"recovered":"pending","pending":0,"completed":1,"stockouts":623}`.
+The first app process saves the job and exits without a usable reply. A read
+finds it pending. A poll and webhook redelivery find the same job. A separate
+worker runs the calculation. Even removing a newline from the approved input
+produces a conflict under that key.
+
+### Connect a stored response
+
+Copy `after-response.mjs` beside your generated `forecast-worker/` folder.
+On your server, load the stored [Response](https://github.com/openai/openai-node/blob/v7.82.1/src/resources/responses/responses.ts#L1603)
+and its owner from your app. For a [completion webhook](https://github.com/openai/openai-node/blob/v7.82.1/src/resources/webhooks/webhooks.ts#L1536),
+verify the delivery first and use `event.data.id` to look up that response.
+Omit `event` for a poll or when the owner approves later. The helper makes no API calls.
+
+```js
+import { queueForecast } from "./after-response.mjs";
+import * as worker from "./forecast-worker/first-job/client.mjs";
+
+const saved = await queueForecast({ owner, response, event, loadApproval, worker });
+```
+
+Your `loadApproval(owner, responseId)` checks current permission and returns
+`null` or `{ owner, responseId, approved: true, key, input }`. Save the unique
+key and exact validated input bytes (`Buffer`) with that approval. Never let
+model text or delivery IDs choose either. Only a completed response with a
+matching approval can queue work. On success, `saved.receipt.status` is
+`pending` or `succeeded`. Run the worker separately for pending work.
+
+Lost the reply? After authorizing the read, call
+`worker.readJobStatusChecked(key, input)` on the same disk. Stop on any
+`!ok` result. An unknown outcome can hide a successful save. For a succeeded
+receipt use `worker.readJobResult(receipt)`. One saved job can still be
+calculated more than once after a crash. Use a repeatable calculation.
 
 ## Connect your own app
 

@@ -20,7 +20,7 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux, and a short private
 node --test examples/invoice-http/events.test.mjs examples/invoice-http/watch.test.mjs
 ```
 
-The HTTP test creates a new SQLite queue and a private UNIX socket. It submits 50, 75 and 125 cents, reads two pending replies, drops the session and checks that access stops. After restoring access it runs the selected job and reads `ready`. The original GET then returns three entries totaling 250 cents. The page test simulates reconnects, late events and the Back button. It doesn’t launch a browser.
+The HTTP test creates a new SQLite queue and a private UNIX socket. It submits 50, 75 and 125 cents, reads two pending replies, drops the session and checks that access stops. After restoring access it runs the selected job and reads `ready`. The original GET then returns three entries totaling 250 cents. The page test uses a real BroadcastChannel and simulates reconnects, late replies, hidden tabs and the Back button. It doesn’t launch a browser.
 
 To see one client reconnect to the HTTP route, [run the local EventSource check](../watch-invoice/SKILL.md#try-one-open-tab). A separate process finishes the job between requests. The check uses Node’s experimental EventSource and simulates the page.
 
@@ -72,6 +72,77 @@ Serve [watch.mjs](watch.mjs) as a browser module on the same origin. The page ne
 </script>
 ```
 
-The module watches one report at a time. It closes the connection on `ready`, clears the old state on page hide and checks again when the browser restores the page. On sign-out, account switch or unmount, call `stop()` in every affected tab **before** showing another account. The module can’t detect a sign-out elsewhere. Two owners can both have a report called `november`.
+With two arguments, a new watch replaces the previous one. It closes on `ready`, clears the old state on page hide and checks again on restore. Call `stop()` before leaving the view or changing accounts. If another tab can change the signed-in account, use the guarded example below, even for one row. Two accounts can both have an invoice called `november`.
+
+### Show two invoices on the same page
+
+Use one guard for the account and a different status element for each invoice.
+Open the guard **before** asking the server for the current account’s confirmed
+IDs. Reusing an element cancels just that row, including a pending result read.
+
+```html
+<p>November <span data-invoice="november" role="status"></span></p>
+<p>December <span data-invoice="december" role="status"></span></p>
+```
+
+Save this module beside `watch.mjs`. Call `showInvoices(confirmIds)` from your
+app. Supply a function that takes an AbortSignal and returns the signed-in
+account’s confirmed IDs from your server, or an empty array if signed out.
+
+```js
+import { guardSession, tellTabs, watchInvoice } from "./watch.mjs";
+
+let view;
+export async function showInvoices(confirmIds) {
+  view?.stop();
+  const current = guardSession();
+  view = current;
+  if (current.signal.aborted) return;
+  const ids = await confirmIds(current.signal);
+  if (current.signal.aborted) return;
+  for (const row of document.querySelectorAll("[data-invoice]")) {
+    const id = row.dataset.invoice;
+    if (!ids.includes(id)) continue;
+    watchInvoice(id, async (state, signal) => {
+      row.textContent = state ?? "";
+      if (state !== "ready") return;
+      try {
+        const url = new URL(`/invoices/${id}`, location.origin);
+        const response = await fetch(url, { signal, cache: "no-store", redirect: "error" });
+        if (response.status !== 200) throw new Error();
+        const { status, result } = await response.json();
+        if (status !== "succeeded" || !Number.isSafeInteger(result?.total)) throw new Error();
+        if (!signal.aborted) row.textContent = `${result.total} cents`;
+      } catch {
+        if (!signal.aborted) row.textContent = "Check the original report.";
+      }
+    }, row, current.signal);
+  }
+}
+
+export function clearInvoices() {
+  view?.stop();
+}
+
+export async function changeAccount(change) {
+  clearInvoices();
+  try { await change(); } finally { tellTabs(); }
+}
+```
+
+- Use `changeAccount` around your existing sign-out or account switch. If it
+  redirects, call `tellTabs()` on the destination page too. On unmount,
+  call `clearInvoices()` without notifying other tabs.
+- The guard clears rows on page hide, when the tab becomes hidden or when it
+  hears another tab. Call `showInvoices` again when visible, including after
+  Back. Wait for any account switch to finish first. Handle failed confirmation
+  in the app and leave the rows blank. Never reuse a cached list of IDs.
+- BroadcastChannel sends only a reset. Delivery can be delayed and is limited
+  to the same origin and storage partition. A session expiry or sign-out on
+  another device sends nothing. Connect the same cleanup to your app’s session
+  changes and check access on **every** GET. Without BroadcastChannel, the
+  guarded view stays off. Offer the original authenticated GET.
+
+Each pending row opens an EventSource. On a long list, watch just the selected report.
 
 A 401 or 503 from the status route ends the watch with `unknown`. A network interruption can trigger a reconnect. Neither tells you whether the worker finished. Check the original GET as the same owner. Only that request returns the result. Don’t put amounts or report contents into the event stream.

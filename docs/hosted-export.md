@@ -118,6 +118,8 @@ On success, the client matched every CSV byte, saw an anonymous download refused
 
 The output also includes the file's SHA-256, the anonymous HTTP status and timings. It leaves out the CSV, the token and the trial, run and file IDs.
 
+**No `--save-csv`?** [Keep the complete receipt and try the same 200 synthetic totals offline](#use-the-fixed-totals-without-a-csv). Don’t run another export.
+
 **If you chose to save**, the CLI verifies the exact 1,593 bytes, requests deletion and confirms token revocation first. It then prints the hosted receipt as JSON and tries to save the file. The JSON doesn’t confirm the save. Look for exit code 0 and this line on stderr.
 
 ```text
@@ -150,6 +152,23 @@ If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-fro
 
 For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
 
+## Use the fixed totals without a CSV
+
+The npm and Python clients print a receipt but don’t save it. If the command exited 0 without `--save-csv`, save **the complete JSON from that launch’s stdout** as a new `receipt.json` in a private folder before closing the terminal. The excerpt above omits required fields. If you lost the reply or cleanup is uncertain, [stop and check the original attempt](#recover-a-command-line-or-api-request). Don’t launch again. If you have a confirmed CSV, [check the file itself](#check-all-200-rows-and-stage-your-own-calculation-offline).
+
+Use Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs). Use the checkout’s `examples/` folder or save both scripts side by side. The older `sample-totals-f9f7a805` ZIP requires a CSV.
+
+From the folder with your saved `receipt.json`, set `examples` to the absolute path of the folder with both scripts. This check runs offline.
+
+```sh
+examples="/absolute/path/to/checkout/examples"
+totals=$(node "$examples/sample-totals.mjs" --sample-from-receipt receipt.json)
+```
+
+Expect exit 0 and `Synthetic totals only, receipt fields match. No CSV checked.` on stderr. A fixture is labeled separately. Stop on error.
+
+The script generates the same 200 totals for every matching receipt and checks the fixed sample’s byte count and SHA-256 against the JSON. It can’t authenticate the receipt, identify your run or restore a file. [Count the totals over 1,000](#how-many-totals-exceed-1000) in this shell. If you restart before saving `sample.json`, repeat only the local check above.
+
 ## Check all 200 rows and stage your own calculation offline
 
 **Browser download?** [Check the saved evidence](#check-a-browser-download-after-expiry) first if you have it. For the default 200 rows, [turn the CSV into `sample.json` and `report.mts` in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample). The page checks every byte locally. Run the Node command it shows, then [try it on a local worker](#how-many-totals-exceed-1000).
@@ -158,7 +177,7 @@ To check a browser download in the terminal instead, use the CSV alone. Omit `re
 
 **First-worker (including 0.33.0) or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python)?** Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it.
 
-Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [14 KB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/sample-totals-f9f7a805) contains [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. Read both, then choose one way to run them. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
+Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [14 KB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/sample-totals-f9f7a805) contains [sample-totals.mjs](https://github.com/primitivesystemsdev/examples/blob/f9f7a8051447f2009099c687ba75c93fd939e269/examples/sample-totals.mjs) and [check-job-input.mjs](https://github.com/primitivesystemsdev/examples/blob/f9f7a8051447f2009099c687ba75c93fd939e269/examples/check-job-input.mjs) side by side. Read both, then choose one way to run them. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
 
 **Without a checkout**, open a terminal in the private folder that holds the confirmed `report.csv`. You need `curl`, `shasum` and `unzip`. This block downloads one ZIP from GitHub into a new `check/` folder and unpacks it only if the checksum matches.
 
@@ -192,11 +211,11 @@ Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. Wit
 
 ### How many totals exceed 1,000?
 
-The next commands create the completed local request that staging needs. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
+The next commands create the completed local request that staging needs. Use the 200 sample totals as input. Keep a calculation this small inline in a real app.
 
 **Downloaded `sample.json` and `report.mts`?** Start in the private `calculation/` folder with both files. Use Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Define `run_totals_worker` below, then [use the two files](#use-the-two-files) without recreating them. With a checkout, set `examples` to the absolute path of its `examples/` folder first.
 
-If you checked the CSV in the terminal, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
+If you checked the CSV or receipt in the terminal, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
 
 **Without a checkout**, npm 11 can download 0.67.0 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
 

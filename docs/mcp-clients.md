@@ -92,28 +92,29 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?
 
-**If MCP Center already lists `primitive-worker-planner`**, check its command before you enable it. [DeepChat merged the preset](https://github.com/ThinkInAIXYZ/deepchat/pull/2895) on the development branch. It starts off disabled on a fresh install. The preset uses npm 11 and First Worker 0.66.1. Under **Settings → Toolchains**, check for Node 24.24+ on 24.x or 26.15.1+ on 26.x. If you've already added that name, check your own settings. Skip adding another server.
+Open the global **MCP Center**. From an agent's panel choose **Open MCP settings**. On a fresh install the [MCP switch starts off](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/mcp/settings.ts#L496). Turn it on only if you want global MCP access. Agents without a restricted server list can inherit enabled servers. Search for `primitive-worker-planner` or `worker_planner` before adding anything.
 
-In [DeepChat 1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), check the global **MCP Center** first. If Worker Planner is already there, use its name and skip setup. Otherwise choose one configuration.
+- **Already listed?** Review its command and skip adding a duplicate. [DeepChat merged the preset](https://github.com/ThinkInAIXYZ/deepchat/pull/2895) on the development branch. It starts disabled and uses the same [npx arguments](../examples/worker-planner/deepchat.json) as the npm option below. An existing entry may have different settings.
+- **Need to add it?** [DeepChat 1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0) needs manual setup. Pick one configuration below. Choose **Add**, paste the single server into **JSON Configuration** and choose **Parse & Continue**. Review the command and arguments before **Submit**.
 
-- **Bundled Node 24.22.1** — [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the JSON DeepChat accepts. Keep the folder in place. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even when the command includes a full path.
-- **Already using Node 24.24+ on 24.x with npm 11** — check **Settings → Toolchains** for the System or Custom installation. Copy [deepchat.json](../examples/worker-planner/deepchat.json). This runs `npx`, which can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this option. Changing toolchains affects other tools.
+Check **Settings → Toolchains**. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even for an absolute path. Changing it affects other tools.
 
-If MCP is enabled, choose **Add**, paste just that one server into **JSON Configuration** and select **Parse & Continue**. Check the command and each argument before **Submit**. Enable the server only if you want it available globally. Check the agent’s allowed servers too. Keep approval prompts on.
+- **Bundled Node 24.22.1** — [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
+- **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — use [deepchat.json](../examples/worker-planner/deepchat.json). Enabling this connection can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this command.
 
-The planner starts no jobs. Your model provider may see the inputs and results. Try this synthetic prompt.
+**Test without sending a chat message.** Enable the reviewed server. Keep approval prompts on. Wait for **Running**, then select the [wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) on that server. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
 
-```text
-Call only compare_worker_counts on Worker Planner. Don't run commands or read files.
+```json
 {"source":"timings","deadlineMs":24000,"maxWorkers":3,"jobs":[{"arrivalMs":0,"runMs":18000},{"arrivalMs":6000,"runMs":18000},{"arrivalMs":12000,"runMs":18000}]}
-How long does the last person wait for their file? Repeat with deadlineMs 23999, then 17999.
 ```
 
-The third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds in line and 18 doing the work. Look for `firstOnTimeSlots` of **2**, then **3**, then **null**. At 17,999 ms every export is too slow even with an empty queue.
+Look for “The smallest count that meets every deadline is 2.” The third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds waiting and 18 doing the work. Change only `deadlineMs` to `23999` and execute again. Now it takes three workers. At `17999`, all three exports miss even without waiting. This assumes equal worker speeds and no startup or retry delays.
+
+If the wrench shows zero, open **More → MCP diagnostics** and check **Connection**. After correcting the toolchain, switch just this server off and back on. If the direct call works but chat can't see the tool, check that agent's allowed servers. A model provider may see chat inputs and results.
 
 [Check each row in the chart or terminal](../worker-pilot/README.md#when-does-each-export-start). At 23,999 ms, request 3 is due at 35,999 and finishes at 36,000. To check private timings, keep the input and the CSV on your machine.
 
-To try one real local CSV on a shared private disk, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with a supported Node and npm. The starter handles one job at a time. To disconnect, disable or remove only the server you added.
+To try one real local CSV on a shared private disk, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with a supported Node and npm. The starter handles one job at a time. When done, turn off any server you enabled for the test and restore the original MCP switch setting.
 
 ## Test a first Node.js worker without MCP
 

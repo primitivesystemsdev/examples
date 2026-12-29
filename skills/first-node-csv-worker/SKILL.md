@@ -13,13 +13,13 @@ Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). As
 
 ## Try an app function before choosing a queue
 
-Use a pure export in a trusted app.
+Trusted pure export. Quote Next.js segments `(reports)` and `[id]`. Substitute your path and export throughout. No framework APIs or aliases.
 
-`src/sum.mts`
+`app/(reports)/[id]/sum.mts`
 ```ts
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 ```
-`src/report.mts`
+`app/(reports)/[id]/report.mts`
 ```ts
 import { sum } from './sum.mts'
 export const buildReport = (cents: number[]) => ({ total: sum(cents) })
@@ -27,13 +27,13 @@ export const buildReport = (cents: number[]) => ({ total: sum(cents) })
 
 In the app package, get explicit approval to install and run this CLI. Piped JSON can skip npm’s prompt. Stop if unavailable.
 ```sh
-printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './src/report.mts#buildReport'
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport'
 ```
 Expect `review` and `inputBytes: 11`. This checks the path and JSON without loading code or creating a queue. It cannot verify exports or types. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logging, network or side effects. Get separate approval to run with your privileges, write temporary files and print the result.
 ```sh
-printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.61.2 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000
+printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000
 ```
-Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` measures elapsed time for one call including waits. It excludes startup, parsing and saving. Measure CPU and typical latency separately. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before deleting leftovers. Stop here.
+Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` includes waits, excludes startup, parsing and saving. One call cannot establish CPU use or typical latency. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Exclude `.first-worker-try-*` from Git and builds. Ask before deleting leftovers. Stop. For a requested [new worker](#use-an-existing-typescript-or-javascript-function), reuse the entry.
 
 ## Choose a queue
 
@@ -212,26 +212,26 @@ Pure named ESM export, async OK. Use extensions, no aliases, `.mts` in CommonJS.
 
 Existing worker? Skip setup. Keep queue, dependencies and files. Check `job.json`. [Changed entry](#recover-or-change-the-function)? New label.
 
-Before staging standalone `.ts` or `.mts`, pick one static check. Use forward slashes.
+Before staging standalone `.ts` or `.mts`, pick one static check. Skip both for runtime imports. For route groups use npm or gh first-worker v1.32.0.
 ```sh
 gh first-worker check './src/report.mts#buildReport'
 ```
 Or use npm.
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --check-entry './src/report.mts#buildReport'
 ```
 Stop staging on failure. Rejected imports may work locally. Check callability, paths, dynamic imports, `require()` and side effects separately.
 
-Local setup also accepts `.mjs` and Node-loadable imports. With approval run once in the app package, routes unmounted. Use [gh v1.19.0](#run-a-first-typescript-worker-in-vs-code) `gh first-worker init './src/report.mts#buildReport'` or npm.
+Local setup accepts `.mjs` and imports. Ask first. Run once in the app package, routes unmounted. Or with [v1.32.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/170630af81ddf013b7f997466b8fdc9ee281421c), run `gh first-worker init './app/(reports)/[id]/report.mts#buildReport'`.
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --init --from './app/(reports)/[id]/report.mts#buildReport'
 ```
 
 ## Check the input and preview the result
 
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. For synthetic `sample.json` require `ok: true` and check fields.
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --check-input < sample.json
 ```
 Ask to run reviewed code and imports with your privileges. No secrets, logs, network or side effects. Preview lacks timeout and receipt. On 0.15.0+ require exit 0 and `{"status":"loaded"}` before saving.
 ```sh

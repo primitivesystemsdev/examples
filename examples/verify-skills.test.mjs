@@ -39,7 +39,9 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref149 = "c61a24f63b6d7fa58e99e22439ad52ece924ffad";
-const guide149 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide149 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.49.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref148 = "fc52429e6555ad75d935feee54ed264aa3e76416";
 const guide148 = name => name === "approved-job-receipt"
   ? new URL("./fixtures/approved-job-receipt-1.48.0.txt", import.meta.url)
@@ -415,6 +417,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide144("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide145("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide149("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide146("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1781,7 +1785,9 @@ test("the temporary app trial separates review from permission to run imports", 
   const node = readFileSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), "utf8");
   assert.doesNotMatch(beforeNewWork(node), /--try-function/);
   const trial = node.split("## Try an app function before choosing a queue")[1].split("## Choose a queue")[0];
-  const command = "first-worker@0.61.2 --try-function './src/report.mts#buildReport'";
+  const entry = "'./app/(reports)/[id]/report.mts#buildReport'";
+  const command = "first-worker@0.69.0 --try-function " + entry;
+  assert.ok(node.includes("first-worker@0.69.0 --init --from " + entry));
   const [intro, review, run, extra] = trial.split(command);
   assert.match(intro, /explicit approval to install and run/);
   assert.doesNotMatch(intro + review, /--run-trusted/);
@@ -1811,6 +1817,9 @@ test("check restored exports and lost March replies before picking up work", () 
   assert.match(csv, /fields: 4.*succeeded[\s\S]*fields: 0.*pending.*idle.*work november/);
   assert.match(node, /@primitivesystemsdev\/first-worker@0\.51\.0 --init/);
   assert.match(fastapi, /demo\.py receipt march[\s\S]*separate approval[\s\S]*demo\.py finish march/);
+  const march = fastapi.split("**March demo CSV.**")[1].split("Owner 1 is fictional.")[0];
+  assert.match(march, /succeeded.*--save-csv FILE.*only if listed.*--check-csv FILE.*if listed/);
+  assert.ok(march.includes(String.raw`payment_cents,matched,minimum_invoices\r\n125,yes,2\r\n`));
 });
 
 test("verify the 1.42.0 Node sync and Copilot pin without changing the default", t => {

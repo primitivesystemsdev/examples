@@ -21,7 +21,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "5682bf13842d6446ff3cebcb6f6efa86e6a6246326a0021a2c0a96e5463dfd82";
+const workerSource = "dabbe89004f07869953324091883b47dff587ed50aa6e885d8bdd2eda0f6641b";
 const django = "first-django-worker";
 const djangoSource = "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba";
 const approval = "approved-job-receipt";
@@ -60,7 +60,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "37f4de9dfec265da4223e95bceb4bbdb8654090848e3392f3655e0dae3874a2f";
+const forecastSource = "a9bcff8e7c6a49ef68db28d570bd467b86110ed0fcd15c0596b8058d68809543";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -2488,6 +2488,9 @@ const githubCopies = new Map([
 const sharedFixtures = new Map([
   // Both approval files were identical from 1.29.0 through 1.48.0.
   [approval148, "1.48.0"],
+  // The Node and FastAPI guides were unchanged from 1.47.0 through 1.49.0.
+  ["37f4de9dfec265da4223e95bceb4bbdb8654090848e3392f3655e0dae3874a2f", "1.49.0"],
+  ["5682bf13842d6446ff3cebcb6f6efa86e6a6246326a0021a2c0a96e5463dfd82", "1.49.0"],
   ["4d07c4c955dd80733f8e182ad87e05c1c3c04bf1295096ba1d384d6c52e6be63", "1.47.0"],
   ["c9dcde40aba1a1b22138b4765ffb749b0cf22cc02afc6d544939afbd2c9e1757", "1.46.0"],
   ["c9faae72a165453e5f0155e4d2579342e848d9e362adf57a2b671d1889ad3991", "1.46.0"],

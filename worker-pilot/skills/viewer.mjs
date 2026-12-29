@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "72c59e320719ce063c047ab6add305fd5f3c4b35",
-  tag: "skills-v1.50.0",
-  version: "1.50.0",
+  commit: "4e4f286ee66088bc152a34d321043675c6d1cff9",
+  tag: "skills-v1.51.0",
+  version: "1.51.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,24 +15,24 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "ac1ac59549daf1e7b966a90e7d2f303f98dad163af9c348d8f5057c2f7962b7d",
-    withRepoId: "cd347fbeb4ed23049c1597fafb204a97a8531ff13c2d33b6b7bcfddf952b6255",
-    pinned: "4bca9294c22d80186309c57a6ec6f7ad8e8fe72753f001f23ce521b87c6eeb88" }],
-  ["first-postgres-worker", { ...examplesZip, sha: "e8c5e747d75af316f91489fcded8b82fdd63921fd0271b1caafad58448d92606",
-    withRepoId: "17ea72ed67c954dbe97fc3b3db79d5260133498049a4817cea2b09926c9bdcb8",
-    pinned: "dfdf5dad90131c07600184df45dc0ad38d459c1814e63623bcaf2d3b1eded1f9" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "6bcce640603b7b1103b3e3136aae0853fbdf85373830de8eea73031326c662dc",
+    withRepoId: "8c5eac1b79f6e7ee51f1e1046be1675f06aae81110a367c98f84cab9ebad5f12",
+    pinned: "03cbd0844ccb28102c3b4a71bd8c98dc408f4972b47c30c1eed9cbce62e9f809" }],
+  ["first-postgres-worker", { ...examplesZip, sha: "1598ca3553f8bf81ed7af8d909b9708c6dcb769cd0aa2084840be991de465077",
+    withRepoId: "fdf7e910dc981e70493c1e28e177ea032926ee77d0d79ed7dfd923ebb42346b5",
+    pinned: "423a75c83cf21f12a5c3f144ecf8768a065d86d618d5a89e63d747fe7446fbb9" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "0f910094771438cb5af8b807aa6cf28a0383ec4b4d91a1a23b797133082b1d72",
-    withRepoId: "d47eceb453106724518c3126a8e0650d48fdc107818a775901cb465d9cee07ea",
-    pinned: "7746992d11a48af58bd0cc2b892c3fac49b3f234e534848e5840dbad0533f0f7" }],
-  ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    withRepoId: "7d2ea1c0558c08e3cec278011f06be1373e9cbbbd79c1c7e818a495acb20cb43",
-    pinned: "9adbaa113990944b0233df29101a977345e77e24c2a9b5eabae8efa24571396c" }],
+    withRepoId: "052fc226219cf83aae737e228029b8575755f4104489bd377e7cbc2275040c72",
+    pinned: "37c39a9ad30417f3b9e00df02a353e07e7a940079c51fb83e1daaeb824d9ec66" }],
+  ["first-django-worker", { ...examplesZip, sha: "e8e37cb0775ddb7c909736b1481dd9c8a2ac0046a382045c398ba303e75275a1",
+    withRepoId: "1f0b81eb96ac0018a25db4a1ccfc0f118755f237d7a63bb8fbd4c9c9772856c5",
+    pinned: "79afdb932b9d015716b56f958bdf0fbb8f3e3826243ffdfce4ca09da0664740d" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "14a54920c16736aa1857da79bc9ec467bfbeae4d78a201b8569242c4ab69c338",
-    pinned: "b4b78783bfb5578d89b626a282154d2cc5f81fb716aa40bec0a2ef232a251ade" }],
+    withRepoId: "0b7208e86a0a169c899e6e7c864c83dea18d57f3952e924f1e1104565f8ff51a",
+    pinned: "1a9452befa809cdaef1fb198d8a4ab438f7bc4f2819a94102369f74a78978398" }],
   ["approved-job-receipt", { ...examplesZip, sha: "18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b",
-    withRepoId: "9c8051b19fe7d27799e07acb07cca20d98ef5ccdca072146542ad300286b76cb",
-    pinned: "580ca2290982b3260f7539b5fff4dcdbec01d89b42fd0343ad416d954886d620",
+    withRepoId: "22510c947f5d88dfcc1708e792e7589afd1eceeb23f23b3b703b6d284b11d054",
+    pinned: "94e8e0b1e78fdddd8b2762780c34740e3f271e4585703a74c587922b9692a5f2",
     acceptance: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -83,10 +83,19 @@ const examples = {
     },
   },
   "first-django-worker": {
-    summary: "Check whether enqueue() still does the work inside the view. Use the existing task backend where possible and test what happens after a commit.",
+    summary: "Find out why enqueue() still blocks your view. If the invoice demo might already have saved March, check that request first.",
     question: "My Django view calls enqueue() but still waits. Can you check the backend and when the work starts before we change the app?",
     text: "Follow a Django task through a commit",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
+    ask: "Ask why the view waits",
+    topic: "Django backend",
+    other: {
+      question: "I lost the reply for owner 1’s march-close in the Django invoice demo. Show me how to read the original queue without submitting again. If it says READY, how do I check whether a worker is active and whether this copy supports --work-demo? Don’t run a worker or change anything.",
+      text: "Read the original March request",
+      link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#finish-one-saved-request",
+      ask: "Check a lost reply",
+      topic: "March recovery",
+    },
   },
   "first-nextjs-export": {
     summary: "Use the original checkout and browser session for a missing CSV. Generate CSV starts a new request. Choose PostgreSQL for live orders in an existing app.",
@@ -206,6 +215,7 @@ function render(event) {
   byId("copilot-files").textContent = copilot ? "git ls-files --full-name --cached --others -- " + paths.join(" ") : "";
   byId("copilot-get").textContent = copilot ? "/skills get " + guide : "";
   byId("name").textContent = guide;
+  byId("django-demo").hidden = guide !== "first-django-worker";
   byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;
   byId("own-report").hidden = guide !== "first-node-csv-worker";

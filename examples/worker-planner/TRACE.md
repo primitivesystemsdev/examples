@@ -7,6 +7,49 @@ A deadline one second shorter takes three workers.
 `compare-trace.mjs` calls the local Worker Planner MCP tool over stdio.
 It replays timings without running jobs, starting a queue or using a model.
 
+## Try a new deadline for two customers
+
+Have the final summary from [the two-customer example](../first-worker-package/README.md#can-two-customers-run-this-report-at-once)?
+Keep the exact stdout of `--size 100000 2 --trial-arrivals 0,0` in a private
+file outside the checkout. To save it on the first run in Bash or Zsh,
+set `pair=$(mktemp)` first. Stop if that fails. In the example, change
+the closing `)` to `) > "$pair"`. Stop on any error. That example runs
+your trusted function twice. The replay below never runs it again.
+
+Use the same shell. If you already saved the summary, set `pair` to its
+absolute path. Keep the file private. It reveals both rounded calculation
+times. Never use the raw `--try-function` output here or paste it into chat.
+
+From the root of the examples checkout with Node 24.24+ on 24.x or
+26.15.1+ on 26.x, run this offline. No install or build is needed.
+
+```sh
+node examples/worker-planner/replay-pair.mjs --ask 3< "$pair"
+```
+
+The `3<` reads the summary separately so you can type new deadlines in
+milliseconds. Press Enter on a blank line to finish. For 70 and 30 ms
+of work, try 100, 99 and 69. One worker fits at 100, two are needed at
+99 and the first report alone misses 69.
+
+To open the comparison in an MCP Apps host, print the arguments for
+`compare_worker_counts`. Use a new deadline or omit `99` for the original.
+
+```sh
+node examples/worker-planner/replay-pair.mjs --mcp 99 < "$pair"
+```
+
+Share the printed arguments only if the host may see the timings. Use
+the chart slider to compare one worker with two. For a local text answer
+only, omit `--mcp`.
+
+With both arrivals at zero, the second report waits for exactly the first
+report's run time on one worker. Subtract that wait from the last finish
+to get the other duration. The command checks both against the complete
+summary, including its final newline. Other arrivals and inconsistent summaries
+are rejected. The calls ran sequentially. This models simultaneous requests
+and excludes startup, saving, retries and contention.
+
 ## Try the three reports
 
 Start at the root of a trusted checkout of [the examples repository](https://github.com/primitivesystemsdev/examples).

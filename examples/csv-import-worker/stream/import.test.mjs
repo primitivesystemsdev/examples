@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-test("resume by record and replay a batch committed before its checkpoint", t => {
+function fixture(t) {
   // Stay beneath stream/ to use the optional parser only in this test fixture.
   const cwd = mkdtempSync(join(import.meta.dirname, ".trial-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -18,10 +18,17 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
     const result = spawnSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 30_000 });
     assert.ifError(result.error);
     assert.equal(result.status, exit, result.stderr);
+    if (args[1] === "preview") assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE|98765432/);
+    if (exit) assert.equal(result.stdout, "");
     return exit ? result.stderr : result.stdout;
   }
   const cli = fileURLToPath(new URL("../../first-worker.mjs", import.meta.url));
   run([cli, "--init", "--from", "./invoices.mjs#parseInvoices"]);
+  return { cwd, run };
+}
+
+test("resume by record and replay a batch committed before its checkpoint", t => {
+  const { cwd, run } = fixture(t);
   run(["stream/sample.mjs"]);
   const file = join(cwd, "stream/demo.csv");
   const size = statSync(file).size;
@@ -35,9 +42,11 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   const pending = job("request");
   assert.deepEqual(pending, { id: "demo", status: "pending", rows: 0, offset: 0, size });
   assert.deepEqual(job("check"), pending);
+  assert.deepEqual(job("preview"), { status: "previewed", rows: 1001 });
   const first = job("work", "--once");
   assert.equal(first.rows, 500);
   assert.equal(first.status, "partial");
+  assert.deepEqual(job("preview"), { status: "previewed", rows: 1001 });
   assert.deepEqual(job("status"), first);
 
   const billing = join(cwd, "billing.sqlite");
@@ -116,4 +125,38 @@ test("resume by record and replay a batch committed before its checkpoint", t =>
   renameSync(billing, current);
   unconfirmed();
   assert.equal(existsSync(billing), false);
+});
+
+test("preview checks the whole saved file without applying or echoing fields", t => {
+  const { cwd, run } = fixture(t);
+  const progress = join(cwd, "stream/progress.sqlite");
+  const preview = (id, exit) => run(["stream/import.mjs", "preview", id], exit);
+  preview("missing", 1);
+  assert.equal(existsSync(progress), false);
+
+  const header = "invoice_id,amount_cents,note\r\n";
+  const row = i => `"PRIVATE-${i}","98765432","café, ""quoted""\r\nPRIVATE"\r\n`;
+  const prefix = header + Array.from({ length: 5000 }, (_, i) => row(i + 1)).join("");
+  for (const [id, csv, failure] of [
+    ["clean", prefix + row(5001)],
+    ["repeat", prefix + row(1), /data record 5001.*data record 1\./],
+    ["same", header + row(5) + row(5), /data record 2.*data record 1\./],
+    ["bad", header + row(1) + "PRIVATE,01,note", /Invalid data record 2/],
+    ["quote", header + row(1) + 'PRIVATE,1,PRIVATE"oops', /Invalid CSV at data record 2/],
+    ["broken", header + row(1) + 'PRIVATE,1,"PRIVATE', /Invalid CSV at data record 2/],
+  ]) {
+    const path = join(cwd, "stream", id + ".csv");
+    writeFileSync(path, csv);
+    run(["stream/import.mjs", "request", id]);
+    const before = readFileSync(progress);
+    if (failure) assert.match(preview(id, 1), failure);
+    else {
+      assert.deepEqual(JSON.parse(preview(id)), { status: "previewed", rows: 5001 });
+      writeFileSync(path, csv.replace("98765432", "98765431"));
+      assert.match(preview(id, 1), /Snapshot changed/);
+    }
+    assert.deepEqual(readFileSync(progress), before);
+  }
+  assert.equal(existsSync(join(cwd, "first-job/requests.sqlite")), false);
+  assert.equal(existsSync(join(cwd, "billing.sqlite")), false);
 });

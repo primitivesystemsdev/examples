@@ -195,6 +195,10 @@ import root. For your own function, follow [Adapt the calculation](app_jobs/READ
 in `report_jobs/README.md`. The example passes a Pydantic model to
 `reports` with `batch_model=Sales` and wraps the function in `calculation.py`.
 
+Already saved a synthetic result with that model? From the examples checkout,
+[check your TypeScript port against the Python totals](../../examples/fastapi-match/README.md#check-your-own-totals)
+before deciding whether to host it.
+
 [Connect the router](app_jobs/README.md#connect-your-existing-app)
 only after wiring your own authentication and approval checks. Use a fresh,
 private SQLite file on one persistent local disk. Give both processes the
@@ -372,16 +376,20 @@ You can edit the input and the calculation in one Python file. If your app
 already has a worker that can finish this job, start there.
 The wheel includes a terminal helper. You can also [start from a ZIP](#run-a-batch-without-http).
 
-Download [the 0.0.7 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-291a5c5d/primitive_fastapi_forecast_demo-0.0.7-py3-none-any.whl)
+**Does your function import local helpers?** To keep a later edit from changing
+the answer, [save the package with the input](../../examples/python-project-job/README.md).
+That path uses the same wheel directly. Skip the generator below.
+
+Download [the 0.0.8 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-d1a486ff/primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl)
 into an empty private directory outside your app. Use Bash or Zsh, CPython
 3.11+ with SQLite, and `shasum`. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/291a5c5d5aceb4790ec8917c1a2502a06e5547bc/python).
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/d1a486ff4c4e955f81c1fcbdf9e9263d24f50a3a/python).
 Check the digest against a trusted copy before running the generator.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.7-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl
 check_calculation_wheel() {
-  printf '%s  %s\n' '46b0fd82196ce5c0eac1732c27d4fc8b443d64657001b99865ec4a3412e69955' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' 'fc087366bebf9ab1f2aa4a84e2b3598abc494686d749ad2c0325388b59efc5b0' "$wheel" | shasum -a 256 -c -
 }
 check_calculation_wheel &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
@@ -401,7 +409,7 @@ approve again.
 **Already generated `my-worker/` with `--calculation`?** Skip the ZIP.
 If you started FastAPI there, stay with the [API commands](#use-the-fastapi-endpoints).
 For a fresh project, enter `my-worker/`. If `run_batch.py` is missing
-(as in 0.0.6), save [run_batch.py](run_batch.py) beside `first_worker/`.
+(as in 0.0.1 and 0.0.6), save [run_batch.py](run_batch.py) beside `first_worker/`.
 Never overwrite an existing helper. Review it and the timesheet, then
 [choose your function](#try-an-existing-function-with-its-python-packages).
 
@@ -479,6 +487,43 @@ try counting timeouts.
 Return 1–24 named integer totals. The worker checks `first_worker/model.py`
 and `first_worker/local.py` for changes. It cannot check your interpreter
 or installed packages. Keep those unchanged until the job finishes.
+
+**Already have an `async def` report?** The CLI calls `calculate` synchronously.
+Use `asyncio.run` in that wrapper to get the result. In a fresh batch folder,
+replace `first_worker/model.py` with this example. It replays three approved
+shifts through an async iterator so the worker needs no live database cursor.
+
+```python
+import asyncio
+
+INPUT = (30, 45, 75)
+
+
+async def total_minutes(rows):
+    total = 0
+    async for minutes in rows:
+        total += minutes
+    return {"minutes": total}
+
+
+async def approved_rows(shifts):
+    for minutes in shifts:
+        yield minutes
+
+
+def calculate(shifts):
+    return asyncio.run(total_minutes(approved_rows(shifts)))
+```
+
+For a coroutine that takes a regular tuple, use `return asyncio.run(report(shifts))`
+inside `calculate`. Keep this wrapper in the terminal worker, outside the
+app's event loop. [Prepare and approve one batch](#prepare-and-approve-one-batch).
+Use the standard-library pickup for this example. Expect `{"minutes": 150}`
+from `status`, even after closing the terminal.
+
+If you saw `coroutine ... was never awaited`, check `receipt` and `status`.
+Keep the original folder unchanged and don’t approve that batch again.
+Test the wrapper in a fresh folder with synthetic input.
 
 **Already using Injex?** Keep one scope per day and save both totals in
 one batch. In a freshly extracted batch folder, review the
@@ -624,7 +669,9 @@ Repeat `status` for the saved result. Expect `{"minutes": 150}`.
 
 For your own package, copy only its reviewed Python sources and adjust the
 file list. Keep the copy unchanged. The worker checks `model.py` and
-`local.py` for changes, but doesn't track imported helpers.
+`local.py` for changes, but doesn't track imported helpers. If you need to
+edit the originals while work waits, [stage a package snapshot](../../examples/python-project-job/README.md)
+for your next batch.
 
 #### Approve a small CSV before it changes
 

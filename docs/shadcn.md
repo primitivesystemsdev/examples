@@ -1,6 +1,6 @@
 # Find a background worker with shadcn MCP
 
-**Importing a CSV on one machine?** For a lost reply, [check the original batch](#check-which-csv-was-saved) before setup. For a new sample, [preview the 11 files](#import-three-invoices).
+**Importing invoices?** [Choose a CSV worker or check an interrupted import](#choose-a-csv-importer). Preview duplicates before the first batch commits.
 
 **Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
 
@@ -12,39 +12,89 @@
 
 To try the report outside an app, [download the worker and its sample](../examples/own-function/quick-report.md). The ZIP uses the same file layout. Keep its sample queue separate from your app.
 
-[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save a project alias](#save-a-project-alias). Both routes install the same files.
+[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. The [1.8.0 project alias](#save-a-project-alias) still offers five items. Use GitHub for `csv-batch-worker`.
 
 After a lost POST reply, use only GET with `report-route.mjs`, which checks the input snapshot stored on your server. With `requests.mts`, the browser supplies the input, so [confirm the exact original bytes](../examples/own-function/README.md#lost-the-save-reply). For the installed sample, [run `confirm`](#try-the-report-in-three-processes). You can also use [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) and [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal).
 
 ## Search GitHub without changing the project
 
-Looking for the CSV example? Search for `invoice import` in the pinned registry below. It matches just `csv-import-worker`. Preview its 11 files before you install.
+The 1.9.0 registry has six items. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#b40deea550e1a89578207dec676d445874524dd3"]`. Compare `csv-import-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#bdf80ee9f5d75783a28e0a49ed95bb53a9715f96"]`. Compare `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#b40deea550e1a89578207dec676d445874524dd3' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#bdf80ee9f5d75783a28e0a49ed95bb53a9715f96' -q 'background worker'
 ```
 
 | Item | What you get | Try it |
 | --- | --- | --- |
-| `csv-import-worker` | 11 files under `csv-import-worker/`. Validate three invoices and check their SQLite receipt after a restart. | [Preview the import](#import-three-invoices) |
+| `csv-import-worker` | 11 files under `csv-import-worker/`. Validate three invoices and check their SQLite receipt after a restart. | [Try three invoices](#import-three-invoices) |
+| `csv-batch-worker` | 14 files under `csv-batch-worker/`, plus `csv-parse@7.0.3`. Preview a whole file and resume at a batch boundary. | [Find a duplicate](#choose-a-csv-importer) |
 | `postgres-worker` | 17 files under `postgres-worker/`, plus `pg` and its types. Run a report in another process, on a schedule or with a polling worker. | [Preview the files](#add-a-postgresql-worker) |
 | `forecast-job` | 5 files under `forecast-job/` and `jobs/`, plus the Primitive SDK. Compare two reserves with the same simulated orders. | [Check a forecast](#try-a-standalone-calculation) |
 | `report-worker` | 16 files under `report-worker/`. Save a request, close the terminal and finish the calculation in a second process. | [Install the worker](../examples/own-function/README.md#install-the-report-in-an-existing-app) |
 | `ai-sdk-chat` | 8 files under `inventory-chat/`. Review an AI SDK 7 tool request before starting a stock forecast. | [Add the approval panel](../examples/ai-sdk-chat/README.md) |
 
-The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the report, run this in the same terminal.
+The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the 1.8.0 report, run this in the same terminal.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/report-worker#b40deea550e1a89578207dec676d445874524dd3'
 ```
 
-In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. To keep it available to the team, use the alias below. `registry add` expects a namespace or a namespace paired with a URL.
+In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. Use the alias below for the 1.8.0 registry. `registry add` expects a namespace or a namespace paired with a URL.
+
+## Choose a CSV importer
+
+**Lost a reply?** Skip setup. Check [`csv-import-worker`](#check-which-csv-was-saved) or [`csv-batch-worker`](#check-a-batched-import) in the original project with its upload and databases.
+
+Starting without a frontend? [Try a batch import in an empty folder](csv-batch-worker.md). If GitHub can’t load the source files, [use the saved item](csv-batch-worker.md#if-the-pinned-github-source-fails-to-load).
+
+Use one operator on a private, persistent local disk with hard links. Pick one item from [registry 1.9.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.9.0).
+
+- `csv-import-worker` applies all invoices together. Use up to 2,000 unquoted rows and 128 KiB with the header `invoice_id,amount_cents`.
+- `csv-batch-worker` accepts quoted fields and multiline notes, up to 100,000 invoices and 64 MiB. It commits up to 500 invoices at a time.
+
+Ask shadcn MCP without sharing the file.
+
+> Search for `invoice import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#bdf80ee9f5d75783a28e0a49ed95bb53a9715f96"]`. Pass both full names and their commit to `view_items_in_registries`. Compare dependencies and file counts. Stop before installing.
+
+From a shadcn TypeScript app root on macOS or Linux, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the CLI. For the smaller item, replace the first line with `worker=csv-import-worker`.
+
+```sh
+worker=csv-batch-worker
+item="primitivesystemsdev/examples/$worker#bdf80ee9f5d75783a28e0a49ed95bb53a9715f96"
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
+```
+
+Expect 14 files and `csv-parse@7.0.3`, or 11 files and no packages for the smaller item. Stop on any overwrite warning, even with exit code 0. After approval, install in the same shell.
+
+```sh
+mkdir -m 700 "$worker" &&
+npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
+```
+
+Review the files and lockfile. [Try three invoices](../examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker. For the batch worker, preview synthetic invoices.
+
+```sh
+node csv-batch-worker/stream/try.mjs
+```
+
+Record 5,001 repeats record 1. The demo catches it before billing and removes its temporary copy. [Stage your own file](../examples/csv-import-worker/stream/INSTALL.md#stage-a-new-file) with permission.
+
+### Check a batched import
+
+From the original app root, substitute your saved ID and original file.
+
+```sh
+node csv-batch-worker/stage.mjs april "$HOME/Downloads/April invoices.csv" --verify &&
+node csv-batch-worker/stream/import.mjs check april
+```
+
+Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, [preview the file](../examples/csv-import-worker/stream/INSTALL.md#verify-the-file) before approving another batch. Earlier batches stay committed. Preview cannot detect conflicts with existing invoices.
 
 ## Try a Next.js report offline
 
@@ -158,7 +208,7 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-syste
 
 In a fresh app, expect 17 new files under `postgres-worker/`. Check that the preview left the project unchanged.
 
-To see all five examples in a terminal, run this from your app root.
+To see the five examples in the 1.8.0 alias, run this from your app root.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search @primitive-systems --query "background worker"
@@ -197,7 +247,7 @@ Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to valid
 
 ### Check which CSV was saved
 
-Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For a 1.7.0 or 1.8.0 install, check the file and job definition in one command.
+Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For 1.7.0 through 1.9.0, check the file and job definition in one command.
 
 ```sh
 node app.mjs check apr < invoices.csv
@@ -250,7 +300,7 @@ Run the sample one command at a time. You can close the terminal after the first
 node report-worker/report-demo.mjs request
 ```
 
-If you missed the reply, **skip `request`**. In 1.2.0 through 1.8.0, check the original queue with the same `sample.json` bytes.
+If you missed the reply, **skip `request`**. In 1.2.0 through 1.9.0, check the original queue with the same `sample.json` bytes.
 
 ```sh
 node report-worker/report-demo.mjs confirm

@@ -5,15 +5,15 @@
       "name": "first-node-csv-worker",
       "description": "Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-a5edcb5cc12db12369ad81dda60886fa85524a67f36da44f9dc6627962d3e5d0.zip",
-      "digest": "sha256:a5edcb5cc12db12369ad81dda60886fa85524a67f36da44f9dc6627962d3e5d0"
+      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-16eeaf912885d9ec2351972e6858770a9a5485f41acf9a113301b2aded3178f2.zip",
+      "digest": "sha256:16eeaf912885d9ec2351972e6858770a9a5485f41acf9a113301b2aded3178f2"
     },
     {
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-1a9138d51ff4c2e147b170ab159c4ccd0372bdd217b5583f7bca3002bafebbda.zip",
-      "digest": "sha256:1a9138d51ff4c2e147b170ab159c4ccd0372bdd217b5583f7bca3002bafebbda"
+      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-60d4df00d8e668eb848732b9dff72966a69cb4d4423010564b896072bd833082.zip",
+      "digest": "sha256:60d4df00d8e668eb848732b9dff72966a69cb4d4423010564b896072bd833082"
     },
     {
       "name": "first-django-worker",

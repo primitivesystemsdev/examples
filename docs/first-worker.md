@@ -8,7 +8,7 @@ A customer asks for an export and closes the tab. Save the request with its owne
 
 **No setup yet?** [Run one free export in the browser](hosted-export.md#run-one-hosted-export-in-your-browser). See what happens when a worker crashes after writing 200 synthetic rows. If you already ran it, [check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [compare the saved CSV and evidence](hosted-export.md#check-a-browser-download-after-expiry).
 
-**Want a smaller starting point?** [Download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning). Both use one machine and a private disk that survives restarts.
+**Building a Node API?** [Queue two CSV exports and finish just November](#keep-a-worker-you-can-edit) on one machine with private, persistent storage. You can also [download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning).
 
 **Have the examples checkout?** From its root, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
@@ -265,7 +265,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 [Keep your existing queue](https://primitivesystemsdev.github.io/examples/where/#queue) if it meets the deadline. Otherwise, can the calculation stop when the customer closes the tab?
 
 - **Yes.** If the code and data are safe to share, [run a stock forecast in a Next.js Web Worker](https://primitive-stockroom.vercel.app/) or [open the template](https://github.com/primitivesystemsdev/nextjs-web-worker). The 5,000 trials run off the browser’s main thread. Closing the tab stops the worker. With browser storage enabled, you can reopen the sample and run it again from the beginning.
-- **No, and both processes share a machine with persistent storage.** Both need write access to the same private directory. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries) or download the forecast and [follow the handoff](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md) to queue the same input in SQLite.
+- **No, and both processes share a machine with persistent storage.** Both need write access to the same private directory. [Start a Node CSV worker with npm](#keep-a-worker-you-can-edit), [test pickup in the checkout](#will-the-job-finish-if-the-customer-never-retries) or download the forecast and [follow the handoff](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md) to queue the same input in SQLite.
 - **No, and the app only has temporary storage.** A local queue can disappear between requests. [Save the request and its owner in PostgreSQL](plugins.md#can-a-forecast-finish-after-the-tab-closes). A hosted Primitive job runs a separately deployed TypeScript bundle without network access. [Check the limits and cost](#choose-where-the-job-runs) before approving a run.
 
 | What you have | First test |
@@ -1114,31 +1114,29 @@ If the export finished but Nx still says `pending`, check whether the status tar
 
 ## Keep a worker you can edit
 
-Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
-
-Using Pi? [Load the extension for one session](../examples/pi-first-export/README.md#use-the-pinned-git-extension), then choose `/first-job` from the slash menu to save one input for your function. After reopening Pi, [check the original save](../examples/pi-first-export/README.md#check-the-save-after-reopening-pi) with `/check-first-job`. Run the worker from a fresh terminal only if the request matches and is pending. Choose `/first-export` for the full CSV example with a retry.
-
-For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
+Queue two reports, close the terminal and finish November while October stays pending. Start in a private app directory with no `first-export` entry. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.63.0 --init &&
 cd first-export &&
 pwd -P &&
-node --test worker.test.mjs &&
+node --test --test-name-pattern=work-checked worker.test.mjs &&
+node worker.mjs request october 2026-10 &&
 node worker.mjs request november 2026-11
 ```
 
-After `pending`, close the terminal. Open a new one in the printed directory. Check the ID and month with `node worker.mjs status november`. If they match, finish that request and save its CSV on macOS or Linux with local hard link support.
+The installer prints a separate example for one report. Use the two requests above for this walkthrough. Once both say `pending`, close the terminal. Reopen the directory printed by `pwd -P` and run `node worker.mjs status november`. Check for `november`, `2026-11` and `pending`. On macOS or Linux with local hard link support, finish that request and save its CSV.
 
 ```sh
-node worker.mjs work november &&
+node worker.mjs work-checked november 2026-11 &&
 node worker.mjs status november &&
+node worker.mjs status october &&
 node save-csv.mjs november 2026-11 november.csv
 ```
 
-Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. The save command never replaces an existing file.
+November should say `succeeded` and October `pending`. Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. The save command never replaces an existing file.
 
-If the terminal closed before you saw that reply, open a new one in the same directory. Run `node worker.mjs status november` and check the ID and month again. Stop if the ID or month differs. If it says `pending` and no worker is running, `node worker.mjs work november` finishes only that request. Once it says `succeeded`, [compare the file with the saved report](../examples/first-export/README.md#did-the-file-save).
+**Lost the reply?** Run `node worker.mjs status november` in the same directory. Stop on an error or a different ID or month. If still `pending` with no worker running, repeat `node worker.mjs work-checked november 2026-11`. It checks the month again before pickup or replay. If `node worker.mjs --help` lacks `work-checked`, [follow the older starter steps](#save-a-csv-from-an-older-starter). Once `succeeded`, [compare the file with the saved report](../examples/first-export/README.md#did-the-file-save).
 
 ```sh
 node save-csv.mjs --check november 2026-11 november.csv
@@ -1156,11 +1154,17 @@ Plain `--init` creates a new `first-export` directory with the worker, CSV saver
 
 **Changed the worker?** [Compare the November CSV with the TypeScript job offline](../examples/first-export/COMPARE.md). The 0.1.1 starter includes the command.
 
-Each command runs in a separate process. `work november` runs only that request. Repeating it returns the same saved export. `node worker.mjs work-next` [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app, so it may pick up a different one. Don't use it to recover a lost reply. With nothing pending, it reports `idle`. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+`node worker.mjs work-next` [takes the oldest pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops). Here it would start October. Don't use it to recover a lost reply. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+
+**Serve the same CSV from a private, single-user Node API.** In this test app, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to the unused path `first-export/app.mjs`. Start Node in the app root. Skip setup and use the [`readExport` example](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/README.md#return-the-csv-from-a-node-app) with the approved ID and month after checking access. Expect HTTP 202 for October, 200 with the CSV for November and 409 for a different month.
 
 If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).
 
-Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#da72f365e7be55f7d764feab7013d4a404f91666 -- primitive-first-worker --init` for the same starter from source.
+Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#2f4894b5440a258f2326d7d0bb197a72e580633b -- primitive-first-worker --init` for the same starter from source.
+
+Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
+
+Using Pi? [Load the extension for one session](../examples/pi-first-export/README.md#use-the-pinned-git-extension), then choose `/first-job` from the slash menu to save one input for your function. After reopening Pi, [check the original save](../examples/pi-first-export/README.md#check-the-save-after-reopening-pi) with `/check-first-job`. Run the worker from a fresh terminal only if the request matches and is pending. Choose `/first-export` for the full CSV example with a retry.
 
 ### Save a CSV from an older starter
 
@@ -1230,7 +1234,7 @@ If keeping the app responsive is enough, a thread may solve the problem. If you 
 
 Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
 
-From the root of this checkout, try the [SQLite worker](../examples/first-export/worker.mjs) with Node 24.24+ on 24.x. It needs no packages or network access.
+Without a checkout, [queue two CSV exports and recover one by ID and month](#keep-a-worker-you-can-edit). To test automatic pickup from the root of this checkout, try the [SQLite worker](../examples/first-export/worker.mjs) with Node 24.24+ on 24.x. It needs no packages or network access.
 
 ```sh
 node --test examples/verify-pickup.test.mjs

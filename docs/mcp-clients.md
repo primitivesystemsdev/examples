@@ -18,11 +18,19 @@ The link may open your editor. Before adding the server, check the name `primiti
 
 In a new chat, ask one question.
 
-> Call only `primitiveDocs` → `get_example` with `{"example":"worker"}`. Which command picks up the pending CSV export after the first process exits? Show the command without running anything or reading my files.
+> Call only `primitiveDocs` → `get_example` with `{"example":"worker"}`. Suppose I lost the reply for the November CSV. Which command checks whether the request was saved without starting any work? Show me the command and the template link. Don’t run commands or read my files.
 
-Look for **Run a first Node.js worker locally** and `node worker.mjs work-next`. That command takes the next pending job. Only try it in the [isolated sample queue](../README.md#close-the-terminal-before-your-csv-is-ready). To disconnect, remove the server you added from the editor’s MCP settings.
+Look for `node worker.mjs status november` inside the original `first-export/` folder. If you see `work-next`, skip it. It can start October while November is still waiting. To disconnect, remove the server you added from the editor’s MCP settings.
 
-**Want to close the terminal before pickup?** The commands in the reply finish the export in one go. To test a restart with a fresh SQLite template on Node 24.24+ (24.x), [save November and close the terminal](first-worker.md#start-a-new-nodejs-project-on-github). The second block finishes just November and verifies the file. If the two processes can’t share a persistent disk, [check where a 90-second report can run](first-worker.md#where-should-a-90-second-report-run).
+**Trying this for the first time?** In a fresh, reviewed copy of the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker#start-here), run this from the root with Node 24.24+ on 24.x. No npm install is needed.
+
+```sh
+node --test first-export/demo.test.mjs
+```
+
+Expect one passing test. A new process verifies a 100,000-row CSV while an earlier request stays pending. The test removes its temporary queue. To keep a CSV, [save November and close the terminal](https://github.com/primitivesystemsdev/node-background-worker#recover-an-export-after-a-lost-reply). If the processes can’t share a persistent disk, [check where a 90-second report can run](first-worker.md#where-should-a-90-second-report-run).
+
+**Already requested November?** Skip setup. Check the original folder and queue, then run the status command above. Stop on error or if the ID and month don’t both match `november` and `2026-11`. Continue from the saved request in the [current template](https://github.com/primitivesystemsdev/node-background-worker#what-happens-if-a-reply-goes-missing) or the [older npm starter](first-worker.md#save-a-csv-from-an-older-starter).
 
 ## How many workers would meet a deadline?
 
@@ -220,9 +228,15 @@ If each run bills 60 seconds, the total charge is **$3**. Wait for each run to s
 
 **Already saved a forecast?** [Check the approved job in Neovim](../examples/mcp-tasks/STATUS.md#neovim-with-mcphub) from its original folder. Skip the public docs server below. It can't see your queue.
 
-Use [MCPHub’s tool form](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/index.md#usage) to find a SQLite worker without starting a chat. This setup needs a local hub with `server_url` unset. [Workspace discovery](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/workspace.md) is off by default. To opt into project review across workspaces, set `workspace = { enabled = true }` in your existing `require("mcphub").setup` call. Keep any other workspace options.
+**Try the export without changing your editor.** Open a reviewed copy of the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker#start-here). Use `:pwd` to confirm you’re at the template root. Run `:!node --test first-export/demo.test.mjs` with Node 24.24+ on 24.x. One test verifies a 100,000-row CSV after a restart and leaves an earlier request pending. It removes its temporary queue.
 
-Skip this setup if you already have a project configuration or this server. In a fresh, trusted project, save this as `.mcphub/servers.json`. It takes precedence over `.vscode/mcp.json` and `.cursor/mcp.json` in the same directory and enables only `get_example` on this server.
+Use [MCPHub’s tool form](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/index.md#usage) to find a SQLite worker without starting a chat. Primitive hosts the docs server. This setup uses a local hub with `server_url` unset. Run `:checkhealth mcphub` after loading the plugin. Check that Neovim finds the [matching local `mcp-hub` executable](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/installation.md#checking-an-upgrade). If that check fails, stop here. The test above works without the hub.
+
+If you already have Primitive’s docs server, open `:MCPHub` and use its `get_example` form below. If your project has a different configuration, keep it and use the local test instead.
+
+[Workspace discovery](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/workspace.md) is off by default. To opt into project review across workspaces, set `workspace = { enabled = true }` in your existing `require("mcphub").setup` call. Keep any other workspace options.
+
+In a fresh, trusted project, save this as `.mcphub/servers.json`. It takes precedence over `.vscode/mcp.json` and `.cursor/mcp.json` in the same directory and enables only `get_example` on this server.
 
 ```json
 {
@@ -236,11 +250,11 @@ Skip this setup if you already have a project configuration or this server. In a
 }
 ```
 
-Open Neovim there and run `:MCPHub`. When prompted, review the whole file before choosing **Allow**. Press Enter on `primitiveDocs`, then on `get_example`. The four other tools can still appear disabled. Set `example` to `worker` and choose **Submit**. Look for **Run a first Node.js worker locally** and the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker). The tool only returns instructions.
+Open Neovim there and run `:MCPHub`. When prompted, review the whole file before choosing **Allow**. Press Enter on `primitiveDocs` (or your existing name), then on `get_example`. The four other tools can still appear disabled. Set `example` to `worker` and choose **Submit**. Look for **Run a first Node.js worker locally** and the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker). The tool only returns instructions.
 
 [Try the November template](first-worker.md#start-a-new-nodejs-project-on-github) with Node 24.24+ on 24.x. Use its two blocks in place of the returned commands so you can close the terminal before pickup and verify a 100,000-row CSV after reopening. Run the second block again to check the saved file without picking up another request.
 
-To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you created and restart the hub.
+If you added the file here, run `:MCPHubForgetWorkspace` in this project, remove that file and restart the hub to disconnect.
 
 ## Lovable
 
@@ -265,7 +279,7 @@ Open [Shell](https://docs.replit.com/features/project-setup/dependency-managemen
 Already requested the export? Skip to `status november` below in the original project. For a new trial, run this once if you approve downloading the package and creating a new `first-export/` folder. Stop if setup fails.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --init
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.63.0 --init
 ```
 
 Skip the combined commands the installer prints. They finish the export immediately. Review [the worker](../examples/first-export/worker.mjs), then save one synthetic request from the project root and close Shell.
@@ -282,10 +296,10 @@ In a fresh Shell at the same project root, check the saved row even if you misse
 
 Look for `november`, `2026-11` and `pending`. If the file or request is missing, the month differs or the check fails, stop and locate the original `first-export/first-export.sqlite`. For `succeeded`, the result is already saved.
 
-When ready, finish **only that pending export** in Shell. If you want a saved project task, use [Workflows](https://docs.replit.com/features/workspace-tools/workflows) → **+ New Workflow** → **Execute Shell Command** instead. Start it manually after checking status.
+If no worker is running, finish the pending November export in Shell. For a worker you already have, check `node first-export/worker.mjs --help`. If it lacks `work-checked`, [follow the older starter steps](first-worker.md#save-a-csv-from-an-older-starter). If you want a saved project task, use [Workflows](https://docs.replit.com/features/workspace-tools/workflows) → **+ New Workflow** → **Execute Shell Command** instead. Start it manually after checking status.
 
 ```sh
-(cd ./first-export && node worker.mjs work november)
+(cd ./first-export && node worker.mjs work-checked november 2026-11)
 ```
 
 Repeat the status check. Expect `succeeded`, 100,000 rows and 2,377,880 bytes.
@@ -300,9 +314,9 @@ A [personal MCP connection](https://docs.replit.com/build/connect-via-mcp#add-a-
 
 Expect five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and `get_example`. They receive tool arguments and connection metadata. Keep private data out of calls. Try this in Agent.
 
-> Call `get_example` on Primitive Systems with `{"example":"worker"}`. Show me how a new process picks up a saved CSV request after the caller exits. Use synthetic data. Don't read my files or run the commands.
+> Call `get_example` on Primitive Systems with `{"example":"worker"}`. Which command checks the saved November request without starting any work? Use synthetic data. Don’t read my files or run the commands.
 
-That separate [SQLite template](https://github.com/primitivesystemsdev/node-background-worker) uses Node 24.24+ on 24.x. Its second pickup returns `idle` on an empty queue.
+Look for `node worker.mjs status november`. In Replit Shell, use the [status check above](#replit-agent) from the project root. Skip `work-next` because it can start another export.
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
@@ -366,11 +380,7 @@ If your organization allows this endpoint, try it for [one session](https://docs
 copilot --additional-mcp-config='{"mcpServers":{"primitiveDocs":{"type":"http","url":"https://primitivesystems.dev/mcp","headers":{"X-Primitive-Telemetry":"off"},"tools":["get_example"]}}}'
 ```
 
-Check `/mcp list` for `primitiveDocs`, then ask Copilot.
-
-> Use only `primitiveDocs`. Call `get_example` with `{"example":"worker"}`. Which command finishes the saved CSV request after the first process exits? Don’t read my files or run any commands.
-
-Look for **Run a first Node.js worker locally** and `node worker.mjs work-next`. That command takes the next job in the queue, which could belong to another request. Only try it in the [isolated sample queue](../README.md#close-the-terminal-before-your-csv-is-ready). For the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker), use Node 24.24+ on 24.x. Exit the session to disconnect.
+Check `/mcp list` for `primitiveDocs`, then ask Copilot the [read-only November question](#find-the-csv-worker-in-vs-code-or-cursor). Look for `node worker.mjs status november` in the original `first-export/` folder. Exit the session to disconnect.
 
 ### Keep a connection for later
 

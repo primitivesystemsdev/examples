@@ -2,7 +2,7 @@
 
 A 90-second export needs live PostgreSQL rows after the tab closes. Where should it run?
 
-Review [First Worker 0.66.0](../first-worker.mjs), then try this in a trusted project terminal. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting.
+Review [First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker.mjs), then try this in a trusted project terminal. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting.
 
 ```sh
 npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query
@@ -40,7 +40,7 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 ## Connect a coding agent
 
-Already using Node and npm? A client with `mcpServers` can [start Worker Planner with First Worker 0.66.0](../first-worker-package/README.md#choose-a-worker-with-mcp) using `--mcp`. Review the download first. Choose one connection method.
+Already using Node and npm? A client with `mcpServers` can [start Worker Planner with First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) using `--mcp`. Review the download first. Choose one connection method.
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
@@ -140,7 +140,7 @@ Start a new session. Check that the host lists both `compare_worker_counts` and 
 
 ### Try a query in VS Code or Cursor
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.66.0](../first-worker.mjs) before running this in a trusted project terminal. npm can download and run the package without prompting.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker.mjs) before running this in a trusted project terminal. npm can download and run the package without prompting.
 
 ```sh
 npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query

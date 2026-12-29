@@ -84,10 +84,14 @@
     </section>
     <section class="proof" id="lost-202">
       <h2>Recover one invoice match after a lost 202</h2>
-      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report">check the original approval</a>
-        against the saved receipt. Use the authenticated owner, report ID, calculation revision
-        and original invoice batch. Stop after the check. Running a pending job needs separate approval.</p>
+      <p>Sign in as the original owner and GET the same report URL. Check the ID, calculation revision
+        and input digest against the approval. If the receipt is missing or different, stop. Don’t POST again.</p>
+      <p><strong>Copied <code>run_worker.py</code> into your app?</strong> If its help lists <code>--check-approved</code>,
+        <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a97edf9c0cfdb3d38cf0616bfecfac47c74b7b35/README.md#finish-one-approved-report">check one invoice report</a>
+        with the original server approval. Leave older runners in place. Checking a pending report starts no work.</p>
       <p><strong>Used the FastAPI starter?</strong> Restore the original <code>REPORT_DB</code> in that project and
+        <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report">check the original approval</a>.
+        Stop after the check. Running a pending job needs separate approval. For the sample,
         <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#check-the-original-receipt">check the March receipt</a>. Don’t approve again. Once the 125-cent sample succeeds,
         <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match">save its full GET response</a> in the private queue directory.</p>
       <code class="command">uv run --locked --group demo python -B demo.py receipt march --save-receipt "$REPORT_DB.march.json"</code>

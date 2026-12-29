@@ -53,7 +53,19 @@ Choose one way to save the upload. If you already saved it, skip setup and check
 - [Next.js](../examples/csv-import-worker/stream/next/README.md) leaves the save to an operator and shows progress on request.
 - [Terminal or VS Code](../examples/csv-import-worker/stream/README.md#retry-one-approved-batch) lets you review a saved request with the app closed.
 
-Reusing the first approval should stop at 500 invoices and 62,500 cents. The final invoice needs a separate approval. All 501 add up to 62,625 cents.
+After retrying the first approval, check the totals from `invoice-trial/`. This counts every invoice in the trial database.
+
+```sh
+node --input-type=module <<'JS'
+import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync("csv-batch-worker/billing.sqlite", { readOnly: true });
+const totals = db.prepare("SELECT count(*) AS rows, sum(amount_cents) AS cents FROM invoices").get();
+db.close();
+console.log(totals.rows, "invoices,", totals.cents, "cents");
+JS
+```
+
+Expect `500 invoices, 62500 cents`. Stop if the totals differ. After a separate approval for `april:500:501`, run the check again. Expect `501 invoices, 62625 cents`.
 
 ## If the pinned GitHub source fails to load
 

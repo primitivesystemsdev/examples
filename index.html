@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-jW8552qeR4EyBQz0qcWLDGESj2rD7aV6FMITeAjViAw='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-0gYnXYCEBxoepuSVeOjFooq/N6/Z+fQbZS8Un7bk6JU='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -179,12 +179,22 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
       <details id="editor">
         <summary>Use your own timings</summary>
         <div>
-          <p id="format">Enter two whole numbers per line, in milliseconds. The first is the arrival time since the start of the window. The second is how long the job ran, excluding its wait.</p>
-          <p id="limits">Keep arrivals in order. Leave out names, IDs, headers and spaces. Measure arrivals from a common zero. Use numbers up to 86,400,000. Runs must take at least 1 ms. Use up to 10,000 lines and 256 KiB. The page processes the numbers locally. It keeps your draft in the box if you reset the example.</p>
-          <label for="timings">Arrival and run time in ms</label>
-          <textarea rows="6" id="timings" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="format limits trace-error" placeholder="0,45000&#10;0,30000&#10;0,18000&#10;5000,12000&#10;10000,10000&#10;10000,15000"></textarea>
+          <p id="format">For CSV, enter two whole numbers per line, in milliseconds. The first is the arrival time since the start of the window. The second is how long the job ran, excluding its wait.</p>
+          <p id="limits">Keep CSV arrivals in order, measured from a common zero. Leave out names, IDs, headers and spaces. Use numbers up to 86,400,000. Runs must take at least 1 ms. Use up to 10,000 lines and 256 KiB. The page processes the numbers locally. It keeps your draft in the box if you reset the example.</p>
+          <p id="log-format">Or paste a timing log, one JSON object per completed attempt. Use up to 10,000 lines and 2 MiB. Include only <code>arrivedAtMs</code>, <code>startedAtMs</code> and <code>finishedAtMs</code>, in whole milliseconds from one clock. Each run must take 1 ms to one day. Keep all arrivals within one day. Leave out names, payloads and all other fields.</p>
+          <p id="log-model">The replay assumes a first-in, first-out queue that starts empty. Tied arrivals keep their input order. Run time is finish minus start. A log of completed attempts can understate demand if work is missing. Results can differ from your log if other work was already queued or running.</p>
+          <details>
+            <summary>See a three-line timing log</summary>
+            <pre tabindex="0" role="region" aria-label="Sample timing log">{"arrivedAtMs":100,"startedAtMs":100,"finishedAtMs":400}
+{"arrivedAtMs":200,"startedAtMs":400,"finishedAtMs":500}
+{"arrivedAtMs":0,"startedAtMs":0,"finishedAtMs":900}</pre>
+            <p>The lines are in completion order. The first arrival ran for 900 ms, so it comes last. The job that arrived at 200 waited 200 ms for a slot, then ran for 100 ms. The other two started on arrival. Replay it with two slots to get the same 200 ms wait. With one slot, the worst wait becomes 1,000 ms.</p>
+          </details>
+          <label for="timings">Arrival and run time in ms, or a timing log</label>
+          <textarea rows="6" id="timings" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="format limits log-format log-model trace-error" placeholder="0,45000&#10;0,30000&#10;0,18000&#10;5000,12000&#10;10000,10000&#10;10000,15000"></textarea>
           <p id="trace-error" role="alert" hidden></p>
           <button type="button" id="use-custom">Replay timings</button>
+          <p id="log-summary" role="status" aria-label="Log and replay comparison" hidden></p>
         </div>
       </details>
       <details id="agent" hidden>
@@ -354,6 +364,73 @@ function scheduleCsv(rows, schedule, deadlineMs) {
   return lines.join("\n") + "\n";
 }
 
+// Keep only relative arrivals and durations. A log cannot show unfinished work.
+const LOG_MAX_BYTES = 2 * 1024 * 1024;
+// Bound both the browser draft and the CLI input before splitting into lines.
+// The row and duration limits match the CSV replay.
+const LOG_MAX_ROWS = 10_000;
+const LOG_MAX_MS = 86_400_000;
+
+// JSON.parse would hide duplicate keys and round large integers, so match the exact shape.
+const FIELD = String.raw`[ \t]*"(arrivedAtMs|startedAtMs|finishedAtMs)"[ \t]*:[ \t]*(0|[1-9]\d*)[ \t]*`;
+const ROW = new RegExp(String.raw`^[ \t]*\{${FIELD},${FIELD},${FIELD}\}[ \t]*$`);
+
+// Errors carry a row number and a reason, never the input itself.
+function refuse(row, reason) {
+  throw new Error(`row ${row}: ${reason}`);
+}
+
+function parseRow(line, index) {
+  const row = index + 1;
+  const match = ROW.exec(line);
+  const fields = new Map(match ? [
+    [match[1], Number(match[2])],
+    [match[3], Number(match[4])],
+    [match[5], Number(match[6])],
+  ] : []);
+  // A duplicate key leaves fewer than three entries.
+  if (fields.size !== 3) {
+    refuse(row, 'expected only arrivedAtMs, startedAtMs and finishedAtMs as unsigned integers');
+  }
+  if (![...fields.values()].every(Number.isSafeInteger)) refuse(row, 'a time is not a safe integer');
+
+  const arrived = fields.get('arrivedAtMs');
+  const started = fields.get('startedAtMs');
+  const finished = fields.get('finishedAtMs');
+  if (started < arrived) refuse(row, 'startedAtMs is before arrivedAtMs');
+  if (finished <= started) refuse(row, 'finishedAtMs must be after startedAtMs');
+  if (finished - started > LOG_MAX_MS) refuse(row, `run time exceeds ${LOG_MAX_MS} ms`);
+  return { row, arrived, started, finished };
+}
+
+function logTrace(text) {
+  if (typeof text !== 'string' || text.length > LOG_MAX_BYTES ||
+      new TextEncoder().encode(text).byteLength > LOG_MAX_BYTES) {
+    throw new Error('Timing log exceeds 2 MiB.');
+  }
+  const lines = text.split(/\r?\n/, LOG_MAX_ROWS + 2);
+  if (lines.at(-1) === '') lines.pop();
+  if (lines.length === 0) throw new Error('input is empty');
+  if (lines.length > LOG_MAX_ROWS) refuse(LOG_MAX_ROWS + 1, `more than ${LOG_MAX_ROWS} rows`);
+
+  // The sort is stable, so ties keep input order.
+  const jobs = lines.map(parseRow).sort((a, b) => a.arrived - b.arrived);
+  const origin = jobs[0].arrived;
+  let maxWaitMs = 0;
+  let lastFinishMs = 0;
+  let maxTotalMs = 0;
+  const rows = [];
+  for (const { row, arrived, started, finished } of jobs) {
+    if (arrived - origin > LOG_MAX_MS) refuse(row, `arrival is over ${LOG_MAX_MS} ms after the earliest`);
+    maxWaitMs = Math.max(maxWaitMs, started - arrived);
+    lastFinishMs = Math.max(lastFinishMs, finished - origin);
+    maxTotalMs = Math.max(maxTotalMs, finished - arrived);
+    rows.push([arrived - origin, finished - started]);
+  }
+
+  return { rows, observed: { maxWaitMs, maxTotalMs, lastFinishMs } };
+}
+
 
 const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
@@ -367,6 +444,7 @@ const [minusButton, plusButton, fitButton] = ['minus', 'plus', 'fit'].map(byId);
 const pending = 'Your timings changed. Click Replay timings to update the chart.';
 let activeRows = null; // null until a trace is applied successfully
 let usingCustom = false;
+let observedLog = null; // worst wait and total from an applied timing log
 let cachedFit = null; // first fit for activeRows at one deadline
 let suggestedSlots = null;
 
@@ -437,8 +515,15 @@ function makeRow(index, job, deadlineMs, axisMs) {
   return make('tr', late ? 'late' : '', '', heading, make('td', '', '', track), total);
 }
 
+// Stays beside the input. The plan, agent prompt and CSV never receive it.
+function describeLog(slots, maxWaitMs, maxTotalMs) {
+  if (!observedLog) return '';
+  return `The worst wait was ${formatSeconds(observedLog.maxWaitMs)} in your log and ${formatSeconds(maxWaitMs)} in the replay with ${plural(slots, 'slot')}. The longest total time was ${formatSeconds(observedLog.maxTotalMs)} in your log and ${formatSeconds(maxTotalMs)} in the replay.`;
+}
+
 function renderResults(slots, deadlineMs) {
-  const { count, late, maxTotalMs, schedule } = replay(activeRows, { slots, deadlineMs });
+  const { count, late, maxWaitMs, maxTotalMs, schedule } = replay(activeRows, { slots, deadlineMs });
+  showMessage('log-summary', describeLog(slots, maxWaitMs, maxTotalMs));
   const worst = schedule.findIndex((job) => job.totalMs === maxTotalMs);
   const ties = schedule.filter((job) => job.totalMs === maxTotalMs).length - 1;
   const onTime = count === 1 ? '1 of 1 on time' : `All ${count} on time`;
@@ -515,7 +600,10 @@ function refresh() {
   const ready = activeRows !== null && problems.length === 0;
   let aggregates = null;
   if (ready) aggregates = renderResults(slots, deadlineMs);
-  else showFit('', null);
+  else {
+    showFit('', null);
+    showMessage('log-summary', '');
+  }
   byId('results').hidden = !ready;
   showMessage('save-error', '');
   byId('save-csv').textContent = ready
@@ -533,9 +621,10 @@ function refresh() {
   showTrial();
 }
 
-function setTrace(rows, custom, message = '') {
+function setTrace(rows, custom, message = '', observed = null) {
   activeRows = rows;
   usingCustom = custom;
+  observedLog = observed;
   cachedFit = null;
   byId('data-name').textContent = custom ? 'Your timings' : 'Six example reports';
   timingsInput.setAttribute('aria-invalid', String(custom && !rows && message !== pending));
@@ -551,17 +640,27 @@ function useSample() {
 }
 
 function useCustom() {
+  const text = timingsInput.value;
+  const isLog = /^[ \t]*\{/.test(text);
   let rows = null;
+  let observed = null;
   let message = '';
   try {
-    rows = parseTrace(timingsInput.value);
+    if (isLog) {
+      ({ rows, observed } = logTrace(text));
+    } else rows = parseTrace(text);
   } catch (error) {
-    // Parser messages name the line and rule but never repeat the input.
-    const match = /^line (\d+): (.+)$/.exec(error.message);
-    const reason = match ? `On line ${match[1]}, ${match[2]}` : `The ${error.message}`;
-    message = `${reason}. Give each job one line with its arrival and run time in milliseconds, such as 0,45000.`;
+    if (isLog) {
+      // Fixed text, because a JSON error can quote the log.
+      message = 'Couldn’t read this timing log. Use only the three integer timestamps per line. Start at or after arrival and finish at least 1 ms after starting. Check the row and size limits.';
+    } else {
+      // Parser messages name the line and rule but never repeat the input.
+      const match = /^line (\d+): (.+)$/.exec(error.message);
+      const reason = match ? `On line ${match[1]}, ${match[2]}` : `The ${error.message}`;
+      message = `${reason}. Give each job one line with its arrival and run time in milliseconds, such as 0,45000.`;
+    }
   }
-  setTrace(rows, true, message);
+  setTrace(rows, true, message, observed);
   if (rows && !byId('results').hidden) byId('verdict').focus();
 }
 

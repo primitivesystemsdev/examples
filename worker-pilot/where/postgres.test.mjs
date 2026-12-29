@@ -168,10 +168,67 @@ function expectPage(page, preset, path) {
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
+  assert.equal(page.element("csv-import").hidden, path !== "local_worker");
   assert.equal(page.element("summary").textContent, heading);
   for (const id of CONDITIONAL_LINKS) assert.match(page.element(id).href, /^https:\/\//);
   assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), links);
 }
+
+test("the CSV import handoff separates saved, committed, retried and continued work", () => {
+  const details = html.match(/<details id="csv-import" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details);
+  const main = "https://github.com/primitivesystemsdev/examples/blob/main/examples/";
+  assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [
+    `${main}csv-import-worker/stream/README.md#stop-after-500-invoices`,
+    `${main}own-function/sv/README.md#import-an-invoice-csv`,
+  ]);
+  // The handoff names one section and links to another. Both must exist.
+  assert.match(read("../../examples/csv-import-worker/stream/README.md"), /^## Stop after 500 invoices$/m);
+  assert.match(read("../../examples/own-function/sv/README.md"), /^## Import an invoice CSV$/m);
+
+  const text = details.replace(/<[^>]+>/g, "");
+  assert.match(text, /Already saved the upload.*original ID.*1,001 invoices/s);
+  assert.match(text, /node stream\/import\.mjs check demo.*partial and 500 rows/);
+  assert.match(text, /one machine with a private disk/);
+  assert.match(text, /pending.*partial.*commit can be ahead.*imported/);
+  assert.match(text, /april:0:500.*work --once.*invoice 501.*its own approval/);
+  assert.doesNotMatch(details, /<pre>|npx|npm|@primitivesystemsdev|\d+\.\d+\.\d+/);
+
+  const outside = html.replace(details, () => "");
+  for (const path of ["csv-import-worker", "own-function/sv"]) assert.ok(!outside.includes(path), path);
+});
+
+test("the built page offers the CSV import only for a local worker", async (t) => {
+  assert.equal(buildElements().get("csv-import").hidden, true);
+  const page = await openBuiltPage(t, { hash: "#orders" });
+  const handoff = page.element("csv-import");
+  expectPage(page, "orders", "database_queue");
+  assert.equal(handoff.hidden, true);
+  // Size, data and code type don't change a local placement.
+  for (const [field, value] of [
+    ["sharedPrivateDisk", "true"],
+    ["jobSize", "large"],
+    ["data", "unknown"],
+    ["calculation", "standalone_typescript"],
+  ]) {
+    page.select(field, value);
+    expectPage(page, "custom", "local_worker");
+    assert.equal(handoff.hidden, false, field);
+  }
+  // A shared disk alone isn't enough when another placement wins.
+  for (const [field, value, path] of [
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+    ["mayRunInRequest", "true", "inline"],
+    ["mayRunInBrowser", "true", "browser"],
+    ["sharedPrivateDisk", "false", "compare_hosted"],
+  ]) {
+    page.goTo("#report");
+    assert.equal(handoff.hidden, false, field);
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    assert.equal(handoff.hidden, true, field);
+  }
+});
 
 test("each preset shows its own choice and survives a reload", async (t) => {
   const page = await openPage(t);

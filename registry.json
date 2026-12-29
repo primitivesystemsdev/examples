@@ -346,7 +346,7 @@
       "name": "csv-batch-worker",
       "type": "registry:item",
       "title": "Preview a large CSV before importing invoices",
-      "description": "Find duplicate invoices across batches, including CSV records with multiline notes. A local Node.js background worker can then commit 500 rows at a time. Use a fresh csv-batch-worker/ folder on one private disk.",
+      "description": "Find duplicate invoices across batches, including CSV records with multiline notes. Approve up to 500 invoices at a time and retry the same batch with a local Node.js background worker. Use a fresh csv-batch-worker/ folder on one private disk.",
       "dependencies": [
         "csv-parse@7.0.3"
       ],
@@ -415,6 +415,11 @@
           "path": "examples/csv-import-worker/stream/import.mjs",
           "type": "registry:file",
           "target": "~/csv-batch-worker/stream/import.mjs"
+        },
+        {
+          "path": "examples/csv-import-worker/stream/approval.mjs",
+          "type": "registry:file",
+          "target": "~/csv-batch-worker/stream/approval.mjs"
         },
         {
           "path": "examples/csv-import-worker/stream/try.mjs",

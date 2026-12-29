@@ -12,7 +12,7 @@ test("the installed batch worker previews before billing and resumes the same fi
   assert.equal(matches.length, 1);
   const [{ dependencies, files }] = matches;
   assert.deepEqual(dependencies, ["csv-parse@7.0.3"]);
-  assert.equal(files.length, 14);
+  assert.equal(files.length, 15);
   const app = mkdtempSync(join(import.meta.dirname, ".trial-"));
   t.after(() => rmSync(app, { recursive: true, force: true }));
   const cwd = join(app, "csv-batch-worker");
@@ -45,11 +45,18 @@ test("the installed batch worker previews before billing and resumes the same fi
   assert.equal(job("check").status, "pending");
   assert.deepEqual(job("preview"), { status: "previewed", rows: 501 });
   for (const name of ["billing.sqlite", "first-job/requests.sqlite"]) assert.ok(!existsSync(join(cwd, name)));
-  job("work", "--once"); // Lose the reply and reopen from another process.
+  const step = (action, ...args) => JSON.parse(run("stream/approval.mjs", action, "apr", file, ...args));
+  const first = step("review");
+  assert.equal(first.approval, "apr:0:500");
+  step("approve", first.approval); // Lose the reply and reopen from another process.
   const saved = job("check");
   assert.equal(saved.status, "partial");
   assert.equal(saved.rows, 500);
-  job("work", "--once");
+  const next = step("review");
+  assert.equal(next.approval, "apr:500:501");
+  assert.equal(step("approve", first.approval).rows, 500);
+  assert.equal(job("check").rows, 500);
+  step("approve", next.approval);
   const done = job("check");
   assert.equal(done.status, "imported");
   assert.equal(done.rows, 501);

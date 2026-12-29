@@ -1,4 +1,4 @@
-// Offline only. Turn a verified 200-row sample from the npm or Python client into JSON.
+// Offline only. Check a saved sample CSV or use the fixed totals with a matching receipt.
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -39,20 +39,26 @@ function checkReceipt(bytes, csv) {
 }
 
 const args = process.argv.slice(2);
-const [csvPath, receiptPath] = args;
-let problem = "Usage: node sample-totals.mjs report.csv [receipt.json]";
+const [source, receiptPath] = args;
+const synthetic = source === "--sample-from-receipt";
+const paths = synthetic ? args.slice(1) : args;
+let problem = "Usage: node sample-totals.mjs report.csv [receipt.json] | --sample-from-receipt receipt.json";
 try {
-  if (!csvPath || args.length > 2 || args.some(s => !s || s.startsWith("-")))
+  if (!paths.length || args.length > 2 || paths.some(s => !s || s.startsWith("-")))
     throw new Error();
   // As in hosted-export.mjs, check all the rows independently of the supplied digest.
   const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
   const sample = Buffer.from("id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join(""));
-  problem = "Could not verify the original 200-row sample CSV.";
-  const csv = read(csvPath, sample.length);
-  if (!csv.equals(sample)) throw new Error();
-  problem = "Could not verify the sample receipt against this CSV.";
-  const status = receiptPath ? checkReceipt(read(receiptPath, 65536), csv) : "no receipt checked";
-  console.error("200 sample rows match, " + csv.length + " bytes, " + status + ".");
+  if (!synthetic) {
+    problem = "Could not verify the original 200-row sample CSV.";
+    if (!read(source, sample.length).equals(sample)) throw new Error();
+  }
+  problem = synthetic ? "Could not match the receipt to the fixed 200-row sample."
+    : "Could not verify the sample receipt against this CSV.";
+  const status = receiptPath ? checkReceipt(read(receiptPath, 65536), sample) : "no receipt checked";
+  console.error(synthetic
+    ? "Synthetic totals only, " + status + ". No CSV checked."
+    : "200 sample rows match, " + sample.length + " bytes, " + status + ".");
   console.log(JSON.stringify(totals));
 } catch {
   console.error(problem);

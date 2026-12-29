@@ -569,6 +569,49 @@ test("the hosted CLI still leaves only a JSON receipt by default", (t) => {
   assert.deepEqual(readdirSync(result.cwd), []);
 });
 
+test("use the fixed totals after a receipt-only launch without claiming a CSV", { skip: !saveSupported }, (t) => {
+  const { cwd, status, stdout } = runCli(t, undefined, false);
+  assert.equal(status, 0);
+  const script = fileURLToPath(new URL("./sample-totals.mjs", import.meta.url));
+  const check = (...args) => spawnSync(process.execPath, [script, ...args],
+    { cwd, env: {}, encoding: "utf8", timeout: 10_000 });
+  const option = "--sample-from-receipt";
+  const path = join(cwd, "receipt.json");
+  writeFileSync(path, stdout);
+  const fixture = check(option, "receipt.json");
+  assert.equal(fixture.status, 0, fixture.stderr);
+  assert.match(fixture.stderr, /Synthetic totals only, fixture receipt matches\. No CSV checked\./);
+  assert.deepEqual(JSON.parse(fixture.stdout), Array.from({ length: 200 }, (_, i) => (i + 1) * 10));
+  const { backend, ...fields } = JSON.parse(stdout);
+  assert.equal(backend, "fixture");
+  const timed = JSON.stringify({ ...fields, queueMs: 0, executionMs: 1 });
+  writeFileSync(path, timed);
+  const result = check(option, "receipt.json");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Synthetic totals only, receipt fields match\. No CSV checked\./);
+  assert.equal(result.stdout, fixture.stdout);
+  assert.deepEqual(readdirSync(cwd), ["receipt.json"]);
+  assert.equal(readFileSync(path, "utf8"), timed);
+
+  function reject(...args) {
+    const failed = check(...args);
+    assert.equal(failed.status, 1);
+    assert.equal(failed.stdout, "");
+  }
+  reject(option);
+  reject(option, "missing.json");
+  reject(option, "receipt.json", "extra");
+  reject("report.csv", "receipt.json"); // No implicit fallback for a missing CSV.
+  for (const bad of [
+    timed.replace(digest, "0".repeat(64)), JSON.stringify({ ...fields, tokenRevoked: false }),
+    JSON.stringify({ ...fields, elapsedMs: undefined }), JSON.stringify({ ...fields, rows: 199 }),
+    '{"writes":2,' + timed.slice(1), '{"exercise":"first-worker"}',
+  ]) {
+    writeFileSync(path, bad);
+    reject(option, "receipt.json");
+  }
+});
+
 for (const [title, fault, events, included, excluded] of [
   ["a failed poll", "poll-and-cleanup", [admit, submit, submit, poll, remove],
     ["HTTP 503", "HTTP 429", "Both receipts named the same run"],

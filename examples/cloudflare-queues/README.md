@@ -56,6 +56,9 @@ With [at-least-once delivery](https://developers.cloudflare.com/queues/reference
 
 ## Connect your producer
 
+In a Farm.js app, [use the approved revision ID as the job handle](farmjs/README.md).
+The example covers both a lost reply and a message that never arrived.
+
 Use [schema.sql](schema.sql) in a private D1 database bound as `DB`. Bind `REPORTS` to the queue this Worker consumes. Save the approved revision in your app before the first request. Give it a unique ID such as `crypto.randomUUID().replaceAll("-", "")`. Keep the ID, owner and stock together.
 
 After authenticating the caller, load the revision they’re allowed to use. Take `owner` from the session. For a new report that runs entirely in the queue, use [saveAndSend](producer.mjs) once.

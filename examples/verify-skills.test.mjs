@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
@@ -39,11 +39,13 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref148 = "fc52429e6555ad75d935feee54ed264aa3e76416";
-const guide148 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide148 = name => name === "approved-job-receipt"
+  ? new URL("./fixtures/approved-job-receipt-1.48.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref147 = "0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae";
 const guide147 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.47.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide148(name);
 const ref146 = "6175c2f24b13a33bfbbb9f87a0e81e3489532afa";
 const guide146 = name => ["first-node-csv-worker", "first-fastapi-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.46.0.txt", import.meta.url)
@@ -1318,7 +1320,8 @@ const receipt = "approved-job-receipt";
 const receiptRef = ref129;
 const receiptTag = "skills-v1.29.0";
 const receiptTree = "9b5f54dbedb20269c19f07a2c6769bef74b2f74a";
-const receiptSource = new URL("../skills/approved-job-receipt/SKILL.md", import.meta.url);
+const receiptSource = guide148(receipt);
+const receiptAcceptance = new URL("./fixtures/approved-job-receipt-acceptance-1.48.0.txt", import.meta.url);
 const receiptForms = () => ({
   raw: readFileSync(receiptSource, "utf8"),
   pinned: githubInstall(receipt, receiptSource, receiptRef, receiptTree, true),
@@ -1329,6 +1332,7 @@ const sha256 = text => createHash("sha256").update(text).digest("hex");
 function installReceipt(project, text) {
   for (const dir of [".agents", ".claude"]) {
     writeFileSync(join(project, dir, "skills", receipt, "SKILL.md"), text);
+    cpSync(receiptAcceptance, join(project, dir, "skills", receipt, "references", "acceptance.md"));
   }
 }
 
@@ -1393,6 +1397,48 @@ test("check both files in raw approval guides at the selected project paths", t 
   acceptReceipts(verifyApproval());
   const { pinned, tagged } = receiptForms();
   rejectReceiptChanges(project, verifyApproval, { pinned, tagged });
+});
+
+test("the approval index and raw install require the current guide and its own checks", t => {
+  const { project } = check(t);
+  const dir = join(project, ".agents", "skills", receipt);
+  const metadata = JSON.parse(readFileSync(new URL("../skills/index.json", import.meta.url), "utf8"));
+  const entry = metadata.skills.find(item => item.name === receipt);
+  assert.deepEqual(entry.files, ["SKILL.md", "references/acceptance.md"]);
+  assert.equal(entry.version, entry.files.map(file => sha256(readFileSync(join(dir, file)))).join("."));
+  const raw = () => spawnSync(process.execPath,
+    [verify, "--offline", "--approval-source", project, "codex"], { encoding: "utf8" });
+  assert.equal(raw().status, 0);
+  cpSync(receiptAcceptance, join(dir, "references", "acceptance.md"));
+  assert.match(raw().stderr, /acceptance\.md differ/);
+  cpSync(receiptSource, join(dir, "SKILL.md"));
+  assert.notEqual(raw().status, 0, "A complete older pair cannot stand in for a current copy");
+  cpSync(new URL("../skills/approved-job-receipt/references/acceptance.md", import.meta.url),
+    join(dir, "references", "acceptance.md"));
+  assert.notEqual(raw().status, 0, "Older guide with current checks");
+});
+
+test("a historical approval install requires the archived checks in both the project and verifier", t => {
+  const { project } = check(t);
+  const script = join(project, "examples", "verify-skills.mjs");
+  const fixture = file => join(project, "examples", "fixtures", basename(fileURLToPath(file)));
+  cpSync(verify, script);
+  for (const file of [receiptSource, receiptAcceptance]) cpSync(file, fixture(file));
+  const reference = join(project, ".agents", "skills", receipt, "references", "acceptance.md");
+  const current = readFileSync(reference);
+  const pinned = githubInstall(receipt, receiptSource, ref148, receiptTree, true);
+  installReceipt(project, pinned);
+  const pin = () => spawnSync(process.execPath,
+    [script, "--offline", "--gh-installed", project, receipt + "@" + ref148, "codex"], { encoding: "utf8" });
+  assert.equal(pin().status, 0);
+  writeFileSync(reference, current);
+  assert.match(pin().stderr, /acceptance\.md differ/);
+  cpSync(receiptAcceptance, reference);
+  editSameSize(fixture(receiptAcceptance));
+  assert.match(pin().stderr, /acceptance\.md differ/);
+  cpSync(receiptAcceptance, fixture(receiptAcceptance));
+  editSameSize(fixture(receiptSource));
+  assert.match(pin().stderr, /Source changed since the pinned GitHub CLI install/);
 });
 
 test("the universal GitHub CLI target checks both project files for Zed", t => {
@@ -1567,8 +1613,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
       const legacy = githubInstall(name, guide148(name), ref, tree148, pin);
       const current = legacy.replace("    github-tree-sha:", '    github-repo-id: "1502382555"\n    github-tree-sha:');
       const verify = () => run(name + "@" + version);
+      if (name === receipt) installReceipt(project, legacy);
+      else writeFileSync(claude, legacy);
       writeFileSync(codex, current);
-      writeFileSync(claude, legacy);
       const result = verify();
       assert.equal(result.status, 0, result.stderr);
       for (const text of [current, legacy]) assert.ok(result.stdout.includes("sha256:" + digest(text)));
@@ -1655,8 +1702,11 @@ function checkPickerGuide(name, tree, version, ref, previous, source) {
     const pin = () => run(name + "@" + ref);
     const tag = () => run(name + "@" + release);
     assert.notEqual(pin().status, 0, "A raw source copy has no installation metadata");
-    writeFileSync(file, pinned);
-    writeFileSync(claude, pinned);
+    if (name === receipt && tree === receiptTree) installReceipt(project, pinned);
+    else {
+      writeFileSync(file, pinned);
+      writeFileSync(claude, pinned);
+    }
     const result = pin();
     assert.equal(result.status, 0, result.stderr);
     assert.notEqual(tag().status, 0);

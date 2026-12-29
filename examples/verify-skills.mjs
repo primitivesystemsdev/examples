@@ -25,8 +25,13 @@ const workerSource = "5682bf13842d6446ff3cebcb6f6efa86e6a6246326a0021a2c0a96e546
 const django = "first-django-worker";
 const djangoSource = "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba";
 const approval = "approved-job-receipt";
-const approvalSource = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b";
-const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a";
+const approvalSource = "420a18fb4770756d44f551135fc65a775d3b75daf7554cecc154217de70c0747";
+const approval148 = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b";
+// Select both files from the reviewed source, never from the installed checklist.
+const approvalChecks = new Map([
+  [approvalSource, { size: 7311, sha256: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
+  [approval148, { size: 2553, sha256: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
+]);
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
@@ -2396,6 +2401,8 @@ const githubCopies = new Map([
 // FastAPI 1.42.0 through 1.46.0 share the 1.46.0 source.
 // PostgreSQL 1.44.0 through 1.47.0 share the 1.47.0 source.
 const sharedFixtures = new Map([
+  // Both approval files were identical from 1.29.0 through 1.48.0.
+  [approval148, "1.48.0"],
   ["4d07c4c955dd80733f8e182ad87e05c1c3c04bf1295096ba1d384d6c52e6be63", "1.47.0"],
   ["c9dcde40aba1a1b22138b4765ffb749b0cf22cc02afc6d544939afbd2c9e1757", "1.46.0"],
   ["c9faae72a165453e5f0155e4d2579342e848d9e362adf57a2b671d1889ad3991", "1.46.0"],
@@ -2487,10 +2494,12 @@ for (const [name, raw, sourceHash] of [
 ]) {
   if (!raw && selectedGuide !== name) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
-  if (name === approval) await checkApprovalFiles(fileURLToPath(dir));
-  else assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Earlier releases retain their own source and installation metadata.
   const fixture = copy?.fixture ?? sharedFixtures.get(copy?.source);
+  if (name === approval) {
+    if (fixture) await checkAcceptance(new URL(`./fixtures/${name}-acceptance-${fixture}.txt`, import.meta.url), copy.source);
+    else await checkApprovalFiles(fileURLToPath(dir), sourceHash);
+  } else assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(fixture
     ? new URL(`./fixtures/${name}-${fixture}.txt`, import.meta.url)
     : new URL("SKILL.md", dir));
@@ -2629,7 +2638,7 @@ async function checkOpenCodeProject(root, name, file) {
 }
 
 // A matching entry point alone cannot verify the separate checks the agent reads.
-async function checkApprovalFiles(dir) {
+async function checkApprovalFiles(dir, source) {
   const entries = await readdir(dir, { withFileTypes: true });
   assert(entries.length === 2 &&
     entries.some(e => e.name === "SKILL.md" && e.isFile()) &&
@@ -2639,9 +2648,14 @@ async function checkApprovalFiles(dir) {
   const files = await readdir(folder, { withFileTypes: true });
   assert(files.length === 1 && files[0].name === "acceptance.md" && files[0].isFile(),
     "Expected only a regular references/acceptance.md");
-  const checklist = join(folder, "acceptance.md");
-  assert((await lstat(checklist)).size === 2553 &&
-    hash("sha256", await readFile(checklist)) === acceptanceSource,
+  await checkAcceptance(join(folder, "acceptance.md"), source);
+}
+
+async function checkAcceptance(checklist, source) {
+  const expected = approvalChecks.get(source);
+  const stat = await lstat(checklist);
+  assert(expected && stat.isFile() && stat.size === expected.size &&
+    hash("sha256", await readFile(checklist)) === expected.sha256,
     "The approval checks in references/acceptance.md differ from the reviewed file");
 }
 
@@ -2652,7 +2666,7 @@ async function skillFile(root, folder, name, target, allowArchive = false) {
     assert((await lstat(installed)).isDirectory(), "Expected copied directories for " + target);
   }
   if (name === approval) {
-    await checkApprovalFiles(installed);
+    await checkApprovalFiles(installed, copy?.source ?? approvalSource);
     return { file: join(installed, "SKILL.md"), archive: false };
   }
   const entries = await readdir(installed, { withFileTypes: true });

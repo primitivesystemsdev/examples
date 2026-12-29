@@ -238,6 +238,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
 | node-cron | [Check what was saved when the scheduler loses both replies](examples/invoice-node-cron/README.md) |
 | NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
+| Elysia with Eden | [Recover the saved invoice after the client loses the reply](examples/invoice-elysia/README.md) |
 | tRPC | [Check a lost mutation reply and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Recover a lost reply with curl, no checkout needed](examples/invoice-http/README.md#try-it-with-curl) · [Generate an Orval client](examples/invoice-openapi/ORVAL.md) or [choose another client](examples/invoice-openapi/README.md#try-the-full-flow-offline) · Lost the POST reply? [Check the approved file with `openapi-fetch`](examples/invoice-openapi/README.md#check-a-saved-order-after-editing-the-draft), even if the draft changed. |
 | Angular SSR on Node | [Submit a stock forecast from a component and check it after a restart](examples/angular-forecast/README.md) |

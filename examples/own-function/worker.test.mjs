@@ -148,3 +148,34 @@ test("the npm walkthrough recovers a report after both replies are lost", t => {
   assert.deepEqual(JSON.parse(answer), { overBudget: 2 });
   assert.ok(section.includes(answer.trim()));
 });
+
+test("a fresh session can recover the second report without taking the first", t => {
+  const { cwd, run } = temporaryProject(t);
+  mkdirSync(join(cwd, "src"));
+  const input = "sample.json";
+  const other = "other-report.json";
+  // The earlier sample-2 command used printf without a final newline.
+  assert.equal(readFileSync(new URL(other, import.meta.url), "utf8"),
+    '{"region":"West","budgetMs":200,"durationsMs":[85,200,230]}');
+  for (const file of ["src/report.ts", input, other]) {
+    copyFileSync(new URL(file, import.meta.url), join(cwd, file));
+  }
+  const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
+  run([cli, "--init", "--from", "./src/report.ts#buildReport", "--name", "handoff"]);
+  const worker = "first-job-handoff/worker.mjs";
+  const args = (action, id, file) => [worker, action, id, "--input-file", file];
+  const confirm = (id, file) => JSON.parse(run(args("confirm", id, file)));
+
+  run(args("request", "other", other));
+  const id = "report-2";
+  run(args("request", id, input)); // Discard the save reply.
+  assert.deepEqual(confirm(id, input), { id, status: "pending" });
+  assert.deepEqual(confirm(id, other), { id, status: "conflict" }); // Exit 0.
+  assert.equal(run(args("work-checked", id, other), undefined, 1), "");
+  assert.deepEqual(confirm(id, input), { id, status: "pending" });
+  run(args("work-checked", id, input)); // Discard the completion reply.
+  assert.equal(confirm(id, input).status, "succeeded");
+  assert.equal(run(args("result-checked", id, input)), json + "\n");
+  assert.deepEqual(confirm("other", other), { id: "other", status: "pending" });
+  assert.deepEqual(JSON.parse(run([worker, "summary"])), { pending: 1, completed: 1 });
+});

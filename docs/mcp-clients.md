@@ -99,8 +99,33 @@ Open the global **MCP Center**. From an agent's panel choose **Open MCP settings
 
 Check **Settings → Toolchains**. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even for an absolute path. Changing it affects other tools.
 
-- **Bundled Node 24.22.1** — [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
+- **Bundled Node 24.22.1** — on Windows, expand the setup below. On macOS or Linux, [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
 - **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — use [deepchat.json](../examples/worker-planner/deepchat.json). Enabling this connection can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this command.
+
+<details>
+<summary>Windows with DeepChat’s bundled Node</summary>
+
+Leave the npm preset off. [DeepChat can run `node` from its selected toolchain](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts#L544-L553). You can set this up without a separate Node installation.
+
+1. Save the [unsigned 1.3.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb) in a new private folder. Follow your organization’s installation rules. In PowerShell in that folder, run `(Get-FileHash -Algorithm SHA256 -LiteralPath .\primitive-worker-planner-1.3.1.mcpb).Hash`. Stop unless it matches `CA12B1036FDCE684508AC03591BABD10D9F851ACC74055618B71BC3BDB99F8B1`.
+2. Show file extensions in File Explorer, change `.mcpb` to `.zip` and choose **Extract All** into an empty folder. Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) before enabling it. Keep `server.mjs` and `comparison.html` together.
+3. Replace the example path below with the full path to the extracted `server.mjs`. Use forward slashes. Keep the entire path in one argument, including spaces. Paste the whole object into **JSON Configuration**.
+
+```json
+{
+  "mcpServers": {
+    "worker_planner": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/Users/Alex/Worker Planner/server.mjs"]
+    }
+  }
+}
+```
+
+After **Parse & Continue**, check that the command is `node` and there’s one argument pointing to your file. Choose **Submit**, then try the direct test below.
+
+</details>
 
 **Test without sending a chat message.** Enable the reviewed server. Keep approval prompts on. Wait for **Running**, then select the [wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) on that server. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
 
@@ -114,7 +139,9 @@ If the wrench shows zero, open **More → MCP diagnostics** and check **Connecti
 
 [Check each row in the chart or terminal](../worker-pilot/README.md#when-does-each-export-start). At 23,999 ms, request 3 is due at 35,999 and finishes at 36,000. To check private timings, keep the input and the CSV on your machine.
 
-To try one real local CSV on a shared private disk, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with a supported Node and npm. The starter handles one job at a time. When done, turn off any server you enabled for the test and restore the original MCP switch setting.
+On macOS or Linux with a shared private disk and hard link support, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The starter handles one job at a time.
+
+When done, turn off any server you enabled for the test and restore the original MCP switch setting.
 
 ## Test a first Node.js worker without MCP
 

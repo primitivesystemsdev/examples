@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const addOn = {
   id: 'first-export',
   name: 'SQLite CSV worker',
-  version: '0.4.2',
+  version: '0.4.3',
   description: 'Pick up a local Node export after restart and check the saved file in TanStack Start.',
   license: 'MIT',
   type: 'add-on',

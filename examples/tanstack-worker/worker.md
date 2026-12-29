@@ -2,22 +2,27 @@
 
 Use Node 24.24+ on 24.x. These commands run from the app root without installing dependencies. The tests use temporary directories. Run them before changing the worker.
 
+For a new request, save November once. If you may have saved it already, skip to the status check.
+
 ```sh
-node --run test:worker
+node --run test:worker &&
 node --run worker -- request november 2026-11
 ```
 
-Close the terminal after `pending`. In a new one, from this same app root, run
+Close the terminal after `pending`. In a new terminal, run this from the original app root. Start here too if you missed the reply.
 
 ```sh
-node --run worker -- status november &&
-node --run worker -- work november &&
 node --run worker -- status november
 ```
 
-`status` shows whether the request is pending or succeeded. `work november` finishes only that request, even if another ID was queued first. It reports 100,000 rows and 2,377,880 bytes. The last command reads the receipt again.
+Check for `november` and `2026-11`. Stop on any error or mismatch. If `succeeded`, go straight to saving the file. If `pending` and no worker is running, finish only this request.
 
-If the reply is lost, check `status november` first. Check the ID and month. Never use `work-next` to recover a reply. It can run a different export. Only run `work november` again if the original request is pending. Two workers can both compute the CSV, but only one result is saved. Reusing an ID with a different month fails.
+```sh
+node --run worker -- work-checked november 2026-11 &&
+node --run worker -- status november
+```
+
+`work-checked` checks the month again before pickup or replay. Expect 100,000 rows and 2,377,880 bytes. If the reply is lost, start with the status check. Never use `work-next` to recover a reply. It can run a different export.
 
 ## Save the finished CSV
 
@@ -43,7 +48,7 @@ the save command above. Shell redirection can truncate an existing CSV.
 
 ## Pick up work without an ID
 
-`work-next` finishes the oldest pending request, whoever saved it. Skip this section if you share the demo. In a new app that only you use, save `november` as the only request. Before running `work november`, check the queue.
+`work-next` finishes the oldest pending request, whoever saved it. Skip this section if you share the demo. In a new app that only you use, save `november` as the only request. Before pickup, check the queue.
 
 ```sh
 node --run worker -- summary
@@ -68,11 +73,11 @@ The page checks only the ID `november` and tells you what to run next.
 - Ready means the saved CSV matched its recorded byte count and SHA-256 digest when the page loaded, and both are the values expected for this sample. The server reads the CSV to check it but never sends it to the page.
 - Could not confirm means the database was busy or unreadable, or something saved differs from the sample. Reload once. The page never repairs or reruns anything.
 
-`status` and a repeated `work` report the saved receipt without rereading the CSV, so they can say succeeded when the page cannot confirm it. For a fresh run, use a separate project. The page only checks the ID `november`.
+`status` and a repeated `work-checked` report the saved receipt without rereading the CSV, so they can say succeeded when the page cannot confirm it. For a fresh run, use a separate project. The page only checks the ID `november`.
 
 ```sh
 node --run worker -- request november-2 2026-11 &&
-node --run worker -- work november-2 &&
+node --run worker -- work-checked november-2 2026-11 &&
 node --run save:csv -- november-2 2026-11 november-2.csv
 ```
 

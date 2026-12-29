@@ -12,12 +12,12 @@ Already have PostgreSQL and need a worker on another machine? [Add a report rout
 
 ## Create the app
 
-Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review add-on 0.4.2](https://github.com/primitivesystemsdev/examples/blob/f2934035c4ac6e4c08ad9d0e071a54219b618c8d/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
+Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review add-on 0.4.3](https://github.com/primitivesystemsdev/examples/blob/a1334f28771fc89fdab043eeea4336656552075e/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
 
 ```sh
 TANSTACK_CLI_TELEMETRY_DISABLED=1 npx --workspaces=false --ignore-scripts --yes @tanstack/cli@0.73.4 \
   create csv-app --blank --package-manager npm --no-install --no-git --no-intent -y \
-  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/f2934035c4ac6e4c08ad9d0e071a54219b618c8d/examples/tanstack-worker/add-on.json
+  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/a1334f28771fc89fdab043eeea4336656552075e/examples/tanstack-worker/add-on.json
 ```
 
 This downloads the CLI and the pinned add-on. The generator can also look up framework versions. It skips the app install and Git initialization. The `--no-intent` flag skips agent skill setup. You can run the worker on its own. Stop if creation fails. Keep existing files intact by choosing a new directory. Already using TanStack Start? [Copy the export into your app](#use-the-export-in-an-existing-app) before running any worker commands.
@@ -40,8 +40,10 @@ node --run worker -- status november
 
 Check for ID `november` and month `2026-11`. Stop on any error or mismatch. If the request already succeeded, skip to saving the CSV. Run the next block only if the status is `pending` and no other worker is running.
 
+**Older app?** If `node --run worker -- --help` omits `work-checked`, keep the original worker. Only for a matching pending request with no active worker, run `node --run worker -- work november` and repeat the status check instead of the block below.
+
 ```sh
-node --run worker -- work november &&
+node --run worker -- work-checked november 2026-11 &&
 node --run worker -- status november
 ```
 

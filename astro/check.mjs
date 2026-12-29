@@ -53,6 +53,7 @@ async function checkSqliteRecovery() {
   assert.equal(creates, 1);
 }
 await checkSqliteRecovery();
+await import("./check-pickup.mjs");
 
 async function close(server) {
   server.close();

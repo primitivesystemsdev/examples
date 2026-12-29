@@ -147,27 +147,33 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 ## Add the files for a separate report queue
 
-Get permission before downloads, edits or commands. Use an empty private trial folder or the trusted app root. Inspect any existing `postgres-worker/` and skip generation. Use Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
+Get permission for downloads, edits or commands. Use a trusted app package or empty private trial folder. Existing `postgres-worker/`? Review it and skip setup. Use Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
 
-Reserve the `/reports` subtree. If a Next.js page uses it, choose npm and reserve `/api/reports`. Stop on conflicts, base paths, rewrites or trailing slashes. Choose **one** command. Never combine `--nextjs` and `--tanstack`.
+For a new monthly Next.js worker, run this in the app package with npm 11. The planner only reads names.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --plan-next-report
+```
+
+Reserve the suggested path and its children. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the page and uses `/api/reports`. Stop on `REFUSED_*` (exit 2), conflicts, base paths, rewrites or trailing slashes. Check middleware and callers. Choose **one** generator.
 
 | Project | npm 11 | [gh first-worker v1.16.0][gh] |
 | --- | --- | --- |
-| [Next.js 16 App Router](#connect-nextjs-app-router), TypeScript | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --nextjs` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
+| [Next.js 16 App Router](#connect-nextjs-app-router), TypeScript | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --init --postgres --nextjs` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
 | [TanStack Start](#connect-tanstack-start), React file routes under `src/routes/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --tanstack` | `gh first-worker postgres --tanstack` |
 | Plain Node.js or a disposable CLI trial | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres` | `gh first-worker postgres` |
 
-Setup writes the [worker][worker] without installing dependencies or opening a database. Framework templates stay inactive. If neither pin is available, stop for frameworks. The ZIP is plain Node only.
+Setup writes the [worker][worker] and inactive templates. No driver install or database access. Frameworks require a listed pin.
 
-For a manual install, download `postgres-worker.zip` from the [standalone release][release]. Extract it in an empty directory only if its SHA-256 is `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
+Plain Node only. Extract `postgres-worker.zip` from [the release][release] in an empty folder after checking SHA-256 `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
 
-Review the files, then check the routes offline from the parent of `postgres-worker/`. Stop on failure.
+Review files. Test offline from the parent. Stop on failure.
 
 ```sh
 node --test postgres-worker/server/route.test.mjs
 ```
 
-With permission, follow **From the ZIP** in `postgres-worker/server/README.md` for the worker’s runtime driver (`pg` 8.23.1). Use only an approved disposable database. Stop before submission. Skip generic submissions for approval flows. Choose the CLI or HTTP trial for short reports. For longer ones [set up the closed month](#run-a-closed-month-report) first. Keep the worker stopped until you confirm the first request.
+With approval, install `pg` 8.23.1 per **From the ZIP** in `postgres-worker/server/README.md`. Use an approved disposable database. Stop before submission. Skip generic submissions for approval flows. Choose CLI or HTTP for short trials. [Set up closed months](#run-a-closed-month-report) first. Keep pickup stopped until confirmation.
 
 ## Connect private app access
 
@@ -192,10 +198,10 @@ export async function reports(request) {
 
 Keep `postgres-worker/` at the app root. Use Node.js, `pg` and dev `@types/pg`. In `lib/report-access.ts` import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool`.
 
-Follow [the path edits][next]. Skip generation. Stop if both app roots exist.
+Use [path edits][next] only. Stop if both app roots exist. Printed imports are final.
 
-- For `src/app/`, place all `app/` and `lib/` files under `src/`. Add one `../` to the worker import only.
-- For `/api/reports`, use `app/api/reports/[[...path]]/route.ts`. Also follow `postgres-worker/server/route.md` for both imports and the matching `reportPath` in client and handler. Use that path throughout.
+- With `src/app/`, put `app/` and `lib/` files under `src/`. Only for manual edits, add one `../` to the worker import.
+- For `/api/reports`, see `postgres-worker/server/route.md`. Use `app/api/reports/[[...path]]/route.ts`. Set `reportPath` in the client and pass it to the handler. Stop if absent.
 
 Review and copy with permission. Stop on existing files.
 
@@ -207,7 +213,7 @@ Review and copy with permission. Stop on existing files.
 
 Build and type-check. Route tests cover only the shared handler.
 
-For an approved demo, follow [disposable setup](#try-the-default-route-on-a-disposable-database) through step 1 only. Skip the CLI submission and `first-report`. Follow the [Next.js panel instructions][next-check]. Bind `viewKey` to live access, clear it on sign-out and restrict `demoStartFor` to the test user’s fixed key. On an empty queue, start once. Keep the worker stopped until **Check report** shows **Pending**. Never use Start to check.
+Approved demo only. Complete [setup](#try-the-default-route-on-a-disposable-database) through step 1. Skip CLI submission and `first-report`. In the [panel][next-check], bind `viewKey` to live access, clear on sign-out and limit `demoStartFor` to the test user’s fixed key. Start once on an empty queue. Keep the worker stopped until **Check report** shows **Pending**. Never click Start to check.
 
 ### Connect TanStack Start
 
@@ -230,9 +236,9 @@ With permission, copy both inactive templates. Stop if a destination exists. Run
 
 ## Try the default route on a disposable database
 
-Run this setup only with approval for the commands and the specific disposable database. If the target is unclear, show the host and database name and ask. Never load sample orders into a real database. Skip setup if the trial database is already prepared.
+Get approval for these commands and this disposable database. If unsure, show host and database name and ask. Never load samples into a real database. Skip setup if already prepared.
 
-The [local setup][local] needs PostgreSQL 17 on this machine and a clean shell with no production credentials or inherited `PG*` settings. Adjust `PGHOST` to the local socket directory or `127.0.0.1`. In `postgres-worker/server`, run this once for the default worker. For closed-month mode, follow [the separate setup][closed] instead. Stop on any error, including a database that already exists.
+Use [local PostgreSQL 17][local] in a clean shell without production credentials or inherited `PG*` settings. Set `PGHOST` to the socket directory or `127.0.0.1`. Run once in `postgres-worker/server` for default mode only. [Closed months][closed] need separate setup. Stop on any error, including an existing database.
 
 ```sh
 export PGHOST=/tmp PGDATABASE=primitive_worker_demo
@@ -355,7 +361,7 @@ If the worker's reply is lost, confirm the original ID and body before running a
 [release]: https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed
 [worker]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md
 [handler]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/route.mjs
-[next]: https://github.com/primitivesystemsdev/examples/blob/ade6ee557c8b85df53ae5c99b7c29c8910f79c9a/examples/next-postgres/README.md#add-one-app-router-route
+[next]: https://github.com/primitivesystemsdev/examples/blob/334ce91582f9d537e8327547127956205feab625/examples/next-postgres/README.md#add-one-app-router-route
 [next-check]: https://github.com/primitivesystemsdev/examples/blob/ade6ee557c8b85df53ae5c99b7c29c8910f79c9a/examples/next-postgres/README.md#lose-the-reply-on-purpose
 [local]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md#set-up-the-local-database
 [service]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/README.md

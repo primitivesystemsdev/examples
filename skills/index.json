@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "first-node-csv-worker",
-      "version": "dabbe89004f07869953324091883b47dff587ed50aa6e885d8bdd2eda0f6641b",
+      "version": "1cc3da88656e234f47fbfb0062639a3002f441e89b09c993f17a82e901da9eb6",
       "files": [
         "SKILL.md"
       ]
@@ -16,7 +16,7 @@
     },
     {
       "name": "first-django-worker",
-      "version": "93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba",
+      "version": "fe70a0185217f73034f6be8f7ef91296d97782abdb772a2f6801b1fa083382bd",
       "files": [
         "SKILL.md"
       ]
@@ -38,7 +38,7 @@
     },
     {
       "name": "first-postgres-worker",
-      "version": "d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929",
+      "version": "05c2daba12aceb75201ef77b1df8a130d95d58ab310d1779caad127678449133",
       "files": [
         "SKILL.md"
       ]

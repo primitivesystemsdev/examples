@@ -16,6 +16,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
+const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
 const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --init --postgres [--tanstack | --nextjs | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
@@ -89,8 +90,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           and place the route and browser client, then write the access checks.
   --init --postgres --nextjs
           Create the same postgres-worker with three inactive templates in
-          postgres-worker/nextjs. Use Next.js 16 with TypeScript and a root
-          app/ directory. Setup writes only postgres-worker/. It leaves the
+          postgres-worker/nextjs. Use Next.js 16 with TypeScript and either
+          app/ or src/app/. Setup writes only postgres-worker/. It leaves the
           app routes, dependencies, access controls and database alone.
           You review and place the route, browser client and report button,
           then write the access checks. The output lists each destination.
@@ -682,8 +683,13 @@ Submit only from the app.
 `);
   if (framework === "nextjs") {
     console.log(`Setup did not change your Next.js app. The three templates stay inactive until
-you add them. These paths assume Next.js 16 with TypeScript, a root app/
-directory and postgres-worker/ next to app/.
+you add them. Use Next.js 16 with TypeScript. Keep postgres-worker/ at the
+app package root. Stop if both app/ and src/app/ exist.
+
+If you use src/app/, place all app/ and lib/ files under src/. Never create
+a root app/. After any /api/reports edits, use the matching worker import.
+  src/app/reports/[[...path]]/route.ts -> ../../../../postgres-worker/server/route.mjs
+  src/app/api/reports/[[...path]]/route.ts -> ../../../../../postgres-worker/server/route.mjs
 
 Check paths, access rules and middleware first. Keep existing files.
 Assume no base path, rewrites or trailing slash.
@@ -716,7 +722,7 @@ These are the demo values. For any other report, use its own original ID and mon
 confirm() only reads. In the demo, leave the box unchecked and choose Check report.
 
 Use the templates above. Skip the setup command in the Next.js guide.
-${postgresGuides}/next-postgres/README.md#add-one-app-router-route`);
+${nextGuide}`);
     return;
   }
   console.log(`Setup did not change your TanStack Start app. The two templates stay inactive

@@ -81,7 +81,7 @@ Stop on any error or mismatch. From the printed folder, use `route.ts`, `client.
 import "server-only";
 export { pool } from "./db";
 export { authorizedReportOwner } from "./permissions";
-export const reportOrigin = process.env.REPORT_ORIGIN;
+export const reportOrigin = process.env["REPORT_ORIGIN"];
 ```
 
 - `authorizedReportOwner(): Promise<string | null>` checks the current session and permission to request and read order reports on **every** call. Return the stable owner key used by your orders query, scoped to the account and user, or `null` for 401. Never accept an owner from the browser. Let an unavailable session service throw.

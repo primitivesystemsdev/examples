@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.69.0'
+  library_version: '0.69.1'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -36,7 +36,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.69.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.69.1 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -50,7 +50,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.69.0)" &&
+' 0.69.1)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -68,10 +68,13 @@ These check authorization, routing and input handling without a database or netw
 
 ## Connect the app
 
-Use a Next.js 16 TypeScript app with a root `app/` directory and a Node.js server. Stop for static exports, a base path or trailing slashes. Reserve `/reports` and its children by default. If a page already uses `/reports`, reserve `/api/reports` and its children for the new worker. Check pages, routes, route groups, rewrites and proxies. Stop on any collision, including existing destination files or symlinks. With permission, run at the app root.
+Use Next.js 16 with TypeScript and a Node.js server. Work in the app package, such as `apps/web`. It must have either `app/` or `src/app/`. Stop if both exist, or for static exports, a base path or trailing slashes.
+
+Reserve `/reports` and its children by default. If a page already uses `/reports`, reserve `/api/reports` and its children for the new worker. Check pages, routes, route groups, rewrites and proxies. Stop on any collision, including existing destination files or symlinks. With permission, run at the app root.
 
 ```sh
-test -d app && test ! -e postgres-worker && test ! -L postgres-worker &&
+test -f package.json && test ! -e postgres-worker && test ! -L postgres-worker &&
+{ { test -d app && test ! -d src/app; } || { test -d src/app && test ! -d app; }; } &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
   const file = require.resolve(pkg + "/package.json")
@@ -82,11 +85,13 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.69.0)" &&
+' 0.69.1)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs
 ```
+
+**Using `src/app/`?** Keep `postgres-worker/` at the app root. Prefix every `app/` and `lib/` destination below with `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root.
 
 Copy from `postgres-worker/nextjs/` without overwriting. Quote the route path in a shell.
 
@@ -95,6 +100,8 @@ Copy from `postgres-worker/nextjs/` without overwriting. Quote the route path in
 - `NovemberReport.tsx.template` to `app/NovemberReport.tsx` (demo)
 
 For `/api/reports`, follow **Keep an existing reports page** in `postgres-worker/server/route.md` before copying. Put the route at `app/api/reports/[[...path]]/route.ts` instead, adjust both imports, set the client’s `reportPath` to `"/api/reports"` and pass it to the handler.
+
+For `src/app/`, after any `/api/reports` edits, add one more `../` **only to the worker import**. [Check the final paths](https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route). Skip that guide’s setup commands.
 
 Write a server-only `lib/report-access.ts` with three exports.
 
@@ -108,7 +115,7 @@ Keep the Node.js runtime, unread request body and `no-store` responses. Don't re
 
 With approval for the worker driver and a fresh local PostgreSQL 17 database, open `postgres-worker/server/README.md`. From the app root run only the shell block under **From the ZIP**, then **Set up the local database** through `demo-orders.sql`. Stop there. The standalone submit, confirm and status commands use `november`, a different ID. Return to the app root with `cd ../..` in that shell.
 
-Follow [the panel exercise](https://github.com/primitivesystemsdev/examples/blob/a95595369cb49591f4add6732e63fe11ac9eb1b7/examples/next-postgres/README.md#lose-the-reply-on-purpose) from “Point the test app”. Point the test app at the same `primitive_worker_demo` primary. Use a signed-in test owner matching `demo-alice`. Set `viewKey` from live access state. Only set `demoStartFor` to a fixed test view key on an empty queue. Never bind it to the current viewer. With approval, tick the box and choose **Start report** once. Return without `demoStartFor` and choose **Check report**.
+Follow [the panel exercise](https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#lose-the-reply-on-purpose) from “Point the test app”. Point the test app at the same `primitive_worker_demo` primary. Use a signed-in test owner matching `demo-alice`. Set `viewKey` from live access state. Only set `demoStartFor` to a fixed test view key on an empty queue. Never bind it to the current viewer. With approval, tick the box and choose **Start report** once. Return without `demoStartFor` and choose **Check report**.
 
 Only on `pending` with that job alone in the queue and no other worker, run in the database setup shell from the app root.
 

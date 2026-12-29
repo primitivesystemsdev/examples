@@ -1191,8 +1191,8 @@ function contents(dir) {
     .map(name => [name, readFileSync(join(dir, name))]));
 }
 
-function checkAppGuide(output, section, alternate) {
-  const guide = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples/";
+function checkAppGuide(output, section, alternate, revision) {
+  const guide = `https://github.com/primitivesystemsdev/examples/blob/${revision}/examples/`;
   assert.deepEqual(output.match(/^https:\/\/\S+/gm), [guide + section]);
   for (const step of [
     "node --test postgres-worker/server/route.test.mjs",
@@ -1226,7 +1226,8 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
 
-    checkAppGuide(result.stdout, "next-postgres/README.md#add-one-app-router-route", "app/api/reports/[[...path]]/route.ts");
+    checkAppGuide(result.stdout, "next-postgres/README.md#add-one-app-router-route", "app/api/reports/[[...path]]/route.ts",
+      "93c70f3c24f0bb8764a9539583c90495bbe857b2");
     const root = join(cwd, "postgres-worker");
     const files = new Map(expected);
     for (const name of ["route.ts", "client.ts", "NovemberReport.tsx"]) {
@@ -1244,6 +1245,25 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
     rmSync(root, { recursive: true });
     assert.deepEqual(contents(cwd), app);
     assert.deepEqual(readdirSync(cwd).sort(), ["app", "lib"]);
+  });
+
+  await t.test("--nextjs keeps src/app and points both routes back to the generated worker", () => {
+    const cwd = tempDir(t);
+    const page = join(cwd, "src/app/reports/page.tsx");
+    mkdirSync(dirname(page), { recursive: true });
+    writeFileSync(page, "my reports page");
+    const result = initIn(cwd, nextjsInit);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readdirSync(cwd).sort(), ["postgres-worker", "src"]);
+    assert.equal(readFileSync(page, "utf8"), "my reports page");
+    for (const route of ["src/app/reports/[[...path]]/route.ts", "src/app/api/reports/[[...path]]/route.ts"]) {
+      const prefix = route + " -> ";
+      const line = result.stdout.split("\n").find(s => s.trimStart().startsWith(prefix));
+      assert.ok(line, route);
+      const target = join(cwd, dirname(route), line.trim().slice(prefix.length));
+      assert.equal(target, join(cwd, "postgres-worker/server/route.mjs"));
+      assert.ok(statSync(target).isFile());
+    }
   });
 
   const cwd = tempDir(t);
@@ -1272,7 +1292,8 @@ test("--init --postgres keeps app files intact when adding inactive TanStack or 
     for (const name of expected.keys()) assert.equal(statSync(join(root, name)).mode & 0o777, 0o600);
   }
 
-  checkAppGuide(result.stdout, "tanstack-postgres/README.md#add-one-server-route", "src/routes/api.reports.$.ts");
+  checkAppGuide(result.stdout, "tanstack-postgres/README.md#add-one-server-route", "src/routes/api.reports.$.ts",
+    "434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af");
   assert.match(result.stdout, /conflicts[\s\S]*src\/routes\/reports\.\$\.ts.*\n.*tanstack\/route\.ts\.template/);
   assert.match(result.stdout, /src\/lib\/order-report\.ts\n.*tanstack\/client\.ts\.template/);
   assert.match(result.stdout, /src\/lib\/report-access\.server\.ts\n.*server-only[\s\S]*authorizedReportOwner[\s\S]*reportOrigin[\s\S]*pool/);

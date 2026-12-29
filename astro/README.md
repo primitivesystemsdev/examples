@@ -59,8 +59,10 @@ The [test](check.mjs) submits the compiled form over loopback using the real SDK
 
 ## Finish a review while Astro is stopped
 
-Use the current GitHub template with `queued.mjs` and `check-edition.mjs`.
-You need Node 24.24+ on 24.x and a private disk that survives restarts.
+Use the current GitHub template with `queued.mjs`, `check-edition.mjs` and
+`finish-review.mjs`. You need Node 24.24+ on 24.x and a private disk that
+survives restarts. Use a directory only you can read. On Windows, check
+permissions yourself. The pickup helper only checks Unix file modes.
 The offline ZIP only includes the in-memory demo.
 
 For your own edition, start in a fresh copy. Before building, replace the
@@ -101,7 +103,23 @@ node first-job-links/worker.mjs prepare-state &&
 
 1. Open the printed URL in a fresh browser session. Click **Start link review**. Under **Review queued**, copy the `node finish-review.mjs …` command. Stop Astro with Ctrl+C.
 2. With no other worker running, run the copied command in the original app directory. It checks the pending request and runs only that review with the saved input. Avoid `work-next`, which can pick up an older request.
-3. Run `node queued.mjs` again, even if the command’s reply was lost. Open the new URL in the same session and check status. Expect the previewed pair (**Night portraits ↔ A steady portrait** for the sample) or the no-match message.
+3. To see the result without restarting Astro, append `--check` to the copied command. Expect **Night portraits ↔ A steady portrait** in the JSON, or `{"pair":null}` for an edition with no match. To see the page, run `node queued.mjs` again and open the new URL in the same browser session.
+
+### Lost the reply or the browser session?
+
+Keep the command private. If you ran it and lost the reply, append
+`--check` first, even if the browser session expired. This reads the
+original result without submitting or picking up work. A pending result
+can mean a worker is still running. Check for an active worker before
+deciding whether to finish that same request.
+
+Keep `.link-review-receipts/` private alongside `first-job-links/`.
+Before running the calculation, [the pickup command](finish-review.mjs)
+saves the local run ID there. The check matches the code to the edition,
+worker and ID, then verifies the input and result through the local client.
+It cannot recover a finished job picked up without this receipt. If the
+receipt is missing, check the original folder and browser session. A new
+request won't retrieve the old result.
 
 If no pickup command appears for a pending SQLite review, check that
 you built the current template. Keep the original queue and avoid a blind pickup.
@@ -118,6 +136,9 @@ When the form says “without starting another”, **Recover this request**
 looks up the original SQLite ID and checks the saved input. If the receipt
 is still missing, locate the original queue before checking again. Never
 rerun setup or prepare the queue on restart.
+
+To try the lost reply with a temporary receipt and simulated queue, run
+`node check-pickup.mjs`. It needs no installed packages or live server.
 
 ## Add the form to an existing Astro site
 

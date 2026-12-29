@@ -41,7 +41,8 @@ const { state, pair } = report;
             <p><strong>Review queued.</strong> Skip work-next in older guides. It can pick up another session’s review.</p>
             <p>Copy this command, stop Astro and run it in the original app directory with no other worker running.</p>
             <code style="overflow-wrap:anywhere">{report.command}</code>
-            <p>Restart with <code>node queued.mjs</code> and open the new URL in this browser session.</p>
+            <p>Keep the command private. Append <code>--check</code> after the code to read the saved pair, even if this session expires.</p>
+            <p>To see the result here, restart with <code>node queued.mjs</code> and open the new URL in this browser session.</p>
           </> :
           <p>Review in progress. You can leave this page.</p>)}
         {state === "done" && (pair ?

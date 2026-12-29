@@ -4,6 +4,8 @@ A customer asks for an export and closes the tab. Save the request with its owne
 
 **Already sent a request?** Skip setup. [Check the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a scheduled or hosted job, [check node-cron](#did-my-node-cron-task-save-the-request) or [read the hosted trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). [Recover an older CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
 
+**How does the page know a job is done?** If the customer comes back later, GET the saved URL with their current session. For an open tab, [try server-sent events in Node](../examples/invoice-http/EVENTS.md) or [compare polling, SSE and WebSockets in FastAPI](../python/forecast_events/README.md). If a Node-RED flow restarted, [check the original export](../node-red/README.md#which-export-needs-attention-after-a-restart) before starting another one.
+
 **No setup yet?** [Run one free export in the browser](hosted-export.md#run-one-hosted-export-in-your-browser). See what happens when a worker crashes after writing 200 synthetic rows. If you already ran it, [check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [compare the saved CSV and evidence](hosted-export.md#check-a-browser-download-after-expiry).
 
 **Want a smaller starting point?** [Download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning). Both use one machine and a private disk that survives restarts.

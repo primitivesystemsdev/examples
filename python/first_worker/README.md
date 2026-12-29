@@ -50,9 +50,9 @@ this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
 
-Have your own calculation? Use the checkout setup below and
-[mount your own request model](app_jobs/README.md#adapt-the-calculation).
-Wheels through 0.0.7 expect the invoice model.
+Have your own calculation? [Generate the router from a wheel](#generate-the-router-from-a-wheel)
+or use this checkout to try a different request model. For one fixed batch,
+use the [separate `--calculation` project](#run-your-own-function).
 
 ### Test a lost 202
 
@@ -81,7 +81,7 @@ Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
 Check the package name before creating or copying the router into your app.
-The 0.0.6 generator stops if a sibling module such as `report_jobs.py`
+Since 0.0.6, the generator stops if a sibling module such as `report_jobs.py`
 would be hidden. [0.0.5](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fbc17a67) and manual copies lack this check. If the name is taken
 and you need a standalone router, pick a free name like `settlement_jobs`. Pass
 `settlement_jobs --app-jobs` to the wheel or copy the checked folder
@@ -112,9 +112,9 @@ gh fastapi-worker init &&
 gh fastapi-worker check
 ```
 
-This creates the same eight files as the wheel and checks them against
-the installed example. Extra files are ignored. Keep an existing
-`report_jobs/` and skip setup.
+This creates eight files and checks them against the extension's invoice
+example. Extra files are ignored. Keep an existing `report_jobs/` and
+skip setup.
 
 For a worker that [waits for new requests](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/19a2dcc2516bd5aa5dd9660cc4bb528f311860c2/README.md#wait-for-a-new-request),
 use v1.2.0 through v1.6.1. In the same fresh project, run this before editing any files.
@@ -133,21 +133,28 @@ indefinitely for new work.
 
 Skip the other setup methods and [test the generated router](#test-the-generated-router).
 
-**With the wheel**, review the [source](https://github.com/primitivesystemsdev/examples/tree/9da909eff68867b515793ddbb643481c81f77ea4/python)
-and download [the 0.0.6 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-9da909ef/primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl)
+#### Generate the router from a wheel
+
+Use Bash or Zsh, `shasum` and CPython 3.11+ with SQLite.
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/d1a486ff4c4e955f81c1fcbdf9e9263d24f50a3a/python)
+and download [the 0.0.8 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-d1a486ff/primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
 a trusted copy. In that directory, verify the wheel with `shasum` and
 create `report_jobs/` using only the standard library. To list the options
 without creating any files, replace `report_jobs --app-jobs` with `--help` below.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.6-py3-none-any.whl
-printf '%s  %s\n' 'ff016110e9b5cfc81028df3cd34ffe933176915365d52c9565eb5b7421f7c0d5' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl
+printf '%s  %s\n' 'fc087366bebf9ab1f2aa4a84e2b3598abc494686d749ad2c0325388b59efc5b0' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
-**From a checkout**, run this instead at the repository root.
+Next, [test the generated router](#test-the-generated-router).
+
+#### Copy the router from a checkout
+
+Run this instead at the repository root.
 
 ```sh
 demo=$(mktemp -d "$HOME/report-demo.XXXXXX") &&
@@ -173,8 +180,21 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect five passing tests with the wheel above. The checkout adds a
-sixth for custom request models.
+Expect six passing tests with 0.0.8 or this checkout before editing
+`calculation.py`. In `test_handoff`, two owners reuse `march` and get
+different invoice counts after a restart. In `test_custom_report`, the app
+saves `{"amounts":[17,23]}`. A separate worker runs the calculation and a
+fresh app reads `{"total":40}`.
+
+The GitHub CLI example above and wheels through 0.0.7 lack `batch_model`.
+Keep those projects and queues intact. Try the new model in a separate
+folder with a fresh queue.
+
+If the name is free, copy `report_jobs/` with its license into your app's
+import root. For your own function, follow [Adapt the calculation](app_jobs/README.md#adapt-the-calculation)
+in `report_jobs/README.md`. The example passes a Pydantic model to
+`reports` with `batch_model=Sales` and wraps the function in `calculation.py`.
+
 [Connect the router](app_jobs/README.md#connect-your-existing-app)
 only after wiring your own authentication and approval checks. Use a fresh,
 private SQLite file on one persistent local disk. Give both processes the
@@ -197,7 +217,10 @@ Even changing line endings changes the revision. If the hashes differ,
 stop the replacement and use the original reviewed worker and environment
 with the same absolute `REPORT_DB`. Never reinitialize or resubmit to recover.
 
-When only work for other revisions is pending, workers 0.0.4, 0.0.5 and 0.0.6
+Only `calculation.py` is hashed. Keep its original helpers and dependencies
+even when the hashes match.
+
+When only work for other revisions is pending, workers 0.0.4 through 0.0.8
 [exit with status 1](app_jobs/README.md#recover-work-left-by-an-upgrade).
 The 0.0.3 worker can exit successfully in that situation. Check the original
 receipt before treating the queue as empty.
@@ -206,7 +229,8 @@ receipt before treating the queue as empty.
 
 Skip the router. Keep your synchronous handlers, sign-in and CSRF checks, and
 [follow the starter's guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server).
-Generate `report_jobs/` from the 0.0.6 wheel as above and leave it unchanged.
+For a new project, [generate `report_jobs/` from the wheel](#generate-the-router-from-a-wheel)
+and keep the default invoice calculation.
 Review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/handoff.py),
 which is not in the wheel, and check its SHA-256
 (`0657c1b087a1e1bf3d3dd8c3b9f3dd4a3633b465c828f4d7534a9295377a32c4`).

@@ -258,9 +258,23 @@ test("keeps a known guide and its pin when the rest of the URL is bad", () => {
   }
 });
 
-test("links the Next.js next step at the pinned commit", () => {
-  assert.equal(openPage("#first-nextjs-export").get("example").href,
-    `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
+test("keeps Next.js recovery separate from the temporary CSV exercise", () => {
+  const { get, pickClient } = openPage("#first-nextjs-export");
+  const readme = `https://github.com/${nextRepo}/blob/${nextPin}/README.md`;
+  const recent = readme + "#did-the-request-or-the-worker-time-out";
+  assert.equal(get("example").href, recent);
+  assert.match(get("prompt").textContent, /Recent exports.*original request ID.*read-only/);
+  assert.equal(get("other-question").textContent, "Try a temporary CSV");
+
+  get("other-question").onclick();
+  pickClient("github-copilot");
+  assert.equal(get("example").href, readme + "#offline-csv-check");
+  assert.match(get("prompt").textContent, /^\/first-nextjs-export .*4,107-byte CSV.*deletes/);
+  assert.equal(get("other-question").textContent, "Check a lost reply");
+
+  get("other-question").onclick();
+  assert.equal(get("example").href, recent);
+  assert.match(get("prompt").textContent, /Recent exports/);
 });
 
 const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md";
@@ -309,7 +323,7 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   const assertDemo = ({ get }, guide) => {
     assert.equal(get("name").textContent, guide);
     assert.equal(get("fastapi-demo").hidden, guide !== fastapi, guide);
-    assert.equal(get("fastapi-question").hidden, ![fastapi, "first-node-csv-worker", "first-postgres-worker", approval].includes(guide), guide);
+    assert.equal(get("fastapi-question").hidden, ![fastapi, "first-node-csv-worker", "first-postgres-worker", "first-nextjs-export", approval].includes(guide), guide);
     if (guide === fastapi) {
       assert.equal(get("example").href, "https://primitivesystemsdev.github.io/examples/fastapi/");
     }

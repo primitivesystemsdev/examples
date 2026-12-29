@@ -107,4 +107,4 @@ printf '%s' '{"month":"2026-11","order":"DESC"}' |
 
 While the toolbar stays mounted, **Check export** follows the original request even if the list changes. After a reload, a different month or sort can open a different saved report. The sample freezes each month and invents the titles.
 
-For live data, save the report ID with the signed-in account so users can find it again. Pin an authorized snapshot and revision, escape CSV cells safely and check permissions on every download. Keep the JSON result below 256 KiB. For larger files, store the artifact privately and return a small receipt instead.
+For live data, save the report ID with the signed-in account so users can find it again. Pin an authorized snapshot and revision, escape CSV cells safely and check permissions on every download. Keep the JSON result below 256 KiB. For a larger file, [try a separate receipt and download](EXPRESS.md#check-a-100000-row-monthly-csv) with the Express monthly worker.

@@ -297,7 +297,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
 | Queue a TypeScript function from Pi and run it after exit | [Save and check a job from a pinned Pi extension](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
 | Start a worker in a dev container | [VS Code ZIP](#use-vs-code-without-local-git-or-node) · [GitHub template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
-| Export more than 1,000 rows in React-admin | [Prepare a CSV in a worker and recover the same export after a lost reply](examples/react-admin-export/README.md) |
+| Export more than 1,000 rows in React-admin | [Recover the posts export](examples/react-admin-export/README.md) or [verify a 100,000-row CSV from Express](examples/react-admin-export/EXPRESS.md#check-a-100000-row-monthly-csv) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
 | Can I start a job if one service is down? | [Check a partial BFFGen response before planning a vehicle load](examples/bffgen-load/README.md) |
 | Retry a Meteor Method after a disconnect | [Queue a delivery route, stop Meteor and recover the shortest trip](examples/meteor-routes/README.md) |

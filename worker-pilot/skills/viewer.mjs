@@ -89,10 +89,19 @@ const examples = {
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
   },
   "first-nextjs-export": {
-    summary: "Choose PostgreSQL above for live orders in an existing app. This standalone starter checks for a saved CSV after a lost HTTP reply. Its offline exercise leaves one 4,107-byte CSV.",
-    question: "The HTTP reply was lost after I requested an export. How can I check for the CSV before trying again? Look at our current setup first.",
-    text: "Run the starter's offline CSV check",
-    link: "https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check",
+    summary: "Use the original checkout and browser session for a missing CSV. Generate CSV starts a new request. Choose PostgreSQL for live orders in an existing app.",
+    question: "I lost the reply to my Next.js CSV request. How can I check Recent exports for the original request ID? Keep the check read-only. What if I can’t find it?",
+    text: "Check Recent exports in the original session",
+    link: `https://github.com/${nextZip.repo}/blob/${nextZip.commit}/README.md#did-the-request-or-the-worker-time-out`,
+    ask: "Check a lost reply",
+    topic: "lost reply",
+    other: {
+      question: "How can I try the offline check in a fresh copy without installing Next.js? Show me how it verifies one 4,107-byte CSV across two deliveries and deletes its temporary database. Ask before downloading or running anything.",
+      text: "Verify a temporary CSV with Node",
+      link: `https://github.com/${nextZip.repo}/blob/${nextZip.commit}/README.md#offline-csv-check`,
+      ask: "Try a temporary CSV",
+      topic: "offline CSV",
+    },
   },
   "first-pydantic-ai-worker": {
     summary: "Let a local worker finish an approved job after the chat closes. Read its saved status in a fresh chat, or resume a deferred call after approval without repeating a completed read.",

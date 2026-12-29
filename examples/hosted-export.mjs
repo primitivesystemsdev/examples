@@ -80,6 +80,26 @@ function parse(bytes) {
   return value;
 }
 
+// The final error may be the only output when stderr is a pipe. Report
+// what the client checked without printing a run ID or a response body.
+function jobProgress(stage) {
+  switch (stage) {
+    case "admission":
+    case "beforeSubmit":
+      return "The client sent no job request. ";
+    case "submission":
+      return "The first receipt is unconfirmed. The job may have started. ";
+    case "replay":
+      return "The client received a job receipt but could not confirm the replay. ";
+    case "verification":
+      return "Both receipts named the same run. ";
+    case "cleanup":
+      return "The client verified one write and all 200 rows before cleanup. ";
+    default:
+      return "";
+  }
+}
+
 export function failureMessage(error, { workerCli = false } = {}) {
   const known = error instanceof TrialError;
   const status = known ? error.status : null;
@@ -89,24 +109,29 @@ export function failureMessage(error, { workerCli = false } = {}) {
       : known && error.stage === "admission"
         ? "The client did not receive a trial token it could use."
         : "Cleanup remains unconfirmed.";
-  if (status === 429 || (known && error.cleanupLimited)) {
+  const cleanupLimited = known && error.cleanupLimited;
+  const summary =
+    "Free trial verification incomplete" +
+    (status ? " (HTTP " + status + ")" : "") +
+    ". " +
+    (known ? error.message + ". " + jobProgress(error.stage) : "") +
+    (cleanupLimited && error.stage !== "cleanup"
+      ? "Cleanup also hit a limit (HTTP 429). "
+      : "") +
+    cleanup;
+  if (status === 429 || cleanupLimited) {
     const offline = workerCli
       ? "Replace the hosted flag with --json and omit any --save-csv option and filename to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
       : "From the examples repository root, run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. ";
     return (
-      "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. " +
-      cleanup + " Stop submitting jobs. Do not open a new trial, switch keys or buy credits to retry. " +
+      summary + " Stop submitting jobs. Do not open a new trial, switch keys or buy credits to retry. " +
       offline +
       "Report these as offline results. The hosted check is incomplete."
     );
   }
   return (
-    "Free trial verification incomplete" +
-    (status ? " (HTTP " + status + ")" : "") +
-    ". " +
-    (known ? error.message + ". " : "") +
-    cleanup +
-    " Do not resubmit blindly. Check service status and trial capacity. Unclaimed access expires within one hour."
+    summary +
+    " Do not run the sample again. A new launch opens a new trial. Unclaimed access expires within one hour."
   );
 }
 
@@ -184,6 +209,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
   bearer = trial.token;
   const trialPath = "/v1/trials/" + trial.id;
   let result, verifiedCsv, failure;
+  let stage = "beforeSubmit";
   const start = Date.now();
   try {
     requireCheck(
@@ -196,6 +222,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
       body: '{"input":{"rows":200}}',
     };
     const submit = () => json(job, submission, 202);
+    stage = "submission";
     const first = await submit();
     requireCheck(
       isId(first.id, "run") &&
@@ -210,7 +237,9 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
         (key) => other[key] === first[key],
       );
     // The second POST is an intentional replay, never a second logical job.
+    stage = "replay";
     requireCheck(sameRun(await submit()), "Replay changed the run");
+    stage = "verification";
     report("The retry found the same run. Waiting for it to finish.");
     const path = "/v1/runs/" + first.id;
     let run;
@@ -299,6 +328,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
       executionMs: timing(run.executionMs),
       elapsedMs: Date.now() - start,
     };
+    stage = "cleanup";
   } catch (error) {
     failure = sanitize(error);
   }
@@ -322,7 +352,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
     failure.cleanupLimited = problem.status === 429;
   }
   bearer = undefined;
-  if (failure) throw Object.assign(failure, { revoked });
+  if (failure) throw Object.assign(failure, { revoked, stage });
   return {
     receipt: { ...result, deletionRequested: true, tokenRevoked: true },
     csv: verifiedCsv,

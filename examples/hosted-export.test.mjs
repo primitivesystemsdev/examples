@@ -79,7 +79,7 @@ function service(fault, polls = 0) {
       assert.equal(headers.Authorization, "Bearer sample-secret-token");
       if (pathname === "/v1/trials/" + trial) {
         if (method === "DELETE") {
-          if (fault === "cleanup-limit") return response({}, 429);
+          if (["cleanup-limit", "poll-and-cleanup"].includes(fault)) return response({}, 429);
           deleted = true;
           return response({ id: trial, status: "deleting" });
         }
@@ -99,6 +99,7 @@ function service(fault, polls = 0) {
       }
       assert.equal(method, "GET");
       if (pathname === "/v1/runs/" + run) {
+        if (fault === "poll-and-cleanup") return response({ error: "sample-secret" }, 503);
         const final = fault === "terminal" ? "failed" : "succeeded";
         return response({
           ...receipt,
@@ -187,7 +188,10 @@ for (const fault of ["admission", "reserve"]) {
 test("do not claim successful cleanup when deletion is limited", async () => {
   const mock = service("cleanup-limit");
   await assert.rejects(runFreeSample(mock), (error) => {
-    assert.match(failureMessage(error), /Cleanup remains unconfirmed/);
+    const message = failureMessage(error);
+    assert.match(message, /verified one write and all 200 rows before cleanup/);
+    assert.match(message, /Cleanup remains unconfirmed/);
+    assert.doesNotMatch(message, /Cleanup also hit a limit/);
     return true;
   });
   assert.equal(mock.events.at(-1), "DELETE /v1/trials/" + trial);
@@ -292,8 +296,46 @@ for (const [name, route, change, reason] of [
 
 test("never retry an ambiguous submission", async () => {
   const mock = altered({ [submit]: drop });
-  await rejectsWith(mock, "Network or TLS failure", "revocation confirmed");
+  await rejectsWith(
+    mock,
+    "Network or TLS failure",
+    "The job may have started",
+    "Do not run the sample again",
+    "revocation confirmed",
+  );
   assert.deepEqual(mock.events, [admit, submit, remove, recheck]);
+});
+test("distinguish a lost replay from a lost first receipt", async () => {
+  const mock = altered({
+    [submit]: (reply, _, call) => (call === 2 ? drop() : reply),
+  });
+  await rejectsWith(
+    mock,
+    "received a job receipt",
+    "could not confirm the replay",
+    "revocation confirmed",
+  );
+  assert.deepEqual(mock.events, [admit, submit, submit, remove, recheck]);
+});
+test("keep the first failure when cleanup hits a limit", async () => {
+  const mock = altered({
+    [poll]: () => response({ error: "sample-secret" }, 503),
+    [remove]: limited,
+  });
+  await assert.rejects(runFreeSample(mock), (error) => {
+    for (const workerCli of [false, true]) {
+      const message = failureMessage(error, { workerCli });
+      assert.match(message, /HTTP 503.*Unexpected HTTP status/);
+      assert.match(message, /Both receipts named the same run/);
+      assert.match(message, /Cleanup also hit a limit .*HTTP 429/);
+      assert.match(message, /Cleanup remains unconfirmed/);
+      assert.match(message, /Stop submitting jobs/);
+      for (const secret of [trial, run, "sample-secret", "verified one write"])
+        assert.ok(!message.includes(secret));
+    }
+    return true;
+  });
+  assert.deepEqual(mock.events, [admit, submit, submit, poll, remove]);
 });
 test("stop a download at its declared size", async () => {
   let pulled = 0;
@@ -360,7 +402,11 @@ for (const [name, change] of [
 ]) {
   test("stop at admission after " + name, async () => {
     const mock = altered({ [admit]: change });
-    await rejectsWith(mock, "did not receive a trial token it could use");
+    await rejectsWith(
+      mock,
+      "sent no job request",
+      "did not receive a trial token it could use",
+    );
     assert.deepEqual(mock.events, [admit]);
   });
 }
@@ -523,6 +569,25 @@ test("the hosted CLI still leaves only a JSON receipt by default", (t) => {
   assert.deepEqual(readdirSync(result.cwd), []);
 });
 
+for (const [title, fault, events, included, excluded] of [
+  ["a failed poll", "poll-and-cleanup", [admit, submit, submit, poll, remove],
+    ["HTTP 503", "HTTP 429", "Both receipts named the same run"],
+    /verified one write|verification (?:succeeded|completed?)\b/i],
+  ["a verified result", "cleanup-limit", verifiedEvents.slice(0, -1),
+    ["HTTP 429", "verified one write and all 200 rows before cleanup"], /HTTP 503/],
+]) {
+  test("the hosted CLI keeps the outcome of " + title + " when deletion is limited", (t) => {
+    const result = runCli(t, fault, false);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.deepEqual(readdirSync(result.cwd), []);
+    assert.deepEqual(result.events, events);
+    for (const part of [...included, "Cleanup remains unconfirmed"])
+      assert.ok(result.stderr.includes(part), result.stderr);
+    assert.doesNotMatch(result.stderr, excluded);
+  });
+}
+
 for (const fault of ["no-links", "probe-collision", "early-race"]) {
   test("--save-csv stops before opening a trial on " + fault, { skip: !saveSupported }, (t) => {
     const result = runCli(t, fault);
@@ -636,6 +701,9 @@ for (const [fault, reason] of [
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, reason);
+    if (fault === "cleanup-limit" || fault === "revocation")
+      assert.match(result.stderr, /verified one write and all 200 rows before cleanup/);
+    else assert.doesNotMatch(result.stderr, /verified one write/);
     assert.deepEqual(readdirSync(result.cwd), []);
     if (fault === "admission") assert.deepEqual(result.events, [admit]);
     else if (fault === "cleanup-limit") assert.deepEqual(result.events, verifiedEvents.slice(0, -1));

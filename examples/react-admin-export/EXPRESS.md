@@ -41,3 +41,31 @@ Use a live store reader so an old callback can see a switch. Your Fetch wrapper 
 Use [PostActions](README.md#wire-it-into-an-app) unchanged. Request a new report once. A dropped POST reply triggers one GET in the same view. If the account changes, the prior save may still exist. Late results are discarded. Return to the original account and check the same ID. A different filter or sort after a restart can find a different report.
 
 The sample generates 1,001 synthetic published posts. It supports October and November 2026 ordered by ID. Use the React-admin worker for a confirmed pending report. The monthly worker and the Vite starter's fixed November download use different queues.
+
+## Check a 100,000-row monthly CSV
+
+The posts example returns the CSV in JSON. The [monthly Express worker](../express-export/README.md#find-an-export-from-another-device) keeps 2,377,880 bytes in SQLite for November 2026 and returns a small receipt. Use this separate example when the result exceeds the posts worker’s 256 KiB limit. This sample uses synthetic monthly totals. Keep existing posts requests in their original queue.
+
+Try the [download check](monthly.test.mjs) from the repository root with Node 24.24+ on 24.x or 26.15.1+ on 26.x. It uses the real CSV calculation and in-memory responses. No server or account is needed.
+
+```sh
+node --test examples/react-admin-export/monthly.test.mjs
+```
+
+For a new monthly export, set `{ history: true }` on the [authenticated Express router](../express-export/README.md#mount-the-router) **before** saving the request. The standalone demo has history off. Keep the original request key for older exports saved without history. Lost a reply? Sign in to the original account and select the saved entry from `GET /exports`. Keep its `ref` and `month` together. A month alone can match several reports. Never PUT again to check.
+
+Add [monthly.mjs](monthly.mjs) to the browser app. Use the same live view reader and Fetch wrapper as above. Rebuild the provider when the view changes.
+
+```js
+import { downloadCSV } from "react-admin";
+import { monthlyDownloads } from "./monthly.mjs";
+
+const provider = {
+  ...baseProvider,
+  ...monthlyDownloads(authenticatedFetch, () => sessionStore.getSnapshot()?.reportView, downloadCSV),
+};
+```
+
+In the selected row’s click handler, call `await provider.downloadMonthlyExport(entry)`. For `pending`, check again after the worker finishes. For `download-started`, show the returned `rows`, `bytes` and `sha256` alongside the month. On failure, check the original account and receipt. This action only sends GET requests.
+
+Use HTTPS or localhost. The helper checks the byte count and SHA-256 before passing UTF-8 text to React-admin. It cannot tell if the browser saved the file. This example buffers the download and caps it at 4 MiB. For a larger report, use a private streaming download.

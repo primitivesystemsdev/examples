@@ -263,6 +263,23 @@ If a run was accepted with an older SDK, keep the row. [Check the app SDK](#chec
 
 Never delete a claim to retry. This example tests one known input. It doesn’t establish that other inputs will finish within the reviewed timeout.
 
+### Optional spend button for the test operator
+
+The review above stays read-only by default. For a request nobody has tried to approve, copy [Approval.jsx](Approval.jsx) and [Trial.jsx](Trial.jsx) beside `app/actions.js`. In the protected `OperatorReview` component, import `Approval` and both actions.
+
+```jsx
+import Approval from "@/app/Approval.jsx";
+import { approve, check } from "@/app/actions.js";
+```
+
+Set `viewKey` to a nonempty, non-secret string that changes when the account or permissions change. Add this property to the existing `reviewTerms({ ... })` call. Keep the server checks and remove the panel when access changes.
+
+```jsx
+approval: { Panel: Approval, viewKey, approveAction: approve, checkAction: check },
+```
+
+The button uses the request ID, digest and estimated hold from that recovered review. Verify the terms before checking the box. Clicking **Spend credit** closes approval immediately, even if no reply arrives. **Check report** reads the original request. A history restore closes the panel. A fresh page can lose the local lock. After a reload, timeout or any doubt, [use the check-only view](#check-after-a-lost-approval-reply). Never offer approval again to recover a result.
+
 ### Check after a lost approval reply
 
 A paid run may already have started. Reopen the original report under the same account. Show **Check report** without a spend button. Each click calls `check(id)` once. The panel never submits or polls.

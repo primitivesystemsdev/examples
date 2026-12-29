@@ -81,15 +81,15 @@ function fixture(t, { query, receipt } = sqlite(t), trial = sample) {
     state.calls.push([path, key]);
     switch (path) {
       case "GET /v1/me": return Response.json({ workspaceId, projectId, environment: "development", backend: "aws",
-        expiresAt: null, scopes: key === "Bearer fake-check" ? ["read"] : ["read", "run"] });
+        expiresAt: state.expiresAt ?? null, scopes: key === "Bearer fake-check" ? ["read"] : ["read", "run"] });
       case "POST /v1/estimates":
         assert.deepEqual(await request.json(), { timeoutSeconds, maxAttempts: 1 });
-        return Response.json({ reservedSeconds, maxCreditMicroUsd });
+        return Response.json({ reservedSeconds, maxCreditMicroUsd: state.quote ?? maxCreditMicroUsd });
       case "GET /v1/usage": return Response.json({ currency: "USD", availableSeconds: reservedSeconds, remainingProjectSeconds: reservedSeconds });
       case "GET /v1/jobs":
         await state.beforeClaim?.();
         if (state.revoke) state.owner = null;
-        return Response.json({ items: [{ name, activeVersionId: versionId, versions: [
+        return Response.json({ items: [{ name, activeVersionId: state.active ?? versionId, versions: [
           { name, id: versionId, digest, active: true, timeoutSeconds, maxAttempts: 1 }] }] });
       case "POST /v1/jobs/" + name + "/runs":
         state.posts.push([(await receipt()).status, request.headers.get("idempotency-key"), await request.json()]);
@@ -316,6 +316,22 @@ test("wrong project, changed approval, revoked access or changed comparison data
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "missing" });
   assert.deepEqual(state.calls, []);
   state.owner = owner;
+  // An old digest can be well formed. It still cannot authorize this row.
+  const prior = await prepareReport(sqlite(t).query, sample);
+  assert.deepEqual(await actions().approve(id, prior.reviewSha256), { status: "blocked" });
+  assert.deepEqual(state.calls, []);
+  for (const [key, value, last] of [
+    ["expiresAt", "2000-01-01T00:00:00Z", "GET /v1/me"],
+    ["quote", sample.preview.maxCreditMicroUsd + 1, "GET /v1/usage"],
+    ["active", "ver_" + "7".repeat(32), "GET /v1/jobs"],
+  ]) {
+    state[key] = value;
+    assert.deepEqual(await actions().approve(id, reviewSha256), { status: "blocked" });
+    assert.equal(state.calls.at(-1)[0], last);
+    assert.equal(state.posts.length, 0);
+    delete state[key];
+    state.calls.length = 0;
+  }
   state.revoke = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.equal(state.posts.length, 0);

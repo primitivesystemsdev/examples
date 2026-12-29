@@ -1,7 +1,7 @@
 // Call inside a private Server Component. Keep the records and callbacks on the server.
 import { recoverReview } from "./report.mjs";
 
-export async function reviewTerms({ owner, id, authorize, loadSample, query }) {
+export async function reviewTerms({ owner, id, authorize, loadSample, query, approval }) {
   const stop = (
     <p role="alert">
       Review unavailable. Do not approve. Check access and the original records.
@@ -32,7 +32,7 @@ export async function reviewTerms({ owner, id, authorize, loadSample, query }) {
     ["Review SHA-256", review.reviewSha256],
   ];
 
-  return (
+  const terms = (
     <section aria-label="Saved report review" style={{ overflowWrap: "anywhere" }}>
       <h2>Review one paid development run</h2>
       <p>
@@ -67,5 +67,16 @@ export async function reviewTerms({ owner, id, authorize, loadSample, query }) {
         this input and spend credit. Afterward, only <code>matched</code> confirms the saved answer.
       </p>
     </section>
+  );
+
+  // Read-only unless the operator view supplies the controls and both Server Actions.
+  if (approval === undefined) return terms;
+  const { Panel, viewKey, approveAction, checkAction } = approval ?? {};
+  if (!Panel || typeof approveAction !== "function" || typeof checkAction !== "function") return stop;
+  return (
+    <Panel id={id} viewKey={viewKey} reviewSha256={review.reviewSha256} maxCreditMicroUsd={maxCreditMicroUsd}
+      approveAction={approveAction} checkAction={checkAction}>
+      {terms}
+    </Panel>
   );
 }

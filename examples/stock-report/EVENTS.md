@@ -9,25 +9,29 @@ pending, the browser reconnects and Hono checks the current session and stock co
 Follow the [stock report setup](README.md), which pins `@primitivesystemsdev/first-worker@0.8.1`.
 For an older queue, use the [upgrade steps](README.md#upgrade-an-existing-setup).
 Put [events.mts](events.mts) and
-[visit-events.mts](visit-events.mts) beside `reports.mts`. Use the demo queue with no other
-pending requests and no worker running. From `stock-report/`, run
+[visit-events.mts](visit-events.mts) beside `reports.mts`. Wait until the demo worker stops so you can
+see the pending event. Other revisions can stay in the queue. From `stock-report/`, run
 
 ```sh
 node visit-events.mts before
 ```
 
 The caller discards the POST reply, repeats the same POST to confirm the count,
-then reads the event and prints `data: pending`. In another
-terminal in the same directory, run
+then prints `data: pending` and a command for revision 43.
+
+If no command appears, stop and check the saved revision.
+In a second terminal in the same folder, **run the printed command**. Keep
+`--id` and the full ID. Plain `work-next` could run an older request instead.
+After the worker succeeds, check the report.
 
 ```sh
-node first-job-stock/worker.mjs work-next &&
 node visit-events.mts after
 ```
 
-Expect `data: ready`. The second process uses only GETs and checks the downloaded JSON.
+Expect `data: ready`. The final visit uses only GETs and checks the downloaded JSON.
 These visits use Hono's `app.request()` to check the two responses without a browser.
-To repeat, append the same unused revision to both visits, for example `before 44` and `after 44`.
+To try another count, use the same new revision for both visits, for example
+`before 44` and `after 44`. Copy the new command for 44.
 
 ## Add it to an existing page
 
@@ -51,30 +55,48 @@ definition. The stream doesn't report conflicts. It can show `pending` for the e
 fail with 503 when that report doesn't match the current count.
 
 ```html
-<p id="status">Checking the report</p>
+<p id="status" role="status">Checking the report</p>
 <a id="file" href="/stock/41" hidden>Download report</a>
 <script type="module">
   const file = document.querySelector("#file");
   const status = document.querySelector("#status");
+  let events;
+
+  function stop(message, ready = false) {
+    if (events) {
+      events.onmessage = events.onerror = null;
+      events.close();
+      events = null;
+    }
+    file.hidden = !ready;
+    status.textContent = message;
+  }
+
+  window.addEventListener("pagehide", () => stop("Checking the report"));
   window.addEventListener("pageshow", () => {
-    if (!file.hidden) return;
-    const events = new EventSource(file.href + "?watch=1");
-    window.addEventListener("pagehide", () => events.close(), { once: true });
-    events.onmessage = ({ data }) => {
-      if (data === "ready") {
-        events.close();
-        file.hidden = false;
-      }
-      status.textContent = file.hidden ? "Report pending" : "Report ready";
+    stop("Checking the report");
+    const current = new EventSource(file.href + "?watch=1");
+    events = current;
+    current.onmessage = ({ data }) => {
+      if (events !== current) return;
+      if (data === "pending") status.textContent = "Report pending";
+      else if (data === "ready") stop("Report ready", true);
+      else stop("Check access and reload.");
     };
-    events.onerror = () => {
-      if (events.readyState === EventSource.CLOSED) status.textContent = "Check access and reload.";
+    current.onerror = () => {
+      if (events === current && current.readyState === EventSource.CLOSED) {
+        stop("Check access and reload.");
+      }
     };
   });
 </script>
 ```
 
-Keep `close()` on ready. An ordinary end of response also fires `error` while reconnecting.
+The browser’s Back button can restore the page from memory. Your session or
+stock count may have changed. Hide the old download on `pagehide`. On
+`pageshow`, open a fresh stream and ignore late replies from the old one.
+
+Keep `stop()` on ready. An ordinary end of response also fires `error` while reconnecting.
 The stream sends no report bytes. The download checks access again. Native `EventSource` can
 use same-origin cookies but cannot add a custom authorization header.
 

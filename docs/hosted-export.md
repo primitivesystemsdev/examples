@@ -39,7 +39,9 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 2. Keep any JSON receipt. It tells you whether the hosted check passed.
 3. Check the exit status and stderr from that launch. Only [open the CSV after a confirmed save](#try-the-export-without-cloning-the-repo). A file with the right name could belong to another process. If confirmation is missing, leave the file alone and report what’s still unknown.
 
-**Running [hosted-export.mjs](../examples/hosted-export.mjs) from this checkout?** Keep the final error even if the terminal showed no progress. A 429 during cleanup can follow a worker failure or a fully checked download. Report both the last check and the cleanup outcome.
+**Did cleanup hit HTTP 429?** Keep the whole error from stderr. If you see HTTP 503 first, a request failed before cleanup hit the limit. If it verified all 200 rows first, the client had the CSV in memory. Neither outcome confirms a saved file.
+
+First Worker 0.66.1, the [Python download](../python/README.md#compare-two-csv-retries-with-python) and the [source client](../examples/hosted-export.mjs) report the last check even when there was no progress display.
 
 | What the client printed | What you know |
 | --- | --- |
@@ -49,7 +51,7 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 | Both receipts named the same run | The replay matched. Verification stopped before all checks passed. |
 | verified one write and all 200 rows before cleanup | The client checked the CSV in memory. Cleanup remains unconfirmed. The client withheld the result. |
 
-The pinned npm command and Python client may print less detail. If a check is missing, leave it unconfirmed. Never run the sample again to recover a reply.
+Older clients may print less detail. If a check is missing, leave it unconfirmed. Never run the sample again to recover a reply.
 
 **In your own API client**, keep the original trial token in memory and send it only to `https://primitivesystems.dev`. Use the run ID from the 202 receipt with `GET /v1/runs/{id}`. If the receipt went missing, use the trial ID with `GET /v1/trials/{id}` and check `runs`. Stop if you lost the token, access expired or the run is ambiguous.
 
@@ -69,10 +71,10 @@ The pinned npm command and Python client may print less detail. If a check is mi
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start in an empty private folder.
 
-**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.57.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.57.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
+**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.66.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.66.1). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -85,17 +87,17 @@ Choose one client. Turn off automatic retries in your script, CI or agent. Appro
 
 **Want the CSV?** Append `--save-csv report.csv` to the command below. Otherwise you get only the receipt. You can’t download the CSV after cleanup.
 
-Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.57.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
+Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.66.1 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 --run-free-sample
 ```
 
 **`No request was sent.`** The CLI stopped before contacting Primitive on this attempt. For a save error, check the filename and folder. [Any earlier attempt still needs its own check](#keep-the-csv-or-recover-a-lost-reply).
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.57.0.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.66.1.
 
 A hosted success needs these fields in the JSON. Without `--save-csv`, it also needs exit code 0.
 
@@ -136,7 +138,7 @@ If the save goes wrong, keep what you have and don’t launch again.
 - **Broken stdout** can lose the JSON and still leave a saved CSV. Even with the save message, leave the file alone if the exit code was nonzero.
 - **An abrupt interruption** may leave a `.save-csv-*.tmp` file. Don’t treat it as a verified CSV.
 
-**Missing JSON?** Unless the CLI explicitly said `No request was sent.`, report the hosted check as unconfirmed. Stop and don’t launch again.
+**Missing JSON?** Stop and [read the final error](#recover-a-command-line-or-api-request). `No request was sent.` means the CLI stopped locally. `The client sent no job request.` means it tried to open a trial but stopped before the job. If the first receipt is missing, the job may have started.
 
 - **HTTP 429** means a request or capacity limit. Follow [the 429 steps](#what-if-the-free-trial-returns-http-429).
 - **A timeout or lost reply** leaves the outcome unknown. The service may have accepted the job. Leave the request alone.
@@ -192,15 +194,15 @@ The next commands create the completed local request that staging needs. Try the
 
 If you already checked the file with the ZIP, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
 
-**Without a checkout**, npm 11 can download 0.57.0 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
+**Without a checkout**, npm 11 can download 0.66.1 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
 
 ```sh
 run_totals_worker() {
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 "$@"
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 "$@"
 }
 ```
 
-**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.57.0`.
+**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.66.1`.
 
 ```sh
 cli="$examples/first-worker.mjs"
@@ -285,7 +287,7 @@ If admission is closed or the run fails, stop. Do not retry with new keys or loo
 
 A 429 can mean a request limit or shared capacity. A trial can have runs remaining even when the service returns `Daily reserve exhausted.` on submission. The [trial contract](https://primitivesystems.dev/openapi.json) documents the daily limit. Remaining shared capacity can change between requests.
 
-Stop submitting jobs. If the example received a trial token, it requests deletion and checks for revocation before it exits. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
+Stop submitting jobs. With a usable trial token, the client requests deletion. If that request succeeds, it checks for revocation. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
 
 If you came from npm, use the [offline check](#try-the-export-without-cloning-the-repo). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
 
@@ -295,9 +297,9 @@ node --test examples/hosted-export.test.mjs
 ```
 
 - **SQLite experiment** — A worker commits and crashes. Its retry produces one write with a stable key and two with a changed key. Both files have 100,000 data rows and the same hash.
-- **Simulated API** — The client stops on a 429 during admission or submission. It requests cleanup only if it has a trial, then checks whether the token still works.
+- **Simulated API** — The client stops on a 429 during admission or submission. It also distinguishes a failed status check from a verified download when deletion hits a limit.
 
-Record the two outcomes separately. For example, “The local retry wrote once with the same key. The hosted sample hit a 429, so I could not verify the hosted file or its access controls.”
+Record the two outcomes separately. For example, “The local retry wrote once with the same key. The hosted sample returned 503 on a status check and 429 on cleanup. I could not confirm the result or token revocation.”
 
 ## Observed on December 18, 2026
 

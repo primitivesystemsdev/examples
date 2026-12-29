@@ -467,7 +467,7 @@ before setting a deadline.
 
 You sent the export. SQLite committed it. Then the caller lost the reply. What happens if it tries again with a different request ID?
 
-Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/812c66e963fb329167ea56a884fd8d045a9220e8/python/free_export.py) needs no package install or account.
+Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/3d7627448bf1404311268eee2ac41b4eb0420df3/python/free_export.py) needs no package install or account.
 
 **Without a checkout**, [download the script from the retry demo](https://primitivesystemsdev.github.io/examples/retry/#python) and check its SHA-256 there. Or use Bash or Zsh on macOS or Linux with curl and shasum. This downloads the same file to a new folder and checks it. Stop on any error.
 
@@ -475,9 +475,9 @@ Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesys
 trial_dir=$(mktemp -d) &&
 cd "$trial_dir" &&
 curl -qfsS --max-time 30 --max-filesize 20000 \
-  'https://raw.githubusercontent.com/primitivesystemsdev/examples/812c66e963fb329167ea56a884fd8d045a9220e8/python/free_export.py' \
+  'https://raw.githubusercontent.com/primitivesystemsdev/examples/3d7627448bf1404311268eee2ac41b4eb0420df3/python/free_export.py' \
   -o free_export.py &&
-printf '%s  free_export.py\n' 0a815ef971a4e3a1fe59948174d44c08ade5b0180e9d8de82dd4efba42c86b55 | shasum -a 256 -c - &&
+printf '%s  free_export.py\n' a79ff7f0edebc26381e50f65bd35eda6c65efb013ebd3c070e452737a8fa0cbf | shasum -a 256 -c - &&
 pwd
 ```
 
@@ -530,7 +530,9 @@ Read the JSON on stdout. Look for exit codes 42 then 0, one confirmed write, 200
 
 The receipt comes before the save. Only open `report.csv` if the command also exited 0 and printed `Saved the verified CSV in the current directory.` Run `head -n 2 report.csv` to see `id,total` and `1,10`. If you also have Node, [check all 200 rows against the receipt and try a calculation offline](../docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline).
 
-If the command stopped, keep what you have and don't run it again. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
+If the command stopped, keep what you have and don't run it again. [Read the last confirmed step](../docs/hosted-export.md#recover-a-command-line-or-api-request) in the error. A rate limit during cleanup can follow a failed status check or a verified download.
+
+Keep the receipt and the save confirmation together. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
 
 ## Connect a development project
 

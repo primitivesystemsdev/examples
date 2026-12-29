@@ -1,0 +1,85 @@
+# How many workers can finish my reports on time?
+
+Two reports arrive together and a third arrives 10 seconds later.
+With a 100-second deadline per report, two workers are just enough.
+A deadline one second shorter takes three workers.
+
+`compare-trace.mjs` calls the local Worker Planner MCP tool over stdio.
+It replays timings without running jobs, starting a queue or using a model.
+
+## Try the three reports
+
+Start at the root of a trusted checkout of [the examples repository](https://github.com/primitivesystemsdev/examples).
+Use Bash or Zsh, npm 11 and Node 24.24.0 or newer on 24.x, or 26.15.1 or newer on 26.x.
+The install needs network access unless npm already has the locked packages.
+Keep the development dependencies because they include the MCP client.
+
+```sh
+cd examples/worker-planner &&
+  npm ci --include=dev --ignore-scripts --workspaces=false &&
+  npm run build
+```
+
+Stay in that directory. The first argument is the deadline in milliseconds
+from **each arrival** to completion. The second is the most workers to try.
+
+```sh
+printf '0,90000\n0,70000\n10000,40000\n' | node compare-trace.mjs 100000 3
+```
+
+```text
+Smallest worker count that meets 100000 ms is 2.
+With 2, 0 of 3 late. Longest wait 60000 ms, longest total 100000 ms.
+With 1, 2 of 3 late. Longest wait 150000 ms, longest total 190000 ms.
+Estimate only. Excludes startup, retries and contention.
+```
+
+The third report arrives at 10 seconds. It waits until the second worker
+frees up at 70 seconds, then runs for 40. Its total is 100 seconds, right
+on the deadline. Try changing just the first argument.
+
+| Deadline in ms | Result with up to three workers | Why |
+| --- | --- | --- |
+| `100000` | 2 workers | The third report has no time to spare. |
+| `99000` | 3 workers | With two, the third report finishes one second late. |
+| `89000` | No count works | The first report alone runs for 90 seconds. Shorten it or raise the deadline. |
+
+## Compare a busy window
+
+Use one `arrivalMs,runMs` pair per line in arrival order. Measure arrival
+from the start of the window. Count only actual work in the second column.
+Including time spent waiting would count it twice. Keep every attempt and
+follow unfinished jobs to completion before replaying.
+
+If one process observes both events, [capture timings with `createWindow()`](../../docs/how-many-background-workers.md#capture-arrivals-before-they-queue).
+Save the exact output of `batch.csv()` in a private file outside the checkout.
+Replace the path below and run from `examples/worker-planner`.
+
+```sh
+node compare-trace.mjs 100000 3 < "/path/to/trace.csv"
+```
+
+- Use 1 to 128 rows, up to 256 KiB of UTF-8. Omit headers, spaces, quotes,
+  leading zeros and blank lines. Equal arrivals are allowed.
+- Use whole milliseconds. Arrivals can be 0 to 86400000. Run times and
+  deadlines can be 1 to 86400000. Try 1 to 64 workers.
+- Longer traces are rejected. Capture a shorter busy window instead of
+  dropping rows. Redirect a finished file so input closes within 10 seconds.
+
+The replay assumes one queue and equal-speed workers. Startup, retries and
+competition for CPU or database capacity can change the result. Try another
+busy window and leave room for delays.
+
+## Privacy and checks
+
+The client sends timings to the local server and prints aggregate results
+or short diagnostics. Aggregates can reveal individual timings, especially
+for one job. Pasting a trace into a chat shares the rows with that chat.
+
+If the planner gives no valid result, make sure you built this checkout
+with the commands above. The client allows five seconds for initialization
+and five for the tool reply. Test the built server and client with
+
+```sh
+node --test compare-trace.test.mjs
+```

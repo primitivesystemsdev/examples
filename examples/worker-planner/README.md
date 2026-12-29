@@ -13,6 +13,8 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
+**Have your own timings?** [Run Worker Planner without a chat model](TRACE.md). The client reads arrival times and run times from a CSV. It shows how many reports would finish late and whether adding a worker helps.
+
 [Plan a 90-second report in Cursor](../../docs/cursor-planner.md) · [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
 Using Gemini CLI? [Find Worker Planner in the extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) or [install version 1.3.0 for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#install-for-a-project). Use `/mcp` to check for both tools. If you see only the sizing tool, check which version is installed.
@@ -336,6 +338,8 @@ Show path and nextCheck. Stop before uploading or running anything.
 Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. If an existing queue meets the deadline, change `existingQueueMeetsDeadline` to `true` in either example. Both return `existing_queue`.
 
 ## Use your own timings
+
+For a private CSV, [pipe the timings to the local client](TRACE.md#compare-a-busy-window). To try the tool in chat, use these synthetic numbers.
 
 Pass this to `compare_worker_counts`.
 

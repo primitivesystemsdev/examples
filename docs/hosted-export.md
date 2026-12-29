@@ -41,7 +41,7 @@ Already launched the sample? If the reply is missing, cleanup is incomplete or y
 
 **Did cleanup hit HTTP 429?** Keep the whole error from stderr. If you see HTTP 503 first, a request failed before cleanup hit the limit. If it verified all 200 rows first, the client had the CSV in memory. Neither outcome confirms a saved file.
 
-First Worker 0.66.1, the [Python download](../python/README.md#compare-two-csv-retries-with-python) and the [source client](../examples/hosted-export.mjs) report the last check even when there was no progress display.
+First Worker 0.67.0, the [Python download](../python/README.md#compare-two-csv-retries-with-python) and the [source client](../examples/hosted-export.mjs) report the last check even when there was no progress display.
 
 | What the client printed | What you know |
 | --- | --- |
@@ -61,7 +61,7 @@ Older clients may print less detail. If a check is missing, leave it unconfirmed
 2. Look for **One confirmed write**, complete coverage and no conflict warning. The trace should show **Committed** then **Skipped** for the same record. [What can the ledger prove?](retry-trace.md#can-i-check-a-saved-trial-after-it-expires)
 3. Under **Check a saved file**, select the record and use **Choose saved file** to open the original CSV. **File matches** means the size and SHA-256 agree with the saved record. Two runs with the same row count can produce identical bytes. A match can’t authenticate the JSON or tell you which run made the file.
 
-**Only have the CSV?** For the default 200 rows on macOS or Linux with `shasum`, run `shasum -a 256 "report.csv"` in the download folder, using the actual filename. Expect `276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179`. This checks the sample bytes alone. You can also [use the 200 totals in a local calculation](#check-all-200-rows-and-stage-your-own-calculation-offline).
+**Only have the CSV?** For the default 200 rows on macOS or Linux with `shasum`, run `shasum -a 256 "report.csv"` in the download folder, using the actual filename. Expect `276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179`. This checks the sample bytes alone. [Check the same file in your browser and download a TypeScript report with its input](https://primitivesystemsdev.github.io/examples/retry/#sample).
 
 **Only have the JSON?** You can still inspect the ledger. It can’t restore a missing CSV. Don’t launch again to check.
 
@@ -71,10 +71,10 @@ Older clients may print less detail. If a check is missing, leave it unconfirmed
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start in an empty private folder.
 
-**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.66.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.66.1). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
+**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.67.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.67.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -87,17 +87,17 @@ Choose one client. Turn off automatic retries in your script, CI or agent. Appro
 
 **Want the CSV?** Append `--save-csv report.csv` to the command below. Otherwise you get only the receipt. You can’t download the CSV after cleanup.
 
-Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.66.1 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
+Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.67.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --run-free-sample
 ```
 
 **`No request was sent.`** The CLI stopped before contacting Primitive on this attempt. For a save error, check the filename and folder. [Any earlier attempt still needs its own check](#keep-the-csv-or-recover-a-lost-reply).
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.66.1.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.67.0.
 
 A hosted success needs these fields in the JSON. Without `--save-csv`, it also needs exit code 0.
 
@@ -152,7 +152,9 @@ For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3
 
 ## Check all 200 rows and stage your own calculation offline
 
-**Browser download?** [Check the saved evidence](#check-a-browser-download-after-expiry) first if you have it. For the 200-row sample, use the CSV alone. Omit `receipt.json` from either command below. The browser’s `evidence.json` and `trial.json` use a different format. Replace `report.csv` throughout with the actual filename in quotes, for example `"report (1).csv"`. For other row counts, stick with the inspector.
+**Browser download?** [Check the saved evidence](#check-a-browser-download-after-expiry) first if you have it. For the default 200 rows, [turn the CSV into `sample.json` and `report.mts` in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample). The page checks every byte locally. Run the Node command it shows, then [try it on a local worker](#how-many-totals-exceed-1000).
+
+To check a browser download in the terminal instead, use the CSV alone. Omit `receipt.json` from either command below. The browser’s `evidence.json` and `trial.json` use a different format. Replace `report.csv` throughout with the actual filename in quotes, for example `"report (1).csv"`. For other row counts, stick with the inspector.
 
 **First-worker (including 0.33.0) or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python)?** Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it.
 
@@ -192,17 +194,19 @@ Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. Wit
 
 The next commands create the completed local request that staging needs. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
 
-If you already checked the file with the ZIP, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
+**Downloaded `sample.json` and `report.mts`?** Start in the private `calculation/` folder with both files. Use Bash or Zsh on macOS or Linux with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Define `run_totals_worker` below, then [use the two files](#use-the-two-files) without recreating them. With a checkout, set `examples` to the absolute path of its `examples/` folder first.
 
-**Without a checkout**, npm 11 can download 0.66.1 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
+If you checked the CSV in the terminal, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
+
+**Without a checkout**, npm 11 can download 0.67.0 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
 
 ```sh
 run_totals_worker() {
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.1 "$@"
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 "$@"
 }
 ```
 
-**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.66.1`.
+**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.67.0`.
 
 ```sh
 cli="$examples/first-worker.mjs"
@@ -214,6 +218,10 @@ run_totals_worker() {
 Keep `--run-free-sample` out of these local commands. For an existing calculation, keep the original generated worker and CLI version.
 
 **In a new terminal**, define `run_totals_worker` again. For a checkout, set `examples` first. Then `cd` to the absolute path of `calculation/` and continue from the step you reached. You no longer need `totals` once `sample.json` holds the array.
+
+#### Make the files in the terminal
+
+Already have both downloads? [Use the two files](#use-the-two-files).
 
 If you already tried saving a local request, reopen the original `calculation/` directory and check the path and disk. Skip to `confirm` below. For a new one, stay in the same shell on private, persistent local disk.
 
@@ -234,7 +242,9 @@ export function summarize(totals: number[]) {
 }
 ```
 
-Create the worker once.
+#### Use the two files
+
+Already tried saving a request? In the original folder, skip to `confirm` below. For a new calculation, create the worker once on private, persistent local disk.
 
 ```sh
 run_totals_worker --init --from './report.mts#summarize'

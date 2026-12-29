@@ -51,6 +51,12 @@ li + li::before { --teal: var(--extra) }
 code { font: .93rem/1.5 ui-monospace, "Cascadia Code", monospace }
 pre, .hash { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: white; border: 1px solid var(--line) }
 .hash { display: block; max-width: fit-content }
+#sample-file { max-width: 100%; display: block; margin-top: .35rem; font: inherit }
+#sample-file::file-selector-button {
+  font: inherit; font-weight: 650; cursor: pointer; min-height: 2.9rem; padding: .55rem 1.1rem;
+  margin-right: .65rem; color: white; background: var(--teal); border: 1px solid var(--teal); border-radius: .38rem;
+}
+#sample-file:hover::file-selector-button { filter: brightness(.9) }
 #download-note:empty { display: none }
 details { margin-top: .9rem; max-width: 70ch }
 summary { color: var(--teal); width: fit-content; padding: .45rem 0 }

@@ -77,6 +77,27 @@
       <p><a href="https://primitivesystems.dev/try">Open the free trial</a> without signing up or installing anything. It uses first-party cookies. Viewing the page starts no job. For a new test, leave <strong>Synthetic rows</strong> at 200 and choose <strong>Run worker crash</strong> only with approval to use shared capacity. Even <strong>Retry same request</strong> can start a job.</p>
       <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
     </section>
+    <section class="explain" id="sample">
+      <h2>Try the 200 totals in a TypeScript report</h2>
+      <p>Use only the original <code>report.csv</code> from a 200-row browser trial. The 100,000-row example above uses different data.</p>
+      <p>Your file stays on this device. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
+      <p id="sample-help">This browser can’t prepare the files. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline">Use the terminal check</a>.</p>
+      <div id="sample-picker" hidden>
+        <label for="sample-file">Check the 200-row CSV</label>
+        <input id="sample-file" type="file" accept=".csv" autocomplete="off">
+        <p id="sample-status" role="status"></p>
+      </div>
+      <div id="sample-files" hidden>
+        <p>Download <a id="totals" download="sample.json">sample.json</a> and <a id="report" download="report.mts">report.mts</a> to a new private folder called <code>calculation</code>. Keep both names unchanged. The function counts and adds up the totals above 1,000.</p>
+        <pre><code id="report-source"></code></pre>
+        <p>Review both files. From that folder, use Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x. This runs the function locally without installing anything.</p>
+        <pre><code>node --input-type=module -e '
+import { summarize } from "./report.mts";
+import totals from "./sample.json" with { type: "json" };
+console.log(JSON.stringify(summarize(totals)))'</code></pre>
+        <p>Expect <code>{"count":100,"total":150500}</code>. Keep this small calculation inline. To see how a slower report could finish after the caller exits, <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#how-many-totals-exceed-1000">use these files in a local worker</a>.</p>
+      </div>
+    </section>
     <section class="explain" id="import">
       <h2>Did the CSV import commit?</h2>
       <p><strong>Kept batch <code>apr</code> from <code>START.md</code>?</strong> Stay in the original <code>examples/csv-import-worker/</code> folder. If your kit supports <code>check</code>, run <code>node app.mjs check apr &lt; invoices.csv</code> with the original CSV. The earlier kit’s <code>node app.mjs status apr</code> checks by ID alone. Stop on any error, if you can’t identify the original files or if the batch is <code>imported</code>.</p>
@@ -101,7 +122,7 @@
     <section class="explain">
       <h2>Run the 100,000-row worker in Node.js</h2>
       <p>In an empty folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, review <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package">first-worker</a> and run this in Bash or Zsh. npm downloads the package. The exercise runs locally.</p>
-      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --json</code></pre>
+      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --json</code></pre>
       <p>Look for exit codes 42 and 0 in each case. This worker commits the key and the CSV together. SQLite enforces a unique key. The same key can only insert once. A retry with a new key can insert again.</p>
       <p>In your app, bind the ID to the owner and the original input. Reject the same ID with different input. A database constraint alone can’t stop a second email or payment in another system.</p>
       <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#start-without-a-function">Add an invoice worker to a Node app</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md">review a separate 200-row hosted trial</a>. The hosted trial requires approval and uses shared capacity.</p>

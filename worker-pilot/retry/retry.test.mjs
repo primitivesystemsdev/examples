@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import * as retry from "./retry.mjs";
 
 const { replayCrash, exportCsv } = retry;
@@ -122,4 +123,63 @@ test("the Python download has the exact source bytes and digest", () => {
   assert.match(html, /\/blob\/[0-9a-f]{40}\/python\/free_export\.py"/);
   assert.ok(html.includes("<code>python3 -ISB free_export.py --check-local</code>"));
   assert.doesNotMatch(html, /PYTHON_(BASE64|SHA256)|--run-free-sample/);
+});
+
+test("only an exact 200-row browser export offers the guide's two local files", async () => {
+  const build = fileURLToPath(new URL("./build.mjs", import.meta.url));
+  const html = execFileSync(process.execPath, [build], { encoding: "utf8", timeout: 15_000 });
+  const script = html.match(/<script>(.*?)<\/script>/s)[1];
+  const elements = new Map();
+  for (const [tag, id] of html.matchAll(/<\w+[^>]* id="([^"]+)"[^>]*>/g)) {
+    elements.set(id, {
+      hidden: /\shidden[\s>]/.test(tag),
+      addEventListener(name, handler) { this[name] = handler; },
+      removeAttribute(name) { delete this[name]; },
+      parentElement: { classList: { toggle() {} } },
+      replaceChildren() {},
+    });
+  }
+  const get = id => elements.get(id);
+  const document = { getElementById: get, createElement: () => ({ download: "", append() {} }) };
+  runInNewContext(script, { document, URL, Blob }, { timeout: 1000 });
+  assert.equal(get("sample-picker").hidden, false);
+  assert.match(html, /id="totals" download="sample\.json"/);
+  assert.match(html, /id="report" download="report\.mts"/);
+
+  const choose = file => {
+    get("sample-file").files = [file];
+    return get("sample-file").change();
+  };
+  const unavailable = () => {
+    assert.equal(get("sample-files").hidden, true);
+    assert.equal(get("totals").href, undefined);
+    assert.equal(get("report").href, undefined);
+  };
+  unavailable();
+  const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
+  const csv = "id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join("");
+  assert.equal(createHash("sha256").update(csv).digest("hex"),
+    "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179");
+  await choose(new File([csv], "report (1).csv"));
+  assert.equal(get("sample-files").hidden, false);
+  const decoded = id => decodeURIComponent(get(id).href.split(",")[1]);
+  assert.equal(decoded("totals"), JSON.stringify(totals) + "\n");
+  const guide = readFileSync(new URL("../../docs/hosted-export.md", import.meta.url), "utf8");
+  assert.equal(decoded("report"), get("report-source").textContent);
+  assert.ok(guide.includes("```ts\n" + decoded("report") + "```"));
+
+  await choose(new Blob([csv.replace("200,2000", "200,2001")]));
+  unavailable();
+  assert.match(get("sample-status").textContent, /differs/);
+  const slow = Promise.withResolvers();
+  const pending = choose({ size: csv.length, arrayBuffer: () => slow.promise });
+  await choose(new Blob([csv.trimEnd()]));
+  slow.resolve(new TextEncoder().encode(csv).buffer);
+  await pending;
+  unavailable();
+  assert.match(get("sample-status").textContent, /differs/);
+  await choose({ size: csv.length, arrayBuffer() { throw Error("private"); } });
+  unavailable();
+  assert.match(get("sample-status").textContent, /Couldn’t check/);
+  assert.doesNotMatch(get("sample-status").textContent, /private/);
 });

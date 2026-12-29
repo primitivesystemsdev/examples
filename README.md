@@ -238,7 +238,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
 | node-cron | [Check what was saved when the scheduler loses both replies](examples/invoice-node-cron/README.md) |
 | NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
-| Elysia with Eden | [Recover the saved invoice after the client loses the reply](examples/invoice-elysia/README.md) |
+| Elysia with Eden | [Recover the saved invoice after the client loses the reply](examples/invoice-elysia/README.md) · [Download ZIP](https://github.com/primitivesystemsdev/examples/releases/download/invoice-elysia-6df74bad/invoice-elysia.zip) |
 | tRPC | [Check a lost mutation reply and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Recover a lost reply with curl, no checkout needed](examples/invoice-http/README.md#try-it-with-curl) · [Generate an Orval client](examples/invoice-openapi/ORVAL.md) or [choose another client](examples/invoice-openapi/README.md#try-the-full-flow-offline) · Lost the POST reply? [Check the approved file with `openapi-fetch`](examples/invoice-openapi/README.md#check-a-saved-order-after-editing-the-draft), even if the draft changed. |
 | Angular SSR on Node | [Submit a stock forecast from a component and check it after a restart](examples/angular-forecast/README.md) |
@@ -539,6 +539,8 @@ The GET should return `enabled` and `livemode` set to `true`. The script reports
 Using Spec Kit? [Plan a 90-second report with a 10-second request limit](https://github.com/primitivesystemsdev/spec-kit-first-worker#plan-one-report). Decide what has to finish after the tab closes, then write a test for a lost reply. The command works in Claude Code, Codex and Copilot skills.
 
 Using OpenSpec? [Try a lost reply and a worker crash](examples/openspec-job-receipt/README.md#try-the-two-failures-offline) before choosing a queue. Give your agent five recovery cases to check in your app.
+
+[Can two 90-second exports finish in two minutes?](docs/mcp-clients.md#size-two-csv-exports-in-copilot-cli) Compare one worker with two in Copilot CLI using sample timings. The planner starts no jobs.
 
 In [VS Code, GitHub Copilot CLI or Gemini CLI](docs/mcp-clients.md), add the public Streamable HTTP endpoint and check a retry estimate. The configuration examples list the five tools by name and require no Primitive key.
 

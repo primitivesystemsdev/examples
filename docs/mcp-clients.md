@@ -76,6 +76,8 @@ Expect one passing test. A new process verifies a 100,000-row CSV while an earli
 
 ## How many workers would meet a deadline?
 
+[Try two simultaneous 90-second exports in Copilot CLI](#size-two-csv-exports-in-copilot-cli). One worker misses a two-minute deadline. Would two be enough?
+
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
 
 [Print a configuration for Codex, Claude Code, Copilot or Zed](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
@@ -413,6 +415,40 @@ For your own job, [check the seven fields](../examples/worker-planner/README.md#
 Unsure whether the data is sensitive? Repeat the original **Save** call with `data` set to `unknown`. Expect a database queue. Check with a synthetic job that only its owner can read the result.
 
 To disconnect, remove only the entry you added and start a fresh session.
+
+### Size two CSV exports in Copilot CLI
+
+Two customers request 90-second exports at the same time. Can both files be ready in two minutes? Worker Planner can estimate the wait without starting either job.
+
+If you already have the planner, skip to the prompt and use your server name. Otherwise use an empty, disposable project with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+**Check `.mcp.json` and `.github/mcp.json` first.** If either exists, save a copy. The installer can replace a `worker-planner` entry without a separate warning. Stop if that name is taken.
+
+Review [add-mcp 2.8.0](https://www.npmjs.com/package/add-mcp/v/2.8.0) and [First Worker 0.66.0](../examples/first-worker-package/README.md#choose-a-worker-with-mcp). npm may ask to install add-mcp. The saved command uses `--yes`, so launching the server can download and run First Worker without asking. The pin matters if the project has 0.65.0, which rejects `--mcp`.
+
+```sh
+npx --ignore-scripts add-mcp@2.8.0 'npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.66.0 --mcp' -a github-copilot-cli -n worker-planner
+```
+
+Choose **Project**. Check the quoted command, server name and GitHub Copilot CLI target before you confirm. Check the file the installer reports. In an empty project that's `.mcp.json`.
+
+Start Copilot CLI in that folder and look for `worker-planner` in `/mcp list`. Copilot may send prompts and results to a model. Use these sample timings.
+
+```text
+Call only compare_worker_counts on worker-planner, twice. Don't read files, run commands or start jobs.
+{"source":"timings","deadlineMs":120000,"maxWorkers":2,"jobs":[{"arrivalMs":0,"runMs":90000},{"arrivalMs":0,"runMs":90000}]}
+Repeat with only deadlineMs changed to 60000.
+Show firstOnTimeSlots and lateEvenWithoutWaiting for each deadline.
+```
+
+| Deadline | `firstOnTimeSlots` | `lateEvenWithoutWaiting` | What happens |
+| --- | --- | --- | --- |
+| Two minutes | 2 | 0 | One worker finishes the second file after 180 seconds. Two finish both in 90. |
+| One minute | `null` | 2 | Each export already takes too long. Shorten the export or extend the deadline. |
+
+The estimate leaves out startup, retries and contention. [Check it against real workers](../examples/worker-planner/README.md#test-the-answer).
+
+To undo, exit Copilot CLI. In the file the installer reported, remove only the entry you added or restore its previous value. Delete the file only if the installer created it and nothing else uses it.
 
 ### Try one worker lookup in Copilot CLI
 

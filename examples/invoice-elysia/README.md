@@ -4,6 +4,14 @@ What if the save succeeds but Eden never gets the reply? Check the original invo
 
 ## Try it without a server
 
+[Download the six example files](https://github.com/primitivesystemsdev/examples/releases/download/invoice-elysia-6df74bad/invoice-elysia.zip) or use this directory in a checkout. For the download, compare the SHA-256 of `invoice-elysia.zip` with the value below before extracting it. [Check the source commit and individual file hashes](https://github.com/primitivesystemsdev/examples/releases/download/invoice-elysia-6df74bad/SOURCES.json).
+
+```text
+160c81bb67471862842bb1b5a05a7a03ac7ff59c460e8e4a0d52d644b19e8b79
+```
+
+Extract the ZIP into an empty folder and open `invoice-elysia/`.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. From this directory run
 
 ```sh

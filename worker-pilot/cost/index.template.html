@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>What will my background jobs cost? | Primitive Systems</title>
+  <meta name="description" content="Use one finished Primitive run to estimate a month of charges and how much credit a burst of queued jobs could reserve. Try the calculator locally.">
+  <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#005c52" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <a href="https://primitivesystemsdev.github.io/examples/where/#stateless">Choose a worker</a>
+  </header>
+  <main>
+    <h1>What will my background jobs cost?</h1>
+    <p class="intro">Suppose one report costs $0.006 to run. How much would 300 cost this month? And how much credit could four reports reserve while they wait?</p>
+    <p class="local">Try the sample or enter four numbers. This page calculates locally. Keep your receipt, IDs and keys private.</p>
+    <noscript>JavaScript is off. At the sample rate, 300 reports cost $1.80. Four holds of $0.018 reserve $0.072 until the runs settle. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/compare.md#compare-a-month-of-charges-with-overlapping-holds">Run the calculation in Node</a>.</noscript>
+    <section class="sheet" id="sheet" hidden aria-label="Background job calculator">
+      <div class="inputs">
+        <h2>One finished report</h2>
+        <p id="unit">Use whole micro-USD. One dollar is 1,000,000 micro-USD.</p>
+        <div class="pair">
+          <label for="charge">Verified charge <small>verifiedCostMicroUsd</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="charge" value="6000" aria-describedby="unit">
+          <label for="limit">Approved maximum <small>maxCreditMicroUsd</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="limit" value="18000" aria-describedby="unit">
+        </div>
+        <h2>A month of reports</h2>
+        <div class="pair">
+          <label for="runs">Total runs this month</label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="runs" value="300">
+          <label for="holds">Most holds at once <small class="hint">Include queued runs.</small></label>
+          <input type="text" inputmode="numeric" autocomplete="off" id="holds" value="4">
+        </div>
+        <button type="button" id="reset">Restore sample numbers</button>
+      </div>
+      <div class="ledger" aria-live="polite" aria-atomic="true">
+        <p id="error" hidden></p>
+        <div id="totals" hidden>
+          <h2>Estimated monthly charge</h2>
+          <p class="sum" id="month"></p>
+          <p id="monthly-math"></p>
+          <hr>
+          <h2>Maximum credit held at once</h2>
+          <p class="sum" id="peak"></p>
+          <p id="peak-math"></p>
+          <p class="note">Keep these amounts separate. A hold sets credit aside until the run settles. The actual hold can be lower than the approved maximum.</p>
+        </div>
+      </div>
+    </section>
+    <section class="next">
+      <h2>Before you choose a worker</h2>
+      <div>
+        <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md#read-the-original-records">Read the original receipt</a> if you tried a run. Use the numbers from the same matched job and its approved one-attempt review. Never submit again to look up a charge.</p>
+        <p>Try a typical run, then a slow one. This assumes every run costs the same. It can’t verify a receipt, check your balance or set a spending limit.</p>
+        <p>Four holds can mean one active job and three waiting. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/mcp.md#can-300-exports-finish-overnight">Check the deadline</a> and <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/compare.md#what-300-exports-would-cost">compare other ways to run the work</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/cost">Source and offline instructions</a>
+    <a href="https://primitivesystems.dev/pricing">Primitive pricing</a>
+  </footer>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #161a18;
+  --quiet: #474e49;
+  --paper: #fbf6e8;
+  --field: #fffdf7;
+  --teal: #005c52;
+  --line: #c9c3b0;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Text", Georgia, serif;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 71rem; padding: 0 clamp(1rem, 4vw, 3rem) 3rem; overflow-wrap: anywhere }
+h1, h2, p { margin: 0 }
+a, button { color: var(--teal); text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover, button:hover { text-decoration-thickness: 3px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+header, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1.5rem; padding: 1.4rem 0 }
+header { border-bottom: 1px solid var(--line) }
+.source { display: inline-flex; gap: .5rem; align-items: center; font-weight: 600; color: var(--ink); text-decoration: none }
+.source:hover { text-decoration: underline }
+header a, footer a { padding: .55rem 0 }
+h1, h2 { font-family: var(--slab); line-height: 1.12; text-wrap: balance }
+h1 { max-width: 23ch; font-size: clamp(2.3rem, 5.9vw, 4.5rem); letter-spacing: -.036em; margin: .62em 0 .38em }
+h2 { font-size: 1.38rem }
+.intro { max-width: 63ch; font-size: clamp(1.1rem, 2.2vw, 1.32rem) }
+.local { margin: .75rem 0 1.85rem; color: var(--quiet) }
+.sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 2px solid var(--ink) }
+.inputs { padding: 2rem clamp(1rem, 4vw, 3rem) 1.5rem 0 }
+#unit { margin-top: .55rem; color: var(--quiet); font-size: .95rem }
+.pair { margin-top: 1rem; display: grid; grid-template-columns: 1fr minmax(8rem, 34%); align-items: center; gap: 1rem }
+.pair + h2 { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.5rem }
+label { font-weight: 600 }
+small { display: block; font: .85rem/1.5 ui-monospace, monospace; color: var(--quiet) }
+.hint { font: inherit; font-size: .94rem; font-weight: 400 }
+input, button { min-height: 2.85rem; font: inherit; border-radius: .2rem }
+input { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); background: var(--field); padding: .5rem .65rem; width: 100%; border: 1px solid #726e60; text-align: right }
+input[aria-invalid="true"] { border: 2px solid #94250b }
+button { display: inline-block; margin-top: 1rem; padding: 0; background: none; border: 0; cursor: pointer; text-decoration: underline }
+.ledger { background: #e6efe7; padding: clamp(1.2rem, 4vw, 2.4rem); border-left: 1px solid #b5ccbf; font-variant-numeric: tabular-nums }
+.sum { font-size: clamp(2rem, 4.7vw, 3.95rem); letter-spacing: -.045em; font-weight: 600; line-height: 1.13; color: var(--teal); margin: .23em 0 .16em }
+.sum.long { font-size: clamp(1.28rem, 2.2vw, 1.7rem); letter-spacing: -.02em; margin-block: .5em }
+hr { margin: 1.7rem 0; border: 0; border-top: 1px dashed #6c8d82 }
+.note { margin-top: 1.4rem; color: #30463d }
+#error { font-weight: 600; color: #812109 }
+.next { display: grid; grid-template-columns: minmax(12rem, 1fr) 2fr; gap: 1.5rem; padding: 2rem 0; border-bottom: 1px solid var(--line) }
+.next p + p { margin-top: .85rem }
+@media (max-width: 52rem) {
+  .sheet, .next { grid-template-columns: minmax(0, 1fr) }
+  .inputs { padding-right: 0 }
+  .ledger { border-left: 0; border-top: 1px solid #b5ccbf }
+}
+@media (max-width: 25rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); gap: .5rem }
+  input { text-align: left }
+  input + label { margin-top: .35rem }
+}
+@media print {
+  button, header > a:not(.source), footer { display: none }
+  .sheet { break-inside: avoid }
+}

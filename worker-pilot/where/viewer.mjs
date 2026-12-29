@@ -81,6 +81,7 @@ const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesyst
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
+  element("trial-review").hidden = seconds !== 120;
   const input = `--timeout-seconds ${seconds} < sample.json`;
   // Set stage last so a failure can't leave an earlier path for the comparison.
   const review = [
@@ -165,6 +166,8 @@ function refresh() {
   element("guide").href = guide;
   const compare = path === "compare_hosted";
   element("compare-local").hidden = !compare;
+  element("trial-receipt").hidden = !compare;
+  element("trial-cost").hidden = !compare;
   element("trial").hidden = !compare;
   element("rehearsal").hidden = !compare;
   element("handoff").hidden = path !== "local_worker";

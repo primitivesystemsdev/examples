@@ -60,7 +60,8 @@ const files = [
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
   ...["index.mjs", "files/+page.svelte", "files/+page.server.js", "files/invoice.server.js",
-    "my-report/+page.svelte", "my-report/+page.server.js"]
+    "my-report/+page.svelte", "my-report/+page.server.js",
+    "csv-import/+page.svelte", "csv-import/+page.server.js"]
     .map(name => "examples/own-function/sv/" + name),
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),

@@ -31,7 +31,8 @@ test("install once, save in one process and read in another", t => {
         additions.push([name, version]);
       },
       file(path, edit) {
-        const page = options?.page === "report" ? "my-report" : "first-worker";
+        const page = options?.page === "import" ? "csv-import"
+          : options?.page === "report" ? "my-report" : "first-worker";
         assert(path.startsWith(`src/routes/${page}/`));
         mkdirSync(join(routes, page), { recursive: true });
         writeFileSync(join(cwd, path), edit(""), { flag: "wx" });
@@ -79,7 +80,7 @@ test("install once, save in one process and read in another", t => {
   const options = { page: "report" };
   assert.match(addon.nextSteps({ options }).join(" "), /#use-your-own-report/);
   assert.equal(addon.options.page.default, "invoice");
-  assert.throws(() => install({ page: "other" }), /Choose invoice or report/);
+  assert.throws(() => install({ page: "other" }), /Choose invoice, report or import/);
   const report = join(root, "my-report");
   writeFileSync(report, "occupied");
   assert.throws(() => install(options), /existing .*my-report/);
@@ -94,5 +95,14 @@ test("install once, save in one process and read in another", t => {
   assert(!existsSync(report));
   assert(!existsSync(join(routes, "my-report", "invoice.server.js")));
   assert.throws(() => install(options), /unused/);
+
+  const csv = { page: "import" };
+  install(csv);
+  assert.match(addon.nextSteps({ options: csv }).join(" "), /#import-an-invoice-csv/);
+  for (const file of ["+page.svelte", "+page.server.js"]) {
+    assert.deepEqual(readFileSync(join(routes, "csv-import", file)),
+      readFileSync(new URL(`./csv-import/${file}`, import.meta.url)));
+  }
+  assert.throws(() => install(csv), /unused/);
   assert.equal(visit("check").message, "3 invoices total 250 cents.");
 });

@@ -72,6 +72,8 @@ For larger files or quoted fields, the [optional streaming importer](stream/READ
 
 ## Preview your own invoice file before importing
 
+Already installed `csv-batch-worker`? [Approve one batch at a time and show verified progress in Node](stream/README.md#retry-one-approved-batch).
+
 Already started or unsure? Return to the original folder and skip to `--verify`.
 For a new setup on macOS or Linux, use a private checkout on a disk with
 hard links. [Install the parser](stream/README.md#find-a-duplicate-before-importing).

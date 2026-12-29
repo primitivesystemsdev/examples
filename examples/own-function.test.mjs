@@ -341,6 +341,21 @@ test("a .ts entry can export a CommonJS function in a nested package", (t) => {
   assert.equal(passed(job(app, ["result", "demo-1"])).stdout, "6\n");
 });
 
+test("review and run a report inside a route group and parameter directory", t => {
+  const { app, marker } = makeApp(t, "mts");
+  const folder = join(app, "app", "(dashboard)", "reports", "[id]");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "report.mts"), source(marker, "mts"));
+  const spec = "./app/(dashboard)/reports/[id]/report.mts#buildReport";
+  const input = '{"values":[50,75,125]}';
+  printed(run(app, [command, "--try-function", spec], { input }), { mode: "review" });
+  passed(init(app, spec));
+  printed(job(app, ["request", "november"], input), { status: "pending" });
+  assert.equal(existsSync(marker), false);
+  printed(job(app, ["work-checked", "november"], input), { status: "succeeded" });
+  printed(job(app, ["result-checked", "november"], input), { total: 250 });
+});
+
 test("init rejects unsafe or unusable entries without importing or creating anything", (t) => {
   const { root, app, marker, entry } = makeApp(t);
   const outside = join(root, "outside.mjs");
@@ -374,6 +389,8 @@ test("init rejects unsafe or unusable entries without importing or creating anyt
   if (!windows) {
     symlinkSync(join(app, "src"), join(app, "linked"));
     rejects("./linked/report.ts#buildReport");
+    symlinkSync(join(app, "src"), join(app, "[id]"));
+    rejects("./[id]/report.ts#buildReport");
   }
 });
 

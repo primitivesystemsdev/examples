@@ -385,7 +385,8 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
-    ["--inspect-trial", "records"], ["--try-function", "./report.mts#report"],
+    ["--inspect-trial", "records"], ["--inspect-trial", "records", "--expect-review", "a".repeat(64)],
+    ["--try-function", "./report.mts#report"],
     ["--try-function", "./report.mts#report", "--run-trusted"],
     ["--try-function", "./report.mts#report", "--run-trusted", "--timing"],
   ]) {
@@ -406,7 +407,7 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--name LABEL\] \[--timeout-seconds N\] < sample\.json/);
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
-  assert.match(help, /--inspect-trial RECORDS_DIRECTORY\n[\s\S]*unverified[\s\S]*Never submit again/);
+  assert.match(help, /--inspect-trial RECORDS_DIRECTORY \[--expect-review SHA256\]\n[\s\S]*unverified[\s\S]*Never submit again/);
   assert.match(help, /--check-entry \['\.\/path\/to\/file\.mts#exportName' \| --name LABEL\]\n +Optional/);
   assert.ok(help.includes("--init --from './src/report.ts#buildReport'"));
   assert.ok(help.includes("--init --postgres --report './bills.mts#buildReport'"));
@@ -486,13 +487,13 @@ test("--inspect-trial exposes only a bound local run ID, with file reads alone",
   const directory = realpathSync(tempDir(t));
   const { file, digest, plan, prepared, accepted, runId } = trialFixture(directory);
   const { script, log, marker } = withHostedMock(t);
-  function inspect(row) {
+  function inspect(row, ...options) {
     const db = new DatabaseSync(file);
     try { db.prepare("UPDATE trial SET body=?").run(JSON.stringify(row)); } finally { db.close(); }
     const before = readFileSync(file);
     const result = spawnSync(process.execPath, [
       "--permission", "--allow-fs-read=" + dirname(script), "--allow-fs-read=" + directory,
-      script, "--inspect-trial", ".",
+      script, "--inspect-trial", ".", ...options,
     ], { cwd: directory, env: {}, encoding: "utf8", timeout: 10_000 });
     assert.equal(result.error, undefined);
     assert.deepEqual(readFileSync(file), before);
@@ -508,6 +509,18 @@ test("--inspect-trial exposes only a bound local run ID, with file reads alone",
       mode: "local", recordedStatus: row.status, hostedResult: "unverified", ...(row === accepted ? { runId } : {}),
     }) + "\n");
   }
+  // The approval digest cannot make an unresolved trial into a receipt.
+  for (const row of [prepared, { ...unknown, reconcileId: runId }]) {
+    const result = inspect(row, "--expect-review", row.reviewSha256);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, JSON.stringify({
+      mode: "local", recordedStatus: row.status, hostedResult: "unverified",
+    }) + "\n");
+  }
+  const damaged = inspect({ ...accepted, plan: { ...plan, id: "changed" } }, "--expect-review", accepted.reviewSha256);
+  assert.equal(damaged.status, 1);
+  assert.equal(damaged.stdout, "");
+  assert.equal(damaged.stderr, unreadable);
   const wrongOwner = { ...plan, owner: "uid-other" };
   const production = { ...plan, scope: { ...plan.scope, environment: "production" } };
   const invalid = { ...plan, scope: { ...plan.scope, maxAttempts: 2 } };
@@ -526,6 +539,51 @@ test("--inspect-trial exposes only a bound local run ID, with file reads alone",
     assert.equal(result.stderr, unreadable);
   }
   assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("--inspect-trial --expect-review distinguishes two valid receipts for the same calculation", {
+  skip: !process.getuid,
+}, t => {
+  const first = realpathSync(tempDir(t));
+  const second = realpathSync(tempDir(t));
+  const { accepted, digest } = trialFixture(first);
+  const { file } = trialFixture(second);
+  const plan = { ...accepted.plan, key: "22222222-2222-4333-8444-555555555555" };
+  const reviewSha256 = digest(plan);
+  const runId = "run_" + "5".repeat(32);
+  const other = { ...accepted, plan, reviewSha256, runId, binding: digest([reviewSha256, runId, accepted.createdAt]) };
+  const db = new DatabaseSync(file);
+  try { db.prepare("UPDATE trial SET body=?").run(JSON.stringify(other)); } finally { db.close(); }
+
+  const before = readFileSync(file);
+  const inspect = (...flags) => run(t, ["--inspect-trial", second, ...flags]);
+  const legacy = inspect();
+  const matched = inspect("--expect-review", reviewSha256);
+  assert.equal(legacy.status, 0);
+  assert.equal(JSON.parse(legacy.stdout).runId, runId);
+  assert.equal(matched.status, 0, matched.stderr);
+  assert.equal(matched.stdout, legacy.stdout);
+  assert.equal(matched.stderr, "");
+
+  const wrong = inspect("--expect-review", accepted.reviewSha256);
+  assert.equal(wrong.status, 1);
+  assert.equal(wrong.stdout, "");
+  assert.match(wrong.stderr, /review does not match.*Do not submit again/);
+  assert.doesNotMatch(wrong.stderr, /run_|[0-9a-f]{64}/);
+
+  for (const args of [
+    [], [""], [canary], ["a".repeat(63)], ["f".repeat(65)], ["A".repeat(64)],
+    [reviewSha256 + "\n"], [reviewSha256, "--expect-review", reviewSha256],
+    [reviewSha256, "--separate-state"], [reviewSha256, "--run-free-sample"],
+  ]) {
+    const invalid = inspect("--expect-review", ...args);
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.stdout, "");
+    assert.match(invalid.stderr, /64 lowercase.*Do not submit again/);
+    assert.doesNotMatch(invalid.stderr, /run_|[0-9a-fA-F]{63}/);
+  }
+  assert.deepEqual(readFileSync(file), before);
+  assert.deepEqual(readdirSync(second), ["trial.sqlite"]);
 });
 
 test("--inspect-trial refuses missing, linked, public, unsettled or damaged ledgers", {

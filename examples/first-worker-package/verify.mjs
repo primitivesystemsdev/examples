@@ -668,6 +668,10 @@ try {
   const inCommon = (args, input) => execFileSync(bin, args, {
     cwd: common, env, timeout: 30000, input, stdio: "pipe",
   });
+  const grouped = "./app/(dashboard)/reports/[id]";
+  mkdirSync(join(common, grouped), { recursive: true });
+  writeFileSync(join(common, grouped, "total.mts"), source);
+  assert.match(inCommon(["--check-entry", grouped + "/total.mts#total"]).toString(), /Static ESM link passed/);
   inCommon(["--init", "--from", "./total.mts#total"]);
   assert.match(inCommon(["--check-entry"]).toString(), /Static ESM link passed/);
   execFileSync(process.execPath, [job, "request", "total-1"], { cwd: common, env, input: original, timeout: 10000 });
@@ -811,7 +815,7 @@ try {
   // Inspect a missing trial, then a synthetic accepted one, without a key or any change to the records.
   const records = join(realpathSync(dir), "trial-records");
   mkdirSync(records, { mode: 0o700 });
-  const inspectTrial = () => spawnSync(bin, ["--inspect-trial", records], {
+  const inspectTrial = (...args) => spawnSync(bin, ["--inspect-trial", records, ...args], {
     cwd: dir, env, timeout: 10000, encoding: "utf8",
   });
   const missing = inspectTrial();
@@ -849,6 +853,14 @@ try {
   assert(!(inspected.stdout + inspected.stderr).includes(marker), "Inspection leaked a private value");
   assert.equal(inspected.status, 0, inspected.stderr);
   assert.deepEqual(JSON.parse(inspected.stdout), { mode: "local", recordedStatus: "accepted", runId, hostedResult: "unverified" });
+  const approved = inspectTrial("--expect-review", reviewSha256);
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.equal(approved.stdout, inspected.stdout);
+  const mismatch = inspectTrial("--expect-review", hash("sha256", "other review"));
+  assert.equal(mismatch.status, 1);
+  assert.equal(mismatch.stdout, "");
+  assert.match(mismatch.stderr, /saved review does not match/i);
+  assert(!mismatch.stderr.includes(runId), "Mismatched review exposed a run ID");
   assert.deepEqual(readdirSync(records), ["trial.sqlite"]);
   assert(readFileSync(ledger).equals(ledgerBytes), "Inspection changed the trial");
   // Scaffold the Postgres worker without installing its driver or connecting to a database.

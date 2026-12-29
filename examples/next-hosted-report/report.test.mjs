@@ -100,11 +100,39 @@ function fixture(t, { query, receipt } = sqlite(t), trial = sample) {
           { ...run, ...done, lineage: null, error: null, finishedAt: "2026-01-01T00:00:10Z", output: state.output });
       case "GET " + run.statusUrl + "/evidence":
         if (state.revoke) state.owner = null;
-        return Response.json({ ...done, backend: "aws", runId, attemptCount: 1 });
+        if (state.evidence === null) return Response.json({}, { status: 404 });
+        return Response.json({ ...done, backend: "aws", runId, attemptCount: 1, ...state.evidence });
       default: throw Error("Unexpected HTTP request");
     }
   });
   return { actions, receipt, state, query };
+}
+
+// Compare the reviewed hold with the settled cost of the accepted run. All amounts are simulated.
+async function checkCharge(t, query, state, review, runId) {
+  const check = async () => {
+    const start = state.calls.length;
+    const result = await checkOriginal(query, sample, review.reviewSha256, "fake-check");
+    const path = "GET /v1/runs/" + runId;
+    assert.deepEqual(state.calls.slice(start).map(([url]) => url), ["GET /v1/me", path, path + "/evidence"]);
+    return result;
+  };
+  const { status, verifiedCostMicroUsd } = await check();
+  assert.deepEqual({ status, verifiedCostMicroUsd }, { status: "matched", verifiedCostMicroUsd: 6000 });
+  assert.equal(review.maxCreditMicroUsd, 18000);
+  // No evidence, evidence without a cost, then a cost that contradicts the run.
+  for (const evidence of [null, { costMicroUsd: undefined }, { costMicroUsd: 7000 }]) {
+    state.evidence = evidence;
+    assert.deepEqual(await check(), { status: "unverified" });
+  }
+  delete state.evidence;
+  assert.deepEqual(await check(), { status, verifiedCostMicroUsd });
+  assert.equal(state.posts.length, 1);
+  if (rehearse) {
+    const amount = n => `${n} micro-USD ($${(n / 1_000_000).toFixed(6)})`;
+    t.diagnostic(`Simulated charge. Reviewed hold ${amount(review.maxCreditMicroUsd)}. Verified settled cost ${amount(verifiedCostMicroUsd)}. Answer ${status}. Submitted requests ${state.posts.length}.`);
+    t.diagnostic(`Missing or contradictory evidence returned unverified with no amount. Submitted requests still ${state.posts.length}.`);
+  }
 }
 
 test("a named job staged with the default timeout keeps its smaller approval", async t => {
@@ -132,7 +160,8 @@ test("a named job staged with the default timeout keeps its smaller approval", a
 
 test("two approvals, one submission, lost browser reply, new action instance", async t => {
   const { actions, receipt, state, query } = fixture(t);
-  const { reviewSha256 } = await prepareReport(query, sample);
+  const review = await prepareReport(query, sample);
+  const { reviewSha256 } = review;
   await assert.rejects(prepareReport(query, sample));
   const approve = () => actions().approve(id, reviewSha256);
   const replies = await Promise.all([approve(), approve()]);
@@ -160,14 +189,16 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   state.output = { changed: true };
   assert.deepEqual(await actions().check(id), { status: "different" });
   state.output = sample.savedResult;
-  state.revoke = true;
-  assert.deepEqual(await actions().check(id), { status: "missing" });
-  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
   if (rehearse) {
     t.diagnostic(`Lost browser reply for ${saved.plan.id}. ${replies.length} approval attempts, ${state.posts.length} run sent to the local stub.`);
     t.diagnostic(`Receipt ${saved.status}. Read-only checks of that run returned ${first.status}, then ${recovered.status}.`);
     t.diagnostic(`Local report ${JSON.stringify(recovered.result)}`);
   }
+  await checkCharge(t, query, state, review, saved.runId);
+  state.revoke = true;
+  assert.deepEqual(await actions().check(id), { status: "missing" });
+  assert.deepEqual(receipt(), saved);
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
 });
 
 test("the operator can check the original answer without replacing a changed row", async t => {
@@ -435,6 +466,7 @@ if (socket !== undefined) test("PostgreSQL race and read-only recovery", { timeo
   state.owner = owner;
   assert.deepEqual(await resumed.check(id), { status: "matched", result: sample.savedResult });
   assert.equal(state.calls.length, 3);
+  await checkCharge(t, observe, state, review, saved.runId);
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
   assert.deepEqual(await receipt(), saved);
 });

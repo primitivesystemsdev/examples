@@ -37,6 +37,15 @@ The fixed ZIP has eight tests. The checkout adds a ninth for a changed answer af
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
 
+**What did you approve, and what was charged?** This comparison needs the current checkout and its commands above. The fixed ZIP doesn't include it. After the missed reply, `checkOriginal` reads the same accepted run and the rehearsal prints
+
+```text
+Simulated charge. Reviewed hold 18000 micro-USD ($0.018000). Verified settled cost 6000 micro-USD ($0.006000). Answer matched. Submitted requests 1.
+Missing or contradictory evidence returned unverified with no amount. Submitted requests still 1.
+```
+
+One US dollar is 1,000,000 micro-USD, so this hold is 1.8 US cents and this settled cost is 0.6 cents. The hold is the maximum you reviewed. The settled cost is the charge. Both amounts are simulated and neither is a quote. If the check returns no amount, don't assume a charge or a free run. For a real run, [check the original answer](#check-the-original-answer-after-submission).
+
 **The database connection dropped while saving the receipt.** One simulation loses the write. The other loses only its reply. The action reads the row on the primary and tries the save once more only if the original claim is still there. In both cases a fresh check returns `matched` with one submission.
 
 **The SDK never got a run receipt.** In this separate case the check returns `unknown`. A run may have started. Stop and investigate the original request without approving again.
@@ -58,7 +67,7 @@ Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two ap
 )
 ```
 
-Expect ten passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect ten passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 

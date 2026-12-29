@@ -82,6 +82,29 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 [Print a configuration for Codex, Claude Code, Copilot or Zed](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
 
+### Size an export in DeepChat
+
+Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?
+
+In [DeepChat 1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), check the global **MCP Center** first. If Worker Planner is already there, use its name and skip setup. Otherwise choose one configuration.
+
+- **Bundled Node 24.22.1** — [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the JSON DeepChat accepts. Keep the folder in place. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even when the command includes a full path.
+- **Already using Node 24.24+ on 24.x with npm 11** — check **Settings → Toolchains** for the System or Custom installation. Copy [deepchat.json](../examples/worker-planner/deepchat.json). This runs `npx`, which can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this option. Changing toolchains affects other tools.
+
+If MCP is enabled, choose **Add**, paste just that one server into **JSON Configuration** and select **Parse & Continue**. Check the command and each argument before **Submit**. Enable the server only if you want it available globally. Check the agent’s allowed servers too. Keep approval prompts on.
+
+The planner starts no jobs. Your model provider may see the inputs and results. Try this synthetic prompt.
+
+```text
+Call only compare_worker_counts on Worker Planner. Don't run commands or read files.
+{"source":"timings","deadlineMs":24000,"maxWorkers":3,"jobs":[{"arrivalMs":0,"runMs":18000},{"arrivalMs":6000,"runMs":18000},{"arrivalMs":12000,"runMs":18000}]}
+How long does the last person wait for their file? Repeat with deadlineMs 23999, then 17999.
+```
+
+The third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds in line and 18 doing the work. Look for `firstOnTimeSlots` of **2**, then **3**, then **null**. At 17,999 ms every export is too slow even with an empty queue.
+
+To try one real local CSV on a shared private disk, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with a supported Node and npm. The starter handles one job at a time. To disconnect, disable or remove only the server you added.
+
 ## Test a first Node.js worker without MCP
 
 If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.

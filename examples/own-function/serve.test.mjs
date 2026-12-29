@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
@@ -187,7 +187,7 @@ function project(t) {
     runs.push(loop);
     return loop;
   }
-  const start = (...args) => launch(undefined, "serve.mjs", ...args);
+  const start = (...args) => launch(root, "serve.mjs", ...args);
   const serve = (cwd, dir, ...args) => launch(cwd, join(dir, "worker.mjs"), "serve", ...args);
   const trace = join(root, "trace");
   return {
@@ -367,6 +367,37 @@ test("a generated named worker completes only its own queue", posix, async t => 
   assert.deepEqual(decoy.pending(), ["private-1"]);
 });
 
+test("timeout commands stay with the nested report even when the host saved the same ID", posix, async t => {
+  const app = project(t);
+  const dir = "report-worker/first-job";
+  const worker = dir + "/worker.mjs";
+  cpSync(join(app.root, "first-job"), join(app.root, dir), { recursive: true });
+  copyFileSync(join(app.root, "report.mts"), join(app.root, "report-worker/report.mts"));
+  app.save(1);
+  app.queue(dir).save(1, "wait");
+  const loop = app.serve(app.root, dir, "--timeout-ms", "1");
+  await loop.exit(1);
+  assert.ok(loop.err.includes(`node ${worker} confirm ID < original.json\n`));
+  assert.ok(loop.err.includes(`node ${worker} work-checked ID --timeout-ms N < original.json\n`));
+  assert.ok(loop.err.endsWith(`node ${worker} pending\n`));
+  const input = JSON.stringify({ n: 1, mode: "wait", note: "private-input" });
+  const confirm = file => JSON.parse(execFileSync(process.execPath, [file, "confirm", "private-1"], {
+    cwd: app.root, input, env: {}, timeout: 10_000,
+  })).status;
+  assert.equal(confirm(worker), "pending");
+  assert.equal(confirm("first-job/worker.mjs"), "conflict");
+});
+
+test("a standalone loop outside its app keeps the name without printing a relative path", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const loop = app.launch(tmpdir(), "serve.mjs", "--name", "v2", "--timeout-ms", "1");
+  await loop.exit(1);
+  assert.match(loop.err, /original worker directory.*\nnode worker\.mjs status ID/);
+  assert.match(loop.err, /Limit the loop with --name v2 /);
+  assert.ok(loop.err.endsWith("node worker.mjs pending\n"));
+});
+
 test("a generated worker keeps its timeout after a stop", posix, async t => {
   const app = project(t);
   app.install("--name", "v2");
@@ -377,11 +408,11 @@ test("a generated worker keeps its timeout after a stop", posix, async t => {
   loop.child.kill("SIGTERM");
   await loop.exit(1);
   assert.match(loop.err, /within 2000 ms/);
-  assert.ok(loop.err.endsWith("node first-job-v2/worker.mjs pending\n"));
-  assert.ok(loop.err.includes("Run this from the app directory."));
-  assert.ok(loop.err.includes("\nnode first-job-v2/worker.mjs confirm ID < original.json\n"));
+  assert.ok(loop.err.endsWith("node worker.mjs pending\n"));
+  assert.ok(loop.err.includes("Run this from the worker directory."));
+  assert.ok(loop.err.includes("\nnode worker.mjs confirm ID < original.json\n"));
   assert.match(loop.err, /above 2000 and up to 3600000 ms/);
-  assert.ok(loop.err.includes("\nnode first-job-v2/worker.mjs work-checked ID --timeout-ms N < original.json\n"));
+  assert.ok(loop.err.includes("\nnode worker.mjs work-checked ID --timeout-ms N < original.json\n"));
   assert.deepEqual(named.pending(), ["private-1"]);
 });
 
@@ -493,9 +524,9 @@ test("a selected job keeps its deadline after SIGTERM and leaves no child runnin
   await job.exit(1);
   assert.equal(job.out, "");
   assert.match(job.err, /time limit.*status/);
-  assert.ok(job.err.includes("\nnode first-job/worker.mjs status ID\n"));
+  assert.ok(job.err.includes("\nnode worker.mjs status ID\n"));
   assert.match(job.err, /this ID is pending, no worker is active and you have approval/);
-  assert.ok(job.err.endsWith("\nnode first-job/worker.mjs work-next --id ID --timeout-ms N\n"));
+  assert.ok(job.err.endsWith("\nnode worker.mjs work-next --id ID --timeout-ms N\n"));
   assert.deepEqual(app.pending(), ["private-1", "private-2"]);
 });
 

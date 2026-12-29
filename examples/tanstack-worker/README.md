@@ -2,18 +2,22 @@
 
 Generate a blank TanStack Start app, request a CSV and close your terminal. Finish that export from a new terminal, even if someone queued another one first. The app can check the saved CSV without sending its contents to the browser.
 
+**Restoring a backup?** Check `first-export/` before opening the queue. If `first-export.sqlite` is missing but its `-journal`, `-wal` or `-shm` file remains, stop. Keep the files together and locate the original database or a consistent backup.
+
 **Already requested a CSV and lost the reply?** Skip setup. From the original app root, run `node --run worker -- status november` with the original ID. [Check the month and recover the file](../first-export/README.md#lost-a-reply) from `first-export/`. Repeating `work-next` can finish a different export.
+
+Existing apps keep their original worker. With add-on 0.4.0, `status` can say `succeeded` even if a restore lost the CSV in SQLite. [Check the saved file](../first-export/README.md#did-the-file-save) before relying on it.
 
 Already have PostgreSQL and need a worker on another machine? [Add a report route to TanStack Start](../tanstack-postgres/README.md).
 
 ## Create the app
 
-Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
+Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review add-on 0.4.2](https://github.com/primitivesystemsdev/examples/blob/f2934035c4ac6e4c08ad9d0e071a54219b618c8d/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
 
 ```sh
 TANSTACK_CLI_TELEMETRY_DISABLED=1 npx --workspaces=false --ignore-scripts --yes @tanstack/cli@0.73.4 \
   create csv-app --blank --package-manager npm --no-install --no-git --no-intent -y \
-  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/142bd781a0a63cb0473603da29e69fce3744612c/examples/tanstack-worker/add-on.json
+  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/f2934035c4ac6e4c08ad9d0e071a54219b618c8d/examples/tanstack-worker/add-on.json
 ```
 
 This downloads the CLI and the pinned add-on. The generator can also look up framework versions. It skips the app install and Git initialization. The `--no-intent` flag skips agent skill setup. You can run the worker on its own. Stop if creation fails. Keep existing files intact by choosing a new directory. Already using TanStack Start? [Copy the export into your app](#use-the-export-in-an-existing-app) before running any worker commands.
@@ -31,12 +35,17 @@ node --run worker -- request november 2026-11
 Wait for `pending`, then close that terminal. From the same `csv-app` directory in a new terminal, run
 
 ```sh
-node --run worker -- status november &&
+node --run worker -- status november
+```
+
+Check for ID `november` and month `2026-11`. Stop on any error or mismatch. If the request already succeeded, skip to saving the CSV. Run the next block only if the status is `pending` and no other worker is running.
+
+```sh
 node --run worker -- work november &&
 node --run worker -- status november
 ```
 
-The first check shows `pending`. The next two commands return the same receipt for 100,000 rows and 2,377,880 bytes. If you lost the reply, check `status november` again from the same app root. The local database is `first-export/first-export.sqlite`.
+Both commands should return the same receipt for 100,000 rows and 2,377,880 bytes. If you lost the reply, check `status november` again from the same app root. The local database is `first-export/first-export.sqlite`.
 
 To save the CSV on macOS or Linux, choose an unused filename on a local disk with hard link support.
 

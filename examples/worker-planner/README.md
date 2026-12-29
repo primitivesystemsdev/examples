@@ -1,25 +1,30 @@
 # Choose where a background job runs and how many workers it needs
 
-A monthly report has to finish after the user closes the tab. Where should it run, and how many workers does it need? This local MCP server has one tool for each question.
+A 90-second export needs live PostgreSQL rows after the tab closes. Where should it run?
 
-| Question | Tool | Example |
-| --- | --- | --- |
-| Where should it run? | `choose_worker_placement` | [Try a local worker on one machine](#choose-where-a-job-runs) |
-| How many workers? | `compare_worker_counts` | [The six sample reports need three workers to finish in a minute](#try-the-example) |
+Review [First Worker 0.66.0](../first-worker.mjs), then try this in a trusted project terminal. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting.
 
-For a report that [queries live PostgreSQL tables](#does-the-worker-need-the-database), [download 1.3.1](#use-the-desktop-bundle) or [build from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query
+```
 
-With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
+Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
-The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
+**Next, check your export.** If standalone TypeScript can use a [small, non-sensitive snapshot](#does-the-worker-need-the-database) instead, the answer can become `compare_hosted`. Running your own job on Primitive costs money. The comparison is local.
 
-**Ran First Worker for two customers?** [Try other deadlines offline](TRACE.md#try-a-new-deadline-for-two-customers) using just the sizing summary. No install, build or repeat calculation.
+- **Where should it run?** [Check your job](#choose-where-a-job-runs) with `choose_worker_placement`.
+- **How many workers?** [Try six reports](#try-the-example) with `compare_worker_counts`. For a 60-second deadline, the slowest takes 62 seconds with two workers and 45 with three. One report takes 45 seconds on its own, so even four workers miss a 44-second deadline.
 
-**Have your own timings?** [Run Worker Planner without a chat model](TRACE.md). The client reads arrival times and run times from a CSV. It shows how many reports would finish late and whether adding a worker helps.
+The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
 
-[Plan a 90-second report in Cursor](../../docs/cursor-planner.md) · [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+Connecting is optional. Choose one setup and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
-Using Gemini CLI? [Check where the 1.3.1 extension is enabled](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#install-for-a-project) before starting a chat. If it must stay in one project, use the [offline check](#try-a-90-second-report-before-connecting). The [extensions gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list an older version. Check for both tools with `/mcp` after installation.
+- [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
+- [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
+- [Check where Gemini CLI enables the 1.3.1 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [run the offline example](#try-a-90-second-report-before-connecting). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
+- [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+
+[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) lists the npm package and desktop bundle separately. Check the version of the one you use.
 
 ## Use the desktop bundle
 

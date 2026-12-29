@@ -9,7 +9,17 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 
 **Want to see a worker crash and recover?** [Try a free export in your browser](docs/hosted-export.md#run-one-hosted-export-in-your-browser). The worker saves 200 synthetic rows, crashes and tries again. Check that the retry left one write. No install or signup.
 
-**Building your first CSV export?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Ignore the save reply and close the tab. Finish the export in a separate Node process, then reopen the app to download 100,000 rows. It uses synthetic data and SQLite on one machine. Run `node check.mjs` in the starter to try the same restart without installing anything.
+**Where should the export run?** Try the sample in an empty folder with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Run this only if you approve downloading and running the CLI. It uses sample facts, reads no app code and starts no jobs.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo csv
+```
+
+Expect `local_worker`. The sample has no queue and both processes can write to the same private disk across restarts. [Save a request, close the terminal and come back for 100,000 rows](#use-local-node-and-npm).
+
+**Ask your coding agent about your app**
+
+> Read our export handler and deployment docs. Can we reuse a queue? Is the disk shared across deploys? Must the worker read live rows? Recommend where to run the export without editing files or starting a job.
 
 | What does your app have today? | Where to start |
 | --- | --- |
@@ -20,13 +30,7 @@ Save the request and its owner before returning HTTP 202. A worker builds the fi
 
 **Should a late order count?** [Try both totals with Node.js](docs/nextjs.md#choose-where-to-start). The approved snapshot stays at 1,250 cents. A live read includes the new order and returns 1,550.
 
-**What if the worker saves the CSV and crashes before replying?** From the root of this checkout, run the [retry example](examples/worker-crash.mjs) with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No npm, account or network needed.
-
-```sh
-node examples/check.mjs
-```
-
-Look for `writes: 1` under `Stable key` and `writes: 2` under `Changed key`. The CSV hash is the same in both cases. The worker uses the export ID as a unique key in SQLite. The demo removes its temporary databases.
+**Building a web app?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Close the tab after requesting the export, finish it in a separate Node process and reopen the app to download 100,000 rows. In this checkout, [test a crash and retry offline](#did-a-retry-write-the-same-csv-twice).
 
 ## Already sent a request?
 
@@ -58,17 +62,17 @@ Skip the npm setup below. In `FIRST-WORKER.md`, follow **Save a request** throug
 
 ### Use local Node and npm
 
-This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
+This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. Run this only if you approve installing the CLI and creating `first-export/`. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
 
 If setup fails, stop. [Get help with the CSV example](https://github.com/primitivesystemsdev/examples/issues/new?template=worker-example.yml&example=README%20-%20November%20CSV). Describe only the sample. Don't paste terminal output or repeat a request.
 
-On success, keep the path printed by `pwd`. Review [the worker](examples/first-export/worker.mjs) and [CSV saver](examples/first-export/save-csv.mjs), then save once.
+Setup prints instructions for the parent folder. The block above moves into `first-export/`, so follow the steps below instead. Keep the final path printed by `pwd`. Review [the worker](examples/first-export/worker.mjs) and [CSV saver](examples/first-export/save-csv.mjs), then save once.
 
 ```sh
 node worker.mjs request november 2026-11
@@ -86,10 +90,10 @@ node worker.mjs status november
 
 Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If you see `The saved export is incomplete`, keep the original files. Don’t run `work` or resubmit.
 
-If the status is `succeeded`, go straight to the download. Run this only for `pending` with no active worker.
+If the status is `succeeded`, go straight to the download. For `pending` with no active worker, check `node worker.mjs --help`. If it lists `work-checked`, run the command below once. If it doesn’t, [use the older command](examples/first-export/README.md#older-workers) with the original worker.
 
 ```sh
-node worker.mjs work november
+node worker.mjs work-checked november 2026-11
 ```
 
 Lost the reply? Check status again. After `succeeded`, save the CSV from SQLite and read the first two lines.
@@ -377,6 +381,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Check a job after closing a TanStack AI chat | [Approve a forecast, run it separately and read it in a new session](examples/tanstack-ai-forecast/README.md) |
 | Check a Genkit job after closing the chat | [Try the 62 KiB example](https://github.com/primitivesystemsdev/examples/releases/tag/genkit-forecast-333a8638) or [read the original job](examples/genkit-approved-forecast/README.md#check-the-original-job) |
 | Check a job after an OpenAI Agents SDK run ends | [Restore an approval and read the forecast from a new agent](examples/openai-agents-forecast/README.md) |
+| Would a second worker help my AgentOS report? | [Compare two export times against a deadline with a local MCP tool](examples/agentos-worker-planner/README.md) |
 | Resume an AgentOS tool in a new session | [Save an approved stock forecast and retrieve it after the call ID changes](examples/agentos-forecast/README.md) |
 | Can a Strands agent check a job after the chat ends? | [Approve a forecast in the Python app and read it from a fresh session](examples/strands-forecast/README.md#run-the-whole-example-in-one-command) |
 | Check a Strands tool from a new process | [Save a latency report and recover the p95 with a read-only tool](examples/own-function/strands/README.md) |

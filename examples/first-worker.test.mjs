@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
 import {
   chmodSync, copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
-  realpathSync, rmSync, statSync, symlinkSync, writeFileSync,
+  realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -1315,6 +1315,78 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   writeFileSync(worker, "my changes");
   assert.equal(install().status, 1);
   assert.equal(readFileSync(worker, "utf8"), "my changes");
+});
+
+test("--init keeps a CSV retry in the original queue before and after submission", (t) => {
+  const parent = tempDir(t);
+  const starter = join(parent, "first-export");
+  assert.equal(initIn(parent, ["--init"]).status, 0);
+  const retry = (cwd) => {
+    const before = contents(parent);
+    const result = initIn(cwd, ["--init"]);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /separate queue.*do not resubmit.*node worker\.mjs status ID.*month/);
+    assert.deepEqual(contents(parent), before);
+    assert.equal(existsSync(join(starter, "first-export")), false);
+  };
+  retry(starter);
+  const worker = join(starter, "worker.mjs");
+  assert.equal(initIn(starter, ["request", "november", "2026-11"], worker).status, 0);
+  retry(parent);
+  retry(starter);
+  const status = initIn(starter, ["status", "november"], worker);
+  assert.deepEqual(JSON.parse(status.stdout), { id: "november", month: "2026-11", status: "pending" });
+});
+
+test("--init recognizes a renamed CSV starter before it has a database", (t) => {
+  const parent = tempDir(t);
+  const renamed = join(parent, "renamed");
+  assert.equal(initIn(parent, ["--init"]).status, 0);
+  renameSync(join(parent, "first-export"), renamed);
+  for (const older of [false, true]) {
+    if (older) rmSync(join(renamed, "save-csv.mjs"));
+    const before = contents(renamed);
+    const retry = initIn(renamed, ["--init"]);
+    assert.equal(retry.status, 1);
+    assert.match(retry.stderr, /CSV starter/);
+    assert.deepEqual(contents(renamed), before);
+  }
+});
+
+test("--init leaves restored CSV files alone and allows unrelated names", (t) => {
+  for (const suffix of ["", "-journal", "-wal", "-shm"]) {
+    const cwd = tempDir(t);
+    const file = "first-export.sqlite" + suffix;
+    writeFileSync(join(cwd, file), canary);
+    const result = initIn(cwd, ["--init"]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Keep the SQLite files together/);
+    if (suffix) {
+      assert.match(result.stderr, /Stop.*matching database.*before opening/);
+      assert.doesNotMatch(result.stderr, /node worker|status ID/);
+    }
+    assert.deepEqual(readdirSync(cwd), [file]);
+    assert.equal(readFileSync(join(cwd, file), "utf8"), canary);
+  }
+  const app = join(tempDir(t), "first-export");
+  mkdirSync(app);
+  for (const name of ["worker.mjs", "worker.test.mjs", "first-export.sqlite.backup"]) writeFileSync(join(app, name), canary);
+  assert.equal(initIn(app, ["--init"]).status, 0);
+});
+
+test("--init stops on linked CSV state before suggesting a status check", { skip: process.platform === "win32" }, (t) => {
+  for (const suffix of ["", "-wal"]) {
+    const cwd = tempDir(t);
+    const db = join(cwd, "first-export.sqlite");
+    if (suffix) writeFileSync(db, canary);
+    symlinkSync("missing", db + suffix);
+    const result = initIn(cwd, ["--init"]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Stop.*matching database.*before opening/);
+    assert.doesNotMatch(result.stderr, /node worker|status ID/);
+    assert.equal(existsSync(join(cwd, "first-export")), false);
+  }
 });
 
 test("--init refuses to write through an existing directory link", { skip: process.platform === "win32" }, (t) => {

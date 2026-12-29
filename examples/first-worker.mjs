@@ -57,7 +57,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           --timing adds calculationMs for one call including awaited work.
           It excludes module loading, JSON parsing and saving the result.
           Allow 120000 ms for a 90-second job. Default 30000, range 1-3600000.
-  --init  Create a new first-export directory with the SQLite worker and tests
+  --init  Create a new first-export directory with the SQLite worker and tests.
+          Already requested a CSV? Skip setup. In the original trusted
+          first-export directory, run node worker.mjs status ID with your ID.
   --init --postgres
           Create postgres-worker for an app with PostgreSQL and no shared disk.
           Includes a TypeScript report, HTTP routes and an optional worker
@@ -725,9 +727,36 @@ Use the templates above. Skip the setup command in the TanStack Start guide.
 ${postgresGuides}/tanstack-postgres/README.md#add-one-server-route`);
 }
 
+const csvRecovery = "A new directory starts a separate queue. If you lost a reply, do not resubmit. " +
+  "Find the original trusted worker and matching SQLite files. Run node worker.mjs status ID there with your ID. " +
+  "Stop on any error or a different ID or month.";
+
 async function installStarter(spec, directory, example, separate) {
   if (example) return installExample(separate);
   if (spec !== undefined) return installFunction(spec, directory, separate);
+
+  // Check only names in this directory. Never open the database or follow a link.
+  const entry = (name) => lstatSync(name, { throwIfNoEntry: false });
+  const database = entry("first-export.sqlite");
+  const companions = ["-journal", "-wal", "-shm"].map((suffix) => entry("first-export.sqlite" + suffix)).filter(Boolean);
+  const irregular = (database && !database.isFile()) || companions.some((file) => !file.isFile());
+  if (irregular || (!database && companions.length)) {
+    console.error("Stop. Keep the SQLite files together. Find the matching database and companion files " +
+      "or a consistent backup before opening the queue.");
+    process.exitCode = 1;
+    return;
+  }
+  // A starter can be renamed before its first request. Older copies lack save-csv.mjs.
+  const looksLikeStarter = entry("worker.mjs") && entry("worker.test.mjs") &&
+    (entry("save-csv.mjs") || entry("check-result-sdk.mjs"));
+  if (database || looksLikeStarter) {
+    const reason = database
+      ? "Found first-export.sqlite here. Keep the SQLite files together."
+      : "This directory already looks like a CSV starter.";
+    console.error(reason + " " + csvRecovery);
+    process.exitCode = 1;
+    return;
+  }
   const files = [
     "worker.mjs", "worker.test.mjs", "save-csv.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
@@ -1041,7 +1070,7 @@ if (!custom && !example && !forecast && !postgres && (separate || (!simple && !v
       console.error(custom
         ? `${directory} already exists. To recover a request, keep its original queue, ID and input bytes. ` +
           `Only for a new queue, choose an unused label with ${namedOptions("LABEL", separate)}.`
-        : "The destination already exists. Choose another working directory.");
+        : "first-export already exists. " + csvRecovery);
     } else {
       console.error(custom
         ? `Could not create ${directory}. Check the relative path, file and export name, then inspect any partial files.`

@@ -5,6 +5,8 @@ Try two runs by hand. The first should finish November’s report. The second
 should exit without doing it again. For faster pickup,
 [keep a worker running](README.md).
 
+To test a burst, [time three reports](#time-three-reports-in-a-burst) instead.
+
 Use macOS or Linux, Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x,
 npm 11 and a local PostgreSQL 17 server. You’ll need `createdb`, `psql` and
 permission to create a disposable database. Start outside your app with a
@@ -19,7 +21,7 @@ Run this block once. Stop on any error.
 trial="$(mktemp -d "${TMPDIR:-/tmp}/report-cron.XXXXXXXX")" &&
 cd "$trial" &&
 pwd -P &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.52.0 --init --postgres &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.68.0 --init --postgres &&
 cd postgres-worker &&
 cat package.json
 ```
@@ -100,3 +102,62 @@ When finished, remove only the disposable database and folder you created.
 For [Railway](RAILWAY.md#run-one-report-per-railway-cron-job) or
 [Azure Container Apps Jobs](azure/README.md), use a separate staging
 database and a restricted worker connection with verified TLS.
+
+## Time three reports in a burst
+
+Can one worker handle three requests within 250 ms each? Use a fresh
+[local install](#install-the-worker) through the `pool.mjs` check. Stay in
+`server` and skip the earlier database commands. Set `recipe` to the absolute
+path of this checkout's `examples/postgres-service` directory.
+Review [the timing patch](timing.patch). Apply it only to this disposable
+copy. Keep the queue private with no other writers or workers.
+
+```sh
+git apply --no-index --check "$recipe/timing.patch" &&
+git apply --no-index "$recipe/timing.patch"
+```
+
+Adjust `PGHOST` for your local socket. Stop on any error, including an
+existing database. Run the whole block together. The worker checks 10,000
+synthetic orders per report and saves the results locally. Only three
+timestamps per job go into the new private file.
+
+```sh
+(
+set -eu
+export PGHOST=/tmp PGDATABASE=primitive_worker_demo
+createdb --encoding=UTF8 --template=template0 "$PGDATABASE"
+psql -X -v ON_ERROR_STOP=1 -f schema.sql
+psql -X -v ON_ERROR_STOP=1 -f demo-orders.sql
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO primitive_reports.demo_orders
+  (owner, order_id, ordered_on, total_cents, charge_cents)
+SELECT 'demo-alice', 'extra-' || i, DATE '2026-11-10', 100, ARRAY[100]
+FROM generate_series(1, 9995) AS s(i);
+INSERT INTO primitive_reports.jobs (owner, id, input)
+SELECT 'demo-alice', 'sample-' || i, '{"month":"2026-11"}'
+FROM generate_series(1, 3) AS s(i);
+SQL
+node sample.mjs timings.ndjson
+npx --offline --ignore-scripts --yes --workspaces=false @primitivesystemsdev/first-worker@0.68.0 --size 250 3 --timing-log < timings.ndjson
+)
+```
+
+Look for `count` of 3. Compare `observed.maxTotalMs` with 250. If the real
+reports ran late but `firstOnTimeSlots` is 1, check how long it took the
+worker to start. If it’s 2 or 3, try that many workers on another fresh
+batch. A `null` means none of the three counts met the deadline for every
+report. To try a different deadline, change 250 in the last command and
+rerun just that line in `server`. It reads the file without touching the queue.
+
+PostgreSQL supplies all three times, rounded down to milliseconds. Arrival
+is the insert's `created_at`. Start and finish come from the claim and save
+updates, before commit. Starting Node counts as waiting. The replay
+models immediate pickup and reuses the measured run times. Test any extra
+workers against database contention before changing capacity.
+
+For another fresh trial, set the upper bound in the second
+`generate_series` to the number of requests you want, up to 10,000
+reports. A retry, lost save, zero-length run or incomplete batch invalidates
+the sample. On error, discard the file and check the original requests.
+Keep timings private and remove only the trial database and directory.

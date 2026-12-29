@@ -9,20 +9,32 @@ When the report can take longer than the chat request, save the approved job and
 | React chat where your server records the decision | [AI SDK Chat route](../examples/ai-sdk-chat/route/README.md) |
 | Server code resuming an approved tool with `generateText` | [AI SDK continuation](../examples/own-function/ai-sdk/README.md) |
 | Mastra agent calling a native tool | [Mastra tool](../examples/own-function/mastra/README.md) |
+| OpenAI Agents SDK approval pause | [OpenAI Agents forecast](../examples/openai-agents-forecast/README.md) |
+| LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
+
+Lost the reply? [Check for saved work](#did-the-lost-reply-save-work) first.
+
+**Did the poll and webhook both say the response finished?** [Queue one approved forecast](../examples/openai-agents-forecast/README.md#queue-one-forecast-after-a-responses-api-completion). From the repository root, run `node --test examples/openai-agents-forecast/after-response.test.mjs` to replay both deliveries locally. Expect one saved job. Your app still has to check the owner's approval.
 
 ## What belongs in the request
 
-On your server, save the session's owner, an immutable report revision and its exact input. For `generateText` and Mastra, add a job key unique across owners. The model supplies no arguments to either tool. The Chat panel posts only the approval ID and decision.
+On your server, save the session's owner, an immutable report revision and its exact input. Outside Chat, add a job key or ID unique across owners. The tools take no arguments from the model. The Chat panel posts only the approval ID and decision.
+
+SDK approval only resumes the tool call. Your server must check its own approval before saving.
 
 ## Did the lost reply save work?
 
-Use the original app and storage. Check the owner's current access before returning a result. Don't approve again or create another key.
+Resuming a run or thread doesn't prove the job was saved. The job is stored separately, so read it directly.
+
+Use the original app, storage, job ID and exact input. Check the owner's current access before returning a result. Don't approve again or create another key.
 
 - **Chat** uses GET to read the saved message. `queued` means the approval was saved. `done` has the result.
 - **AI SDK** lets you call `await report.read()` without a model.
 - **Mastra** can submit on the first call. Check the original dispatch record before calling the tool again with that revision. If the record is missing or uncertain, stop and reconcile it first.
+- **OpenAI Agents** can [check the original job](../examples/openai-agents-forecast/README.md#check-the-original-job) with a fresh agent. `not_found` can also mean access was denied.
+- **LangGraph.js** calls `readJobStatusChecked` with the [original ID and bytes](../examples/own-function/langgraph/README.md#when-a-check-stops). Rerun the demo only if `latency-1.input.json` remains.
 
-For the last two, `pending` means wait for the worker and `succeeded` has the result. Other statuses don't prove that nothing was saved.
+Outside Chat, `pending` means the job is saved. Let the worker finish and don't resubmit. `succeeded` has the result. Other statuses don't prove that nothing was saved. After a worker timeout, wait for it to stop, then check before rerunning.
 
 ## Try two callers
 

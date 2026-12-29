@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { watchInvoice } from "../invoice-http/watch.mjs";
+import { guardSession, tellTabs, watchInvoice } from "../invoice-http/watch.mjs";
 
 if (typeof EventSource !== "function") throw Error("Run with --no-use-env-proxy --experimental-eventsource.");
 const dir = mkdtempSync(join(tmpdir(), "invoice-watch-"));
@@ -61,6 +61,7 @@ try {
 
   // Provide a page lifecycle, but let Node parse and reconnect the real EventSource.
   const page = new EventTarget();
+  globalThis.document = new EventTarget();
   globalThis.location = { origin };
   globalThis.addEventListener = page.addEventListener.bind(page);
   globalThis.removeEventListener = page.removeEventListener.bind(page);
@@ -69,7 +70,12 @@ try {
   };
   async function watch(expected, work) {
     const changes = on(page, "status", { signal });
-    const stop = watchInvoice(id, detail => page.dispatchEvent(new CustomEvent("status", { detail })));
+    const view = guardSession();
+    let reading;
+    watchInvoice(id, (detail, resultSignal) => {
+      if (detail === "ready") reading = resultSignal;
+      page.dispatchEvent(new CustomEvent("status", { detail }));
+    }, undefined, view.signal);
     try {
       for (const state of expected) {
         const { value: [event] } = await changes.next();
@@ -77,8 +83,22 @@ try {
         if (state === "pending") work();
       }
       assert.equal(sources.at(-1).readyState, EventSource.CLOSED);
+      if (reading) {
+        const report = await request(statusUrl);
+        assert.equal(report.status, 200);
+        assert.deepEqual(await report.json(), { status: "succeeded", result: { count: 3, total: 250 } });
+        console.log("ready on reconnect, watcher closed. GET 200, 3 items, 250 cents");
+
+        // Simulate another tab signing out just before the old result would render.
+        assert.equal(reading.aborted, false);
+        owner = undefined;
+        assert.equal(tellTabs(), true);
+        assert.equal((await changes.next()).value[0].detail, null);
+        assert.equal(reading.aborted, true);
+        console.log("account change cleared the row and cancelled the old result");
+      }
     } finally {
-      stop();
+      view.stop();
       await changes.return();
     }
   }
@@ -92,12 +112,7 @@ try {
   });
   assert.equal(sources.length, 1);
   assert.deepEqual(replies, [200, 200]);
-  const report = await request(statusUrl);
-  assert.equal(report.status, 200);
-  assert.deepEqual(await report.json(), { status: "succeeded", result: { count: 3, total: 250 } });
-  console.log("ready on reconnect, watcher closed. GET 200, 3 items, 250 cents");
-
-  owner = undefined;
+  assert.equal(owner, undefined);
   await watch(["checking", "unknown"]);
   assert.equal(sources.length, 2);
   // Node can retry a 401 internally before closing the EventSource.

@@ -9,6 +9,8 @@ The [walkthrough](WALKTHROUGH.md) uses a private folder with a fresh worker
 and a lockfile. No account is needed. Use synthetic data. The app and worker
 need to share one persistent local disk.
 
+Using the OpenAI Responses API? [Replay a poll and a webhook for one approved forecast](../openai-agents-forecast/README.md#queue-one-forecast-after-a-responses-api-completion) from a checkout. The offline test drops the first reply and recovers the job after a restart.
+
 Using Genkit? [Try an interrupt with a local job](../genkit-approved-forecast/README.md). If that job may already be saved, [check it in its original folder](../genkit-approved-forecast/README.md#check-the-original-job) and skip the download.
 
 ## Download the example

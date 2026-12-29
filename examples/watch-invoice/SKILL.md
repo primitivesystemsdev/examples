@@ -20,12 +20,15 @@ The command uses a fresh temporary SQLite queue, a
 loopback listener and a separate worker. Run from the checkout root.
 
 ```sh
-node --no-use-env-proxy --experimental-eventsource examples/watch-invoice/check.mjs
+node --test examples/invoice-http/watch.test.mjs &&
+  node --no-use-env-proxy --experimental-eventsource examples/watch-invoice/check.mjs
 ```
 
+The page tests cover two rows, an account change, a late GET and restoring a hidden page.
 Expect an experimental EventSource warning. The sample POST returns 202.
 One watcher sees `pending`, reconnects after about five seconds and closes
 on `ready`. The original GET returns a count of 3 and a total of 250 cents.
+A BroadcastChannel message clears the row before the result can be shown.
 A new watch after sign-out must close with `unknown`. Require exit zero.
 Report the first failed step if it stops. This uses Node’s EventSource and
 a simulated page lifecycle. It doesn’t exercise browser cookies or a proxy.
@@ -41,7 +44,10 @@ a simulated page lifecycle. It doesn’t exercise browser cookies or a proxy.
    the page. Each pending reply ends and prompts another GET. On `ready`,
    fetch the original report as the same owner. On `unknown`, check access
    and the original GET. Never resubmit to refresh the display.
-3. Call `stop()` in every tab before switching accounts, signing out or
-   unmounting. With permission, test in the app with synthetic data. Check
-   that sign-out clears old status and that another owner using the same
-   ID can’t see the first report. Report which checks actually ran.
+3. If another tab can change accounts, [guard the view](../invoice-http/EVENTS.md#show-two-invoices-on-the-same-page)
+   before confirming IDs, even for one row. Stop it on sign-out or unmount.
+   Notify other tabs after a session change. Confirm the current account
+   again before restoring the rows. Discard late replies after cancellation.
+4. With permission, test two synthetic accounts using the same invoice ID.
+   Change accounts during a result read and return with Back. Check the old
+   result stays cleared. Report which checks actually ran.

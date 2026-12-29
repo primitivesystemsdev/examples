@@ -97,3 +97,30 @@ test("confirm a lost submit without another write", async () => {
   await assert.rejects(bob.api.confirm.mutate(changed), code("SERVICE_UNAVAILABLE"));
   assert.equal(worker().status, "idle");
 });
+
+test("recover the report in one read with the exact owner and ordered amounts", async () => {
+  const job = { id: "january", cents: ["40", "60"] };
+  const changed = { ...job, cents: ["60", "40"] }; // Same count and total, different input.
+  const initial = session("alice");
+  await assert.rejects(initial.api.result.mutate(job), code("SERVICE_UNAVAILABLE"));
+  assert.equal(worker().status, "idle");
+  initial.loseNextReply();
+  await assert.rejects(initial.api.submit.mutate(job), /Lost reply/);
+
+  const reopened = session("alice");
+  assert.deepEqual(await reopened.api.result.mutate(job), { status: "pending" });
+  await assert.rejects(reopened.api.result.mutate(changed), code("CONFLICT"));
+  assert.equal(worker().status, "succeeded");
+
+  const fresh = session("alice");
+  assert.deepEqual(await fresh.api.result.mutate(job), { status: "succeeded", count: 2, total: 100 });
+  assert.deepEqual(fresh.responses, [200]);
+  await assert.rejects(fresh.api.result.mutate(changed), code("CONFLICT"));
+  await assert.rejects(session("bob").api.result.mutate(job), code("SERVICE_UNAVAILABLE"));
+  await assert.rejects(session(null).api.result.mutate(job), code("UNAUTHORIZED"));
+  const forged = { ...job, owner: "alice" };
+  await assert.rejects(session("bob").api.result.mutate(forged), code("BAD_REQUEST"));
+  const get = await handle(new Request("https://app.invalid/trpc/result"), "alice");
+  assert.equal(get.status, 405);
+  assert.equal(worker().status, "idle");
+});

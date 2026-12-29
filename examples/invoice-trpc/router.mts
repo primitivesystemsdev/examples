@@ -2,7 +2,7 @@ import { hash } from "node:crypto";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import {
-  readJobResult, readJobStatus, readJobStatusChecked, requestJobChecked,
+  readJobResult, readJobStatus, readJobStatusChecked, requestJobChecked, type Receipt,
 } from "./invoice-worker/first-job/client.mjs";
 
 const t = initTRPC.context<{ owner: string | null }>().create({
@@ -39,6 +39,26 @@ const key = (owner: string, id: string) => hash("sha256", JSON.stringify([owner,
 // Submit and confirm must produce identical bytes for the same amounts.
 const encode = (cents: string[]) => Buffer.from(JSON.stringify(cents.map(Number)));
 
+async function checkedReceipt(owner: string, input: ReturnType<typeof invoice>) {
+  const read = await readJobStatusChecked(key(owner, input.id), encode(input.cents));
+  if (!read.ok) {
+    throw new TRPCError({ code: read.outcome === "conflict" ? "CONFLICT" : "SERVICE_UNAVAILABLE" });
+  }
+  return read.receipt;
+}
+
+async function report(receipt: Receipt) {
+  if (receipt.status === "pending") return { status: "pending" } as const;
+  const saved = await readJobResult(receipt);
+  const result = saved.ok && saved.value;
+  if (!result || typeof result !== "object" || !("count" in result) || !("total" in result) ||
+      typeof result.count !== "number" || !Number.isSafeInteger(result.count) || result.count < 1 ||
+      typeof result.total !== "number" || !Number.isSafeInteger(result.total) || result.total < 0) {
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE" });
+  }
+  return { status: "succeeded", count: result.count, total: result.total } as const;
+}
+
 export const router = t.router({
   submit: signedIn.input(invoice).mutation(async ({ ctx, input }) => {
     const saved = await requestJobChecked(key(ctx.owner, input.id), encode(input.cents));
@@ -50,26 +70,20 @@ export const router = t.router({
 
   // This only reads. As a mutation, tRPC requires POST and keeps cents out of the URL.
   confirm: signedIn.input(invoice).mutation(async ({ ctx, input }) => {
-    const read = await readJobStatusChecked(key(ctx.owner, input.id), encode(input.cents));
-    if (!read.ok) {
-      throw new TRPCError({ code: read.outcome === "conflict" ? "CONFLICT" : "SERVICE_UNAVAILABLE" });
-    }
-    return { status: read.receipt.status };
+    const receipt = await checkedReceipt(ctx.owner, input);
+    return { status: receipt.status };
+  }),
+
+  // A single POST can recover the answer after a disconnect. Never fall back to an ID-only lookup.
+  result: signedIn.input(invoice).mutation(async ({ ctx, input }) => {
+    return report(await checkedReceipt(ctx.owner, input));
   }),
 
   status: signedIn.input(invoiceId).query(async ({ ctx, input }) => {
     const read = await readJobStatus(key(ctx.owner, input));
     // A missing request and an unreadable queue must never look like success.
     if (!read.ok) throw new TRPCError({ code: "SERVICE_UNAVAILABLE" });
-    if (read.receipt.status === "pending") return { status: "pending" } as const;
-    const saved = await readJobResult(read.receipt);
-    const result = saved.ok && saved.value;
-    if (!result || typeof result !== "object" || !("count" in result) || !("total" in result) ||
-        typeof result.count !== "number" || !Number.isSafeInteger(result.count) || result.count < 1 ||
-        typeof result.total !== "number" || !Number.isSafeInteger(result.total) || result.total < 0) {
-      throw new TRPCError({ code: "SERVICE_UNAVAILABLE" });
-    }
-    return { status: "succeeded", count: result.count, total: result.total } as const;
+    return report(read.receipt);
   }),
 });
 

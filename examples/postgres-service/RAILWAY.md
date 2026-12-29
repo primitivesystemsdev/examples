@@ -1,6 +1,8 @@
-# Add a Railway worker to an app that already uses PostgreSQL
+# Run a background worker on Railway with PostgreSQL
 
 Your web app returns 202 for a report. A second [persistent service](https://docs.railway.com/services) picks it up and reads the orders. Both services use the same repository and PostgreSQL primary. They need no shared disk.
+
+**No app yet?** [Run one TypeScript report on Railway](#run-a-first-report-without-a-web-app) with the generated worker alone. Check the result after the worker exits.
 
 **Have your own SQL?** [Try your query before adding a service](#run-your-own-query-on-railway). Skip the November setup below. It expects an HTTP route test your worker doesn’t have.
 
@@ -130,3 +132,65 @@ Use another staging database and a separate service. Leave the worker above on i
 Avoid deploying while a report is running. On SIGTERM the worker stops polling and lets the current pass finish. If the process is killed before it saves, a later claim can start over. Keep the same queue, request ID and frozen rows. Check the original request before taking further action.
 
 We ran this command locally on both Node versions above. With the orders table locked, we sent SIGTERM after the worker claimed the report. Once the lock cleared, the worker saved the result on its first attempt and exited cleanly.
+
+## Run a first report without a web app
+
+Run [the TypeScript report](../postgres-worker/report.mts) once, then check the result after the process exits. This trial uses a disposable Railway Postgres 17 primary on port 5432. Check [costs](https://docs.railway.com/pricing/plans) first. Skip the app and cron steps on this page.
+
+In an empty repository, [generate the worker](../first-worker-package/README.md#start-a-postgresql-worker) with Node 24.24.0 and npm 11.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --init --postgres &&
+cd postgres-worker
+```
+
+Review the files, then run `npm install --package-lock-only --workspaces=false --ignore-scripts`. Save this as `server/pool.mjs`. Commit the worker and lockfile without credentials.
+
+```js
+import { Pool } from "pg";
+
+const { REPORT_HOST: host, REPORT_DATABASE: database, REPORT_PASSWORD: password, REPORT_CA: ca } = process.env;
+if (!/^[a-z0-9-]+\.railway\.internal$/i.test(host) || !database || !password || !ca?.trim()) {
+  throw new Error("Check the private database settings.");
+}
+export const pool = new Pool({
+  host, port: 5432, database, user: "report_worker", password,
+  ssl: { ca, rejectUnauthorized: true }, max: 1,
+  connectionTimeoutMillis: 5000, statement_timeout: 30000, query_timeout: 35000,
+});
+```
+
+On the empty staging primary, apply [schema.sql](../postgres-worker/schema.sql) and [demo-orders.sql](../postgres-worker/demo-orders.sql) once. Create a fresh, unprivileged `report_worker` login with no role memberships. With the worker stopped, run this as the table owner. The worker can update the five fields used for pickup and completion. The owner, ID, input and order data stay read-only.
+
+```sql
+GRANT USAGE ON SCHEMA primitive_reports TO report_worker;
+GRANT SELECT ON primitive_reports.jobs TO report_worker;
+GRANT UPDATE (attempts, status, claim_token, lease_until, result)
+  ON primitive_reports.jobs TO report_worker;
+GRANT SELECT ON primitive_reports.demo_orders TO report_worker;
+INSERT INTO primitive_reports.jobs (owner, id, input)
+VALUES ('demo-alice', 'railway-first', '{"month":"2026-11"}');
+```
+
+Check this row now and after deployment. If you lose a reply, repeat only the read. Start with `pending` and zero attempts.
+
+```sql
+SELECT input, status, attempts, result FROM primitive_reports.jobs
+WHERE owner = 'demo-alice' AND id = 'railway-first';
+```
+
+Create an [empty Railpack service](https://docs.railway.com/deployments/monorepo) in the same [staging environment](https://docs.railway.com/networking/private-networking). Use one replica and [Restart Policy **Never**](https://docs.railway.com/deployments/restart-policy). Leave cron, public domains, volumes and healthchecks unset.
+
+- Set **Root Directory** to `/postgres-worker`. That's where [Railpack](https://railpack.com/languages/node/) finds the manifest. Set `RAILPACK_NODE_VERSION` to `24.24.0`.
+- In [service variables](https://docs.railway.com/variables), set `REPORT_HOST` to `${{Postgres.RAILWAY_PRIVATE_DOMAIN}}` and `REPORT_DATABASE` to `${{Postgres.PGDATABASE}}`. Adjust `Postgres` to match the service name. Seal the restricted login's password as `REPORT_PASSWORD`. Builds can read it too.
+- From a trusted shell in the database container, copy the [public CA certificate](https://github.com/railwayapp-templates/postgres-ssl#verifying-the-server) at `/var/lib/postgresql/data/certs/root.crt` into `REPORT_CA` as multiline PEM. Never copy private keys. Stop if the private hostname or CA fails verification.
+- **Build Command** `node -p 'require.resolve("pg")' && node --check server/pool.mjs && node --test server/route.test.mjs`
+- **Start Command** `exec node server/service.mjs --once`
+
+Connect the reviewed branch and deploy only this service. Avoid pushing changes during the trial. A [clean exit](https://docs.railway.com/deployments/deployment-actions) can also mean `idle`. Look for `{"status":"succeeded"}` and verify the saved November result has five orders and two exceptions, `order-1002` (+2599 cents) and `order-1005` (−2500 cents).
+
+On `pending`, check logs and allow for the five-minute lease. After an interruption, [restart the deployment](https://docs.railway.com/deployments/deployment-actions) only if the same request still needs work and no run is active. Stop on `failed` or a missing or mismatched request.
+
+On a local PostgreSQL 17.12 primary we ran this report with the column grants above. After a database restart the result was unchanged and `attempts` was still 1. That test used a private socket. We haven’t verified a live Railway deployment or the TLS connection.
+
+Remove the disposable service and database when done. For real requests, [let the app authorize each owner](../postgres-worker/route.md).

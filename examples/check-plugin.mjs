@@ -90,21 +90,35 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.3.1");
-assert.equal(registry.packages.length, 1);
-assert.equal(registry.packages[0].registryType, "mcpb");
-assert.equal(registry.packages[0].identifier,
-  "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb");
+assert.equal(registry.version, "1.3.2");
+// The registry adds an npm install. The Claude plugin and its bundle stay on 1.3.1.
+const bundleVersion = "1.3.1";
+assert.equal(registry.remotes, undefined);
+assert.equal(registry.packages.length, 2);
+assert.deepEqual(registry.packages[0], {
+  registryType: "npm",
+  identifier: "@primitivesystemsdev/first-worker",
+  version: "0.66.0",
+  transport: { type: "stdio" },
+  packageArguments: [{ type: "positional", value: "--mcp" }],
+});
+const bundle = registry.packages[1];
+assert.deepEqual(bundle, {
+  registryType: "mcpb",
+  identifier: `https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v${bundleVersion}/primitive-worker-planner-${bundleVersion}.mcpb`,
+  fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
+  transport: { type: "stdio" },
+});
 assert.deepEqual(planner, {
   name: "worker-planner",
-  version: registry.version,
+  version: bundleVersion,
   description: planner.description,
   author: { name: "Primitive Systems", url: "https://primitivesystems.dev" },
   homepage: registry.websiteUrl,
   repository: registry.repository.url,
   license: "MIT",
   network: { hosts: ["github.com", "release-assets.githubusercontent.com"] },
-  mcpServers: registry.packages[0].identifier,
+  mcpServers: bundle.identifier,
 });
 assert.deepEqual(c.plugins[3], {
   name: planner.name,
@@ -123,18 +137,16 @@ assert.ok(plannerGuide.includes("compare_worker_counts"));
 assert.ok(plannerGuide.includes("choose_worker_placement"));
 assert.ok(plannerGuide.includes("includeExample"));
 const plannerManifest = await load(plannerSource, "manifest.json");
-assert.equal(plannerManifest.version, registry.version);
+assert.equal(plannerManifest.version, bundleVersion);
 assert.deepEqual(plannerManifest.tools.map(tool => tool.name), ["compare_worker_counts", "choose_worker_placement"]);
 assert.ok(plannerGuide.includes("**unsigned**"));
-assert.equal(registry.packages[0].fileSha256, "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1");
-const bundle = registry.packages[0];
 const filename = bundle.identifier.split("/").at(-1);
 assert.ok(plannerGuide.includes(filename));
 const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8");
 const helperSha = hash("sha256", await readFile(new URL("connect.mjs", plannerSource)));
 assert.ok(plannerSetup.includes(bundle.identifier));
 assert.ok(plannerSetup.includes(`shasum -a 256 ${filename}\n# ${bundle.fileSha256}`));
-assert.ok(plannerSetup.includes(`https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${registry.version}/examples/worker-planner/connect.mjs`));
+assert.ok(plannerSetup.includes(`https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${bundleVersion}/examples/worker-planner/connect.mjs`));
 for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker.md", repo), "utf8")]) {
   assert.ok(setup.includes(`${bundle.fileSha256}  ${filename}`));
   assert.ok(setup.includes(`${helperSha}  connect.mjs`));

@@ -1,12 +1,33 @@
 # Check job limits and costs from your coding agent
 
+Worker Planner runs locally over stdio. For limits, prices or examples, use the separate [public documentation server](#look-up-limits-and-examples-over-http).
+
+## Where should my slow report run?
+
+A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
+
+[Preview the query and connect one project in VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
+
+```text
+Call only choose_worker_placement on worker_planner. Don't read files or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"small","data":"sensitive"}
+Repeat with only sharedPrivateDisk changed to true. Show both paths.
+```
+
+- **Separate disks** → `database_queue`. [Keep the query beside the PostgreSQL primary](../examples/first-worker-package/README.md#bring-your-own-postgresql-query).
+- **Shared disk** → `local_worker`. [Try two saved requests with SQLite](first-worker.md#keep-a-worker-you-can-edit) and finish one after closing the terminal.
+
+Keep an existing queue if it already meets the deadline.
+
+[Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
+
+## Look up limits and examples over HTTP
+
 Use **Streamable HTTP** at `https://primitivesystems.dev/mcp` to look up TypeScript job limits, find a Next.js example or estimate the cost of retries. The endpoint is public. It needs no Primitive account, credentials, local command or SDK. It cannot read your project, submit a job or buy credit.
 
 Paste the URL into your MCP client or [find it with MCPM](#mcpm). Opening it in a browser sends a GET request and returns HTTP 405 by design. For a connection check, [try all five tools with Node](mcp.md#try-all-five-tools-without-an-account).
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
-
-**First background job?** [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
 
 ## Find the CSV worker in VS Code or Cursor
 

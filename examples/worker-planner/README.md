@@ -34,6 +34,8 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 ## Connect a coding agent
 
+Already using Node and npm? A client with `mcpServers` can [start Worker Planner with First Worker 0.66.0](../first-worker-package/README.md#choose-a-worker-with-mcp) using `--mcp`. Review the download first. Choose one connection method.
+
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.3.1) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
@@ -129,6 +131,50 @@ From the unpacked `worker-planner-1.3.1` folder, run one command. For a source b
 Preserve existing settings. For Claude Code, Copilot and Junie, use the full JSON only in a new file. In an existing file, merge just the `worker_planner` entry into `mcpServers`. Stop if that name is taken. Keep one copy in each client and review any approval requests.
 
 Start a new session. Check that the host lists both `compare_worker_counts` and `choose_worker_placement`. [Try the report](#choose-where-a-job-runs) and expand the tool call to check which server answered. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
+
+### Try a query in VS Code or Cursor
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.66.0](../first-worker.mjs) before running this in a trusted project terminal. npm can download and run the package without prompting.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query
+```
+
+Expect `database_queue`. The sample needs live PostgreSQL rows after the tab closes. It opens no database. You can stop here.
+
+To compare a shared disk in chat, choose **one** project file below. Check your approval settings first. Skip setup if you can't review each tool call or the planner is already connected. Keep the file out of Git. In an existing file, merge only `worker_planner` under `mcpServers`. Stop on a name conflict.
+
+[VS Code with the Copilot harness](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `.mcp.json` at the workspace root.
+
+```json
+{
+  "mcpServers": {
+    "worker_planner": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.66.0", "--mcp"],
+      "tools": ["choose_worker_placement", "compare_worker_counts"]
+    }
+  }
+}
+```
+
+[Cursor](https://cursor.com/guides/coding-agent-mcp) uses `.cursor/mcp.json` at the project root.
+
+```json
+{
+  "mcpServers": {
+    "worker_planner": {
+      "command": "npx",
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.66.0", "--mcp"]
+    }
+  }
+}
+```
+
+Review the command before saving. Other clients can read these project files too. The editor needs the same npm cache as the terminal. If the package is missing, repeat the preview in the editor's environment. Keep `--offline` and `--no` in the settings.
+
+Start a new session, check for `choose_worker_placement` on `worker_planner` and [compare both answers](../../docs/mcp-clients.md#where-should-my-slow-report-run). To disconnect, close the session and remove only the entry you added.
 
 ### Compare two exports in goose
 

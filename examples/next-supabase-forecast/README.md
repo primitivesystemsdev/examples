@@ -8,17 +8,26 @@ Next.js handles the short requests. A Primitive job computes the forecast outsid
 
 Start with a local copy of the [Next.js starter](https://github.com/vercel/next.js/tree/217d3f3687a4137794e0b8e67ba0c5ac536ad9b3/examples/with-supabase) from the [Supabase quickstart](https://github.com/supabase/supabase/blob/98246072d25f51d0f61ce7e229fab00fab4fb0c0/apps/docs/content/guides/auth/quickstarts/nextjs.mdx). Its manifest tracks `next@latest`. This recipe targets **Next.js 16**, React 19 and Node 24.24+ on the 24.x line. Use the root `app/` layout with `@/*` mapped to `./*` and the existing `lib/supabase/server.ts` helper. Keep the recipe and SDK checkouts outside the app.
 
-Get [the pinned TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/tree/fc89986f7a673adbba8b2076a2131806273d8d9f). From this recipe's directory, adjust the two paths and run the following commands.
+Get [the pinned TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/tree/fc89986f7a673adbba8b2076a2131806273d8d9f). Use this recipe’s directory in the current checkout. Older copies of `setup.mjs` can ignore extra arguments and write files immediately. The first command checks for preview support without passing either path. If it fails, stop and get the current recipe.
 
 ```sh
 APP=/absolute/path/to/with-supabase
 SDK=/absolute/path/to/typescript-sdk
-node setup.mjs "$APP" "$SDK"
-cd "$APP"
-node --test lib/primitive-forecast/routes.test.mts
+node setup.mjs --help | grep -Fq -- '--check' &&
+  node setup.mjs "$APP" "$SDK" --check
 ```
 
-Expect 18 added files. Setup reads local files and verifies the SDK source bytes against the pinned Git blobs. It only adds `app/forecasts`, `app/api/forecasts` and `lib/primitive-forecast`. It refuses existing destinations. It never installs dependencies, changes an environment file or applies SQL.
+The check lists 18 relative destinations and writes nothing. It runs the same SDK and destination checks as the install. It does not verify the SQL or your framework setup.
+
+Only if you see `Check passed. Setup would add 18 files.` and the list looks right, use the same shell to add the files and run the tests. Stop if a file already exists.
+
+```sh
+node setup.mjs "$APP" "$SDK" &&
+  cd "$APP" &&
+  node --test lib/primitive-forecast/routes.test.mts
+```
+
+Expect 18 added files. Setup reads local files and verifies the SDK source bytes against the pinned Git blobs. It only adds `app/forecasts`, `app/api/forecasts` and `lib/primitive-forecast`. It refuses existing destinations, symlinks in the copied paths and projects with both `app` and `src/app`. It never installs dependencies, changes an environment file or applies SQL.
 
 The tests run the actual sample calculation and the route checks with fake users and handlers. They cover a changed account, signed-out user, unavailable auth service, cross-site POST and fresh sign-in. No credentials, database or hosted run are needed.
 

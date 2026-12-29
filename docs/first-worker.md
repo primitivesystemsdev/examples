@@ -1156,15 +1156,36 @@ Plain `--init` creates a new `first-export` directory with the worker, CSV saver
 
 `node worker.mjs work-next` [takes the oldest pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops). Here it would start October. Don't use it to recover a lost reply. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
-**Serve the same CSV from a private, single-user Node API.** In this test app, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to the unused path `first-export/app.mjs`. Start Node in the app root. Skip setup and use the [`readExport` example](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/README.md#return-the-csv-from-a-node-app) with the approved ID and month after checking access. Expect HTTP 202 for October, 200 with the CSV for November and 409 for a different month.
+[Return this CSV from a private Node API](#return-a-saved-csv-from-node) using the same queue. Expect 202 for October and 200 for November.
 
-If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).
+If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md). Only have the downloaded sample? [Check every row with Node](verify-a-job-output.md#check-a-download-on-another-machine).
 
 Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#2f4894b5440a258f2326d7d0bb197a72e580633b -- primitive-first-worker --init` for the same starter from source.
 
 Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
 
 Using Pi? [Load the extension for one session](../examples/pi-first-export/README.md#use-the-pinned-git-extension), then choose `/first-job` from the slash menu to save one input for your function. After reopening Pi, [check the original save](../examples/pi-first-export/README.md#check-the-save-after-reopening-pi) with `/check-first-job`. Run the worker from a fresh terminal only if the request matches and is pending. Choose `/first-export` for the full CSV example with a retry.
+
+### Return a saved CSV from Node
+
+A private, single-user app on the same machine can return the CSV straight from SQLite. This also works with First Worker 0.1.1 from [Claude Code Templates](https://www.aitmpl.com/component/skills/development/first-node-csv-worker) on Node 24.24+ within 24.x.
+
+In the original `first-export/`, run `node worker.mjs status november` with your ID. Stop on error or if the ID or month differs. Keep the worker and database in place. Skip setup and submission.
+
+Start in the parent of `first-export/`. With permission, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to the unused path `first-export/app.mjs`. In Bash or Zsh, test the approved ID and month without printing the CSV or opening a port.
+
+```sh
+node --input-type=module -e '
+import { csvResponse } from "./first-export/app.mjs";
+const response = await csvResponse("november", { month: "2026-11" });
+console.log(response.status, response.headers.get("content-type"));
+if (response.status !== 200) process.exitCode = 1;
+'
+```
+
+Expect `200 text/csv; charset=utf-8` after the byte count and SHA-256 match the receipt. A pending request returns 202. Check the same request later. A different month returns 409. The command exits with 1 in both cases. Stop on 409 or an error and check the original request.
+
+In a GET handler, check access first and [return the response](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/README.md#return-the-csv-from-a-node-app) using the ID and month from your saved approval. Calling `csvResponse(id)` alone skips the month check. The helper buffers the CSV and limits worker output to 4 MiB.
 
 ### Save a CSV from an older starter
 
@@ -1182,7 +1203,7 @@ Use your original ID and month throughout. For this example, check for `november
 - **Pending.** If you want to finish it and no worker is running, run `node worker.mjs work november`. Check the status again.
 - **Error or a different month.** Stop and check the directory and original request. Don't submit a new one, even if the worker suggests it.
 
-Avoid `work-next` here because it can start a different pending export.
+Avoid `work-next` here because it can start a different pending export. To read the result in your app instead of writing a file, [test the Node response](#return-a-saved-csv-from-node).
 
 Review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
 
@@ -1191,23 +1212,26 @@ SAVE_CSV="$HOME/Downloads/save-csv.mjs"
 shasum -a 256 "$SAVE_CSV"
 ```
 
-Continue only if the SHA-256 is `260d48395c54dad18bdb9af0a5cb3aaa03ecf5861a7fcfdabea6cd1bee27128c`. Stay in the directory with the original database. If `november.csv` might already be there, check it first.
+Continue only if the SHA-256 is `260d48395c54dad18bdb9af0a5cb3aaa03ecf5861a7fcfdabea6cd1bee27128c`.
+
+**Did my file save?** Return to the original database directory. In a new terminal, set and verify `SAVE_CSV` again. Set `CSV_FILE` to the exact name you chose. For a first save, choose a new name here ending in `.csv` (up to 128 characters total). Start with a letter or digit and use only ASCII letters, digits, dots, underscores and hyphens.
 
 ```sh
-node "$SAVE_CSV" --check november 2026-11 november.csv
+CSV_FILE=ledger-2026-11.csv
+node "$SAVE_CSV" --check november 2026-11 "$CSV_FILE"
 ```
 
-Expect `"status":"verified"` if every byte matches the saved report. You can use that file. The check only reads and never runs a job.
-
-If the file is missing, save it. Stop on a database or receipt error.
+- `"status":"verified"` means every byte matches. Use the file named in the receipt. This check never runs a job.
+- If the file differs or a redirect left it empty, leave it alone. Set `CSV_FILE=ledger-2026-11-v2.csv` or another unused name and repeat the `node` check.
+- Only if the **output file does not exist**, run the save command below. Stop on any other error.
 
 ```sh
-node "$SAVE_CSV" november 2026-11 november.csv
+node "$SAVE_CSV" november 2026-11 "$CSV_FILE"
 ```
 
-Expect `"status":"saved"`. The command checks the saved month, file size and SHA-256 before writing. If the existing file doesn't match, or an earlier redirect left it empty, leave it alone and save under an unused name such as `november-2.csv`.
+Expect `"status":"saved"`. This checks the saved month, byte count and SHA-256 before writing. If the reply goes missing, check the same filename again.
 
-If you lose the reply, return to this directory, set `SAVE_CSV` again in the new terminal and run `--check` with the same ID, month and filename.
+An interrupted save can leave private CSV data in `.save-csv-*.tmp`. Keep those files out of Git. The 0.1.1 starter doesn’t ignore them.
 
 ## Would a worker thread be enough?
 
@@ -1310,6 +1334,7 @@ Both experiments print the same file hash. Counting records catches the duplicat
 - **Slack Bolt for Python** — [Run a slash command after the bot stops](../python/slack_stock/README.md). Ask for progress with a fresh command from the same workspace and user.
 - **Streamlit** — [Queue a forecast and stop the app](../python/README.md#can-a-streamlit-forecast-finish-after-the-tab-closes). A new tab can read the answer after a separate worker finishes.
 - **marimo** — [Run a saved forecast after closing the notebook](../python/marimo_stock/README.md). Reopening it or moving a slider doesn't approve another calculation.
+- **Node.js PDF reports** — [Queue a 50-page statement in Next.js](../examples/statement-pdf/next/README.md#try-one-statement). On one persistent host, return 202 and use the same URL to download the file after a restart.
 - **Python PDF reports** — [Generate a PDF with ReportLab after FastAPI stops](../python/forecast_pdf/README.md). Recover the same bytes even if the worker exits before confirming the save.
 - **FastAPI** — [Run a local worker in a second terminal](../python/first_worker/README.md#try-it-from-github-with-uv). Stop FastAPI before the calculation starts and reopen the same status URL after it finishes. [Compare an in-process callback](../python/first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) that runs after HTTP 202. [Lose the reply and reopen SQLite](../python/README.md#reproduce-the-lost-reply-offline). Run `python3 -B python/test_forecasts.py` on Python 3.11+ with SQLite. Two identical requests produce one accepted operation. [Poll after HTTP 202](../python/README.md#how-do-i-poll-after-fastapi-returns-202) without submitting again.
 - **Hono** — [Start a capacity report](../hono/README.md#try-it-locally). At 70 requests a minute the simulation reports 1,036 overloaded days and a peak backlog of 281.

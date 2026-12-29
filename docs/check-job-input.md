@@ -16,6 +16,35 @@ printf '%s\n' '{"orderId":"9007199254740993"}' | node examples/check-job-input.m
 
 Expect exit 0 and byte counts. Keys, input values, source snippets and filenames stay out of the summary. The optional location uses one-based lines and Unicode code points. An error without a location applies to the file as a whole.
 
+## Recover a rejected function sample
+
+`--try-function` stopped with “Use --check-input to diagnose it.” Before formatting or parsing the file, check the original synthetic `sample.json`. Run it from the app package with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. `npx` may download the CLI.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --check-input < sample.json
+```
+
+The check reads stdin, prints byte counts or a diagnostic and leaves your app alone. Try a file with two values for the same field.
+
+```sh
+printf '%s\n' '{"minutes":12,"minutes":15}' |
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --check-input
+```
+
+Expect exit 1 and a `duplicate` error at line 1, column 15. Check with the data owner before choosing either value. Fix the source, export `sample.json` again and repeat the first check.
+
+After exit 0 and `"ok":true`, return to the review.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --try-function './src/report.ts#buildReport' < sample.json
+```
+
+Look for `"mode":"review"`. This command reads the entry without running your code.
+
+Passing the [JSON checks](#what-the-check-covers) doesn’t tell you whether the values are right or whether `buildReport`, its imports and its input type will work together.
+
+Already using the GitHub extension? From [v1.28.1](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.28.1) you can check the same file with `gh first-worker --check-input < sample.json`.
+
 ## Choose a worker in OpenCode
 
 A report takes 90 seconds. The request times out after 10. Can a second process pick up the work on the same machine?

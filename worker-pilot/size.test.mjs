@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
+import { inspect } from "node:util";
 
 import { runSizing } from "./size.mjs";
 
@@ -227,4 +228,171 @@ test("hides trial stream errors", async () => {
     throw new Error("private-value");
   })());
   await assert.rejects(sizeTrials("1000", "0", broken), { message: "Could not read trial bytes from stdin." });
+});
+
+const MAX_LOG_BYTES = 2 * 1024 * 1024;
+const EPOCH = 1_700_000_000_000;
+const logLine = (arrived, started, finished, extra) => JSON.stringify({
+  arrivedAtMs: EPOCH + arrived, startedAtMs: EPOCH + started, finishedAtMs: EPOCH + finished, ...extra,
+}) + "\n";
+// Two workers, logged as jobs finished. The first arrival finishes last.
+const LOG = logLine(1000, 1000, 3000) + logLine(2000, 3000, 7000) +
+  logLine(2500, 7000, 8000) + logLine(0, 0, 9000);
+const sizeLog = (deadline, slots, input) => runSizing([deadline, slots, "--timing-log"], input);
+
+test("timing log models out-of-order completions without the original wait", async () => {
+  const result = await sizeLog("9000", "3", pipe(LOG));
+  const { observed, ...modeled } = result;
+
+  assert.deepEqual(observed, { maxWaitMs: 4500, maxTotalMs: 9000, lastFinishMs: 9000 });
+  assert.equal(modeled.firstOnTimeSlots, 2);
+  assert.deepEqual(
+    modeled.comparisons.map(({ slots, late, maxWaitMs, maxTotalMs, lastFinishMs }) =>
+      [slots, late, maxWaitMs, maxTotalMs, lastFinishMs]),
+    [
+      [1, 3, 12500, 13500, 16000],
+      [2, 0, 4500, 9000, 9000],
+      [3, 0, 500, 9000, 9000],
+    ],
+  );
+  // Everything except observed matches the equivalent CSV.
+  const csv = "0,9000\n1000,2000\n2000,4000\n2500,1000\n";
+  assert.deepEqual(modeled, await runSizing(["9000", "3"], pipe(csv)));
+  assert.doesNotMatch(JSON.stringify(result), /17000000/);
+});
+
+test("timing log reports runs that miss the deadline at any slot count", async () => {
+  const result = await sizeLog("8999", "3", pipe(LOG));
+  assert.equal(result.lateEvenWithoutWaiting, 1);
+  assert.equal(result.firstOnTimeSlots, null);
+});
+
+test("timing log copies single bytes instead of retaining chunks", async () => {
+  // Reusing one chunk corrupts the text if the reader keeps references.
+  async function* bytes() {
+    const chunk = Buffer.alloc(1);
+    for (const byte of Buffer.from(LOG)) {
+      chunk[0] = byte;
+      yield chunk;
+    }
+  }
+  assert.deepEqual(await sizeLog("9000", "3", bytes()), await sizeLog("9000", "3", pipe(LOG)));
+});
+
+test("timing log stops an endless stream of single bytes", { timeout: 30000 }, async () => {
+  let sent = 0;
+  let closed = false;
+  async function* endless() {
+    const chunk = Buffer.from("x");
+    try {
+      while (true) {
+        sent++;
+        yield chunk;
+      }
+    } finally {
+      closed = true;
+    }
+  }
+  await assert.rejects(sizeLog("1000", "1", endless()), { message: "Timing log exceeds 2 MiB." });
+  assert.equal(sent, MAX_LOG_BYTES + 1);
+  assert.equal(closed, true);
+});
+
+test("timing log aborts an open pipe one byte over the limit", { timeout: 5000 }, async () => {
+  const input = new PassThrough();
+  input.write(Buffer.alloc(MAX_LOG_BYTES, "x"));
+  input.write("x");
+  await assert.rejects(sizeLog("1000", "1", input), { message: "Timing log exceeds 2 MiB." });
+  assert.equal(input.destroyed, true);
+});
+
+test("timing log passes exactly 2 MiB on to validation", async () => {
+  await assert.rejects(sizeLog("1000", "1", pipe(Buffer.alloc(MAX_LOG_BYTES, "x"))), (error) => {
+    assert.notEqual(error.message, "Timing log exceeds 2 MiB.");
+    assert.notEqual(error.message, "Could not read timing log bytes from stdin.");
+    return true;
+  });
+});
+
+test("timing log rejects bad options and mixed modes before touching stdin", async () => {
+  const cases = [
+    [["1000", "--timing-log"], /^Usage:/],
+    [["--timing-log", "2"], /^Usage:/],
+    [["--timing-log", "1000", "1"], /^Usage:/],
+    [["1000", "1", "--TIMING-LOG"], /^Usage:/],
+    [["1000", "1", "--timing-log=private-value"], /^Usage:/],
+    [["1000", "1", "--timing-log", "--timing-log"], /^Usage:/],
+    [["1000", "1", "--timing-log", "--demo"], /^Usage:/],
+    [["1000", "1", "--demo", "--timing-log"], /^Usage:/],
+    [["1000", "1", "--timing-log", "--trial-arrivals", "0"], /^Usage:/],
+    [["1000", "1", "--trial-arrivals", "0", "--timing-log"], /^Usage:/],
+    [["1000", "1", "--trial-arrivals", "--timing-log"], /^Trial arrivals must/],
+    [["0", "1", "--timing-log"], /^Deadline must/],
+    [["1000", "65", "--timing-log"], /^Max slots must/],
+  ];
+  for (const [args, message] of cases) {
+    await assert.rejects(runSizing(args, untouchable), (error) => {
+      assert.match(error.message, message);
+      assert.doesNotMatch(error.message, /private-value/);
+      return true;
+    }, JSON.stringify(args));
+  }
+});
+
+test("timing log input failures use fixed private errors", async () => {
+  const broken = Readable.from((async function* () {
+    yield Buffer.from(LOG);
+    throw new Error("private-value");
+  })());
+  const unreadable = "Could not read timing log bytes from stdin.";
+  const cases = [
+    [{ isTTY: true }, "Pipe or redirect a timing log to stdin."],
+    [pipe("\uFEFF" + LOG), "Timing log must not start with a BOM."],
+    [pipe("private-value", [0xff]), "Timing log must be valid UTF-8."],
+    [pipe(LOG, [0xc3]), "Timing log must be valid UTF-8."],
+    [Readable.from(["private-value"]), unreadable],
+    [Readable.from([{ note: "private-value" }]), unreadable],
+    [broken, unreadable],
+  ];
+  for (const [input, message] of cases) {
+    await assert.rejects(sizeLog("1000", "1", input), (error) => {
+      assert.equal(error.message, message);
+      assert.doesNotMatch(inspect(error), /private-value|17000000/);
+      return true;
+    });
+  }
+});
+
+test("timing log validation errors do not expose rows", async () => {
+  const cases = {
+    empty: "",
+    "not JSON": LOG + "private-value\n",
+    "extra key": LOG + logLine(0, 0, 1, { note: "private-value" }),
+    "secret key name": LOG + logLine(0, 0, 1, { "private-value": 1 }),
+    "string time": LOG + logLine(0, 0, 1, { startedAtMs: "private-value" }),
+    "fractional time": LOG + logLine(0, 0, 1.5),
+    "missing time": LOG + logLine(0, 0, 1, { finishedAtMs: undefined }),
+    "finished before started": LOG + logLine(0, 5, 4),
+    "started before arrived": LOG + logLine(5, 4, 6),
+  };
+  for (const [name, text] of Object.entries(cases)) {
+    await assert.rejects(sizeLog("1000", "1", pipe(text)), (error) => {
+      assert.ok(error instanceof Error, name);
+      assert.doesNotMatch(inspect(error), /private-value|17000000/, name);
+      return true;
+    }, name);
+  }
+});
+
+test("legacy modes keep their exact JSON without observed", async () => {
+  const shared = '"count":1,"deadlineMs":1000,"maxSlots":1,"lateEvenWithoutWaiting":0,"firstOnTimeSlots":1,' +
+    '"comparisons":[{"slots":1,"late":0,"p95WaitMs":0,"p95TotalMs":1,"maxWaitMs":0,"maxTotalMs":1,"lastFinishMs":1}]}';
+  assert.equal(JSON.stringify(await runSizing(["1000", "1"], pipe("0,1\n"))), "{" + shared);
+  assert.equal(
+    JSON.stringify(await runSizing(["1000", "1", "--trial-arrivals", "0"], pipe(trial(1)))),
+    '{"basis":"modeled arrivals, calculation time only",' + shared,
+  );
+  assert.deepEqual(Object.keys(await runSizing(["45000", "3", "--demo"], untouchable)), [
+    "count", "deadlineMs", "maxSlots", "lateEvenWithoutWaiting", "firstOnTimeSlots", "comparisons",
+  ]);
 });

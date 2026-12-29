@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.67.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.67.0.tgz
+  VERSION: '0.68.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.68.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -128,6 +128,7 @@ jobs:
             worker-pilot/where.mjs
             examples/worker-planner/placement.mjs
             worker-pilot/size.mjs
+            worker-pilot/log-trace.mjs
             worker-pilot/replay.mjs
             worker-pilot/scenarios.mjs
             examples/bring-a-job/stage.mjs

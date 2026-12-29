@@ -66,6 +66,8 @@ If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `t
 
 ## Use your own timings
 
+**Already have timing logs?** [Replay completed attempts](#start-from-completed-attempt-logs) and compare the actual wait with each worker count.
+
 **Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials. If the model suggests a second slot, [measure two real runs](#how-long-do-two-real-runs-take).
 
 **Does the report produce CSV?** With v1.29.0 of the GitHub CLI extension, follow the [checked CSV example](https://github.com/primitivesystemsdev/gh-first-worker/tree/7a8e6e03a868336248d0cf25fb8c687095bad634#time-the-same-csv-twice). It checks the CSV inside each timed function, so a wrong row stops sizing.
@@ -129,6 +131,49 @@ printf '%s\n' \
 From this directory, run `./node_modules/.bin/primitive-first-worker --size 60000 4 < "/path/to/timings.csv"` with the path to your file. Either CLI reads the file locally and prints aggregate timings.
 
 For either option, record a real busy window. Account for every attempt, including failures and unfinished jobs. An unfinished job's elapsed time is only a minimum, so follow every arrival through to completion. If some times are missing, a replay of the remaining jobs can be too optimistic.
+
+### Start from completed-attempt logs
+
+If your logs hold three timestamps per attempt, you can replay them with one worker and with two. This synthetic log came from two workers. Its lines are in completion order, so the first arrival is last. Each result is due 45 seconds after it arrives.
+
+For a single summary, [use the CLI](../examples/first-worker-package/README.md#compare-logged-wait-with-a-replay) with `--size 45000 2 --timing-log`. It reads only the timing rows on stdin. To get a file you can replay at different deadlines, run these commands from the checkout root in Bash or Zsh. They write the CSV in a new private folder.
+
+```sh
+attempts=$(mktemp -d "$HOME/attempts.XXXXXXXX") &&
+node worker-pilot/from-log.mjs > "$attempts/timings.csv" <<'ATTEMPTS' &&
+{"arrivedAtMs":1700000005000,"startedAtMs":1700000005000,"finishedAtMs":1700000017000}
+{"arrivedAtMs":1700000010000,"startedAtMs":1700000017000,"finishedAtMs":1700000025000}
+{"arrivedAtMs":1700000000000,"startedAtMs":1700000000000,"finishedAtMs":1700000040000}
+ATTEMPTS
+node worker-pilot/schedule.mjs 45000 1 < "$attempts/timings.csv" &&
+node worker-pilot/schedule.mjs 45000 2 < "$attempts/timings.csv"
+```
+
+`from-log.mjs` sorts by arrival, keeps ties in input order and counts arrivals from the earliest one. Run time is finish minus start, so queue wait stays out of it. `timings.csv` holds these pairs.
+
+```csv
+0,40000
+5000,12000
+10000,8000
+```
+
+The observed attempt count, `maxWaitMs` and `lastFinishMs` go to stderr. Here the longest observed wait is 7,000 ms. The two schedules then model each worker count.
+
+| Arrives | Runs for | One worker, wait + run | Two workers, wait + run |
+| --- | --- | --- | --- |
+| 0 s | 40 s | 0 + 40 = 40 s | 0 + 40 = 40 s |
+| 5 s | 12 s | 35 + 12 = **47 s, late** | 0 + 12 = 12 s |
+| 10 s | 8 s | 42 + 8 = **50 s, late** | 7 + 8 = 15 s |
+
+One worker misses two deadlines. Two meet all three, so start with two for this window and [time a real pair](#how-long-do-two-real-runs-take).
+
+To see this as a chart, paste the same JSON lines under **Use your own timings** in an [offline copy](../worker-pilot/guide/README.md). Set the deadline to 45 seconds and compare one slot with two. It shows the observed worst wait and total alongside the modeled values, all calculated locally. You can also paste the CSV pairs into the [browser version](https://primitivesystemsdev.github.io/examples/).
+
+For your own log, put one JSON object on each line with exactly those three fields. Use nonnegative whole milliseconds from one clock. Arrival can't be after start, and start must be before finish. Leave out IDs, extra fields and blank lines. The limits are 10,000 rows, 2 MiB of UTF-8, one day per run and one day between the first and last arrivals.
+
+Save `arrivedAtMs` with the job when you enqueue it. Set `startedAtMs` just before the work and `finishedAtMs` in a `finally` block, so failures are timed too. Give each retry its own line, with its arrival set to when it was ready to run again.
+
+A log of completed attempts leaves out jobs still waiting, still running or lost in a crash. Neither tool can detect those gaps. Compare the row count with the attempts you expected, because missing work can make one worker look sufficient.
 
 ### Capture arrivals before they queue
 

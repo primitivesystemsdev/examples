@@ -60,6 +60,8 @@ async function openPage(t, makeAnchor) {
     element,
     touched,
     plan: () => element("plan-text").textContent,
+    // Everything the script wrote, apart from the user's own draft.
+    output: () => JSON.stringify([...elements].filter(([id]) => id !== "timings")),
     click: id => element(id).dispatchEvent(new Event("click")),
     type(id, value) {
       element(id).value = value;
@@ -312,6 +314,108 @@ test("the complete schedule stays local and always follows the displayed replay"
   }
   assert.equal(files.size, 0);
   assert.deepEqual(page.touched, []);
+});
+
+const EPOCH = 1_234_567_890_000;
+const RAW_LOG = /1234567|private-/;
+const logLine = (arrived, started, finished, extra) => JSON.stringify({
+  arrivedAtMs: EPOCH + arrived, startedAtMs: EPOCH + started, finishedAtMs: EPOCH + finished, ...extra,
+});
+// The earliest job is last. The other two tie, and different jobs have the worst wait and total.
+const LOG = [logLine(1000, 17000, 22000), logLine(1000, 18000, 21000), logLine(0, 2000, 9000)].join("\n");
+
+async function openLogPage(t) {
+  const saves = [];
+  let blob;
+  class LocalURL extends URL {
+    static createObjectURL(file) { blob = file; return "blob:local"; }
+    static revokeObjectURL() {}
+  }
+  setGlobal(t, "URL", { value: LocalURL });
+  const page = await openPage(t, () => ({ download: "", click() { saves.push(blob); } }));
+  setGlobal(t, "setTimeout", { value() {} });
+  return { page, saves };
+}
+
+function expectLog(page, seconds) {
+  const { hidden, textContent } = page.element("log-summary");
+  assert.equal(hidden, false);
+  const numbers = textContent.match(/\d+(?:\.\d+)?/g) ?? [];
+  for (const value of seconds) assert.ok(numbers.includes(String(value)), `${value} missing from ${textContent}`);
+  return numbers;
+}
+
+function expectNoLog(page) {
+  assert.equal(page.element("log-summary").hidden, true);
+  assert.equal(page.element("log-summary").textContent, "");
+}
+
+test("a timing log compares observed and modeled times and exports only relative ones", async t => {
+  const { page, saves } = await openLogPage(t);
+  page.type("timings", LOG);
+  expectNoLog(page);
+  page.click("use-custom");
+  // Observed worst wait and total, then the modeled pair.
+  expectLog(page, [17, 21, 5, 8]);
+  page.click("save-csv");
+  page.click("minus");
+  const numbers = expectLog(page, [17, 21, 11, 14]);
+  assert.ok(!numbers.includes("5") && !numbers.includes("8"));
+  page.click("save-csv");
+
+  const header = "row,slot,arrivalMs,startMs,finishMs,dueMs,waitMs,runMs,totalMs,lateMs,outcome\n";
+  const csvs = await Promise.all(saves.map(file => file.text()));
+  assert.deepEqual(csvs, [
+    `${header}1,1,0,0,7000,60000,0,7000,7000,0,on_time\n2,2,1000,1000,6000,61000,0,5000,5000,0,on_time\n3,2,1000,6000,9000,61000,5000,3000,8000,0,on_time\n`,
+    `${header}1,1,0,0,7000,60000,0,7000,7000,0,on_time\n2,1,1000,7000,12000,61000,6000,5000,11000,0,on_time\n3,1,1000,12000,15000,61000,11000,3000,14000,0,on_time\n`,
+  ]);
+  for (const csv of csvs) assert.doesNotMatch(csv, RAW_LOG);
+  assert.doesNotMatch(page.output(), RAW_LOG);
+  assert.deepEqual(page.touched, []);
+});
+
+test("an invalid log row clears the last replay without echoing the row", async t => {
+  const { page, saves } = await openLogPage(t);
+  const invalid = {
+    "extra field": logLine(2000, 3000, 4000, { "private-note": "private-name" }),
+    "start before arrival": logLine(2000, 1000, 4000),
+    "finish before start": logLine(2000, 4000, 3000),
+    "fractional time": logLine(2000, 3000.5, 4000),
+    "quoted time": logLine(2000, 3000, 4000, { startedAtMs: String(EPOCH + 3000) }),
+    "malformed time": logLine(2000, 3000, 4000).replace(String(EPOCH + 3000), "private-time"),
+  };
+  for (const [name, row] of Object.entries(invalid)) {
+    await t.test(name, () => {
+      page.replay(LOG);
+      expectLog(page, [17, 21]);
+      assert.equal(page.element("results").hidden, false);
+      page.replay(`${LOG}\n${row}`);
+      expectNoLog(page);
+      expectNoPlan(page);
+      assert.equal(page.element("results").hidden, true);
+      assert.equal(page.element("trace-error").hidden, false);
+      assert.doesNotMatch(page.output(), RAW_LOG);
+      page.click("save-csv");
+      assert.equal(saves.length, 0);
+    });
+  }
+  assert.deepEqual(page.touched, []);
+});
+
+test("the sample, plain CSV and uncommitted edits clear the log summary", async t => {
+  const page = await openPage(t);
+  for (const clear of [
+    () => page.click("use-sample"),
+    () => page.replay(SAMPLE),
+    () => page.type("timings", `${LOG}\n${logLine(2000, 3000, 4000)}`),
+  ]) {
+    page.replay(LOG);
+    expectLog(page, [17, 21]);
+    clear();
+    expectNoLog(page);
+    page.type("slots", "3");
+    expectNoLog(page);
+  }
 });
 
 test("browsers without a download action keep the chart and terminal guide", async t => {

@@ -4,8 +4,8 @@ import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
 import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { checkSampleInput } from "./check-job-input.mjs";
 import { describeJob, moduleHint } from "./function-worker.mjs";
 
 const execute = promisify(execFile);
@@ -20,7 +20,7 @@ async function sample() {
   try {
     for await (const chunk of process.stdin) {
       bytes += chunk.length;
-      assert(bytes <= limit);
+      if (bytes > limit) return null;
       chunks.push(chunk);
     }
     return Buffer.concat(chunks);
@@ -77,8 +77,15 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     const job = describeJob(process.cwd(), spec);
     problem = "Pipe one synthetic JSON value up to 256 KiB. Use --check-input to diagnose it.";
     input = await sample();
-    const checked = await run([fileURLToPath(new URL("./first-worker.mjs", import.meta.url)), "--check-input"]);
-    assert(checked.ok && checked.fileBytes === input.length);
+    assert(!cancelled);
+    const checked = checkSampleInput(input);
+    if (!checked.ok) {
+      // Only the validator's fixed messages and numeric locations are safe to print.
+      const { message, line, column } = checked.error;
+      console.error(line === undefined ? message : `Line ${line}, column ${column}. ${message}`);
+      process.exitCode = 1;
+      return;
+    }
     if (!trusted) {
       console.error("Entry digest only. No app code ran. Types, imports and the export were not checked. " +
         "Review the function and its imports before adding --run-trusted. Use only pure code and synthetic input.");

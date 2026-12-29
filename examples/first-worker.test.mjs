@@ -234,6 +234,31 @@ test("a failed exercise reports no finding", (t) => {
   }
 });
 
+test("--try-function diagnoses private input before review or execution", (t) => {
+  const cwd = tempDir(t);
+  writeFileSync(join(cwd, "report.mts"), `import { writeFileSync } from "node:fs";
+    writeFileSync(new URL("./loaded", import.meta.url), "unexpected import");
+    export function report() { return 1; }`);
+  for (const [input, extra, message] of [
+    [`{"${canary}":1,\n  "${canary}":2}`, [], /Line 2, column 3\. Give each field a unique name/],
+    ['{"id":9007199254740992}', ["--run-trusted"], /Line 1, column 7\. This integer is outside/],
+    [`{"${canary}":}`, ["--run-trusted", "--timing"], /Use one JSON value/],
+    [Buffer.from([0xff]), [], /UTF-8/],
+    [" ".repeat(262145), [], /262144 bytes/],
+  ]) {
+    const result = spawnSync(process.execPath, [command, "--try-function", "./report.mts#report", ...extra], {
+      cwd, env: {}, input, encoding: "utf8", timeout: 15_000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, message);
+    assert.ok(!result.stderr.includes(cwd) && !result.stderr.includes(canary));
+    assert.doesNotMatch(result.stderr, /9007199254740992|Trusted code only/);
+    assert.deepEqual(readdirSync(cwd), ["report.mts"]);
+  }
+});
+
 test("--try-function waits for approval and leaves an existing worker alone", (t) => {
   const cwd = tempDir(t);
   const entry = join(cwd, "report.ts");

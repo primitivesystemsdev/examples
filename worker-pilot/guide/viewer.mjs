@@ -1,6 +1,7 @@
 import { parseTrace, replay } from "../replay.mjs";
 import { demoTrace } from "../scenarios.mjs";
 import { scheduleCsv } from "../schedule-csv.mjs";
+import { logTrace } from "../log-trace.mjs";
 
 const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
@@ -14,6 +15,7 @@ const [minusButton, plusButton, fitButton] = ['minus', 'plus', 'fit'].map(byId);
 const pending = 'Your timings changed. Click Replay timings to update the chart.';
 let activeRows = null; // null until a trace is applied successfully
 let usingCustom = false;
+let observedLog = null; // worst wait and total from an applied timing log
 let cachedFit = null; // first fit for activeRows at one deadline
 let suggestedSlots = null;
 
@@ -84,8 +86,15 @@ function makeRow(index, job, deadlineMs, axisMs) {
   return make('tr', late ? 'late' : '', '', heading, make('td', '', '', track), total);
 }
 
+// Stays beside the input. The plan, agent prompt and CSV never receive it.
+function describeLog(slots, maxWaitMs, maxTotalMs) {
+  if (!observedLog) return '';
+  return `The worst wait was ${formatSeconds(observedLog.maxWaitMs)} in your log and ${formatSeconds(maxWaitMs)} in the replay with ${plural(slots, 'slot')}. The longest total time was ${formatSeconds(observedLog.maxTotalMs)} in your log and ${formatSeconds(maxTotalMs)} in the replay.`;
+}
+
 function renderResults(slots, deadlineMs) {
-  const { count, late, maxTotalMs, schedule } = replay(activeRows, { slots, deadlineMs });
+  const { count, late, maxWaitMs, maxTotalMs, schedule } = replay(activeRows, { slots, deadlineMs });
+  showMessage('log-summary', describeLog(slots, maxWaitMs, maxTotalMs));
   const worst = schedule.findIndex((job) => job.totalMs === maxTotalMs);
   const ties = schedule.filter((job) => job.totalMs === maxTotalMs).length - 1;
   const onTime = count === 1 ? '1 of 1 on time' : `All ${count} on time`;
@@ -162,7 +171,10 @@ function refresh() {
   const ready = activeRows !== null && problems.length === 0;
   let aggregates = null;
   if (ready) aggregates = renderResults(slots, deadlineMs);
-  else showFit('', null);
+  else {
+    showFit('', null);
+    showMessage('log-summary', '');
+  }
   byId('results').hidden = !ready;
   showMessage('save-error', '');
   byId('save-csv').textContent = ready
@@ -180,9 +192,10 @@ function refresh() {
   showTrial();
 }
 
-function setTrace(rows, custom, message = '') {
+function setTrace(rows, custom, message = '', observed = null) {
   activeRows = rows;
   usingCustom = custom;
+  observedLog = observed;
   cachedFit = null;
   byId('data-name').textContent = custom ? 'Your timings' : 'Six example reports';
   timingsInput.setAttribute('aria-invalid', String(custom && !rows && message !== pending));
@@ -198,17 +211,27 @@ function useSample() {
 }
 
 function useCustom() {
+  const text = timingsInput.value;
+  const isLog = /^[ \t]*\{/.test(text);
   let rows = null;
+  let observed = null;
   let message = '';
   try {
-    rows = parseTrace(timingsInput.value);
+    if (isLog) {
+      ({ rows, observed } = logTrace(text));
+    } else rows = parseTrace(text);
   } catch (error) {
-    // Parser messages name the line and rule but never repeat the input.
-    const match = /^line (\d+): (.+)$/.exec(error.message);
-    const reason = match ? `On line ${match[1]}, ${match[2]}` : `The ${error.message}`;
-    message = `${reason}. Give each job one line with its arrival and run time in milliseconds, such as 0,45000.`;
+    if (isLog) {
+      // Fixed text, because a JSON error can quote the log.
+      message = 'Couldn’t read this timing log. Use only the three integer timestamps per line. Start at or after arrival and finish at least 1 ms after starting. Check the row and size limits.';
+    } else {
+      // Parser messages name the line and rule but never repeat the input.
+      const match = /^line (\d+): (.+)$/.exec(error.message);
+      const reason = match ? `On line ${match[1]}, ${match[2]}` : `The ${error.message}`;
+      message = `${reason}. Give each job one line with its arrival and run time in milliseconds, such as 0,45000.`;
+    }
   }
-  setTrace(rows, true, message);
+  setTrace(rows, true, message, observed);
   if (rows && !byId('results').hidden) byId('verdict').focus();
 }
 

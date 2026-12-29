@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "fc52429e6555ad75d935feee54ed264aa3e76416",
-  tag: "skills-v1.48.0",
-  version: "1.48.0",
+  commit: "c61a24f63b6d7fa58e99e22439ad52ece924ffad",
+  tag: "skills-v1.49.0",
+  version: "1.49.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,24 +16,24 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9",
-    withRepoId: "3eb6c39da1fc661c8decc86865f70525b44b6096c45f5ecbae727a48ee6e9c72",
-    pinned: "221cacc3141263510a91c40b7f72dcca9948346c6ebdcc0674bac5be15e77cba" }],
+    withRepoId: "3d242710302adc1cf86bc16c7ee07ac6e86d80abbe63cef48ec5d1c8bb356679",
+    pinned: "8ada489e20391c32eef0e0348b80359f039f74dc043820155112cdd14e522a6d" }],
   ["first-postgres-worker", { ...examplesZip, sha: "e8c5e747d75af316f91489fcded8b82fdd63921fd0271b1caafad58448d92606",
-    withRepoId: "54f1f248061e92f4b006ca2d43695d424b0cc7797652750701c5ffec4a530218",
-    pinned: "b22b4a8cba61e09cad1cbc86cbaa185c9cde3b1a2d69b5b94411dfd283d3e7b7" }],
+    withRepoId: "d1f53b744c8d11f454e572e6e5a46af36cd53e9d670a8259d998cca233948971",
+    pinned: "5ff6dedd639df6ec997f728e34e87b9df1b093057060c1fb6cd85799a9c0a67a" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "17d25573d73a404571f1af6da9abd81368f1d5e935b4ce966db230c53f031a57",
-    withRepoId: "941d0872d38f67e31c68fd43e404cbb2be19398b34a63bd66bec177d83a318a6",
-    pinned: "b7bf414c6f3ec4f1a90e5247c3b9c0649d5a8609fd33c081d6ecb703c99909f1" }],
+    withRepoId: "e2aa0714804304d4239a6fd9f1adf58e71e0f33bbdc492d269763706e3f697fa",
+    pinned: "1f0a3e3307d063b8b0b04c9572a262de0cdffb30c9c3bc2b439baa0a42de80b4" }],
   ["first-django-worker", { ...examplesZip, sha: "69f17d64e4745764ffa7e5818caa793caaffdcd57219a6df22e14f69d4fb435e",
-    withRepoId: "36b943d864d7bff41fd39599e6104a1dbfaa08aa47a4ea9178f4c8e4ef3af8f1",
-    pinned: "2b01aaa4765744ce37da69b2196eec19783a0cf4845c9368948478013b604733" }],
+    withRepoId: "78cbf20e38704c936f51e15bc175e4b817894d2416db41899063eea78633d8fd",
+    pinned: "0c0cc2c0ef67c64868b2f84bcd9214dd435bcc39372b0be7a86dfd61ac42b56b" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "c9936e46473f43ec602b36046c2058aa31551277a6d767d97ad4384b7a33e400",
-    pinned: "1dc30ddc2f327c2205aabffd978215e6003363cda0ad45077faf1ae9e8abdc8c" }],
-  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
-    withRepoId: "3a698777d9ab31288b7b8883b4b721bcc4cacd24d0b7683934cb5c27450be2cd",
-    pinned: "142c3c58c29575cb9c40d0458365c18e040386b9ead838a9c9cf4efc11b161ca",
-    acceptance: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
+    withRepoId: "fec3576e4c47d7d881516ce669e4a07cca4d7d44e6f422aea081959d30fd8b5b",
+    pinned: "0d4ce76c8e27dabac325ae720de1d68d6bee84f7e1ba75cbbc7da95d8bcbf975" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b",
+    withRepoId: "4c364b6830db2f3090d4ebfa4012880e118bf111141dd71b713f2558d7f423d4",
+    pinned: "d07337d8b41016e4c45526b118b2fd161d011f87e7d7a4ce891cb41290883a5b",
+    acceptance: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -101,10 +101,19 @@ const examples = {
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-pydantic-ai-worker/SKILL.md",
   },
   "approved-job-receipt": {
-    summary: "Come back to a paid calculation you approved before the chat closed. Check the saved decision and attempt, then look up the original run. If the reply was lost, report the outcome as unknown and hold off on sending again.",
-    question: "I said yes to a paid calculation in our Vercel AI SDK chat, then closed the tab before any reply came back. Can you check the saved approval, submission attempt and run ID to tell me whether the job started? Show me what you find and do not send a second paid job.",
-    text: "See the lost reply demo steps",
-    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/references/acceptance.md#optional-example-check",
+    summary: "Already clicked? Skip setup and check the original request. For a new trial, Vercel AI SDK Chat asks you to approve an inventory forecast. A local Node.js worker saves the result in SQLite. No API key needed.",
+    question: "How can I try a local inventory forecast in AI SDK Chat and read the result after closing the tab? Ask before downloading files or running anything. Show me the input and stop for my decision.",
+    text: "Run one local forecast",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/SKILL.md#run-one-local-forecast",
+    ask: "Ask about a local forecast",
+    topic: "local forecast",
+    other: {
+      question: "I clicked Approve in AI SDK Chat and lost the reply. How can I check the original request as its owner? Ask first and keep the checks read-only. Match the saved message ID and input. For a paid job, check the attempt and run ID too. Report any unknown outcome. Don’t run setup, resubmit or start a worker.",
+      text: "Check the original chat action",
+      link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/SKILL.md#connect-an-existing-app",
+      ask: "Check a lost reply",
+      topic: "lost reply",
+    },
   },
 };
 

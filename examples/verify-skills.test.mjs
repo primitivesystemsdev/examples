@@ -38,10 +38,12 @@ const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
 const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
+const ref149 = "c61a24f63b6d7fa58e99e22439ad52ece924ffad";
+const guide149 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref148 = "fc52429e6555ad75d935feee54ed264aa3e76416";
 const guide148 = name => name === "approved-job-receipt"
   ? new URL("./fixtures/approved-job-receipt-1.48.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide149(name);
 const ref147 = "0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae";
 const guide147 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.47.0.txt", import.meta.url)
@@ -445,7 +447,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref148));
+    assert.ok(docs.includes(mode + " " + ref149));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -513,7 +515,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref148);
+  assert.equal(pkg.skills[0].ref, ref149);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -762,6 +764,8 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.notEqual(listed(ref146).status, 0);
   assert.equal(listed(ref147).status, 0);
   assert.equal(listed(ref148).status, 0, "The Node guide is unchanged since 1.47.0");
+  assert.equal(listed(ref149).status, 0);
+  assert.notEqual(listed("skills-v1.49.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.48.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.47.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed("skills-v1.46.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
@@ -1602,35 +1606,10 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   checkPickerGuide(name, tree146, "1.46.0", ref146, ref145, guide146(name));
   checkPickerGuide(name, tree147, "1.47.0", ref147, ref146, guide147(name));
   checkPickerGuide(name, tree148, "1.48.0", ref148, ref147, guide148(name));
-  test("GitHub CLI 2.108.0 checks the repository ID and all bytes for " + name, t => {
-    const { project, run } = check(t, "codex", "claude-code");
-    const codex = join(project, ".agents", "skills", name, "SKILL.md");
-    const claude = join(project, ".claude", "skills", name, "SKILL.md");
-    const digest = text => createHash("sha256").update(text).digest("hex");
-    for (const pin of [true, false]) {
-      const ref = pin ? ref148 : "refs/tags/skills-v1.48.0";
-      const version = pin ? ref148 : "skills-v1.48.0";
-      const legacy = githubInstall(name, guide148(name), ref, tree148, pin);
-      const current = legacy.replace("    github-tree-sha:", '    github-repo-id: "1502382555"\n    github-tree-sha:');
-      const verify = () => run(name + "@" + version);
-      if (name === receipt) installReceipt(project, legacy);
-      else writeFileSync(claude, legacy);
-      writeFileSync(codex, current);
-      const result = verify();
-      assert.equal(result.status, 0, result.stderr);
-      for (const text of [current, legacy]) assert.ok(result.stdout.includes("sha256:" + digest(text)));
-      if (name === "first-node-csv-worker") {
-        const row = { name, path: join(".agents", "skills", name), enabled: true, source: "project" };
-        assert.equal(copilotList(project, [row], version).status, 0);
-        assert.notEqual(copilotList(project, [row], pin ? "skills-v1.48.0" : ref148).status, 0);
-      }
-      writeFileSync(codex, current.replace("1502382555", "1502382556"));
-      assert.match(verify().stderr, /differs from the reviewed file/);
-      writeFileSync(codex, current);
-      editSameSize(codex);
-      assert.match(verify().stderr, /differs from the reviewed file/);
-    }
-  });
+  const tree149 = name === receipt ? "977e9e3d0b31f681643cecac7e939bd2f6b20feb" : tree148;
+  checkPickerGuide(name, tree149, "1.49.0", ref149, ref148, guide149(name));
+  checkRepoId(name, tree148, ref148, "skills-v1.48.0", guide148);
+  checkRepoId(name, tree149, ref149, "skills-v1.49.0", guide149);
 
   if (frozen137.includes(name)) {
     test("verify the archived 1.37.0 source independently of the current " + name, t => {
@@ -1657,9 +1636,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref148 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref149 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref148 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref149 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -1674,6 +1653,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref145));
     assert.ok(guide.includes(ref146));
     assert.ok(guide.includes(ref147));
+    assert.ok(guide.includes(ref148));
+    assert.ok(guide.includes(name + "@skills-v1.49.0"));
     assert.ok(guide.includes(name + "@skills-v1.48.0"));
     assert.ok(guide.includes(name + "@skills-v1.47.0"));
     assert.ok(guide.includes(name + "@skills-v1.46.0"));
@@ -1688,6 +1669,38 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(name + "@skills-v1.37.0"));
     assert.ok(guide.includes(name + "@skills-v1.35.0"));
     assert.ok(guide.includes(name + "@skills-v1.36.0"));
+  });
+}
+
+function checkRepoId(name, tree, commit, tag, guide) {
+  test("GitHub CLI 2.108.0 checks the repository ID and all bytes for " + name + " " + tag, t => {
+    const { project, run } = check(t, "codex", "claude-code");
+    const codex = join(project, ".agents", "skills", name, "SKILL.md");
+    const claude = join(project, ".claude", "skills", name, "SKILL.md");
+    const digest = text => createHash("sha256").update(text).digest("hex");
+    for (const pin of [true, false]) {
+      const ref = pin ? commit : "refs/tags/" + tag;
+      const version = pin ? commit : tag;
+      const legacy = githubInstall(name, guide(name), ref, tree, pin);
+      const current = legacy.replace("    github-tree-sha:", '    github-repo-id: "1502382555"\n    github-tree-sha:');
+      const verify = () => run(name + "@" + version);
+      if (name === receipt && tree === receiptTree) installReceipt(project, legacy);
+      else writeFileSync(claude, legacy);
+      writeFileSync(codex, current);
+      const result = verify();
+      assert.equal(result.status, 0, result.stderr);
+      for (const text of [current, legacy]) assert.ok(result.stdout.includes("sha256:" + digest(text)));
+      if (name === "first-node-csv-worker") {
+        const row = { name, path: join(".agents", "skills", name), enabled: true, source: "project" };
+        assert.equal(copilotList(project, [row], version).status, 0);
+        assert.notEqual(copilotList(project, [row], pin ? tag : commit).status, 0);
+      }
+      writeFileSync(codex, current.replace("1502382555", "1502382556"));
+      assert.match(verify().stderr, /differs from the reviewed file/);
+      writeFileSync(codex, current);
+      editSameSize(codex);
+      assert.match(verify().stderr, /differs from the reviewed file/);
+    }
   });
 }
 
@@ -1826,6 +1839,10 @@ test("verify the 1.47.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.48.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref148, guide148, guide146, "1ce9c6dbaafc4cc3d4570b6226582cb7e1a207b53c465d7705c7ecc57b14cf06");
+});
+
+test("verify the 1.49.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref149, guide149, guide146, "1ce9c6dbaafc4cc3d4570b6226582cb7e1a207b53c465d7705c7ecc57b14cf06");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

@@ -512,7 +512,7 @@ node examples/check-inventory.mjs
 
 A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit. [See the expected output and estimate the cost of a 25-minute version](docs/inventory.md).
 
-[Use the approval skill](skills/approved-job-receipt/SKILL.md) or [give an AI SDK tool a background worker](ai-sdk-worker/README.md) to request human approval, submit the simulation once and check its result after a server restart. The offline test needs no model or account.
+[Try this forecast in AI SDK Chat](skills/approved-job-receipt/SKILL.md#run-one-local-forecast) with a local Node worker and SQLite. Check the input before approving it. Already clicked? [Read the saved request first](docs/plugins.md#did-the-approved-job-start). For a remote job, [simulate a lost reply](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) without paying for a run.
 
 ## Check a payment request without paying
 
@@ -578,7 +578,7 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesyste
 | Keep your sign-in and finish an approved invoice report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
-| Check whether the job started after you approved a Vercel AI SDK tool | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
+| Approve a local forecast in Vercel AI SDK Chat and read the result after closing the tab | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
 **Optional project copy for Codex.** Read the guide first. Use the command below for Node.js or replace `first-node-csv-worker` with one name from the table. Stop if the project already has that guide. Run this from the project root in your own terminal. The CLI can skip confirmation in an agent session.
 
@@ -593,20 +593,20 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/c61a24f63b6d7fa58e99e22439ad52ece924ffad/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@fc52429e6555ad75d935feee54ed264aa3e76416 --list --no-telemetry
+  add primitivesystemsdev/examples@c61a24f63b6d7fa58e99e22439ad52ece924ffad --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=fc52429e6555ad75d935feee54ed264aa3e76416
+rev=c61a24f63b6d7fa58e99e22439ad52ece924ffad
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
@@ -630,7 +630,7 @@ For help with the code, [load the six worker guides from one catalog](docs/plugi
 
 For Python, [run a Pydantic AI tool in a separate worker](python/CHAT.md) or [resume the original chat](python/CHAT.md#resume-the-same-chat-after-approval). [Preview and install the skill with GitHub CLI](docs/plugins.md#try-a-first-pydantic-ai-worker) before adding it to a project.
 
-For the Vercel AI SDK in TypeScript, [check whether the approved job started](docs/plugins.md#did-the-approved-job-start). You can also set `skill=approved-job-receipt` in the [skills CLI steps](#install-the-first-nodejs-worker-skill-in-your-project) above. Review the [guide](skills/approved-job-receipt/SKILL.md) and [acceptance checks](skills/approved-job-receipt/references/acceptance.md) together.
+Lost the reply in AI SDK Chat? Skip setup and [check the original action](docs/plugins.md#did-the-approved-job-start). For a new install, set `skill=approved-job-receipt` in the [skills CLI steps](#install-the-first-nodejs-worker-skill-in-your-project) above. Review the [guide](skills/approved-job-receipt/SKILL.md) and [acceptance checks](skills/approved-job-receipt/references/acceptance.md) together.
 
 Try asking “Our chatbot runs a forecast. Add approval and a status page. Show me what happens if I close the chat and the worker loses its reply.” The [four-process demo](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) saves the approval, exits, then drops the reply. Replay the same chat and count how many requests reach the simulated provider.
 

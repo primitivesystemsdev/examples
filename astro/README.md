@@ -69,9 +69,17 @@ For your own edition, start in a fresh copy. Before building, replace the
 [article summaries](src/lib/notes.mjs) with a [stable snapshot](#add-the-form-to-an-existing-astro-site).
 You can change how [the job](jobs/link-review.ts) ranks unlinked pairs
 with at least two shared tags. Keep the calculation self-contained and
-preserve the input and result shapes. After the locked install, run
-`npm run build` and use the edition check below. `npm test` expects the
-original articles, ranking and reviewed upload digest.
+preserve the input and result shapes.
+
+Before installing anything, review the articles and job and run
+`node check-pickup.mjs` from the app directory. It runs your calculation
+locally, simulates a lost reply and checks that the saved result can be
+read without another pickup. A review with no matching pair is valid.
+The check uses a temporary receipt and simulated queue.
+
+After the locked install, run `npm run build` and use the edition check
+below. `npm test` expects the original articles, ranking and reviewed
+upload digest.
 
 Stop the demo server if it’s running. Review the
 [SQLite adapter](queued.mjs) and [calculation](jobs/link-review.ts).
@@ -103,7 +111,7 @@ node first-job-links/worker.mjs prepare-state &&
 
 1. Open the printed URL in a fresh browser session. Click **Start link review**. Under **Review queued**, copy the `node finish-review.mjs …` command. Stop Astro with Ctrl+C.
 2. With no other worker running, run the copied command in the original app directory. It checks the pending request and runs only that review with the saved input. Avoid `work-next`, which can pick up an older request.
-3. To see the result without restarting Astro, append `--check` to the copied command. Expect **Night portraits ↔ A steady portrait** in the JSON, or `{"pair":null}` for an edition with no match. To see the page, run `node queued.mjs` again and open the new URL in the same browser session.
+3. To see the result without restarting Astro, append `--check` to the copied command. For the sample, expect `"left":"Night portraits"` and `"right":"A steady portrait"`. An edition with no match returns `{"pair":null}`. To see the page, run `node queued.mjs` again and open the new URL in the same browser session.
 
 ### Lost the reply or the browser session?
 
@@ -136,9 +144,6 @@ When the form says “without starting another”, **Recover this request**
 looks up the original SQLite ID and checks the saved input. If the receipt
 is still missing, locate the original queue before checking again. Never
 rerun setup or prepare the queue on restart.
-
-To try the lost reply with a temporary receipt and simulated queue, run
-`node check-pickup.mjs`. It needs no installed packages or live server.
 
 ## Add the form to an existing Astro site
 

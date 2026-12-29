@@ -44,13 +44,49 @@ test("a retry or missing continuation cannot count as success", async () => {
   await assert.rejects(compare(300, drop), /without a finished report/);
 });
 
+test("a continuation and a retry drain without writing the finished report twice", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new Error("network"); });
+  const result = await compare(354, worker, { lostReply: true });
+  assert.deepEqual(result.checkpoints, [25000, 50000, 75000, 100000, 100000]);
+  assert.equal(result.deliveries, 5);
+  assert.equal(result.writes, 1);
+  assert.equal(result.queued.stockouts, 4965);
+  assert.deepEqual(result.queued, result.direct);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("identical JSON cannot hide a repeated publication or a missing retry", async () => {
+  const rewrite = {
+    async queue(batch, env) {
+      await worker.queue(batch, env);
+      await env.DB.prepare("UPDATE reports SET phase='done' WHERE phase='done'").run();
+    },
+  };
+  const skipRetry = {
+    async queue({ messages: [msg] }, env) {
+      await worker.queue({ messages: [{ ...msg, retry: msg.ack }] }, env);
+    },
+  };
+  await assert.rejects(compare(300, rewrite, { lostReply: true }), /exactly one write/);
+  await assert.rejects(compare(300, skipRetry, { lostReply: true }), /Expected one retry/);
+});
+
 test("the CLI works outside the example directory and rejects invalid stock", () => {
   const { status, stdout, stderr } = cli("300");
   assert.equal(status, 0, stderr);
   assert.match(stdout, /4 simulated deliveries/);
   assert.match(stdout, /Identical JSON/);
 
-  for (const args of [[], [""], ["-1"], ["1.5"], ["0x12c"], ["10001"], ["300", "301"]]) {
+  const lost = cli("300", "--lost-reply");
+  assert.equal(lost.status, 0, lost.stderr);
+  assert.match(lost.stdout, /25000 -> 50000 -> 75000 -> 100000 -> 100000\. Finished report writes: 1\./);
+  assert.match(lost.stdout, /5 simulated deliveries/);
+  assert.match(lost.stdout, /Identical JSON/);
+
+  for (const args of [
+    [], [""], ["-1"], ["1.5"], ["0x12c"], ["10001"], ["300", "301"],
+    ["--lost-reply"], ["300", "--lost"], ["300", "--lost-reply", "x"],
+  ]) {
     const invalid = cli(...args);
     assert.equal(invalid.status, 1, JSON.stringify(args));
     assert.equal(invalid.stdout, "");

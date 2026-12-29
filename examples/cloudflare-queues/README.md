@@ -18,6 +18,31 @@ Measure one full calculation in your target runtime. If it fits the request budg
 
 Run `node --test examples/cloudflare-queues/compare.test.mjs` to check the comparison.
 
+### What if the queue accepts a message but the reply is lost?
+
+From a [full checkout](../../) with Node 24.20+ on 24.x or Node 26, try the same 300 units. No install is needed.
+
+```sh
+node examples/cloudflare-queues/compare.mjs 300 --lost-reply
+```
+
+The first delivery saves 25,000 months and sends the next message. The simulated queue accepts it, but the consumer sees an error and requests a retry. Here the retry arrives first. Check the saved count after each delivery.
+
+```text
+25000 -> 50000 -> 75000 -> 100000 -> 100000
+```
+
+The fifth delivery finds the report finished. The command checks that SQLite recorded one write of the final result and that the numbers still match the single forecast. This tests one delivery order locally. It doesn't predict how often retries happen.
+
+**Could a Node worker do it in one pass?** On Node 24.24+ (24.x) or 26.15.1+ (26.x), review [the calculation](../bring-a-job/forecast.ts) before running it with your permissions. Try the same input in a temporary First Worker queue from Bash or Zsh.
+
+```sh
+printf '%s\n' '{"seed":41,"stock":300,"trials":100000}' |
+  node examples/first-worker.mjs --try-function './examples/bring-a-job/forecast.ts#forecast' --run-trusted
+```
+
+Expect `succeeded`, `49415` stockouts and `1319085` units short. This trial discards its queue. A single worker can repeat the whole calculation after a crash. Keep checkpoints if that would cost too much.
+
 ## Did the first message arrive?
 
 Try a lost send with Node 24.20+ on 24.x or Node 26. From the repository root, run

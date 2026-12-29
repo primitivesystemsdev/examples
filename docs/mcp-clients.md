@@ -92,6 +92,8 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?
 
+**If MCP Center already lists `primitive-worker-planner`**, check its command before you enable it. [DeepChat merged the preset](https://github.com/ThinkInAIXYZ/deepchat/pull/2895) on the development branch. It starts off disabled on a fresh install. The preset uses npm 11 and First Worker 0.66.1. Under **Settings → Toolchains**, check for Node 24.24+ on 24.x or 26.15.1+ on 26.x. If you've already added that name, check your own settings. Skip adding another server.
+
 In [DeepChat 1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), check the global **MCP Center** first. If Worker Planner is already there, use its name and skip setup. Otherwise choose one configuration.
 
 - **Bundled Node 24.22.1** — [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the JSON DeepChat accepts. Keep the folder in place. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even when the command includes a full path.
@@ -108,6 +110,8 @@ How long does the last person wait for their file? Repeat with deadlineMs 23999,
 ```
 
 The third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds in line and 18 doing the work. Look for `firstOnTimeSlots` of **2**, then **3**, then **null**. At 17,999 ms every export is too slow even with an empty queue.
+
+[Check each row in the chart or terminal](../worker-pilot/README.md#when-does-each-export-start). At 23,999 ms, request 3 is due at 35,999 and finishes at 36,000. To check private timings, keep the input and the CSV on your machine.
 
 To try one real local CSV on a shared private disk, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with a supported Node and npm. The starter handles one job at a time. To disconnect, disable or remove only the server you added.
 

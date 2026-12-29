@@ -40,14 +40,14 @@ function setGlobal(t, name, descriptor) {
   Object.defineProperty(globalThis, name, { ...descriptor, configurable: true });
 }
 
-async function openPage(t) {
+async function openPage(t, makeAnchor) {
   const elements = new Map();
   for (const [tag, id] of markup.matchAll(/<[a-z][^>]*\sid="([^"]+)"[^>]*>/g)) {
     elements.set(id, Object.assign(new StubElement(), { hidden: /\shidden[\s>]/.test(tag) }));
   }
   const touched = [];
   setGlobal(t, "document", {
-    value: { getElementById: id => elements.get(id) ?? null, createElement: () => new StubElement() },
+    value: { getElementById: id => elements.get(id) ?? null, createElement: tag => tag === "a" && makeAnchor ? makeAnchor() : new StubElement() },
   });
   for (const name of OFF_LIMITS) {
     setGlobal(t, name, { get() { touched.push(name); return undefined; } });
@@ -236,4 +236,88 @@ test("pending edits, invalid input and the demo clear the hidden plan", async t 
   page.click("use-sample");
   expectDemo(page);
   assert.deepEqual(page.touched, []);
+});
+
+test("the complete schedule stays local and always follows the displayed replay", async t => {
+  const clicks = [], files = new Map(), timers = [];
+  let fail = false;
+  class LocalURL extends URL {
+    static createObjectURL(file) {
+      if (fail) throw Error("private");
+      const name = "blob:local-" + files.size;
+      files.set(name, file);
+      return name;
+    }
+    static revokeObjectURL(name) { files.delete(name); }
+  }
+  setGlobal(t, "URL", { value: LocalURL });
+  const page = await openPage(t, () => ({
+    download: "",
+    click() { clicks.push({ name: this.download, url: this.href }); },
+  }));
+  setGlobal(t, "setTimeout", { value(callback, delay) { timers.push({ callback, delay }); } });
+  const save = () => page.click("save-csv");
+  assert.equal(page.element("save").hidden, false);
+  assert.equal(page.element("save-unavailable").hidden, true);
+  assert.equal(files.size, 0);
+  save();
+  const text = async i => {
+    assert.equal(clicks[i].name, "worker-schedule.csv");
+    const file = files.get(clicks[i].url);
+    assert.equal(file.type, "text/csv;charset=utf-8");
+    return file.text();
+  };
+  assert.equal((await text(0)).trim().split("\n").length, 7);
+  page.type("seconds", "23.999");
+  page.replay("0,18000\n6000,18000\n12000,18000");
+  save();
+  assert.match(await text(1), /3,1,12000,18000,36000,35999,6000,18000,24000,1,queue_delay\n$/);
+  page.type("slots", "3");
+  save();
+  assert.match(await text(2), /3,3,12000,12000,30000,35999,0,18000,18000,0,on_time\n$/);
+
+  page.type("timings", "0,1");
+  save();
+  page.replay("0,1\ninvalid");
+  save();
+  page.replay("0,1\n".repeat(12));
+  assert.equal(page.element("schedule").children.length, 10);
+  assert.match(page.element("save-csv").textContent, /12 jobs/);
+  page.type("slots", "0");
+  save();
+  page.type("slots", "1");
+  page.type("seconds", "");
+  save();
+  assert.equal(files.size, 3);
+  page.type("seconds", "1");
+  save();
+  const csv = await text(3);
+  assert.equal(csv.trim().split("\n").length, 13);
+  assert.match(csv, /12,1,0,11,12,1000,11,1,12,0,on_time\n$/);
+  assert.doesNotMatch(page.plan(), /\b0,1\b|worker-schedule|blob:local/);
+  fail = true;
+  save();
+  assert.match(page.element("save-error").textContent, /CSV/);
+  assert.doesNotMatch(page.element("save-error").textContent, /private/);
+  fail = false;
+  page.click("use-sample");
+  assert.equal(page.element("save-error").hidden, true);
+  save();
+  assert.equal(await text(4), await text(0));
+  assert.equal(clicks.length, 5);
+  assert.equal(timers.length, 5);
+  for (const timer of timers) {
+    assert.ok(timer.delay > 0 && timer.delay <= 60_000);
+    timer.callback();
+  }
+  assert.equal(files.size, 0);
+  assert.deepEqual(page.touched, []);
+});
+
+test("browsers without a download action keep the chart and terminal guide", async t => {
+  const page = await openPage(t);
+  assert.equal(page.element("save").hidden, true);
+  assert.equal(page.element("save-unavailable").hidden, false);
+  page.replay("0,10");
+  assert.equal(page.element("verdict").textContent, "1 of 1 on time");
 });

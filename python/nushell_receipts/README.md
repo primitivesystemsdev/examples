@@ -171,4 +171,45 @@ $compared | to json
 
 The check opens SQLite read-only, matches the shop’s answer to the worker’s copy and runs the TypeScript calculation once locally. Expect `matchesSavedResult: true` and your original `input.stock`. Stop on error. This checks one input. You can finish here without an account.
 
-For a development run, get approval to [upload the reviewed job](../README.md#deploy-the-reviewed-job-in-development). Once active, [check the hold](../README.md#check-the-hold-without-submitting-work) and get separate approval to spend credit. Use `$compared.input` in place of the 300-unit sample in [Submit one calculation](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation). Save a new stable key for this input before the first attempt. Never resubmit to recover a lost reply.
+## Check a returned forecast
+
+`ready` means a matching run succeeded with an inline answer. The 300-unit sample and your 335-unit forecast can both be ready. [Check the answer](check-forecast.nu) against the original shop before using it.
+
+Try it offline in the shop folder. After restarting Nu, load `primitive` and [read the saved forecast](#check-the-saved-forecast) again. Check the revision and count you approved. Use the checkout and Node setup from [the local comparison](#compare-your-saved-count-before-uploading-code).
+
+```nu
+use '/absolute/path/to/examples/python/nushell_receipts/check-forecast.nu'
+let local = $shop.receipts.0 | merge ($shop | select revision stock)
+$shop.receipts | primitive reconcile $shop.runs --include-output | check-forecast $local
+```
+
+For 335 units, expect `stock: 335`, `stockouts: 14135` and `matchesSavedResult: true`. The check reopens the shop read-only and runs the TypeScript calculation locally. It compares all three returned values, including the total shortfall.
+
+### With a development receipt
+
+Already submitted? Keep the original receipt and plan. Without a plan, use only the project, version, key, revision and count you saved before submitting. If any are missing, stop and inspect the original request. Never resubmit to recover a lost reply.
+
+For a **new** development run, keep `$compared` from the local comparison. Get approval to [upload the reviewed job](../README.md#deploy-the-reviewed-job-in-development). Once active, [check the hold](../README.md#check-the-hold-without-submitting-work) and get separate approval to spend credit. Set the project and version as in [Submit one calculation](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation). Save this plan once in the private shop folder. Its key uses the synthetic shop revision.
+
+```nu
+if $compared.input.stock != $shop.stock { error make {msg: 'Compare the approved shop first.'} }
+let plan = {
+    projectId: $env.PRIMITIVE_PROJECT_ID
+    versionId: $env.PRIMITIVE_VERSION_ID
+    key: $'stock/($shop.revision)'
+    revision: $shop.revision
+    stock: $compared.input.stock
+}
+$plan | save forecast-plan.json
+```
+
+Stop on any error. In the linked submission, use `$compared.input`, `$plan.versionId` and `$plan.key` instead of the sample values. Keep the returned receipt in a new `receipts.json`.
+
+After a restart, load both modules and return to the original shop. With a saved JSON array of run responses in `runs.json`, check the answer offline.
+
+```nu
+let runs = open --raw runs.json | from json --strict
+open receipts.json | primitive reconcile $runs --include-output | check-forecast (open forecast-plan.json)
+```
+
+To read the existing run with a development read key, replace `primitive reconcile $runs` with [`primitive refresh`](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#check-existing-primitive-jobs). On error, inspect `next` and the original request. Trust only your saved plan and receipt. Equal answers alone cannot prove which input was sent.

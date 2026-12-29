@@ -546,6 +546,7 @@ Keep the receipt and the save confirmation together. A broken pipe can leave a f
 > For a hosted job, follow the setup below through [the budget check](#check-the-hold-without-submitting-work).
 > Then [return to Nushell](https://github.com/nushell/nu_scripts/tree/main/modules/primitive#submit-one-calculation)
 > instead of adding a Python router. Save real receipts outside both checkouts.
+> Already have a receipt? [Compare the returned forecast to your saved shop](nushell_receipts/README.md#check-a-returned-forecast).
 
 ### Compare the forecast before uploading anything
 

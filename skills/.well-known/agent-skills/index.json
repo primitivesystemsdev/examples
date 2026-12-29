@@ -24,10 +24,10 @@
     },
     {
       "name": "approved-job-receipt",
-      "description": "Add a first long calculation to a Vercel AI SDK tool in a TypeScript app, with human approval, one job per approved action, and a result the owner can read after the chat closes. Recover a saved approval after a restart or a missing submission reply.",
+      "description": "Add a first long-running calculation to Vercel AI SDK Chat with human approval and a result the owner can read after closing the tab. Try a local Node and SQLite worker, adapt an existing queue, or recover a missing approval or submission reply.",
       "type": "archive",
-      "url": "./approved-job-receipt-d18190da94299345576d27694b237748b6a8265237a040a06ca1c3521765bde3.zip",
-      "digest": "sha256:d18190da94299345576d27694b237748b6a8265237a040a06ca1c3521765bde3"
+      "url": "./approved-job-receipt-f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343.zip",
+      "digest": "sha256:f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343"
     },
     {
       "name": "first-pydantic-ai-worker",

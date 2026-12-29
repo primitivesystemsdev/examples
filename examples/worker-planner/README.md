@@ -13,6 +13,8 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
+**Ran First Worker for two customers?** [Try other deadlines offline](TRACE.md#try-a-new-deadline-for-two-customers) using just the sizing summary. No install, build or repeat calculation.
+
 **Have your own timings?** [Run Worker Planner without a chat model](TRACE.md). The client reads arrival times and run times from a CSV. It shows how many reports would finish late and whether adding a worker helps.
 
 [Plan a 90-second report in Cursor](../../docs/cursor-planner.md) · [Connect Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent) · [Compare two exports in goose](#compare-two-exports-in-goose) · [Call either tool with MCPorter](#call-worker-planner-with-mcporter) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)

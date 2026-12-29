@@ -64,7 +64,7 @@ If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `t
 
 ## Use your own timings
 
-**Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials.
+**Have a report function but no queue?** [Time two calls and model simultaneous arrivals](../examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once). With synthetic data, you can estimate whether a second slot would help before you set up a worker. Start with your original timings if you already ran the trials. If the model suggests a second slot, [measure two real runs](#how-long-do-two-real-runs-take).
 
 **Need the report after the terminal closes?** If you already sent a request, [check the original ID and file](../examples/first-worker-package/README.md#did-my-request-save). The two timing trials discard their queues. To keep a result, you'll run the calculation once more.
 
@@ -136,6 +136,34 @@ process.stdout.write(batch.csv());
 Call `arrive()` once per incoming request. Wrap only the actual work in `run()`. Job B waits for A here. Counting that wait inside B’s run time would charge it twice in a replay.
 
 The helper keeps elapsed times in memory. It rounds arrivals down and run times up to whole milliseconds, with a minimum run time of 1 ms. A failed task still contributes its run time and passes its error back to the caller. `csv()` refuses an unfinished window. For workers running in other processes, collect equivalent timings from the queue and worker logs.
+
+### How long do two real runs take?
+
+Suppose the model says two slots will meet the deadline. Starting two processes, importing your code and saving two answers also take time. [Measure the pair on your machine](../worker-pilot/measure-pair.mjs) before you choose a worker count.
+
+Review [the forecast](../examples/bring-a-job/forecast.ts) and [its synthetic input](../examples/bring-a-job/forecast-sample.json). From the root of this checkout in Bash or Zsh, run the following only if you trust the code to run twice. It runs with your permissions.
+
+```sh
+node worker-pilot/measure-pair.mjs './examples/bring-a-job/forecast.ts#forecast' --run-trusted 100 < examples/bring-a-job/forecast-sample.json
+```
+
+One local run on Node 24.24.0 printed this.
+
+```json
+{"deadlineMs":100,"elapsedMs":388,"resultsAgree":true,"bothMetDeadline":false,"modeledTwoSlotMisses":0}
+```
+
+Both calculations fit within 100 ms on their own. The pair took 388 ms from the first launch until both processes closed. They got the same JSON answer, including key order. Your times will vary. The helper starts both trials without waiting for the first to finish. It can't tell whether the calculations overlapped or whether a warm production worker would be faster.
+
+For your own report, [review one call first](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). From your app package, use the full path to the helper. Use a pure function and a small synthetic sample. Both trials can read files and use the network. They discard their temporary queues. Never use a saved request, a payment or a message as the test.
+
+```sh
+node "/path/to/examples/worker-pilot/measure-pair.mjs" './src/report.ts#buildReport' --run-trusted 100000 < sample.json
+```
+
+Choose a deadline from 1 to 120000 ms. Crossing it doesn’t stop a trial. Each pickup has a separate 120-second timeout. If a trial fails, check the app for leftover private `.first-worker-try-*` folders. If the answers differ, check the inputs, imports and any state the two processes share.
+
+Already saved the final `--size` summary for two arrivals at zero? [Try other deadlines offline](../examples/worker-planner/TRACE.md#try-a-new-deadline-for-two-customers) without running your code again. That comparison uses calculation time alone.
 
 ## Read the JSON
 

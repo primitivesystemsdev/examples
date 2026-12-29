@@ -11,7 +11,7 @@ function fixture(t) {
   const cwd = mkdtempSync(join(import.meta.dirname, ".trial-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, "stream"));
-  for (const name of ["../app.mjs", "../invoices.mjs", "import.mjs", "sample.mjs"]) {
+  for (const name of ["../app.mjs", "../invoices.mjs", "../stage.mjs", "approval.mjs", "import.mjs", "sample.mjs"]) {
     copyFileSync(new URL(name, import.meta.url), join(cwd, "stream", name));
   }
   function run(args, exit = 0) {
@@ -159,4 +159,51 @@ test("preview checks the whole saved file without applying or echoing fields", t
   }
   assert.equal(existsSync(join(cwd, "first-job/requests.sqlite")), false);
   assert.equal(existsSync(join(cwd, "billing.sqlite")), false);
+});
+
+test("retry one approved range after a lost reply or a missed checkpoint", t => {
+  const { cwd, run } = fixture(t);
+  const source = join(cwd, "private invoices.csv");
+  const csv = "invoice_id,amount_cents,note\r\n" + Array.from({ length: 501 },
+    (_, i) => `PRIVATE-${i},125,"café, paid\r\nby card"\r\n`).join("");
+  writeFileSync(source, csv);
+  const step = (action, ...args) => ["stream/approval.mjs", action, "apr", source, ...args];
+  const start = JSON.parse(run(step("prepare")));
+  assert.deepEqual(start, { id: "apr", status: "pending", rows: 0, total: 501, approval: "apr:0:500" });
+  const first = step("approve", start.approval);
+  assert.match(run(step("approve", "apr:500:501"), 1), /does not match/);
+  assert.equal(existsSync(join(cwd, "billing.sqlite")), false);
+
+  // The invoice transaction succeeds. The process cannot save its progress.
+  const db = new DatabaseSync(join(cwd, "stream/progress.sqlite"));
+  try {
+    db.exec("CREATE TRIGGER stop BEFORE UPDATE ON uploads BEGIN SELECT RAISE(ABORT,'stop'); END");
+    assert.match(run(first, 1), /unconfirmed/);
+    db.exec("DROP TRIGGER stop");
+  } finally {
+    db.close();
+  }
+  const billing = join(cwd, "billing.sqlite");
+  const committed = readFileSync(billing);
+  run(first); // Recover the receipt but lose the reply.
+  const partial = { id: "apr", status: "partial", rows: 500 };
+  assert.deepEqual(JSON.parse(run(first)), partial);
+  assert.deepEqual(JSON.parse(run(step("check"))), partial);
+  assert.match(run(step("approve", "apr:0:499"), 1), /does not match/);
+  assert.deepEqual(readFileSync(billing), committed);
+  const next = JSON.parse(run(step("review")));
+  assert.deepEqual(next, { ...partial, total: 501, approval: "apr:500:501" });
+  writeFileSync(source, csv.replace("125", "126"));
+  const last = step("approve", next.approval);
+  assert.doesNotMatch(run(last, 1), /PRIVATE|private invoices|125/);
+  assert.deepEqual(readFileSync(billing), committed);
+  writeFileSync(source, csv);
+  assert.deepEqual(JSON.parse(run(last)), { id: "apr", status: "imported", rows: 501 });
+  const final = new DatabaseSync(billing, { readOnly: true });
+  try {
+    assert.equal(final.prepare("SELECT count(*) n FROM imports").get().n, 2);
+    assert.equal(final.prepare("SELECT count(*) n FROM invoices").get().n, 501);
+  } finally {
+    final.close();
+  }
 });

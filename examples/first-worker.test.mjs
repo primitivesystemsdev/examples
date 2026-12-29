@@ -6,7 +6,7 @@ import {
   realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -1318,6 +1318,88 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   assert.equal(install().status, 1);
   assert.equal(readFileSync(worker, "utf8"), "my changes");
 });
+
+for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
+  test(`--init steps save and verify the November CSV from fresh ${shell} processes`, {
+    skip: !["darwin", "linux"].includes(process.platform) || !existsSync(shell),
+  }, (t) => {
+    const cwd = tempDir(t);
+    const bin = tempDir(t);
+    const app = join(cwd, "first-export");
+    // A bare cd would enter this decoy via CDPATH.
+    mkdirSync(join(bin, "first-export"));
+    symlinkSync(process.execPath, join(bin, "node"));
+
+    const init = initIn(cwd, ["--init"]);
+    assert.equal(init.status, 0, init.stderr);
+    const setup = init.stdout;
+    assert.ok(!setup.includes(basename(cwd)));
+    const pattern = /^ +\(cd [\s\S]*?\)$/gm;
+    const blocks = setup.match(pattern);
+    assert.doesNotMatch(setup.replace(pattern, ""), /^ +\S/m); // Every command block stands alone.
+    assert.deepEqual(blocks.map(block => block.match(/node [^&)]+/g).map(line => line.trim())), [
+      ["node worker.mjs request november 2026-11"],
+      ["node worker.mjs status november"],
+      ["node worker.mjs work-checked november 2026-11", "node worker.mjs status november"],
+      ["node save-csv.mjs november 2026-11 november.csv"],
+      ["node save-csv.mjs --check november 2026-11 november.csv"],
+    ]);
+    assert.match(setup, /Step 2\..*Start here after a lost reply\.\nThis is read-only/);
+
+    const sh = (block, status = 0) => {
+      const child = spawnSync(shell, [...flags, "-c", block], {
+        cwd, encoding: "utf8", timeout: 40_000,
+        env: { PATH: `${bin}:/usr/bin:/bin`, CDPATH: bin, TMPDIR: tmpdir() },
+      });
+      assert.ifError(child.error);
+      assert.equal(child.status, status, child.stderr);
+      if (status) assert.equal(child.stdout, "");
+      return status ? child.stderr : child.stdout;
+    };
+    const receipts = block => sh(block).trim().split("\n").map(line => JSON.parse(line));
+    const [request, confirm, work, save, check] = blocks;
+    const installed = contents(app);
+    const database = join(app, "first-export.sqlite");
+    const output = join(app, "november.csv");
+
+    const pending = { id: "november", month: "2026-11", status: "pending" };
+    assert.deepEqual(receipts(request), [pending]);
+    const requested = readFileSync(database);
+    assert.deepEqual(receipts(confirm), [pending]);
+    assert.match(sh(work.replace("2026-11", "2026-10"), 1), /already saved for 2026-11/);
+    assert.match(sh(save, 1), /pending/);
+    assert.deepEqual(readFileSync(database), requested);
+    assert.equal(existsSync(output), false);
+
+    const finished = { ...pending, status: "succeeded", rows: 100_000, bytes: 2_377_880, sha256 };
+    assert.deepEqual(receipts(work), [finished, finished]);
+    const completed = readFileSync(database);
+    assert.deepEqual(receipts(confirm), [finished]);
+    assert.match(sh(check, 1), /does not exist/);
+
+    assert.deepEqual(receipts(save), [{ ...finished, status: "saved", file: "november.csv" }]);
+    const csv = readFileSync(output);
+    assert.equal(csv.length, finished.bytes);
+    assert.equal(hash("sha256", csv), sha256);
+    const lines = csv.toString().split("\n");
+    assert.equal(lines.shift(), "account,month,row,total_cents");
+    assert.equal(lines.pop(), "");
+    assert.equal(lines.length, 100_000);
+    assert.ok(lines.every(line => line.startsWith("alice,2026-11,")));
+
+    assert.deepEqual(receipts(check), [{ ...finished, status: "verified", file: "november.csv" }]);
+    assert.match(sh(save, 1), /already exists/);
+    assert.deepEqual(readFileSync(output), csv);
+    assert.deepEqual(readFileSync(database), completed);
+
+    // Only the queue and CSV are new. The generated files are unchanged.
+    const after = contents(app);
+    assert.ok(after.delete("first-export.sqlite") && after.delete("november.csv"));
+    assert.deepEqual(after, installed);
+    assert.deepEqual(readdirSync(cwd), ["first-export"]);
+    assert.deepEqual(readdirSync(join(bin, "first-export")), []);
+  });
+}
 
 test("--init keeps a CSV retry in the original queue before and after submission", (t) => {
   const parent = tempDir(t);

@@ -773,17 +773,65 @@ async function installStarter(spec, directory, example, separate) {
   for (const [name, data] of files) {
     writeFileSync("first-export/" + name, data, { flag: "wx", mode: 0o600 });
   }
-  console.log(`Created first-export. From this directory, run
+  // Keep each step in its own block, so a returning reader can start at step 2.
+  console.log(`Created first-export. No request is saved and nothing is running yet.
+The example uses synthetic data and stays on this computer.
 
-  cd first-export &&
-  node --test worker.test.mjs &&
-  node worker.mjs request november 2026-11 &&
-  node worker.mjs work-checked november 2026-11 &&
-  node worker.mjs status november
+${blockNote("first-export")}
+Run pwd now and keep the path somewhere private. After closing the terminal
+or restarting, return to that directory. It contains first-export.
+If you already ran step 1, start at step 2.
 
-After it succeeds, save a verified copy under a new filename on macOS or Linux.
+Step 1. Request the November report. This saves the request in
+first-export/first-export.sqlite and exits. It does not build the CSV.
 
-  node save-csv.mjs november 2026-11 november.csv`);
+  (cd ./first-export && node worker.mjs request november 2026-11)
+
+Step 2. Confirm what was saved. Start here after a lost reply.
+This is read-only and safe to repeat.
+
+  (cd ./first-export && node worker.mjs status november)
+
+Check for "november" and "2026-11". Stop on an error or a different ID or
+month. Do not request the report or run setup again.
+If "pending", no result is saved yet. If a worker may still be running, check
+again later. Otherwise go to step 3.
+If "succeeded", the result is saved in SQLite. Go to step 4, or to step 5 if
+you may have saved the file already.
+
+Step 3. Run the worker. This separate process checks that november was saved
+for 2026-11, builds the CSV, saves it in the same SQLite file and exits.
+The status command then reads the result back.
+
+  (cd ./first-export &&
+    node worker.mjs work-checked november 2026-11 &&
+    node worker.mjs status november)
+
+Expect two receipts with "succeeded" and 100000 rows. If you lose them,
+return to step 2.
+
+Step 4. On macOS or Linux, save first-export/november.csv. This checks the
+stored size and SHA-256 before writing the file. It never runs the worker.
+
+  (cd ./first-export && node save-csv.mjs november 2026-11 november.csv)
+
+Expect "saved". If you see it, you are done.
+
+Step 5. Lost the save reply? Compare the file with the result in SQLite.
+This is read-only.
+
+  (cd ./first-export && node save-csv.mjs --check november 2026-11 november.csv)
+
+Expect "verified". If the file is missing, repeat step 4. If it differs, leave
+it alone and repeat step 4 with a new filename.
+
+A restart keeps the saved request, finished result and CSV file. It stops a
+running worker. If the status is still "pending", step 3 starts the
+calculation over. Keep first-export on a private disk that survives restarts,
+outside any temporary folder.
+
+To test the worker before step 1, run node --test worker.test.mjs inside
+first-export. Commands in first-export/README.md also run there.`);
 }
 
 // npm exec can move from a subdirectory to the containing workspace root.

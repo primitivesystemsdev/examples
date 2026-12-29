@@ -5,10 +5,13 @@ or [add the page to an existing app](#use-your-own-report). Save one
 request at `/my-report`, stop the app and finish the job from the terminal.
 After a restart, check the result or [download a CSV](#download-a-saved-csv).
 
+For a large invoice file, [save a CSV import](#import-an-invoice-csv) and
+check which batches committed after closing the app.
+
 For a demo with three synthetic invoices at `/first-worker`, use the
 [invoice app](#start-a-fresh-app). Keep a sum that small inline in a real app.
 
-**Already tried saving?** Use **Check result** on the original page first.
+**Already tried saving?** Use **Check progress** for an import or **Check result** for a report.
 For the `/my-report` example you can also check from the original app
 directory without installing anything or starting Vite.
 
@@ -263,3 +266,84 @@ Compare the SHA-256 shown on the page with `shasum -a 256 report.csv` on
 macOS or `sha256sum report.csv` on Linux. The worker receipt hashes the
 JSON string, including quotes and escapes. The download contains the
 original UTF-8 text.
+
+## Import an invoice CSV
+
+One local operator can save a staged upload, close SvelteKit and check how
+far the worker got. Use a private macOS or Linux machine, Node 24.24+ on
+24.x, npm 11 and a trusted SvelteKit 3 dev app. Keep the worker, uploads
+and SQLite files on persistent disk outside the app and its Vite workspace.
+There is no sign-in. Don't deploy the page or share the dev server.
+
+Stop Vite. Review the [add-on](index.mjs), [page](csv-import/+page.svelte)
+and [server actions](csv-import/+page.server.js). Start with a clean app
+and an unused `src/routes/csv-import`. If you already selected **Import an
+invoice CSV**, skip installation. Otherwise confirm only
+`@primitivesystemsdev/first-worker` at `0.64.0` when prompted.
+Svelte CLI can run your formatter.
+
+```sh
+npx --ignore-scripts sv@1.12.1 add "@primitivesystemsdev/first-worker@0.64.0=page:import" --no-install --package-manager npm
+```
+
+Releases through 0.63.0 lack the option. You can instead copy both linked
+page files into the unused route and add `@types/node` 24 if missing.
+Check both files exist, review the changes and run `npm install --ignore-scripts`.
+
+[Install the 1.9.0 worker](../../../docs/csv-batch-worker.md) separately
+or keep your existing reviewed copy. Also review and copy
+[approval.mjs](../../csv-import-worker/stream/approval.mjs) to
+`csv-batch-worker/stream/`. The 1.9.0 item does not include that helper.
+
+**New upload only.** In `invoice-trial/csv-batch-worker/`, stage a
+[supported file](../../csv-import-worker/stream/INSTALL.md#stage-a-new-file)
+under the unused ID `april`. Adjust the example paths throughout.
+
+```sh
+CSV_IMPORT_FILE="$HOME/Downloads/April invoices.csv"
+node stage.mjs april "$CSV_IMPORT_FILE" &&
+node stage.mjs april "$CSV_IMPORT_FILE" --verify
+```
+
+Require `matches`. Keep both copies unchanged. From your app root, start
+SvelteKit with both absolute paths. The actions run the worker's local
+verification and receipt commands with your permissions.
+
+```sh
+CSV_IMPORT_DIR="$HOME/invoice-trial/csv-batch-worker" \
+CSV_IMPORT_FILE="$HOME/Downloads/April invoices.csv" \
+npm run dev -- --host 127.0.0.1
+```
+
+Open `/csv-import` at the printed address. Choose **Save request** once
+for a new upload. After a restart or lost reply use **Check progress**.
+The page checks the original file, staged copy and saved checkpoint.
+It never starts a batch. A commit may be ahead of its checkpoint.
+
+With no other importer running, review from the worker folder.
+The app can be closed. Set the path again in a new terminal.
+
+```sh
+CSV_IMPORT_FILE="$HOME/Downloads/April invoices.csv"
+node stream/approval.mjs review april "$CSV_IMPORT_FILE"
+```
+
+Stop on any error or `imported`. Check the total against your records.
+For 501 invoices the first review should return `april:0:500`. Only if you
+approve exactly that range, run
+
+```sh
+node stream/approval.mjs approve april "$CSV_IMPORT_FILE" april:0:500
+```
+
+Lost the reply? Review first. Retry only the **same** approved range.
+The plain `work --once` command can advance another batch. Check the
+page again. At 500, review once more. Only if it returns `april:500:501`
+and you separately approve the final invoice, run
+
+```sh
+node stream/approval.mjs approve april "$CSV_IMPORT_FILE" april:500:501
+```
+
+Check for 501 imported. Earlier batches stay committed on error.
+[Recover in the original folder](../../csv-import-worker/stream/README.md#retry-one-approved-batch).

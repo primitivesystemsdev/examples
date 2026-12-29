@@ -18,6 +18,8 @@ Checking the first export? [Retry a CSV write after losing the reply](#compare-t
 
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart.
 
+Using FastAdmin? [Refresh a stock report without starting a second job](fastadmin_stock/README.md). Stop FastAPI while the forecast runs, then reopen the dashboard for the result.
+
 Using SQLAdmin? [Queue an invoice match from the payment page](sqladmin_reports/README.md). Close FastAPI, let a worker finish the calculation, then reopen the bookmark. The example checks that a second click saves no extra work.
 
 Using Starlette-Admin? [Match one approved payment](starlette_admin_reports/README.md#try-a-lost-reply) from a SQLAlchemy view. One action queues the job. A second action checks the saved answer if the first reply goes missing.

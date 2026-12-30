@@ -26,7 +26,7 @@ Both run locally. You can test this with synthetic data and no account.
 The default model accepts up to 100 invoices and amounts up to 250,000
 cents. No exact match returns `{"minimumInvoices":null}`.
 
-Already have a pure function? [Use your own request model](#adapt-the-calculation).
+Already have a pure function? [Test the edited worker](#adapt-the-calculation).
 
 ## Try two owners offline
 
@@ -207,36 +207,83 @@ newer work from its own reviewed release.
 
 ## Adapt the calculation
 
-Already have a pure function such as `sales.total(amounts)`? Use a fresh
-queue for the new calculation. Replace the invoice router mount above
-with your own bounded Pydantic request model and the same access checks.
-For copies generated with 0.0.7 or earlier, compare your router with
-[routes.py](routes.py) first. Those versions lack `batch_model`.
+What should `sales.total([17, 23])` return? Work out the answer first.
+We'll check that the worker saves 40 and only the right customer can read it.
+
+Start with a fresh `report_jobs/` in an otherwise empty private folder.
+Leave existing apps, workers and queues alone. Use the source with
+`check_calculation` in [test_jobs.py](test_jobs.py) or a copy generated
+by 0.0.11 with `--app-jobs`. The 0.0.10 download and earlier copies lack
+this check. The six [invoice and sales tests](#try-two-owners-offline)
+run before editing. Their sales example uses its own temporary function.
+
+Beside `report_jobs/`, create `sales.py` with a small pure function.
 
 ```python
-import os
-from pydantic import BaseModel, ConfigDict, Field
-from report_jobs.routes import reports
-
-class Sales(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-    amounts: list[int] = Field(min_length=1, max_length=100)
-
-app.include_router(
-    reports(os.environ["REPORT_DB"], current_owner, approved, batch_model=Sales),
-    prefix="/api",
-)
+def total(amounts):
+    return sum(amounts)
 ```
 
-Replace `report_jobs/calculation.py` with this adapter. Only the worker
-imports it. For a local example, put `def total(amounts): return sum(amounts)`
-in a new `sales.py` beside `report_jobs/`.
+Replace the new `report_jobs/calculation.py` with this adapter.
 
 ```python
 from sales import total
 
 def calculate(batch):
     return {"total": total(batch["amounts"])}
+```
+
+Save the request model as `sales_request.py` beside `sales.py`.
+
+```python
+from pydantic import BaseModel, ConfigDict, Field
+
+class Sales(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    amounts: list[int] = Field(min_length=1, max_length=100)
+```
+
+### Check your edited calculation
+
+From the folder containing `sales.py`, run this in Bash or Zsh with
+FastAPI, Pydantic 2 and HTTPX in your Python environment. It executes
+the edited function in a separate process. Use only reviewed, repeatable
+code and synthetic data.
+
+```sh
+python3 -EsB - <<'PY'
+import asyncio
+from report_jobs.test_jobs import check_calculation
+from sales_request import Sales
+
+expected = {"total": 40}
+asyncio.run(check_calculation(Sales, {"amounts": [17, 23]}, expected))
+print("Owner 7 matched", expected, "and owner 8 got 404.")
+PY
+```
+
+The check uses simulated sign-in and a temporary SQLite file. A fresh
+FastAPI app reads the pending receipt without the POST response body.
+The worker gets the original approval. Another app checks the result.
+Try changing just the expected 40 to 41. Expect an assertion failure,
+then restore 40. For your own function, supply your model, sample request
+and a known answer from a separate calculation.
+
+### Mount the sales route
+
+In your app, keep the [authentication and approval checks](#connect-your-existing-app).
+Replace the invoice router mount and use a fresh queue for the new
+calculation. Copies through 0.0.7 lack `batch_model`.
+
+```python
+import os
+from report_jobs.routes import reports
+from sales_request import Sales
+
+app.include_router(
+    reports(os.environ["REPORT_DB"], current_owner, approved, batch_model=Sales),
+    prefix="/api",
+)
 ```
 
 Approve the validated `model_dump()` dictionary, including any defaults.
@@ -252,7 +299,7 @@ revision and input digest to the original approval. Never POST to check.
 The `work` command takes the oldest pending job for this revision, even
 if it belongs to another owner. See [the offline test](#try-two-owners-offline)
 for two owners using `may`. To try `work_approved`, use a fresh router
-generated with the 0.0.9 wheel or copied from the same source. Wheels
+from this source or a wheel starting at 0.0.9. Wheels
 through 0.0.8 lack this method. Keep existing queues with their original
 release.
 

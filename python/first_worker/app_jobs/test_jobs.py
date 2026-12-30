@@ -1,4 +1,4 @@
-"""Run offline against a synthetic existing app, without a listening socket."""
+"""Synthetic app tests. Use check_calculation explicitly for your edited adapter."""
 
 import asyncio
 import hashlib
@@ -21,6 +21,68 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .jobs import Jobs, encode
 from .routes import reports
+
+
+async def check_calculation(batch_model, payload, expected):
+    """Exercise this package's edited calculation using one caller-supplied fixture.
+
+    In a test script beside report_jobs, using your Pydantic request class Sales:
+        import asyncio
+        from report_jobs.test_jobs import check_calculation
+        asyncio.run(check_calculation(Sales, {"amounts": [17, 23]}, {"total": 40}))
+
+    Use reviewed, repeatable code and synthetic inputs only. The worker runs
+    in a fresh Python process. The queue is temporary and sign-in is simulated.
+    """
+    batch = batch_model.model_validate(payload).model_dump()
+    data, answer = encode(batch), encode(expected)
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp).resolve() / "trial.sqlite"
+        jobs = Jobs(path)
+        jobs.init()
+        key = "trial"
+        url = f"/reports/{key}"
+
+        def client(owner, allow=False):
+            def approved(user, name, revision, value):
+                return (allow and user == 7 and name == key
+                        and revision == jobs.revision and encode(value) == data)
+            app = FastAPI()
+            app.include_router(reports(path, lambda: owner, approved, batch_model=batch_model))
+            return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+        async with client(7, allow=True) as api:
+            if (await api.post(url, json=payload)).status_code != 202:
+                raise AssertionError("Expected a new approved request.")
+        receipt = dict(id=key, revision=jobs.revision, state="pending",
+                       inputSha256=hashlib.sha256(data.encode()).hexdigest())
+        async with client(7) as api:
+            pending = await api.get(url)
+            if pending.status_code != 200 or pending.json() != receipt:
+                raise AssertionError("Could not recover the approved input.")
+
+        # The worker receives the original approval independently of the receipt.
+        worker = (
+            "import json, sys\n"
+            "from importlib import import_module\n"
+            "jobs = import_module(sys.argv[1] + '.jobs').Jobs(sys.argv[2])\n"
+            "sys.exit(0 if jobs.work_approved(*json.load(sys.stdin)) else 1)\n"
+        )
+        await asyncio.to_thread(
+            subprocess.run, [sys.executable, "-EsB", "-c", worker, __package__, str(path)],
+            cwd=Path(__file__).resolve().parents[len(__package__.split("."))],
+            input=json.dumps([7, key, jobs.revision, batch]), text=True, check=True,
+        )
+        async with client(8) as api:
+            if (await api.get(url)).status_code != 404:
+                raise AssertionError("Another owner could access the report.")
+        async with client(7) as api:
+            saved = await api.get(url)
+            record = saved.json()
+            result = record.pop("result", None)
+            if (saved.status_code != 200 or record != {**receipt, "state": "succeeded"}
+                    or not isinstance(result, dict) or encode(result) != answer):
+                raise AssertionError("Saved receipt or result differs from the fixture.")
 
 
 class ReportsTest(unittest.IsolatedAsyncioTestCase):
@@ -172,7 +234,7 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         with TemporaryDirectory() as tmp:
             # Adapt a private copy, leaving the invoice calculation intact.
             package = Path(mkdtemp(prefix="_sales_", dir=tmp))
-            for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py"):
+            for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py", "test_jobs.py"):
                 shutil.copyfile(Path(__file__).with_name(name), package / name)
             (Path(tmp) / "sales.py").write_text("def total(amounts): return sum(amounts)\n")
             (package / "calculation.py").write_text(
@@ -181,6 +243,11 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
             )
             with patch.dict(sys.modules), patch.object(sys, "path", [tmp, *sys.path]):
                 sales = import_module(f"{package.name}.routes")
+                checks = import_module(f"{package.name}.test_jobs")
+            fixture = {"amounts": [17, 23]}
+            await checks.check_calculation(Sales, fixture, {"total": 40})
+            with self.assertRaisesRegex(AssertionError, "differs from the fixture"):
+                await checks.check_calculation(Sales, fixture, {"total": 41})
 
             path = Path(tmp) / "sales.sqlite"
             jobs = sales.Jobs(path)

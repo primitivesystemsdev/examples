@@ -58,6 +58,9 @@ and waits for confirmation. A direct import shows `ready` with five rows.
 March needs two invoices (50 + 75 cents) and April needs two (60 + 60).
 The worker exits after one pickup.
 
+If you're considering a hosted calculation, [compare March locally](https://github.com/primitivesystemsdev/examples/blob/main/examples/django-match/README.md#use-a-django-csv-preview)
+from the five-invoice preview in a checkout. You can leave the import unconfirmed.
+
 Only the original account can read this receipt. To try another account,
 run `python -m django_csv_import.try_local password south` from `python/`.
 Sign in as `south` in a private window. Checking north’s pair on the original page

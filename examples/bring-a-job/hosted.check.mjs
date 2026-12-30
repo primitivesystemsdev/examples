@@ -471,6 +471,8 @@ for (const lost of [false, true]) {
     const planId = "plan_" + "1".repeat(32);
     const review = () => runTrial(["review", dir, "sample-1"], env, originalBytes);
     const read = () => runTrial(["read", dir], auth);
+    const reopen = ["read", dir, "--review", "sample-1"];
+    const recover = () => runTrial(reopen, env, originalBytes);
     save("comparison", sample.comparison);
     save("result", sample.savedResult);
     // CLI 0.2.0 omits workspaceId from both records. stagedRun checks it against jobs.me() before submission.
@@ -494,13 +496,36 @@ for (const lost of [false, true]) {
     writeFileSync(answer, duplicate);
     await assert.rejects(review());
     restore();
+    await assert.rejects(recover());  // No ledger yet. Recovery must not create one.
     const plan = await review();
+    const ledgerFile = join(dir, "trial.sqlite");
+    const before = readFileSync(ledgerFile);
+    assert.deepEqual(await recover(), plan);
+    if (!lost) {
+      // A new terminal with the original input and no API key can recover the same review.
+      const output = execFileSync(process.execPath, [join(import.meta.dirname, "terminal.mjs"), ...reopen],
+        { input: originalBytes, env, timeout: 15000, encoding: "utf8" });
+      assert.deepEqual(JSON.parse(output), plan);
+    }
+    await assert.rejects(runTrial(reopen, auth, originalBytes));
+    await assert.rejects(runTrial(reopen, { ...env, JOBS_API_KEY: "" }, originalBytes));
+    await assert.rejects(runTrial(["read", dir, "--review"], env, originalBytes));
+    await assert.rejects(runTrial(reopen, env, changed));
+    await assert.rejects(runTrial(["read", dir, "--review", "another"], env, originalBytes));
+    save("deployed", { ...deployed, versionId: "ver_" + "9".repeat(32) });
+    await assert.rejects(recover());
+    save("deployed", deployed);
+    save("comparison", { ...sample.comparison, entrySha256: "9".repeat(64) });
+    await assert.rejects(recover());
+    save("comparison", sample.comparison);
+    assert.deepEqual(readFileSync(ledgerFile), before);
     assert.deepEqual(await read(), plan);
     await assert.rejects(review());
     const submit = bytes => runTrial(["submit", dir, "--use-credit", plan.reviewSha256], auth, bytes);
     assert.deepEqual(await submit(changed), { status: "blocked" });
     const missing = { reason: "saved-result" };
     rmSync(answer);
+    await assert.rejects(recover());
     assert.deepEqual(await submit(originalBytes), { status: "blocked", ...missing });
     assert.deepEqual(await read(), { ...plan, ...missing });
     // An extra property with the same name disappears if we parse before hashing.
@@ -525,6 +550,7 @@ for (const lost of [false, true]) {
     assert.equal(posts[0].state, "unknown");
     calls.length = 0;
     assert.deepEqual(await submit(originalBytes), { status: "check" });
+    await assert.rejects(recover());  // Neither an accepted run nor a lost reply is a prepared review.
     assert.deepEqual(await runTrial(["read", dir], env), lost ? { status: "unknown" } : { status: "unverified", runId: id });
     assert.deepEqual(calls, []);
     api.me.scopes = ["read"];

@@ -1,0 +1,82 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice imports</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none }
+    body { background: #f2f6f7; color: #15303b; font: 1rem/1.5 system-ui, sans-serif; margin: 0 }
+    main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem) }
+    h1, h2, p { margin: 0 0 .7rem }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem) }
+    h2 { font-size: 1.3rem }
+    .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; margin-top: 1.5rem }
+    section { background: white; border: 1px solid #c3d1d6; border-radius: .9rem; padding: clamp(1rem, 3vw, 1.6rem); min-width: 0 }
+    fieldset { min-width: 0; padding: 0; border: 0; margin: 0 }
+    label { display: block; font-weight: 600; margin: .8rem 0 .3rem }
+    input, textarea, button { font: inherit; color: inherit; max-width: 100%; min-height: 2.8rem }
+    input:not([type=checkbox]), textarea { display: block; width: 100%; padding: .5rem; border: 1px solid #71858c; border-radius: .4rem }
+    textarea, code, input[type=text] { font: .94rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+    textarea { resize: vertical; word-break: break-all }
+    input[type=checkbox] { width: 1.3rem; min-height: 0; height: 1.3rem; margin: 0; accent-color: #006156 }
+    .confirm { display: flex; align-items: start; gap: .6rem }
+    button { border: 1px solid #006156; background: #006156; color: white; padding: .5rem .9rem; border-radius: .45rem; font-weight: 650; margin-top: .7rem; cursor: pointer }
+    button:disabled { background: #e6ecef; border-color: #c3d1d6; color: #52616b; cursor: default }
+    :focus-visible { outline: 3px solid #1858ba; outline-offset: 3px }
+    [role=status]:not(:empty) { padding: .8rem; margin: 1rem 0 0; border-left: .3rem solid #00746a; background: #ebf7f5 }
+    #pickup, #summary { margin-top: 1rem; overflow-wrap: anywhere }
+    code { display: block; background: #eff3f6; padding: .65rem; margin-bottom: .7rem }
+  </style>
+  <script type="module" src="{% static 'django_csv_import/form.mjs' %}"></script>
+</head>
+<body>
+<main>
+  <h1>Invoice imports</h1>
+  <p>Use synthetic data in your development app. Stay signed in to the same account.</p>
+  <noscript>Enable JavaScript to prepare a file or check a receipt.</noscript>
+  <div class="panels">
+    <section aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">Check a saved import</h2>
+      <p>Lost the reply or closed the tab? Paste both lines into Request ID or type them separately. Checking only reads the receipt.</p>
+      <fieldset aria-labelledby="receipt-heading" id="lookup" disabled>
+        <label for="request-id">Request ID</label>
+        <input id="request-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <label for="digest">SHA-256</label>
+        <textarea id="digest" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" required></textarea>
+        <button type="button" id="check">Check receipt</button>
+      </fieldset>
+      <p role="status" id="result" tabindex="-1"></p>
+      <ul id="summary" hidden></ul>
+      <div id="pickup" hidden>
+        <p>Only with approval to process the whole development queue, run this in a second terminal on the same database and code revision. Stop if another worker is active.</p>
+        <code>python manage.py import_invoice_csv</code>
+        <p>It picks up one oldest compatible pending upload across all users. Check your receipt again after it exits.</p>
+      </div>
+    </section>
+    <section aria-labelledby="new-heading">
+      <h2 id="new-heading">Start a new import</h2>
+      <p>Only for a file you haven’t submitted. The worker commits every invoice together or saves none.</p>
+      {% csrf_token %}
+      <fieldset aria-labelledby="new-heading" id="new-upload" disabled>
+        <label for="csv">1. Choose a UTF-8 CSV</label>
+        <p id="format">Up to 500 rows and 65,536 bytes. Use this header or <a href="{% static 'django_csv_import/invoices.csv' %}" download>download five sample invoices</a>.</p>
+        <code id="header">reference,invoice,cents,target</code>
+        <input type="file" accept=".csv,text/csv" id="csv" aria-describedby="format header" autocomplete="off">
+        <button type="button" id="prepare" disabled>Prepare locally</button>
+        <div id="review" hidden>
+          <label for="pair">2. Save this request ID and SHA-256</label>
+          <textarea id="pair" autocomplete="off" rows="5" readonly spellcheck="false"></textarea>
+          <button type="button" id="copy">Copy both lines</button>
+          <label class="confirm"><input type="checkbox" autocomplete="off" id="saved">I saved both lines outside this tab and kept the original file.</label>
+          <button type="button" id="submit" disabled>3. Upload once</button>
+        </div>
+      </fieldset>
+      <p role="status" id="notice"></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

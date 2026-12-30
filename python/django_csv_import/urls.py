@@ -2,6 +2,9 @@
 
 from django.urls import path
 
-from .views import upload
+from .views import import_page, upload
 
-urlpatterns = [path("<slug:request_id>", upload, name="invoice-csv")]
+urlpatterns = [
+    path("", import_page, name="invoice-import-page"),
+    path("<slug:request_id>", upload, name="invoice-csv"),
+]

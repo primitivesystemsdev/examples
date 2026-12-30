@@ -257,14 +257,14 @@ With permission, follow the README’s API setup and handoff in that directory. 
 
 ### Try one batch without HTTP
 
-On macOS or Linux, use Bash or Zsh, `curl` and `shasum`. Keep the same Python interpreter across terminals. With permission, download and verify the ZIP in a private directory.
+Existing batch? [Recover it](#recover-a-batch-reply). Otherwise ask before downloading. Use Bash or Zsh on macOS or Linux and the same Python throughout.
 
 ```sh
 python3 -ISB -c 'import sqlite3, sys; sys.exit(sys.version_info < (3, 11))' &&
   batch=$(mktemp -d "$HOME/first-python-batch.XXXXXX") &&
   cd "$batch" && pwd &&
-  curl -q --proto '=https' -fL -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-0e1ad15e/first-python-batch.zip' &&
-  printf '%s  %s\n' 'cb04fa31bd7037adbb9f428e6e82195ad35a80854304b832aead75340e2ae076' first-python-batch.zip | shasum -a 256 -c - &&
+  curl -q --proto '=https' -fL -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-fd581809/first-python-batch.zip' &&
+  printf '%s  %s\n' '8cdaeef76607528f59d4707e7dfe33991bbdd9e341f00a73bc966911ae71dff0' first-python-batch.zip | shasum -a 256 -c - &&
   python3 -ISB -m zipfile -l first-python-batch.zip
 ```
 
@@ -275,7 +275,7 @@ python3 -ISB -m zipfile -e first-python-batch.zip . &&
   cd first-python-batch && pwd
 ```
 
-Read the README and Python files before running them. Stop on unexpected files or names shadowing standard modules. Keep the sample timesheet or edit only `first_worker/model.py` for a pure, standard-library calculation. Keep a reviewed copy. Prepare once.
+Review the README and code. Stop on unexpected files or names shadowing standard modules. Use the sample or edit only `first_worker/model.py` for a pure standard-library calculation. Keep a reviewed copy. Prepare once.
 
 ```sh
 revision=$(python3 -EBS run_batch.py prepare) &&
@@ -283,7 +283,7 @@ revision=$(python3 -EBS run_batch.py prepare) &&
   python3 -EBS run_batch.py status "$revision"
 ```
 
-Require `ready`. Save the folder and revision before approval. **Show the developer the input, function and revision. Stop for explicit approval.** In a new shell, return to that folder and set `revision` to the saved value. Run this once after approval, then check the receipt even if the reply was lost.
+Require `ready`. Save the folder and revision. **Show the developer the input, function and revision. Stop for explicit approval.** In that folder, approve once for this `revision`. Check the receipt even on a lost reply.
 
 ```sh
 python3 -EBS run_batch.py approve "$revision"
@@ -291,9 +291,11 @@ python3 -EBS run_batch.py approve "$revision"
 
 #### Recover a batch reply
 
-Wait for earlier commands to exit. In the original folder with `calculation.sqlite`, run `python3 -EBS -m first_worker receipt`. Never repeat setup or approval to recover. Require the saved revision. If only the `prepare` output was lost and approval was never attempted, save the reported revision and confirm `ready` with `status`.
+Wait for commands to exit. Keep the original folder and `calculation.sqlite`. Run `python3 -EBS -m first_worker receipt` there. A receipt grants no approval. Never repeat setup or approval to recover.
 
-Set `revision` to the saved value. Changes to `model.py` or `local.py` block new approvals and calculations. Other files are not checked. Restore the reviewed source before pickup.
+If `prepare` was interrupted, stop. The revision can survive without the queue, even if an older copy says `ready`. Stop on error or doubt. If `prepare` succeeded, only its output was lost and nobody tried approval, save the reported revision and confirm `ready` with `status`.
+
+Match the saved revision and set `revision` to it. Restore reviewed files before pickup. Only `model.py` and `local.py` are checked for changes.
 
 - For `pending` or `succeeded`, run `python3 -EBS run_batch.py status "$revision"`. This can pick up an already saved answer. If still `pending` and approval is verified, run `python3 -EBS run_batch.py work "$revision"` once.
 - For `unconfirmed` with verified approval and unchanged files, run `python3 -EBS -m first_worker receipt --recover "$revision"` to link an existing acceptance. Follow the returned state.

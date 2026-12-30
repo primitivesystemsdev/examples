@@ -1,7 +1,8 @@
-"""Stage a local comparison for a completed synthetic Django invoice task."""
+"""Stage a local comparison for a saved synthetic Django invoice match."""
 
 import argparse
 import json
+import re
 import sqlite3
 import sys
 from hashlib import sha256
@@ -38,14 +39,49 @@ def saved_match(queue):
     return sample, answer
 
 
+def csv_preview(path):
+    """Recognize the sample GET only. The signed-in app checks the owner."""
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError
+        return fields
+
+    if not path.is_absolute() or path.resolve() != path or not path.is_file():
+        raise ValueError
+    with path.open("rb") as source:
+        raw = source.read(4097)
+    if len(raw) > 4096:
+        raise ValueError
+    receipt = json.loads(raw.decode(), object_pairs_hook=unique)
+    if not isinstance(receipt, dict):
+        raise ValueError
+    review = receipt.pop("review", None)
+    if not isinstance(review, str) or not re.fullmatch("[a-f0-9]{64}", review):
+        raise ValueError
+    # The fixed five-row fixture interleaves March with two April invoices.
+    expected = {
+        "state": receipt.get("state"), "rows": 5,
+        "digest": "8712fc623c489d0dc2636226b4f06351e658a77c79637159d2e585ea88ee846f",
+        "summary": {"march": 2, "april": 2},
+    }
+    if expected["state"] not in ("previewed", "ready") or encode(receipt) != encode(expected):
+        raise ValueError
+    sample = encode({"invoices": [50, 75, 100], "payment": 125})
+    return sample, encode({"minimumInvoices": receipt["summary"]["march"]})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("queue", type=Path)
+    parser.add_argument("--csv-preview", action="store_true", help="Read a saved sample preview GET.")
+    parser.add_argument("source", type=Path, help="Django task queue or, with --csv-preview, preview JSON.")
     parser.add_argument("stage", type=Path)
     args = parser.parse_args()
     try:
-        sample, answer = saved_match(args.queue)
+        sample, answer = csv_preview(args.source) if args.csv_preview else saved_match(args.source)
     except (OSError, sqlite3.Error, TaskException, ValueError, RuntimeError):
+        if args.csv_preview:
+            raise SystemExit("Check the original five-invoice preview receipt and account.") from None
         raise SystemExit("Cannot verify march-close. Check the original queue and code.") from None
 
     proof = {"name": "payment-match", "inputSha256": sha256(sample).hexdigest(),

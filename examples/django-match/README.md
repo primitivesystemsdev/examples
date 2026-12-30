@@ -1,6 +1,10 @@
 # Compare a Django invoice match before hosting it
 
-Start with the [completed local Django task](../../python/django_invoice/README.md#try-the-handoff).
+**Already tried a hosted run?** [Read the original records](../bring-a-job/TERMINAL.md#read-the-original-records)
+or check the same server receipt. Don't start a second trial.
+
+Have a [five-invoice preview](#use-a-django-csv-preview)? Skip the task queue.
+Otherwise start with the [completed local Django task](../../python/django_invoice/README.md#try-the-handoff).
 Keep the queue from the manual steps. The automated check deletes its copy.
 The 125-cent sample is small enough to run inline. If a larger calculation
 must finish while your machine is offline, check a TypeScript port first.
@@ -28,6 +32,40 @@ printf '\nKeep this private stage path: %s\n' "$stage"
 [The script](stage.py) checks the saved batch and revision through Django
 with new submissions disabled. It accepts only the completed `march-close`
 sample and saves its input, result and comparison in the new directory.
+Continue at [Replay the saved answer](#replay-the-saved-answer).
+
+## Use a Django CSV preview
+
+Use only the [five synthetic invoices](../../python/django_csv_import/README.md#preview-before-importing).
+Check the original receipt as the same user. Continue only for `previewed`
+or `ready`. March contains **50, 75 and 100** cents. The separate
+`march-close` task omits the last invoice but gives the same answer.
+
+In the signed-in local demo open `http://127.0.0.1:8000/imports/ID/preview`
+with your saved request ID in place of `ID`, without a trailing slash.
+Save only the GET response JSON in a private file outside Git and synced folders.
+Check its `digest` against the saved CSV hash and set `receipt` to the
+absolute file path. Only the app checks ownership. Keep the review value private.
+
+From the examples checkout root in the demo environment with Node 24.24+ on 24.x, run
+
+```sh
+umask 077
+bring="$PWD/examples/bring-a-job"
+scratch=$(mktemp -d "$HOME/payment-match.XXXXXXXX") &&
+stage="$scratch/stage" &&
+python -IB examples/django-match/stage.py --csv-preview "${receipt:?Set receipt first}" "$stage" &&
+cat "$stage/jobs/"* &&
+cat "$stage/input.json" &&
+printf '\nKeep this private stage path: %s\n' "$stage"
+```
+
+Expect `{"invoices":[50,75,100],"payment":125}`. Only the March calculation
+is staged. The CSV, April payment and review stay out of the job. This leaves
+the import unchanged. Deployment and spending need separate approval.
+
+## Replay the saved answer
+
 Review all three job files before running them locally.
 
 ```sh
@@ -77,26 +115,41 @@ Get separate approval to deploy and to spend credit. Choose one path.
 
 **For one operator on private persistent disk**, keep `scratch`, `stage`
 and `cli`. In Bash or Zsh, [use the invoice files in a terminal](../fastapi-match/README.md#use-the-invoice-files-in-a-terminal).
-For Django’s `march-close`, change `invoice=measure` to `invoice=march` in
-that block. The checker compares the 125-cent sample and job files without
-opening the Python queue. Skip the server steps.
+Replace `invoice=measure` in that block with the line for your source below.
+Skip the FastAPI JSON receipt instructions. Compare the first printed hash
+to the **staged input** hash below. The CSV digest covers a different file.
+
+| Django source | Shell line | Input SHA-256 |
+| --- | --- | --- |
+| `march-close` | `invoice=march` | `db9a9e44052b8ed579e7166d357fa98fde984fea07fc7d48c1010d4ba6d49879` |
+| Five-invoice preview | `invoice=invoice-receipt` | `55f88bcb958d0b213ca0521227428640387874fd73f71a0b49dcdf95aabb852e` |
+
+Stop on a mismatch. Skip the server steps.
 
 **For an app server**, follow only steps 1 and 2 of
 [Connect the app](../bring-a-job/README.md#connect-the-app)
-with `jobs/payment-match.ts`, 30 seconds and one attempt. Stop if the name
-is taken. Use a new server-owned request ID and a separate hosted ledger.
-Authorize the owner before every call.
+using `jobs/payment-match.ts` instead of `jobs/measure.ts`. For the estimate send
+`{"timeoutSeconds":30,"maxAttempts":1}`. Keep those settings in the manifest.
+Stop if the name is taken.
 
-After deployment, use the [server receipt helper](../bring-a-job/README.md#did-the-deployed-calculation-match)
-with the reviewed target, digest and name `payment-match`. Replace the
-`trial.prepare` line in that example with this block. Set `stage` on the
-server to the exact absolute directory you replayed. A FastAPI retry can
-use `$scratch/retry`. Never take the path from a client.
+After deployment, use this block in place of the entire `measure` example
+in the [server receipt helper](../bring-a-job/README.md#did-the-deployed-calculation-match).
+Use the development project's deployed `versionId` and bundle `digest`.
+The CSV hash covers different bytes. Set `maxCreditMicroUsd` to a positive
+whole number of microdollars for your review limit.
+Authorize the owner before every call. In a separate hosted ledger, use
+stable strings for the owner ID and a new server-issued request ID.
+Set `stage` on the server to the exact absolute directory you replayed.
+A FastAPI retry can use `$scratch/retry`. Never take the path from a client.
 
 ```js
+import { stagedRun } from "./hosted.mjs"
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
+const trial = stagedRun(store, ownerId, requestId, {
+  workspaceId, projectId, versionId, name: "payment-match", digest, maxCreditMicroUsd,
+})
 const originalBytes = readFileSync(join(stage, "input.json"))
 const savedResult = JSON.parse(readFileSync(join(stage, "result.json")))
 const comparison = JSON.parse(readFileSync(join(stage, "comparison.json")))

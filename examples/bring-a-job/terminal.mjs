@@ -30,7 +30,10 @@ function ledger(file, savedAnswer) {
   };
 }
 
-export async function runTrial([action, dir, arg, approval, ...extra], env, bytes) {
+const reviewing = ([action, , flag]) => action === "review" || (action === "read" && flag === "--review");
+
+export async function runTrial(args, env, bytes) {
+  const [action, dir, arg, value, ...extra] = args;
   const uid = process.getuid();
   const folder = lstatSync(dir);
   ok(folder.isDirectory() && folder.uid === uid && !(folder.mode & 0o077) && !extra.length);
@@ -58,8 +61,15 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
   const { JOBS_PROJECT_ID: projectId, JOBS_WORKSPACE_ID: workspaceId, JOBS_API_KEY: key } = env;
   ok((env.JOBS_API_URL ?? "https://primitivesystems.dev") === "https://primitivesystems.dev" &&
     (env.JOBS_ENVIRONMENT ?? "development") === "development");
-  if (action === "review") {
-    ok(!key && arg && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(arg) && approval === undefined);
+  if (action !== "review") {
+    const stat = lstatSync(file);
+    ok(stat.isFile() && stat.uid === uid && !(stat.mode & 0o077));
+  }
+  if (reviewing(args)) {
+    const recover = action === "read";
+    const id = recover ? value : arg;
+    ok(recover ? !Object.hasOwn(env, "JOBS_API_KEY") : !key && value === undefined);
+    ok(id && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id));
     const preview = read("preview");
     const deployment = read("deployed");
     const { name, digest, versionId, scope, planId } = deployment;
@@ -73,22 +83,22 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
     const { timeoutSeconds, reservedSeconds, maxCreditMicroUsd } = preview;
     ok(preview.priceRevision === "usage-usd-1" && preview.maxIncrementalMicroUsd === 0 &&
       reservedSeconds === timeoutSeconds + 60 && maxCreditMicroUsd === reservedSeconds * 100);
-    const trial = stagedRun(store, owner, arg, {
+    // Recovery can read the existing ledger but cannot insert or claim a review.
+    const trial = stagedRun(recover ? { get: store.get } : store, owner, id, {
       workspaceId, projectId, versionId, digest, name, timeoutSeconds, maxCreditMicroUsd,
     });
     const comparison = read("comparison");
-    const review = await trial.prepare({ comparison, preview,
-      originalBytes: bytes, savedResult: savedAnswer(comparison.resultSha256) });
-    return { status: "prepared", id: arg, ...review };
+    const sample = { comparison, preview, originalBytes: bytes, savedResult: savedAnswer(comparison.resultSha256) };
+    const review = recover ? await trial.recover(sample) : await trial.prepare(sample);
+    return { status: "prepared", id, ...review };
   }
 
-  const stat = lstatSync(file);
-  ok(stat.isFile() && stat.uid === uid && !(stat.mode & 0o077));
   const row = JSON.parse(store.get());
   const { id, scope, inputSha256, resultSha256, inputEnvelope } = row.plan;
   ok(row.plan.owner === owner && scope.projectId === projectId && scope.workspaceId === workspaceId);
   const trial = stagedRun(store, owner, id, scope);
   if (action === "submit") {
+    const approval = value;
     ok(arg === "--use-credit" && key?.trim() && /^[a-f0-9]{64}$/.test(approval));
     if (row.status === "prepared" && savedAnswer(resultSha256) === undefined) {
       return { status: "blocked", reason: "saved-result" };
@@ -121,11 +131,11 @@ export async function runTrial([action, dir, arg, approval, ...extra], env, byte
 if (import.meta.main) {
   try {
     const args = process.argv.slice(2);
-    const input = ["review", "submit"].includes(args[0]) ? (await readSample()).bytes : undefined;
+    const input = reviewing(args) || args[0] === "submit" ? (await readSample()).bytes : undefined;
     const reply = await runTrial(args, process.env, input);
     console.log(JSON.stringify(reply));
-    const success = { review: "prepared", submit: "accepted", read: "matched" };
-    if (reply.status !== success[args[0]]) process.exitCode = 1;
+    const success = reviewing(args) ? "prepared" : args[0] === "submit" ? "accepted" : "matched";
+    if (reply.status !== success) process.exitCode = 1;
   } catch {
     console.error("Check the command, original private records and development target. After a submit, use read only.");
     process.exitCode = 1;

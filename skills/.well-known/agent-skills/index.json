@@ -12,8 +12,8 @@
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for reports and CSV or PDF downloads after restart. Covers approved payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and long-running Streamlit tasks.",
       "type": "archive",
-      "url": "./first-fastapi-worker-1bcd1335c96c402447a0fc4711787a55da6cff0bf884aab13af9ca8681fcebf0.zip",
-      "digest": "sha256:1bcd1335c96c402447a0fc4711787a55da6cff0bf884aab13af9ca8681fcebf0"
+      "url": "./first-fastapi-worker-ef9319f60b2adc59aef2ef4049fe6e6c9722171a3edccfa9b2dd4d2dd221772a.zip",
+      "digest": "sha256:ef9319f60b2adc59aef2ef4049fe6e6c9722171a3edccfa9b2dd4d2dd221772a"
     },
     {
       "name": "first-django-worker",

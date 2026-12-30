@@ -1,0 +1,75 @@
+# Local synthetic data only. See README.md before starting or removing the demo.
+# Stopping the database discards its contents.
+name: readings-demo
+
+x-app: &app
+  build:
+    context: ../../..
+    dockerfile: postgres_reports/readings/compose/Dockerfile
+  working_dir: /app
+  networks: [private]
+  depends_on:
+    db:
+      condition: service_healthy
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: reports
+      POSTGRES_PASSWORD: demo-admin-only
+      # Replace the image's default trust rules for socket and loopback connections.
+      POSTGRES_INITDB_ARGS: --auth=scram-sha-256
+    configs:
+      - source: schema
+        target: /docker-entrypoint-initdb.d/01-schema.sql
+      - source: seed
+        target: /docker-entrypoint-initdb.d/02-seed.sql
+    tmpfs: ["/var/lib/postgresql/data:size=256m"]
+    networks: [private]
+    healthcheck:
+      # The temporary init server only uses a Unix socket. TCP opens after the seed.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, reports]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+
+  api:
+    <<: *app
+    command: [python, -EB, -m, uvicorn, "api:app", --host, 127.0.0.1, --port, "8000"]
+    environment:
+      REPORT_DSN: host=db dbname=reports user=report_app password=demo-app-only connect_timeout=3
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -IBc
+        - |
+          from http.client import HTTPConnection
+          connection = HTTPConnection("127.0.0.1", 8000, timeout=2)
+          connection.request("GET", "/health")
+          raise SystemExit(connection.getresponse().status != 200)
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: [python, -EB, -m, postgres_reports.readings.service]
+    environment:
+      REPORT_DSN: host=db dbname=reports user=report_worker password=demo-worker-only connect_timeout=3
+
+configs:
+  schema:
+    file: ../schema.sql
+  seed:
+    file: ./seed.sql
+
+networks:
+  private:
+    internal: true

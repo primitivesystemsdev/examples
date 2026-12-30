@@ -5,13 +5,13 @@ description: Compare FastAPI BackgroundTasks with a first background worker for 
 
 # Finish a FastAPI calculation after the server stops
 
-**Lost a POST or GET reply, or got a 500?** Skip setup. Keep code, queue, journal and approval. [Restore disk access](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#check-a-saved-report-after-a-500) if needed. As the same owner, GET the original URL on the original store (`/api/reports/march` for standalone PostgreSQL, `/api/v1/reports/march` for Full Stack). Verify ID, revision and input digest. Stop on missing or mismatched receipts. Never resubmit or reapprove to recover.
+**Lost a POST or GET reply, or got a 500?** Skip setup. Keep code, queue, journal and approval. [Restore disk access](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#check-a-saved-report-after-a-500) if needed. As the same owner, GET the original URL on the original store (`/api/reports/march` for standalone PostgreSQL, `/api/v1/reports/march` for Full Stack). Verify ID, revision and input digest. Stop on missing or mismatched receipts. Never resubmit or reapprove to recover.
 
-**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.7.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
+**Terminal sample.** Restore the original folder and absolute `REPORT_DB`. With [v1.5.0–1.11.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/7edcb5689744ee44728e74a694b26f3cc798b474/README.md#read-the-sample-receipt), an operator can verify owner 1’s original private input with `python3 -EBS run_worker.py "$REPORT_DB" --confirm 1:march < approved.json`. Expect `pending` or the answer. Stop on error. [v1.2.0–1.4.0 check](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#read-the-sample-receipt).
 
 For `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
-Deploys can interrupt in-process `BackgroundTasks`. Use them for short, expendable callbacks. Keep quick work inline. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
+Keep quick work inline. Use `BackgroundTasks` for expendable callbacks. [Compare a crash](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
 
 Reuse a suitable worker. Retry only pure calculations. SQLite needs shared persistent disk on one machine. For PDFs, [use the saved invoice report](#build-an-invoice-pdf).
 
@@ -23,6 +23,7 @@ Choose one path before downloading anything.
 - **New app** — [edit a starter](#start-an-editable-app) and test recovery offline after setup.
 - **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) after exit. Test NiceGUI 4.2.0 with simulated sessions and two owners sharing a key. Use that checkout. The wheel and Copier omit the panel.
 - **Full Stack FastAPI Template** — [recover or set up a worker](#use-the-full-stack-fastapi-template). The standalone ZIP lacks its adapter.
+- **Custom sales total** — [Generate the router](#generate-the-router-from-a-wheel) and [test two owners](#test-the-router) with one pickup.
 - **First invoice match** — [try a local worker](#add-a-worker-to-an-existing-fastapi-app) with uvx or GitHub CLI, or mount its router in an authenticated app.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers. On a shared queue, [finish just one owner’s report](#finish-one-approved-report).
 - **Streamlit with a weekly CSV** — [compare two delivery dates](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit) before adding a worker. Ask before downloading code, installing Streamlit, reading files or serving locally. The planner queues nothing. Stop if sufficient. For work beyond app exit, review the worker and get approval first.
@@ -34,19 +35,27 @@ Use Python 3.11+ with SQLite and, where indicated, uv. Wheel steps assume macOS 
 
 ### Compare BackgroundTasks locally
 
-With trusted `python3`, FastAPI, Pydantic 2 and [extension v1.1.0–1.7.1](#check-the-extension), run in an empty folder.
+**Need a CSV after 202?** Save the request before replying. At the reviewed `primitivesystemsdev/examples` root, require `export_after_callback` in `python/first_worker/check_receipt.py` (checkout only). Requires Python 3.11+, SQLite, FastAPI, Pydantic 2 and HTTPX.
+
+```sh
+(cd python && python3 -EsB -m first_worker.check_receipt)
+```
+
+Expect `125,yes,2` after a simulated callback crash. No output means stop. The worker finishes one approved report and leaves the other owner’s report pending. Temporary data only.
+
+**CLI trial.** With trusted `python3`, FastAPI, Pydantic 2 and [extension v1.11.0](#check-the-extension), run in an empty folder.
 
 ```sh
 gh fastapi-worker compare
 ```
 
-After HTTP 202 expect 2 from a normal callback and `null` after a crash. The saved job goes from `pending` to `succeeded` with 2 invoices. Another owner gets 404. Disposable ASGI processes open no port or existing queue.
+After 202 expect 2 normally and `null` after a crash. The saved job goes from `pending` to `succeeded` with 2 invoices. Another owner gets 404. No port or existing queue opens.
 
 ### Start an editable app
 
 **Lost March reply?** In the original demo with its absolute `REPORT_DB`, run `uv run --locked --group demo python -B demo.py receipt march` and stop. Never reapprove.
 
-**New app.** Review the [starter and queue steps](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/246ff25fca3f6dec37aeba75d8c1fce34b72d191/README.md#keep-your-own-queue). Test a lost reply at its root.
+**New app.** Review the [starter and queue steps](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/98ea8d5a5eded610eb98538f5adff7a4557352ca/README.md#keep-your-own-queue). Test a lost reply at its root.
 
 ```sh
 uv run --locked --group demo python -B test_restart.py
@@ -81,7 +90,7 @@ It waits indefinitely. After `Ready for approved jobs.` send one approved reques
 
 Choose one router. Keep the [template’s sign-in](https://github.com/primitivesystemsdev/examples/blob/661df5fcddd27bc9e89c51c9efddc5bcf7a5db11/python/postgres_reports/full_stack/README.md) and synced Python 3.14 backend.
 
-**PostgreSQL.** [Verify v1.7.0 or v1.7.1](#check-the-extension) and find `init-full-stack` in `gh fastapi-worker --help`. Otherwise use the template guide’s manual ZIP steps. With permission, run outside the app in an empty private folder.
+**PostgreSQL.** [Verify v1.11.0](#check-the-extension) and find `init-full-stack` in `gh fastapi-worker --help`. Otherwise use the template guide’s manual ZIP steps. With permission, run outside the app in an empty private folder.
 
 ```sh
 gh release download fastapi-template-reports-691756d6 \
@@ -93,7 +102,7 @@ Setup verifies the ZIP and opens no database. Follow `fastapi-template-reports/R
 
 Get separate approval for edits, migrations, the grant, POST and worker. On the server bind `march` to the active owner’s UUID, reviewed revision, invoices of 50 and 75 cents and payment of 125 cents. POST once without a body. Then GET only. The worker serves all owners.
 
-**SQLite.** Keep the original disk. For new apps [generate once](#generate-the-router-from-a-wheel) in `backend/`. [Mount with CurrentUser](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/full-stack-fastapi.md#mount-the-router). Skip that page’s wheel. Review its `check_full_stack.py` and save beside `app/`. Disable hooks that contact services.
+**SQLite.** Keep the original disk. For new apps [generate once](#generate-the-router-from-a-wheel) in `backend/`. [Mount with CurrentUser](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/full-stack-fastapi.md#mount-the-router). Skip that page’s wheel. Review its `check_full_stack.py` and save beside `app/`. Disable hooks that contact services.
 
 ```sh
 uv run --offline --no-sync python -IB check_full_stack.py
@@ -108,38 +117,38 @@ Already have `report_jobs/`? Skip setup. Keep the files, absolute queue path and
 **Trial without GitHub CLI.** Ask to download and run code, Python and dependencies. Use Git and uv in an empty private folder. Expect two invoices, then stop.
 
 ```sh
-uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@6f191e4610bb060353eecd8ae3aa384805eccc94' primitive-fastapi-worker demo
+uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@7edcb5689744ee44728e74a694b26f3cc798b474' primitive-fastapi-worker demo
 ```
 
 #### Check the extension
 
-Use macOS or Linux, `env -S`, `python3` 3.11–3.14 and SQLite. Ask to check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.7.1 (`6f191e46`) or v1.7.0 (`ce1f8237`). Keep and verify older installs. Stop if unsure.
+Use macOS or Linux, `env -S`, `python3` 3.11–3.14 and SQLite. Ask to check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.11.0 (`7edcb568`). For older installs keep the matching guide and generated files. Stop if unsure.
 
-Only if absent, [review v1.7.1](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#install), ask before installing and verify the pin.
+Only if absent, [review v1.11.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/7edcb5689744ee44728e74a694b26f3cc798b474/README.md#install), ask before installing and verify the pin.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.7.1
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.11.0
 ```
 
-Return to the template or callback if chosen. **Trial only?** Run `gh fastapi-worker demo` offline or `gh fastapi-worker recover` (v1.4.0–1.7.1, FastAPI and Pydantic 2). After a lost 202 only owner 1 finishes. Stop there.
+Return to the template or callback if chosen. **Trial only?** Run `gh fastapi-worker demo` offline or `gh fastapi-worker recover` (v1.11.0, FastAPI and Pydantic 2). After a lost 202 only owner 1 finishes. Stop there.
 
-**Keep a router?** Skip demos. With permission, [use the wheel](#generate-the-router-from-a-wheel) or run v1.7.0 or v1.7.1 in an empty private folder outside the app.
+**Keep a router?** Skip demos. With permission, [use the wheel](#generate-the-router-from-a-wheel) or run v1.11.0 in an empty private folder outside the app.
 
 ```sh
 gh fastapi-worker init && gh fastapi-worker check
 ```
 
-For a waiting worker, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. No queue opens. The [operator](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md#try-it-in-two-terminals) runs one worker per queue for all owners. [Test the router](#test-the-router).
+For a waiting worker, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. No queue opens. The [operator](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/7edcb5689744ee44728e74a694b26f3cc798b474/README.md#try-it-in-two-terminals) runs one worker per queue for all owners. [Test the router](#test-the-router).
 
 #### Generate the router from a wheel
 
 Stop if creating or copying `report_jobs/` could hide `report_jobs.py` or another module.
 
-Review [source](https://github.com/primitivesystemsdev/examples/tree/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python). Save [wheel 0.0.5](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fbc17a67/primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl) in a fresh private folder (Full Stack uses `backend/`). Verify 43,688 bytes and the trusted SHA-256. Use the same CPython 3.11+ with SQLite for setup, `init` and `work`.
+Review [source](https://github.com/primitivesystemsdev/examples/tree/dda84d396db470d98535420c7660cadd59888095/python). Save [wheel 0.0.9](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-dda84d39/primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl) in a fresh private folder (Full Stack uses `backend/`). Verify 49,475 bytes and the trusted SHA-256. Use the same CPython 3.11+ with SQLite for setup, `init` and `work`.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.5-py3-none-any.whl
-printf '%s  %s\n' 'b98ca667c48d3000dc0000b0ea98b3fd9a1c6f4d82e5fd43765f811a21327ea4' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl
+printf '%s  %s\n' 'ef20c40d1915a79ab63ad71df936b08eede47fc42442bbebcb63c66ddafc4e33' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
@@ -153,7 +162,9 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect five passing tests. A POST still gets 202 when the queue goes offline after commit. Two owners use `march` and get different counts. A replacement worker leaves earlier work pending. No account needed. Stop here for a trial.
+Expect six passing tests with 0.0.9 or v1.11.0. Two owners request `may` with `{"amounts":[17,23]}`. Owner 7 gets `{"total":40}` from a fresh app. Owner 8 stays pending until ordinary pickup. The check ignores the POST response body. No account needed. Stop here for a trial.
+
+**Own calculation?** Review [the sales adapter](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#adapt-the-calculation). Use a fresh queue, set `batch_model` and approve the validated `model_dump()` dictionary, including defaults. The worker must accept those same keys. Use a pure, repeatable calculation. Input and result each need a nonempty JSON object up to 64 KiB.
 
 **Already have handlers and approved invoices?** Keep your routes. Follow [the starter’s guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/README.md#already-have-the-invoices-on-your-server). For a new project, review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/handoff.py) and verify its SHA-256 (`0657c1b087a1e1bf3d3dd8c3b9f3dd4a3633b465c828f4d7534a9295377a32c4`). With permission, copy it beside the generated `report_jobs/` folder and use `ReportHandoff`. Keep your authentication and approval checks.
 
@@ -161,7 +172,7 @@ In the app’s synchronous handlers, keep CSRF checks. Load the immutable revisi
 
 To check a lost POST reply, call `reports.receipt(owner, key, row.revision, row.batch)` with the original input and no fresh grant. Stop if the receipt is missing, mismatched or unavailable. A committed payment alone does not prove the request was queued. [test_payment_commit.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/test_payment_commit.py) covers a failed commit and a missing queue after commit.
 
-**Need a new route instead?** Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Get the stable owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
+**Need a new route instead?** Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Get the stable owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
 
 Initialize a private SQLite queue once for a new app, outside the release directory. To resume, keep the original queue. Use the same absolute `REPORT_DB` in both processes. Run one worker at a time.
 
@@ -169,35 +180,28 @@ Initialize a private SQLite queue once for a new app, outside the release direct
 
 Two owners can use `march`. Even with a one-job limit, `work` takes the oldest pending job for its revision across **all owners**. Lost POST reply? Read the original receipt as that owner and stop.
 
-If the operator authorizes processing just that report, use this function in a separate worker with the original reviewed files (0.0.4 or 0.0.5). Use the original absolute database path. Take the owner, ID, revision and batch from the app’s trusted approval record. Pass the batch as a dictionary with the invoices in their original order. Keep this call out of the HTTP handler.
+With separate permission for that pending report, stop other workers. In a separate process with the original reviewed release, pass the absolute path, typed owner, ID, revision and validated batch from the server's original approval. Preserve invoice order. Never rebuild approval from the queue or browser.
+
+Use files from wheel 0.0.9 or extension v1.11.0 with `Jobs.work_approved`. Existing queues stay with their own release.
 
 ```python
-from hashlib import sha256
-from report_jobs.jobs import Jobs, encode
+from report_jobs.jobs import Jobs
 
 def finish_one(database, owner, key, revision, batch):
-    jobs = Jobs(database)
-    saved = jobs.read(owner, key)
-    expected = (key, revision, sha256(encode(batch).encode()).hexdigest())
-    if not saved or (saved["id"], saved["revision"], saved["inputSha256"]) != expected:
-        raise RuntimeError("Check the original approval and queue.")
-    if saved["state"] == "succeeded":
-        return
-    if saved["state"] != "pending" or jobs.revision != revision:
-        raise RuntimeError("Check the original worker revision.")
-    if not jobs.work_request(owner, key):
-        raise RuntimeError("Read the original receipt before doing more work.")
+    return Jobs(database).work_approved(owner, key, revision, batch)
 ```
 
-Read the original receipt again to verify the result. On failure, stop. Never switch to `work` to retry that ID. In the source checkout with tests, run this synthetic check from the directory containing `report_jobs/` in your router test environment. Earlier jobs should stay pending.
+`True` means saved. `False` means already saved. Check the receipt as the same owner. Stop on mismatch or error. Never switch to `work` to retry that ID.
+
+To test two owners in a fresh router test environment, run these synthetic checks from the directory containing `report_jobs/`.
 
 ```sh
-python3 -EB -m unittest -v report_jobs.test_jobs.ReportsTest.test_pickup_by_owner_and_request_preserves_fifo
+python3 -EB -m unittest -v report_jobs.test_jobs.ReportsTest.test_custom_report report_jobs.test_jobs.ReportsTest.test_pickup_by_owner_and_request_preserves_fifo
 ```
 
-**Only work for another revision is pending?** Workers 0.0.4 and 0.0.5 leave it pending and exit 1. Read the error. An empty or finished queue exits 0, but 0.0.3 can also exit 0 with other revisions pending. Check the original receipt first.
+Older files without `work_approved`? Follow the original release's procedure. Never install a new worker over the queue. A zero exit alone cannot prove a report finished.
 
-To finish that work, keep the queue file. Do not run `init`, edit rows or approve again. [Restore the original reviewed release](https://github.com/primitivesystemsdev/examples/blob/fbc17a674e4bcd4b91c9e3557eeb8e1e9454e32c/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of its `report_jobs/calculation.py` must match `revision` on the pending receipt. Even a line-ending change alters it. Stop if they differ. Use `work` only with permission to pick up any owner’s pending job for that revision. For a single request, use the function above if the original release supports `work_request`. Otherwise stop. Make the same comparison before upgrading a worker with pending jobs.
+**Only work for another revision is pending?** Stop. Keep the file and journal. Do not initialize, edit rows or approve again. [Restore the reviewed release](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of `report_jobs/calculation.py` must match `revision` on the original receipt. Even a line-ending change alters it. Stop if they differ. Use `work` only with permission to pick up any owner’s pending job for that revision.
 
 ### Build an invoice PDF
 
@@ -361,15 +365,15 @@ This reads the saved state without refreshing it. Require the revision saved bef
 
 ## Test BackgroundTasks
 
-In a fresh project with the same environment setup, run `.venv/bin/python -E -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds, then run `status` or `status --wait`. Expect success after the callback completes without running `work` yourself. Stop the server when done.
+In a fresh project with the same setup, run `.venv/bin/python -E -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds, then run `status` or `status --wait`. Expect success without manual `work`. Stop the server.
 
-The callback runs in the API process. An abrupt stop can lose it, and restarting the API won't resume it. If it is still pending after the callback stopped, run `work` to finish the saved request. Ctrl+C may wait for the callback, so it doesn't test a crash. Keep sustained CPU work out of the API process.
+A crash interrupts the callback. Restarting the API won't resume it. Only if the callback stopped and the saved request is pending, run `work`. Ctrl+C may wait for completion. Keep sustained CPU work outside the API.
 
 ## Resume with the original calculation
 
-The first setup records the exact contents of `first_worker/local.py` and, if present, `first_worker/model.py`. Keep other imports and packages stable. If pickup stops after an edit, restore the original files and restart the processes. Check the same revision with `status`. Finish it with `work` only if pending. Finished results stay readable.
+Setup records the exact bytes of `first_worker/local.py` and, if present, `first_worker/model.py`. Keep other imports and packages stable. If an edit blocks pickup, restore the originals and restart. Check that revision with `status`. Use `work` only if pending. Finished results stay readable.
 
-Older projects may have no saved calculation version. Use their original reviewed setup to finish pending work. If you cannot confirm it, leave the request pending. If Python reports a stale cache, restart in a clean copy of the same project without `__pycache__`. Keep the same private database.
+For unversioned jobs, require the original reviewed setup or leave them pending. For stale caches, restart a clean copy without `__pycache__`. Keep the same private database.
 
 ## Change the calculation
 
@@ -387,9 +391,9 @@ Expect 100,000 trials, 49,415 stockouts and 1,319,085 units of unmet demand. Cha
 
 ## Adapt it to the app
 
-For per-request inputs, [use the authenticated router](#add-a-worker-to-an-existing-fastapi-app). The stock example validates three forecast-specific integers. Read `forecasts.py` and `forecast_routes.py` before adapting it to a different input or result. Agree on the changes before editing the app. Keep its database, auth and review process. Replace both demo grants with an owner check on every read and approval for the exact request. Save the request before returning 202 and decide who runs the worker.
+For varying inputs, [use the authenticated router](#add-a-worker-to-an-existing-fastapi-app). The stock demo validates three integers. Review `forecasts.py` and `forecast_routes.py` and agree on edits first. Keep the app’s database, auth and review. Replace both demo grants. Check ownership on each read and approve the exact request. Save before 202 and assign a worker.
 
-Two workers can repeat a calculation, so keep external effects out. No hosted run is needed. Report what ran, the files changed and what remains untested.
+Workers may repeat calculations. Keep external effects out. No hosting needed. Report runs, edits and untested steps.
 
 ## Reproduce the earlier Git project
 

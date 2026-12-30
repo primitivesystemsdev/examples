@@ -13,7 +13,7 @@ Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). As
 
 ## Try an app function before choosing a queue
 
-Trusted pure export only. No aliases or framework APIs. Replace path and export throughout. Quote Next.js `(reports)` and `[id]`.
+Trusted pure export only. No aliases or framework APIs. Adapt path and export. Quote Next.js `(reports)` and `[id]`.
 
 `app/(reports)/[id]/sum.mts`
 ```ts
@@ -25,15 +25,15 @@ import { sum } from './sum.mts'
 export const buildReport = (cents: number[]) => ({ total: sum(cents) })
 ```
 
-In the app package, get explicit approval to install and run this CLI. Piped JSON can skip npm’s prompt. Stop if unavailable.
+In the app package get explicit approval to install and run. Piped JSON can skip npm’s prompt. Stop if unavailable.
 ```sh
 printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport'
 ```
-Expect `review` and `inputBytes: 11`. It checks path and JSON without loading code, checking types or exports, or creating a queue. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logs, network or side effects. Get separate approval to run as you, write temp files and print results.
+Expect `review`, `inputBytes: 11`. Checks path and JSON only. No code loading, type or export checks, or queue. Only the entry is hashed. Read it and every import. Recheck after edits. No secrets, logs, network or side effects. Get separate approval to run as you, write temp files and print results.
 ```sh
 printf '%s' '[50,75,125]' | npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(reports)/[id]/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000
 ```
-Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` includes waits, excludes startup, parsing and saving. One run can’t show CPU use or typical latency. Entry, input and output ≤256 KiB each. No durable receipt or recovery. Keep `.first-worker-try-*` out of Git and builds. Ask before cleanup. Stop unless asked to set up this entry.
+Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending and 1 completed. `calculationMs` includes waits, excludes startup, parsing and saving. One run shows neither CPU use nor typical latency. Entry, input, output ≤256 KiB each. No durable receipt. Keep `.first-worker-try-*` out of Git and builds. Ask before cleanup. Stop unless setup requested.
 
 ## Choose a queue
 
@@ -41,12 +41,12 @@ Expect `temporary`, `try-1` pending → succeeded, `{"total":250}`, 0 pending an
 ```sh
 printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"unknown","data":"unknown"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --where
 ```
-Expect `local_worker` on shared disk, else `database_queue`. Explain `path`, offer `nextCheck`. Save owner and approved input once before 202.
+Shared disk → `local_worker`, else `database_queue`. Explain `path`, offer `nextCheck`. Save owner and approved input once before 202.
 
-- `database_queue` or live orders → [shared PostgreSQL primary](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md). For a new Next.js monthly report, use `--plan-next-report` in the installed `first-postgres-worker` if available.
-- Local CSV → [retry](#try-a-csv-retry-before-changing-the-project), then [set up](#create-the-worker-only-when-requested).
+- `database_queue` or live orders → [PostgreSQL](https://github.com/primitivesystemsdev/examples/blob/72c59e320719ce063c047ab6add305fd5f3c4b35/skills/first-postgres-worker/SKILL.md). Next.js monthly? [Plan and fit](https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) via `--plan-next-report`. Stop on refusal.
+- CSV → [retry](#try-a-csv-retry-before-changing-the-project), then [set up](#create-the-worker-only-when-requested).
 - [Start fresh in TypeScript](#start-with-an-editable-typescript-example).
-- Own function → [set up](#use-an-existing-typescript-or-javascript-function) on persistent disk, then add a [route](#return-202-from-your-own-server).
+- Function → [set up](#use-an-existing-typescript-or-javascript-function) on persistent disk, then add a [route](#return-202-from-your-own-server).
 - [Nuxt 4 CSV](https://github.com/primitivesystemsdev/examples/tree/74208ece25f3e0a95ba1d68f6d0461596365be5c/examples/first-worker-package/nuxt) needs persistent disk, app authorization and separate pickup.
 - Serverless sample → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
 - [VS Code without npm](#run-a-first-typescript-worker-in-vs-code).

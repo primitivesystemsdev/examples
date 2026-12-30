@@ -149,21 +149,23 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 Get permission for downloads, edits or commands. Use a trusted app package or empty private trial folder. Existing `postgres-worker/`? Review it and skip setup. Use Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
 
-For a new monthly Next.js worker, run this in the app package with npm 11. The planner only reads names.
+New monthly report? Plan in the Next.js 16 TypeScript package with npm 11 (`app/` or `src/app/`, never both). This reads names only.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
 ```
 
-Reserve the suggested path and its children. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the page and uses `/api/reports`. Stop on `REFUSED_*` (exit 2), conflicts, base paths, rewrites or trailing slashes. Check middleware and callers. Choose **one** generator.
+Reserve `/reports` (`PLAN_REPORTS`) or keep the page and reserve `/api/reports` (`PLAN_API_REPORTS`), including children. Check middleware, proxy, redirects, page extensions, rewrites and callers. Stop on `REFUSED_*` (exit 2), errors, conflicts, base paths or trailing slashes. Never bypass refusal.
+
+Choose **one** generator here. Manual Next.js alternative [0.70.0][manual].
 
 | Project | npm 11 | [gh first-worker v1.16.0][gh] |
 | --- | --- | --- |
-| [Next.js 16 App Router](#connect-nextjs-app-router), TypeScript | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --init --postgres --nextjs` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
+| [Next.js](#connect-nextjs-app-router) | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
 | [TanStack Start](#connect-tanstack-start), React file routes under `src/routes/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --tanstack` | `gh first-worker postgres --tanstack` |
 | Plain Node.js or a disposable CLI trial | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres` | `gh first-worker postgres` |
 
-Setup writes the [worker][worker] and inactive templates. No driver install or database access. Frameworks require a listed pin.
+Setup creates only [`postgres-worker/`][worker]. No active route, driver install or DB access.
 
 Plain Node only. Extract `postgres-worker.zip` from [the release][release] in an empty folder after checking SHA-256 `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
 
@@ -196,20 +198,14 @@ export async function reports(request) {
 
 ### Connect Next.js App Router
 
-Keep `postgres-worker/` at the app root. Use Node.js, `pg` and dev `@types/pg`. In `lib/report-access.ts` import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool`.
+Keep `postgres-worker/` at the package root. Use Node.js, `pg` and dev `@types/pg`. [Connect access][next] first. Import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool` at the printed path (default `lib/report-access.ts`).
 
-Use [path edits][next] only. Stop if both app roots exist. Printed imports are final.
+**Fitted.** Setup rechecks paths. Skip manual edits. Keep imports and `reportPath` unchanged. With permission, copy reviewed `postgres-worker/nextjs/` templates to free printed paths. Quote shell paths. For `src/app/reports/page.tsx`:
 
-- With `src/app/`, put `app/` and `lib/` files under `src/`. Only for manual edits, add one `../` to the worker import.
-- For `/api/reports`, see `postgres-worker/server/route.md`. Use `app/api/reports/[[...path]]/route.ts`. Set `reportPath` in the client and pass it to the handler. Stop if absent.
+- `src/lib/report-access.ts` and `src/lib/order-report.ts`
+- `src/app/api/reports/[[...path]]/route.ts` and `src/app/NovemberReport.tsx`
 
-Review and copy with permission. Stop on existing files.
-
-| From `postgres-worker/nextjs/` | Default path |
-| --- | --- |
-| `route.ts.template` | `app/reports/[[...path]]/route.ts` |
-| `client.ts.template` | `lib/order-report.ts` |
-| `NovemberReport.tsx.template` | `app/NovemberReport.tsx` |
+**Manual only.** [Default paths][manual]. For `/api/reports`, follow `server/route.md` first. Stop without `reportPath`. For `src/app/`, put app and lib files under `src/` and add one `../` to the worker import. Never overwrite.
 
 Build and type-check. Route tests cover only the shared handler.
 
@@ -361,8 +357,9 @@ If the worker's reply is lost, confirm the original ID and body before running a
 [release]: https://github.com/primitivesystemsdev/examples/releases/tag/postgres-worker-5127c4ed
 [worker]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md
 [handler]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/route.mjs
-[next]: https://github.com/primitivesystemsdev/examples/blob/334ce91582f9d537e8327547127956205feab625/examples/next-postgres/README.md#add-one-app-router-route
-[next-check]: https://github.com/primitivesystemsdev/examples/blob/ade6ee557c8b85df53ae5c99b7c29c8910f79c9a/examples/next-postgres/README.md#lose-the-reply-on-purpose
+[manual]: https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#manual-nextjs-templates
+[next]: https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#connect-report-access
+[next-check]: https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#lose-the-reply-on-purpose
 [local]: https://github.com/primitivesystemsdev/examples/blob/db6034089b4ed56a5ddadde7350c144012befc1c/examples/postgres-worker/README.md#set-up-the-local-database
 [service]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/README.md
 [service-file]: https://github.com/primitivesystemsdev/examples/blob/87ce10ce4675ed6839a35be0d950fa152965374a/examples/postgres-service/service.mjs

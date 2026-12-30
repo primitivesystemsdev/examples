@@ -15,7 +15,7 @@ const ready = {
   id: 'day-1', state: 'ready', rows: 1001, parts: 2, bytes: csv.length, sha256: hash(csv),
 };
 
-function page() {
+function page(receiptPath = base) {
   const urls = new Map();
   const timers = new Map();
   const nodes = [];
@@ -53,13 +53,24 @@ function page() {
     calls.push({ path, ...init });
     const reply = await server.intercept(path);
     if (reply) return reply;
-    if (path === base) return Response.json(ready);
+    if (path === receiptPath) return Response.json(ready);
+    if (!path.startsWith(receiptPath + '/parts/')) return new Response(null, { status: 404 });
     const chunk = chunks[Number(path.split('/').at(-1))];
     return new Response(chunk, {
       headers: { 'content-type': 'text/csv', 'x-part-sha256': hash(chunk) },
     });
   }
   return { host, server, get, nodes, calls, urls, timers };
+}
+
+function assertDownloadRequests(calls) {
+  for (const { path, signal, ...init } of calls) {
+    assert.equal(signal.aborted, false);
+    assert.deepEqual(init, {
+      method: 'GET', mode: 'same-origin', credentials: 'same-origin',
+      cache: 'no-store', redirect: 'manual',
+    });
+  }
 }
 
 test('wait for a ready receipt and a click, then offer the verified Blob as a native link', async () => {
@@ -79,13 +90,7 @@ test('wait for a ready receipt and a click, then offer the verified Blob as a na
   await button.onclick();
   await running;
   assert.deepEqual(calls.map(c => c.path), [base, base + '/parts/0', base + '/parts/1', base]);
-  for (const { path, signal, ...init } of calls) {
-    assert.equal(signal.aborted, false);
-    assert.deepEqual(init, {
-      method: 'GET', mode: 'same-origin', credentials: 'same-origin',
-      cache: 'no-store', redirect: 'manual',
-    });
-  }
+  assertDownloadRequests(calls);
   assert.equal(link.tag, 'a');
   assert.equal(link.hidden, false);
   assert.equal(link.download, 'readings.csv');
@@ -109,12 +114,13 @@ test('wait for a ready receipt and a click, then offer the verified Blob as a na
   assert.deepEqual(nodes, []);
 });
 
-test('resume at part one on a second click, keeping the verified first part', async () => {
-  const { host, nodes, calls, urls, server, get } = page();
+test('resume under an API prefix, keeping the verified first part', async () => {
+  const url = '/api/v1/exports/day-1';
+  const { host, nodes, calls, urls, server, get: appFetch } = page(url);
   server.intercept = path => {
     if (path.endsWith('/parts/1')) throw new Error('private detail');
   };
-  const dispose = mountDownload(host, ready, get);
+  const dispose = mountDownload(host, ready, (path, init) => appFetch('/api/v1' + path, init));
   const [button, link, status] = nodes;
   await button.onclick();
   assert.match(button.textContent, /Resume/);
@@ -125,10 +131,12 @@ test('resume at part one on a second click, keeping the verified first part', as
   server.intercept = () => undefined;
   await button.onclick();
   assert.deepEqual(calls.map(c => c.path), [
-    base, base + '/parts/0', base + '/parts/1', base, base + '/parts/1', base,
+    url, url + '/parts/0', url + '/parts/1', url, url + '/parts/1', url,
   ]);
+  assertDownloadRequests(calls);
   assert.equal(await urls.get(link.href).text(), csv);
   dispose();
+  assert.ok(calls.every(call => call.signal.aborted));
 });
 
 test('a replaced receipt, denied read or redirect cannot produce a save link', async () => {

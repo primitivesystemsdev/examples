@@ -115,6 +115,18 @@ import { mountDownload } from './download.mjs'
 const dispose = mountDownload(document.querySelector('#export'), receipt)
 ```
 
+By default the button reads `/exports/…` with the current session cookie.
+If you mounted the router under `/api/v1`, use this call instead. For bearer
+auth, replace `fetch` with your app’s signed-in fetch that returns the raw
+`Response`. Forward `init` to keep same-origin GETs, manual redirects, no
+caching and cancellation on sign-out.
+
+```js
+const dispose = mountDownload(document.querySelector('#export'), receipt,
+  (path, init) => fetch('/api/v1' + path, init)
+)
+```
+
 The first click downloads the parts. If the connection drops, **Resume
 download** starts with the first missing part. After verification, **Save
 CSV** offers the file for one minute. The link uses bytes already on this

@@ -55,7 +55,9 @@ dependencies = {json.dumps(package.requires)}
     return files
 
 
-def app_files(*, invoice_csv=False):
+def app_files(*, invoice_csv=False, invoice_upload=False):
+    if invoice_csv and invoice_upload:
+        raise ValueError("Choose either the invoice download or upload example.")
     package = distribution("primitive-fastapi-forecast-demo")
     license_text = package.read_text("licenses/LICENSE")
     if not license_text:
@@ -64,9 +66,10 @@ def app_files(*, invoice_csv=False):
     for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py",
                  "calculation.py", "test_jobs.py", "README.md"):
         files[name] = package.locate_file("first_worker/app_jobs/" + name).read_bytes()
-    if invoice_csv:
+    if invoice_csv or invoice_upload:
         files = {"report_jobs/" + name: data for name, data in files.items()}
-        for name in ("invoice_csv.py", "check_invoice_csv.py"):
+        example = "invoice_upload.py" if invoice_upload else "invoice_csv.py"
+        for name in (example, "check_" + example):
             files[name] = package.locate_file("first_worker/" + name + ".txt").read_bytes()
     return files
 
@@ -95,6 +98,11 @@ def main():
         action="store_true",
         help="Create a new folder with report_jobs/, an invoice CSV download and its offline test.",
     )
+    mode.add_argument(
+        "--invoice-upload",
+        action="store_true",
+        help="Create a new folder with report_jobs/, an invoice CSV upload and its offline test.",
+    )
     args = parser.parse_args()
     folder = args.directory
     if folder.parent != Path(".") or folder.name in ("", ".."):
@@ -102,6 +110,8 @@ def main():
 
     if args.invoice_csv:
         files = app_files(invoice_csv=True)
+    elif args.invoice_upload:
+        files = app_files(invoice_upload=True)
     elif args.app_jobs:
         if not folder.name.isidentifier() or keyword.iskeyword(folder.name):
             parser.error("Choose a valid Python package name, for example report_jobs.")
@@ -122,7 +132,7 @@ def main():
     except OSError as error:
         parser.error(f"Cannot create the project directory. {error.strerror}")
     try:
-        if args.invoice_csv:
+        if args.invoice_csv or args.invoice_upload:
             (folder / "report_jobs").mkdir()
         elif not args.app_jobs:
             (folder / "first_worker").mkdir()
@@ -135,6 +145,11 @@ def main():
         print(f"Created {folder}. Review report_jobs/, invoice_csv.py and check_invoice_csv.py.")
         print("From that folder with FastAPI, Pydantic 2 and HTTPX installed, run:")
         print("python3 -EsB -m unittest -v check_invoice_csv")
+        return
+    if args.invoice_upload:
+        print(f"Created {folder}. Review report_jobs/, invoice_upload.py and check_invoice_upload.py.")
+        print("Run the offline check from that folder in your app's Python environment with HTTPX.")
+        print("python3 -EsB -m unittest -v check_invoice_upload")
         return
     if args.app_jobs:
         print(f"Created {folder}. Review {folder}/README.md before adding the router.")

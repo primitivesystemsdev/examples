@@ -1,0 +1,76 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview an invoice import</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none }
+    body { margin: 0; color: #15303b; background: #f2f6f7; font: 1rem/1.5 system-ui, sans-serif }
+    main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem) }
+    h1, h2, p { margin: 0 0 .7rem }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem) }
+    h2 { font-size: 1.3rem }
+    .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-top: 1.5rem }
+    section { padding: clamp(1rem, 3vw, 1.6rem); background: white; border: 1px solid #c3d1d6; border-radius: .9rem; min-width: 0 }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
+    label { font-weight: 600; display: block; margin: .8rem 0 .3rem }
+    textarea, input, button { font: inherit; max-width: 100%; color: inherit }
+    textarea, code { display: block; width: 100%; font: .94rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; padding: .55rem }
+    textarea { border: 1px solid #71858c; border-radius: .4rem; resize: vertical }
+    code { background: #eff3f6 }
+    button { min-height: 2.8rem; border: 0; border-radius: .45rem; margin-top: .7rem; color: white; background: #006156; padding: .65rem 1rem; font-weight: 650 }
+    button:disabled { background: #e6ecef; color: #52616b }
+    :focus-visible { outline: 3px solid #1858ba; outline-offset: 3px }
+    [role=status]:not(:empty) { background: #ebf7f5; border-left: .3rem solid #00746a; padding: .8rem; margin-top: 1rem }
+    li { overflow-wrap: anywhere }
+  </style>
+  <script type="module" src="{% static 'django_csv_import/preview.mjs' %}"></script>
+</head>
+<body>
+<main>
+  <h1>Preview an invoice import</h1>
+  <p>Used <strong>Upload once</strong>? <a href="/imports/">Check a direct import</a>.</p>
+  <p>Use synthetic invoices. The worker saves a preview. Only your confirmation imports the rows.</p>
+  <noscript>Enable JavaScript to prepare or check a preview.</noscript>
+  {% csrf_token %}
+  <div class="panels">
+    <section aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">Check a saved preview</h2>
+      <p>Lost the reply? Stay signed in to the same account and paste your two saved lines. Checking only reads this receipt.</p>
+      <label for="receipt">Request ID and SHA-256, one per line</label>
+      <textarea id="receipt" autocomplete="off" autocapitalize="off" spellcheck="false" rows="5" disabled></textarea>
+      <button id="check" type="button" disabled>Check receipt</button>
+      <p id="status" role="status" tabindex="-1"></p>
+      <div id="pickup" hidden>
+        <p>With approval, run this once in your development project if no worker is active. It picks up the oldest compatible request across all users, including direct imports. Then check the receipt again.</p>
+        <code>python {% if invoice_local_demo %}-m django_csv_import.try_local{% else %}manage.py{% endif %} import_invoice_csv</code>
+      </div>
+      <ul id="details" hidden></ul>
+      <fieldset id="decision" hidden disabled aria-label="Confirm this preview">
+        <label><input type="checkbox" id="approved" autocomplete="off"> I reviewed this request, file digest and result for my account. Import every row, including unmatched invoices.</label>
+        <button id="confirm" type="button" disabled>Import reviewed rows</button>
+      </fieldset>
+    </section>
+    <section aria-labelledby="start-heading">
+      <h2 id="start-heading">Start a new preview</h2>
+      <p>Only for a new file. <a href="{% static 'django_csv_import/invoices.csv' %}" download>Download five sample invoices</a> or choose a UTF-8 CSV up to 500 rows and 65,536 bytes.</p>
+      <fieldset id="fresh" disabled aria-labelledby="start-heading">
+        <label for="csv">Invoice CSV</label>
+        <input type="file" id="csv" accept=".csv,text/csv" autocomplete="off">
+        <button id="prepare" type="button" disabled>Prepare locally</button>
+        <div id="save" hidden>
+          <label for="pair">Copy both lines before sending</label>
+          <textarea id="pair" readonly rows="5" autocomplete="off" spellcheck="false"></textarea>
+          <label><input type="checkbox" id="saved" autocomplete="off"> I saved both lines outside this tab and kept the file.</label>
+          <button id="send" type="button" disabled>Send for preview only</button>
+        </div>
+      </fieldset>
+      <p id="notice" role="status"></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

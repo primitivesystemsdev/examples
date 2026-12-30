@@ -96,10 +96,10 @@ test('check a #654 manual request without recreating or running it', (t) => {
   const input = '[50, 75, 125]\n';
   const sample = join(cwd, 'sample.json');
   writeFileSync(sample, input);
-  const check = (id = 'october') => execFileSync(process.execPath, [
-    fileURLToPath(new URL('check-original.mjs', import.meta.url)), id, spec, 'sample.json'
+  const check = (id = 'october', ...flags) => execFileSync(process.execPath, [
+    fileURLToPath(new URL('check-original.mjs', import.meta.url)), ...flags, id, spec, 'sample.json'
   ], { cwd, encoding: 'utf8', timeout: 5000, stdio: 'pipe' });
-  const refused = (id) => assert.throws(() => check(id), {
+  const refused = (id, ...flags) => assert.throws(() => check(id, ...flags), {
     status: 1, stdout: '', stderr: /Request unconfirmed/
   });
 
@@ -116,6 +116,8 @@ test('check a #654 manual request without recreating or running it', (t) => {
     db.prepare('INSERT INTO requests(id,binding,input) VALUES (?,?,?)').run('october', job, input);
     const before = readFileSync(path);
     assert.deepEqual(JSON.parse(check()), { id: 'october', status: 'pending' });
+    const readResult = () => check('october', '--result');
+    assert.throws(readResult, { status: 1, stdout: '', stderr: /Request pending/ });
     refused('november');
     writeFileSync(sample, input.trimEnd());
     refused();
@@ -133,8 +135,22 @@ test('check a #654 manual request without recreating or running it', (t) => {
     const result = '{"count":3,"total":250}';
     db.prepare('UPDATE requests SET result=?, sha256=?').run(result, hash('sha256', result));
     assert.deepEqual(JSON.parse(check()), { id: 'october', status: 'succeeded' });
+    const completed = readFileSync(path);
+    assert.equal(readResult(), result + '\n');
+    refused('november', '--result');
+    writeFileSync(sample, '[50, 75, 126]\n');
+    refused('october', '--result');
+    writeFileSync(sample, input);
+    writeFileSync(entry, edited);
+    writeFileSync(join(queue, 'job.json'), JSON.stringify({ spec, sha256: hash('sha256', edited) }));
+    refused('october', '--result');
+    writeFileSync(entry, source);
+    writeFileSync(join(queue, 'job.json'), job);
+    assert.equal(readResult(), result + '\n');
+    assert.deepEqual(readFileSync(path), completed);
     db.exec("UPDATE requests SET result='{}'");
     refused();
+    refused('october', '--result');
   } finally {
     db.close();
   }

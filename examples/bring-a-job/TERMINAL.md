@@ -2,7 +2,7 @@
 
 Start with a finished TypeScript calculation. Use the result you already saved as the test for one development run. You can do this without cloning the examples repository.
 
-**Already tried to submit, even if you got no reply?** [Read the original records](#read-the-original-records). Don't submit again. If you lost an upload reply, check the active version in the project before doing anything else.
+**Already tried to submit, even if you got no reply?** [Read the original records](#read-the-original-records). Don't submit again. If you lost an upload reply **before any run attempt**, [check the recorded version](#check-an-interrupted-upload).
 
 ## Start with the local match
 
@@ -112,7 +112,7 @@ trial="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/termi
 records="$HOME/measure-trial"
 ```
 
-Read the saved answer without running the calculation again. On a failed read, check the original ID, worker and input file. Don't save a new request. If the records directory already exists, stop and check what's in it.
+Read the saved answer without running the calculation again. Two exports can agree on one sample. The first check compares your worker’s recorded source hash and named export with the staged source and wrapper, even after the build adds files. On a failed read, check the original ID, worker and input file. Don't save a new request. If the records directory already exists, stop and check what's in it.
 
 ```sh
 (
@@ -124,6 +124,27 @@ Read the saved answer without running the calculation again. On a failed read, c
   test -s "$stage/comparison.json"
   test -s "$scratch/validate.json"
   test -s "$scratch/preview.json"
+  node -e '
+    const {readFileSync, lstatSync} = require("node:fs")
+    const {dirname, join} = require("node:path")
+    const {hash} = require("node:crypto")
+    const [worker, stage] = process.argv.slice(1)
+    const read = path => {
+      if (!lstatSync(path).isFile()) process.exit(1)
+      return readFileSync(path)
+    }
+    try {
+      if (!lstatSync(stage).isDirectory() || !lstatSync(join(stage, "jobs")).isDirectory()) process.exit(1)
+      const {spec, sha256} = JSON.parse(read(join(dirname(worker), "job.json")))
+      const proof = JSON.parse(read(join(stage, "comparison.json")))
+      const fn = spec.split("#")[1]
+      if (!fn || typeof proof.name !== "string" || !/^[a-z][a-z0-9-]{0,30}$/.test(proof.name) || proof.sourceSha256 !== sha256) process.exit(1)
+      const entry = read(join(stage, "jobs", proof.name + ".ts"))
+      if (hash("sha256", read(join(stage, "jobs/calculation.ts"))) !== sha256 ||
+          hash("sha256", entry) !== proof.entrySha256 ||
+          !entry.toString().startsWith(`import { ${fn} as calculate } from "./calculation.ts";\n`)) process.exit(1)
+    } catch { process.exit(1) }
+  ' "$worker" "$stage" || { echo 'Stop. Check the original worker, export and stage.' >&2; exit 1; }
   answer=$(node "$worker" result-checked "${local_id:?}" < "${input_file:?}") || exit 1
   mkdir -m 700 "${records:?}" || exit 1
   cp "$stage/comparison.json" "$records/"
@@ -245,7 +266,7 @@ If the plan expires **before any upload attempt**, leave its records intact. In 
 )
 ```
 
-If the upload fails or you’re unsure whether it went through, stop and check deployment history and the active version. Don't repeat the upload to recreate a file.
+If the upload fails or you’re unsure whether it went through, stop and [check the recorded version](#check-an-interrupted-upload). Don't repeat the upload to recreate a file.
 
 ## Review one run
 
@@ -396,3 +417,51 @@ Return to the trusted app root. Set `worker`, `local_id` and `input_file` to the
 Expect `{"mode":"local","status":"restored","hostedResult":"unverified"}`. The script checks the exact input and answer against the accepted review, then creates a private `result.json` without replacing an existing file. The receipt doesn't identify the local worker request. Use your original ID even if another request returned the same value.
 
 Repeat only the [read check](#read-the-original-records) with a development Read key to compare the hosted answer. If anything fails, keep the original records and reconcile the request in Runs.
+
+## Check an interrupted upload
+
+Only use this **before any run attempt**. Wait for the CLI to exit. If `trial.sqlite` already exists, [read the original records](#read-the-original-records) instead. A lost terminal reply can leave a complete `deployed.json` in the original records folder. If the original shell, review hashes, receipt or approved plan ID is missing, stop and reconcile in deployment history. Two uploads can have the same digest. Never reconstruct a receipt from the jobs list or repeat the upload to get one.
+
+With permission to read the project, keep the original shell, records and upload profile. Replace `PLAN_ID` with the ID you approved. This reads the project's current job list and checks the saved receipt without uploading, activating or running anything.
+
+```sh
+(
+  set +x
+  unset JOBS_API_KEY
+  set -o pipefail
+  test "${JOBS_API_URL:?}" = https://primitivesystems.dev &&
+  test ! -L "${records:?}" && test ! -e "$records/trial.sqlite" && test ! -L "$records/trial.sqlite" &&
+  test -f "$records/preview.json" && test ! -L "$records/preview.json" &&
+  test -f "$records/deployed.json" && test -s "$records/deployed.json" && test ! -L "$records/deployed.json" &&
+  "${cli:?}" jobs --profile "${upload_profile:?}" --project "${JOBS_PROJECT_ID:?}" --environment development --json |
+  node -e '
+    const {ok} = require("node:assert/strict"), fs = require("node:fs")
+    const [dir, plan, project, profile] = process.argv.slice(1)
+    const read = file => JSON.parse(fs.readFileSync(file, "utf8"))
+    try {
+      const p = read(dir + "/preview.json"), d = read(dir + "/deployed.json"), list = read(0)
+      ok(/^plan_[a-f0-9]{32}$/.test(plan) && p.planId === plan && d.planId === plan)
+      ok(p.schemaVersion === 1 && p.mode === "offline" && p.backend === "local-process")
+      ok(typeof p.name === "string" && /^[a-z][a-z0-9-]{0,30}$/.test(p.name) && typeof p.digest === "string" && /^[a-f0-9]{64}$/.test(p.digest))
+      ok(Number.isInteger(p.timeoutSeconds) && p.timeoutSeconds >= 30 && p.timeoutSeconds <= 3600)
+      ok(p.operation === "deploy" && p.status === "preview" && p.maxAttempts === 1)
+      ok(d.operation === "deploy" && d.status === "active" && typeof d.versionId === "string" && /^ver_[a-f0-9]{32}$/.test(d.versionId))
+      ok(p.target.baseUrl === "https://primitivesystems.dev" && d.scope.baseUrl === p.target.baseUrl)
+      ok(p.target.projectId === project && p.target.environment === "development")
+      for (const r of [d, list]) {
+        ok(r.schemaVersion === 1 && r.mode === "hosted" && r.backend === "aws")
+        ok(r.scope.backend === "aws" && r.scope.projectId === project && r.scope.environment === "development" && r.scope.profile === profile)
+      }
+      ok(list.operation === "jobs" && list.status === "read" && !list.nextCursor)
+      const jobs = list.items.filter(j => j.name === p.name)
+      ok(d.name === p.name && d.digest === p.digest && jobs.length === 1 && jobs[0].activeVersionId === d.versionId)
+      const active = jobs[0].versions.filter(v => v.active === true)
+      ok(active.length === 1 && active[0].id === d.versionId && active[0].digest === p.digest &&
+        active[0].timeoutSeconds === p.timeoutSeconds && active[0].maxAttempts === 1)
+    } catch { process.exit(1) }
+  ' "$records" 'PLAN_ID' "$JOBS_PROJECT_ID" "$upload_profile" &&
+  echo 'The recorded version is active.'
+)
+```
+
+Only exit 0 with `The recorded version is active.` confirms that exact version at the time of the check. Continue at [Review one run](#review-one-run) with the original files and separate approval. On any other result, including an empty or partial file, stop and check deployment history. If you might have submitted, [read the original records](#read-the-original-records) instead.

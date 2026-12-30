@@ -47,19 +47,29 @@ function check(id, spec, inputFile) {
     assert(row);
     if (row.result === null) {
       assert(row.sha256 === null);
-      return { id, status: 'pending' };
+      return { receipt: { id, status: 'pending' } };
     }
     assert(row.result.length <= 262144 && hash('sha256', row.result) === row.sha256);
-    JSON.parse(Buffer.from(row.result).toString('utf8'));
-    return { id, status: 'succeeded' };
+    const result = Buffer.from(row.result).toString('utf8');
+    JSON.parse(result);
+    return { receipt: { id, status: 'succeeded' }, result };
   } finally {
     db.close();
   }
 }
 
 try {
-  assert(process.argv.length === 5);
-  console.log(JSON.stringify(check(...process.argv.slice(2))));
+  const args = process.argv.slice(2);
+  const showResult = args[0] === '--result';
+  if (showResult) args.shift();
+  assert(args.length === 3);
+  const { receipt, result } = check(...args);
+  if (!showResult) console.log(JSON.stringify(receipt));
+  else if (receipt.status === 'succeeded') console.log(result);
+  else {
+    console.error('Request pending. No saved result yet.');
+    process.exitCode = 1;
+  }
 } catch {
   console.error('Request unconfirmed. Check the original folder, ID, function and input before continuing.');
   process.exitCode = 1;

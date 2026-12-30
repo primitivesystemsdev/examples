@@ -638,8 +638,8 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesyste
 | --- | --- |
 | Finish a TypeScript calculation or a CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
 | Return 202 from Node or Next.js and read live PostgreSQL orders in a separate process | [`first-postgres-worker`](skills/first-postgres-worker/SKILL.md) |
-| Keep your sign-in and finish an approved invoice report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
-| Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
+| Resume a FastAPI CSV download from a saved PostgreSQL export | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
+| Import a Django invoice CSV in one transaction and check a lost reply | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 | Approve a local forecast in Vercel AI SDK Chat and read the result after closing the tab | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
@@ -656,20 +656,20 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/07dcf8139bfa14a3fd50f174980e72bed6ba1d0b/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/47d9889ee033aaef69d38627491bc24dd8dd6709/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@07dcf8139bfa14a3fd50f174980e72bed6ba1d0b --list --no-telemetry
+  add primitivesystemsdev/examples@47d9889ee033aaef69d38627491bc24dd8dd6709 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=07dcf8139bfa14a3fd50f174980e72bed6ba1d0b
+rev=47d9889ee033aaef69d38627491bc24dd8dd6709
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```

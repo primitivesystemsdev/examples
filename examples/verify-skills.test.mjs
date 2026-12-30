@@ -39,7 +39,9 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref152 = "34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8";
-const guide152 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide152 = name => ["first-fastapi-worker", "first-postgres-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.52.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const ref151 = "4e4f286ee66088bc152a34d321043675c6d1cff9";
 const guide151 = name => ["first-fastapi-worker", "first-postgres-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.51.0.txt", import.meta.url)
@@ -1010,10 +1012,19 @@ test("an existing Next.js reports page can keep its URL", () => {
   const released = readFileSync(guide151(name), "utf8");
   assert.ok(released.includes("first-worker@0.70.0 --plan-next-report"));
   assert.ok(released.includes("first-worker@0.70.0 --init --postgres --nextjs"));
-  const plan = current.indexOf("first-worker@0.71.0 --plan-next-report");
+  const fitted = readFileSync(guide152(name), "utf8");
+  assert.ok(fitted.includes("first-worker@0.71.0 --plan-next-report"));
+  assert.ok(fitted.includes("first-worker@0.71.0 --init --postgres --nextjs --fit-app"));
+  const plan = current.indexOf("first-worker@0.73.0 --plan-next-report --json");
   const init = current.indexOf("first-worker@0.71.0 --init --postgres --nextjs --fit-app");
   assert.ok(plan > current.indexOf("## Add the files for a separate report queue") && init > plan);
-  assert.match(current.slice(plan, init), /PLAN_REPORTS[\s\S]*PLAN_API_REPORTS[\s\S]*REFUSED_/);
+  const decision = current.slice(plan, init);
+  for (const field of ["schemaVersion: 1", "stop: true", "setupAuthorized: false", "ok: true",
+    'workerStatus: "missing"', "Skip setup on `existing`", "REFUSED_", "After approval"]) {
+    assert.ok(decision.includes(field), field);
+  }
+  assert.match(decision, /PLAN_REPORTS[\s\S]*PLAN_API_REPORTS/);
+  assert.ok(Buffer.byteLength(current) + 334 <= 32768);
   assert.ok(current.includes("/api/reports") && current.includes("src/app/"));
   assert.ok(current.includes("reportPath"));
   const offline = readFileSync(new URL("../docs/offline-skills.md", import.meta.url), "utf8");
@@ -1033,6 +1044,8 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
 
   const file = join(project, ".claude", "skills", name, "SKILL.md");
   const changed = readFileSync(file);
+  cpSync(guide152(name), file);
+  assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide151(name), file);
   assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide150(name), file);
@@ -1091,13 +1104,31 @@ test("new FastAPI installs use the extension that preserves a sibling module", (
   assert.ok(previous.includes("git+https://github.com/" + repo + "@" + commit + "' primitive-fastapi-worker demo"));
   assert.ok(previous.includes("gh extension install " + repo + " --pin v1.7.1"));
   assert.ok(previous.includes("v1.7.0 (`ce1f8237`)"));
-  const current = "7edcb5689744ee44728e74a694b26f3cc798b474";
-  assert.ok(guide.includes("git+https://github.com/" + repo + "@" + current + "' primitive-fastapi-worker demo"));
-  assert.ok(guide.includes("gh extension install " + repo + " --pin v1.11.0"));
-  assert.ok(guide.includes("primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl"));
+  const prior = readFileSync(guide152("first-fastapi-worker"), "utf8");
+  assert.ok(prior.includes("gh extension install " + repo + " --pin v1.11.0"));
+  assert.ok(prior.includes("primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl"));
+  const uvx = "7edcb5689744ee44728e74a694b26f3cc798b474";
+  assert.ok(guide.includes("git+https://github.com/" + repo + "@" + uvx + "' primitive-fastapi-worker demo"));
+  assert.ok(guide.includes("gh extension install " + repo + " --pin v1.12.0"));
+  assert.ok(guide.includes(repo + "/blob/d05e0dd3f2b34780061a9a15c0b0a8937310ab74/README.md#install"));
   assert.ok(guide.includes("return Jobs(database).work_approved(owner, key, revision, batch)"));
   const wheel = guide.split("#### Generate the router from a wheel")[1].split("report_jobs --app-jobs")[0];
   assert.match(wheel, /Stop if creating or copying .+ could hide `report_jobs\.py`/);
+});
+
+test("the two FastAPI invoice setups run the same private download check", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const demo = guide.split("### Download an invoice CSV")[1].split("\n### ")[0];
+  const wheel = "primitive_fastapi_forecast_demo-0.0.10-py3-none-any.whl";
+  const hash = "341f5694b53f8664edc27644a947001ac5b091ca775d064b2d9c2d91952817e5";
+  assert.ok(demo.startsWith("\n\nExisting queue? Skip setup."));
+  assert.ok(demo.includes("gh fastapi-worker init-invoice-csv"));
+  assert.ok(demo.includes("python-worker-27d71644/" + wheel));
+  assert.ok(demo.includes("wheel=" + wheel) && demo.includes(hash));
+  assert.ok(demo.includes("invoice-demo --invoice-csv"));
+  assert.equal(demo.split("python3 -EsB -m unittest -v check_invoice_csv").length - 1, 2);
+  const router = guide.split("#### Generate the router from a wheel")[1].split("report_jobs --app-jobs")[0];
+  assert.ok(router.includes("wheel=" + wheel) && router.includes(hash));
 });
 
 test("check the FastAPI router source separately from installed GitHub copies", t => {
@@ -1116,6 +1147,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide152("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide151("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);

@@ -70,7 +70,7 @@ Time monthly jobs through the final save on representative data in an approved t
 | Needs longer, fits well inside 30 minutes and the month is final | Use [closed-month mode](#run-a-closed-month-report) |
 | Takes longer and the month can still change | Stop. Shorten it to fit the default mode or wait until the month is final |
 
-A month is final here only when orders, payments and refunds are frozen for all accounts. The calendar alone doesn't prove that, since a November order can be refunded in December. Ask the data owner.
+Ask the data owner. A month is final only when orders, payments and refunds are frozen for all accounts. November orders can still be refunded in December.
 
 Choose something else in these cases.
 
@@ -147,17 +147,19 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 ## Add the files for a separate report queue
 
-Get permission for downloads, edits or commands. Use a trusted app package or empty private trial folder. Existing `postgres-worker/`? Review it and skip setup. Use Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
+Get permission for downloads, edits and commands. Trusted app or empty private trial only. Existing `postgres-worker/`? Skip setup. Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
 
-New monthly report? Plan in the Next.js 16 TypeScript package with npm 11 (`app/` or `src/app/`, never both). This reads names only.
+Monthly report? Plan in the Next.js 16 TypeScript package serving the page (`app/` or `src/app/`, never both). npm 11, names only.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json
 ```
 
-Reserve `/reports` (`PLAN_REPORTS`) or keep the page and reserve `/api/reports` (`PLAN_API_REPORTS`), including children. Check middleware, proxy, redirects, page extensions, rewrites and callers. Stop on `REFUSED_*` (exit 2), errors, conflicts, base paths or trailing slashes. Never bypass refusal.
+Omit `--json` for text. Agents need one JSON object with `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`. Show paths and `review` only on exit 0, `ok: true`, `workerStatus: "missing"`. Skip setup on `existing`. Stop on `REFUSED_*` (exit 2) or any mismatch.
 
-Choose **one** generator here. Manual Next.js alternative [0.70.0][manual].
+Reserve `/reports` (`PLAN_REPORTS`) or keep the page and use `/api/reports` (`PLAN_API_REPORTS`), including children. Check middleware, proxy, redirects, page extensions, rewrites and callers. Stop on conflicts, base paths or trailing slashes.
+
+After approval choose **one** generator. [Manual Next.js 0.70.0][manual].
 
 | Project | npm 11 | [gh first-worker v1.16.0][gh] |
 | --- | --- | --- |
@@ -165,17 +167,17 @@ Choose **one** generator here. Manual Next.js alternative [0.70.0][manual].
 | [TanStack Start](#connect-tanstack-start), React file routes under `src/routes/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --tanstack` | `gh first-worker postgres --tanstack` |
 | Plain Node.js or a disposable CLI trial | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres` | `gh first-worker postgres` |
 
-Setup creates only [`postgres-worker/`][worker]. No active route, driver install or DB access.
+Only [`postgres-worker/`][worker] is created. No active route, driver or DB access.
 
-Plain Node only. Extract `postgres-worker.zip` from [the release][release] in an empty folder after checking SHA-256 `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
+Plain Node only. Unzip [postgres-worker.zip][release] in an empty folder after checking SHA-256 `babd5972d7c3e385b8210edd0f8f2abba6ebfbbf1501553351b6b062b27f473c`.
 
-Review files. Test offline from the parent. Stop on failure.
+Review and test offline from the parent. Stop on failure.
 
 ```sh
 node --test postgres-worker/server/route.test.mjs
 ```
 
-With approval, install `pg` 8.23.1 per **From the ZIP** in `postgres-worker/server/README.md`. Use an approved disposable database. Stop before submission. Skip generic submissions for approval flows. Choose CLI or HTTP for short trials. [Set up closed months](#run-a-closed-month-report) first. Keep pickup stopped until confirmation.
+With approval install `pg` 8.23.1 per **From the ZIP** in `postgres-worker/server/README.md`. Use an approved disposable DB. Stop before submitting. Skip generic saves for approval flows. Short trials use CLI or HTTP. [Set up closed months](#run-a-closed-month-report) first. Keep pickup stopped until confirmation.
 
 ## Connect private app access
 
@@ -200,7 +202,7 @@ export async function reports(request) {
 
 Keep `postgres-worker/` at the package root. Use Node.js, `pg` and dev `@types/pg`. [Connect access][next] first. Import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool` at the printed path (default `lib/report-access.ts`).
 
-**Fitted.** Setup rechecks paths. Skip manual edits. Keep imports and `reportPath` unchanged. With permission, copy reviewed `postgres-worker/nextjs/` templates to free printed paths. Quote shell paths. For `src/app/reports/page.tsx`:
+**Fitted.** Setup rechecks paths. Keep imports and `reportPath`. With permission copy reviewed `postgres-worker/nextjs/` templates unchanged to free printed paths. Quote shell paths. For `src/app/reports/page.tsx`:
 
 - `src/lib/report-access.ts` and `src/lib/order-report.ts`
 - `src/app/api/reports/[[...path]]/route.ts` and `src/app/NovemberReport.tsx`

@@ -45,6 +45,21 @@ const databasePreview = {
   next: "To save a test job, get separate approval for a disposable local database. For a new demo, follow README.md and SERVICE.md in postgres-worker/server/.",
 };
 
+// A plan for an existing app. The generic database preview starts in an empty folder.
+export const nextReport = {
+  recovery: "Already tried saving? Skip planning and setup. Keep the original route and database. " +
+    "As the same user in the same account, call await orderReport(id, month).confirm() with the original ID and month. " +
+    "In the November demo leave the box unchecked and choose Check report. Never resubmit or paste IDs here.",
+  before: "For a new report, ask before downloading or running the CLI. Use the trusted Next.js 16 TypeScript App Router package, " +
+    "npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The planner reads names only and writes no project files.",
+  plan: `${cli("0.71.0")} --plan-next-report`,
+  refused: "On REFUSED_* (exit 2), an error or unfamiliar output, stop. Do not run setup.",
+  found: "If the Worker line says found, keep the worker and skip setup even with a route plan.",
+  missing: "If the Worker line says missing with PLAN_REPORTS (/reports) or PLAN_API_REPORTS (/api/reports), " +
+    "review rewrites, middleware and existing callers. Ask separately before creating inactive templates. " +
+    "https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/next-postgres/README.md#add-one-app-router-route",
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

@@ -6,7 +6,7 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Read the [plugin files](https://github.com/primitivesystemsdev/examples/tree/main/plugins/worker-planner), [server source](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/server.mjs) and [published URL and checksum](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/server.json). Check that the record names `primitive-worker-planner-1.3.1.mcpb`. Keep organization policies and folder trust checks in place. To check the files yourself before running the server, use the [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-a-coding-agent) instead.
+Read the [plugin files](https://github.com/primitivesystemsdev/examples/tree/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/plugins/worker-planner), [server source](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/server.mjs) and [published URL and checksum](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/server.json). Check that the record names `primitive-worker-planner-1.3.1.mcpb`. Keep organization policies and folder trust checks in place. To check the files yourself before running the server, use the [manual setup](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/README.md#connect-a-coding-agent) instead.
 
 ## Install
 

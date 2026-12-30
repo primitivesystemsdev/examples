@@ -6,7 +6,7 @@ Try both cases in **JetBrains AI Assistant** with Junie in the IDE. You need no 
 
 ## Connect just this project
 
-Start with Node 22.24.0 or newer, the unsigned [Worker Planner](../examples/worker-planner/README.md#get-the-files) 1.3.1 bundle and its matching `connect.mjs`. Check the versions before downloading and ask permission first. Follow your organization’s rules and stop if only an older version is available. Review both files. Compare their SHA-256 digests before unpacking or running anything.
+Start with Node 22.24.0 or newer, the unsigned [Worker Planner](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/README.md#get-the-files) 1.3.1 bundle and its matching `connect.mjs`. Check the versions before downloading and ask permission first. Follow your organization’s rules and stop if only an older version is available. Review both files. Compare their SHA-256 digests before unpacking or running anything.
 
 ```text
 ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1  primitive-worker-planner-1.3.1.mcpb

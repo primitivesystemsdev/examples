@@ -21,6 +21,25 @@ Invoice 5,001 repeats invoice 1. Its record starts on line 10,002 because the fi
 
 [Preview your own file](../README.md#preview-your-own-invoice-file-before-importing) or try the sample below.
 
+## What if the reply disappears after row 500?
+
+From `examples/csv-import-worker` in a full checkout, use the same parser setup above.
+[Run this without a checkout](../../../docs/csv-batch-worker.md#will-retrying-the-first-batch-import-invoice-501) if you prefer.
+
+```sh
+node stream/try-approval.mjs
+```
+
+[The trial](try-approval.mjs) imports 501 synthetic invoices with multiline notes.
+It discards the first reply and asks the worker to check the saved range
+in a new process. Billing already has 500 invoices. Repeating `demo:0:500`
+leaves the SQLite file unchanged. Only the next approval, `demo:500:501`,
+adds the last invoice. Expect 125,751 cents in total.
+
+The trial checks every invoice and removes its temporary folder.
+It accepts no real upload. For an existing import, keep your original files
+and review the saved progress below.
+
 ## Retry one approved batch
 
 If the first 500 invoices committed and the reply went missing, repeating `work --once` can import the *next* 500. Use [approval.mjs](approval.mjs) when an operator needs to approve each batch separately. Repeating the same approval checks saved progress and stops once that range is covered.

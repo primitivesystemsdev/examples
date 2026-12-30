@@ -10,6 +10,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0
 
 Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
+**First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source).
+
 **First SvelteKit report?** [Check what happens after the tab closes](#check-a-sveltekit-latency-report).
 
 **First Next.js worker?** [Check where a monthly orders route fits](#plan-a-monthly-report-in-nextjs) before adding files.
@@ -617,6 +619,34 @@ Show path and nextCheck. Stop before uploading or running anything.
 ```
 
 Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. If an existing queue meets the deadline, change `existingQueueMeetsDeadline` to `true` in either example. Both return `existing_queue`.
+
+## Try a Python worker from source
+
+Do the app and worker share one private disk, or do they share PostgreSQL? The answer changes what you can recover after a restart.
+
+These optional examples need a [source build](#build-from-source) of 1.7.0. Older versions can still recommend a location using the same seven facts. Omit `exampleFor` on 1.6.0 or earlier. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
+
+**Already pressed Save?** Skip setup. For a [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), check the same request as the original owner. For a [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), open the original account with the same SQLite file and choose **Check again**.
+
+A new FastAPI export uses private readings and produces a 2 MiB CSV. A response timeout should leave a request the worker can still pick up.
+
+```text
+Call only choose_worker_placement with these facts. Show the plan and stop before any setup.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"large","data":"sensitive","exampleFor":"fastapi_csv"}
+```
+
+Expect `database_queue`. The example tests the real process against a disposable PostgreSQL database. The app checks both CSV parts, then confirms that cleanup kept the receipt. [Review the test and the Railway setup](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/RAILWAY.md).
+
+A new NiceGUI app and its worker share a private, persistent disk on one machine. The calculation is small but needs to survive a server restart.
+
+```text
+Call only choose_worker_placement with these facts. Show the plan and stop before any setup.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"nicegui_invoice"}
+```
+
+Expect `local_worker`. The [locked example](https://github.com/primitivesystemsdev/examples/releases/tag/nicegui-invoice-69663cf1) uses the same request ID for two accounts. North needs two invoices and South needs three.
+
+Both options return instructions in `example`. They run nothing. Choose just one, omit `includeExample` and review the steps before running anything.
 
 ## Use your own timings
 

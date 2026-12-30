@@ -10,12 +10,14 @@ export const placementInput = z.strictObject({
   jobSize: z.enum(["small", "large", "unknown"])
     .describe("small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt."),
   data: z.enum(["non_sensitive", "sensitive", "unknown"]).describe("Sensitivity of the job's data. Send only this label, never the data."),
-  exampleFor: z.enum(["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills"]).optional()
+  exampleFor: z.enum(["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice"]).optional()
     .describe("Only on explicit request. Omit includeExample. " +
       "nextjs_monthly is a Next.js 16 monthly orders plan. Adds nextReport only for database_queue, calculation other and small or unknown jobSize. " +
       "sveltekit_latency is a first SvelteKit latency report. Adds svelteReport only for local_worker or compare_hosted with standalone_typescript, small and non_sensitive. " +
       "fastify_approved adds fastifyReport for an approved build snapshot only on local_worker with standalone_typescript, small and non_sensitive. " +
-      "postgres_bills is a synthetic PostgreSQL overdue bills trial. Adds example only for database_queue with other, small and non_sensitive."),
+      "postgres_bills is a synthetic PostgreSQL overdue bills trial. Adds example only for database_queue with other, small and non_sensitive. " +
+      "fastapi_csv is a synthetic FastAPI and PostgreSQL CSV export test. Adds example only for database_queue with other, any jobSize and any data label. " +
+      "nicegui_invoice is a synthetic NiceGUI and SQLite invoice match. Adds example only for local_worker with other, small and any data label."),
   includeExample: z.boolean().optional()
     .describe("Set true only when the user wants a synthetic walkthrough for local_worker, database_queue or compare_hosted. Returns fixed instructions and runs nothing. Omit for a decision alone."),
 });

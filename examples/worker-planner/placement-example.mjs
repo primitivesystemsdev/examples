@@ -131,6 +131,51 @@ export const svelteReports = {
   },
 };
 
+const readings = "https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/";
+
+export const fastapiCsv = {
+  existingJob: "If a save may have succeeded, skip this trial and never POST again to check. " +
+    "As the original owner, use GET /exports/{key} with the exact original ID on the original app and database. Do not paste the ID here. " +
+    "If pending, check the original worker. Stop on an error, mismatch or 404, which can mean lost access or a missing record.",
+  before: "For a new synthetic trial, ask permission to use a checkout at the revision linked below, download packages, " +
+    "create and drop a test schema and let the test run one short-lived worker. Use macOS or Linux, Python 3.11+ with SQLite and uv.",
+  review: `Read ${readings}RAILWAY.md#check-pickup-locally and review ${readings}test_live_service.py before running it.`,
+  setup: "In python/ of that checkout, privately set TEST_REPORT_DSN for this test only. Use a disposable PostgreSQL database " +
+    "and a role that can create and drop a schema. Never use an app database or paste the connection string here. With approval, run the test once.",
+  test: "uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 --with 'psycopg[binary]==3.3.11' " +
+    "python -EB -m unittest -v postgres_reports.readings.test_live_service",
+  expected: "Expect test_build_expire_and_stop to pass. A skipped test verifies nothing. It checks all 1,001 rows through fresh FastAPI instances, " +
+    "then checks that expiry deletes the parts and keeps the receipt, and that the worker stops on SIGTERM.",
+  limits: "Use synthetic data only. HTTP calls stay in memory, so a pass does not test your sign-in, data or a deployed worker. " +
+    "A hard stop can leave the test schema behind. Exports above 200,000 rows end as too_large. Downloads close 24 hours after completion.",
+  next: `Optional after a pass. ${readings}RAILWAY.md#make-a-worker-directory shows how to stage worker files for Railway. ` +
+    "Ask before copying files, then stop. Starting or deploying the service needs separate approval because it can act on every owner's requests.",
+};
+
+export const niceguiInvoice = {
+  existingJob: "Already chose Save request or missed the reply? Skip setup and do not save again. " +
+    "In the original folder with the original matches.db, reopen the same account and choose Check again for match-125. " +
+    "If the page is closed, reconnect to the original app. Only start a stopped server. Use the command below for North or replace north with south. Opening the page never submits work. " +
+    "Stop on an error, a mismatch, a missing database or No saved request. For any other job, check its exact ID in the original app and stop.",
+  confirm: ".venv/bin/python invoice.py serve matches.db north",
+  before: "For a new synthetic trial, ask permission to download files and packages into a fresh private folder and run a local app and worker. " +
+    "Use macOS or Linux, Python 3.14 and uv on one machine with a private persistent disk.",
+  review: "Download the archive and its checksum from https://github.com/primitivesystemsdev/examples/releases/tag/nicegui-invoice-69663cf1 " +
+    "and verify the archive before extracting. The SHA-256 of nicegui-invoice.zip must be e458106543a1f7435aec03bff68948142519e363a0471d4e31d6e44cb13f0803. Stop on a mismatch. In the extracted app folder, review README.md, pyproject.toml, uv.lock, invoice.py and match.py. " +
+    "The next command is for a new queue only. Stop if matches.db exists or any step fails.",
+  setup: "[ ! -e matches.db ] && uv sync --locked --no-build --python 3.14 && .venv/bin/python invoice.py init matches.db",
+  save: "Start North with the serve command above, open http://127.0.0.1:8080/ and choose Save request once. " +
+    "If the reply is lost, choose Check again. After Request saved appears, close the tab and stop the server with Ctrl+C.",
+  pending: "After any interruption, check the same request first. Skip the worker if the answer is saved. " +
+    "Only if pending, with approval and no active worker, run once from the same folder.",
+  run: ".venv/bin/python invoice.py work matches.db north",
+  expected: "Expect Saved the match. Serve North again and expect a minimum of two invoices, 50¢ and 75¢. The CSV should end with 7,125,50 75 35,2.",
+  next: "To check the second account, stop the server and serve south with the same matches.db. Expect No saved request, even though both accounts use match-125. " +
+    "Save once, run the worker once with south in another terminal and choose Check again. Expect three invoices, 25¢, 40¢ and 60¢. North should still show two.",
+  limits: "Use only the supplied synthetic data. North and South are not real sign-ins. Anyone who can reach the port acts as the selected account, so keep it on loopback. " +
+    "A real app must authenticate and check access on every read, save and download. A calculation can run twice after an interruption, so keep it free of external writes.",
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

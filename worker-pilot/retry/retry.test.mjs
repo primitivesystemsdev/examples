@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import * as retry from "./retry.mjs";
+import { exportPosts } from "../../examples/react-admin-export/posts.mjs";
 
 const { replayCrash, exportCsv } = retry;
 const example = fileURLToPath(new URL("../../examples/worker-crash.mjs", import.meta.url));
@@ -125,7 +126,7 @@ test("the Python download has the exact source bytes and digest", () => {
   assert.doesNotMatch(html, /PYTHON_(BASE64|SHA256)|--run-free-sample/);
 });
 
-test("synthetic totals and a checked export offer the same files with distinct evidence", async () => {
+function openPage() {
   const build = fileURLToPath(new URL("./build.mjs", import.meta.url));
   const html = execFileSync(process.execPath, [build], { encoding: "utf8", timeout: 15_000 });
   const script = html.match(/<script>(.*?)<\/script>/s)[1];
@@ -142,6 +143,44 @@ test("synthetic totals and a checked export offer the same files with distinct e
   const get = id => elements.get(id);
   const document = { getElementById: get, createElement: () => ({ download: "", append() {} }) };
   runInNewContext(script, { document, URL, Blob }, { timeout: 1000 });
+  return { html, get };
+}
+
+test("switching grid pages changes only the page download, reopening an ID restores its file", () => {
+  const { html, get } = openPage();
+  assert.ok(html.includes("examples/react-admin-export/mui/README.md"));
+  assert.ok(html.includes("node examples/react-admin-export/check.mjs"));
+  const read = id => decodeURIComponent(get(id).href.split(",")[1]);
+  assert.equal(get("grid-result").hidden, true);
+  for (const [month, order] of [["2026-11", "DESC"], ["2026-10", "ASC"], ["2026-11", "DESC"]]) {
+    const id = `posts-${month}-${order}`;
+    assert.ok(html.includes(`<option>${id}</option>`));
+    get("grid-id").value = id;
+    get("grid-id").change();
+    assert.equal(get("grid-result").hidden, true);
+    assert.equal(get("grid-all").href, undefined);
+    assert.equal(get("grid-part").href, undefined);
+    get("grid-open").click();
+    assert.equal(get("grid-result").hidden, false);
+    assert.equal(get("grid-page").value, "1");
+    assert.equal(get("grid-all").download, id + ".csv");
+    const csv = exportPosts({ month, order });
+    const [header, ...rows] = csv.split("\r\n");
+    assert.equal(rows.length, 1001);
+    for (const number of [1, 2, 201]) {
+      get("grid-page").value = String(number);
+      get("grid-page").change();
+      const slice = [header, ...rows.slice(5 * (number - 1), 5 * number)].join("\r\n");
+      assert.equal(get("grid-rows").textContent, slice);
+      assert.equal(get("grid-part").download, `${id}-page-${number}.csv`);
+      assert.equal(read("grid-part"), slice);
+      assert.equal(read("grid-all"), csv);
+    }
+  }
+});
+
+test("synthetic totals and a checked export offer the same files with distinct evidence", async () => {
+  const { html, get } = openPage();
   assert.equal(get("sample-picker").hidden, false);
   assert.match(html, /id="totals" download="sample\.json"/);
   assert.match(html, /id="report" download="report\.mts"/);

@@ -70,3 +70,13 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
 @media (forced-colors: active) {
   button { border: 1px solid ButtonText }
 }
+#grid select {
+  display: block; max-width: 100%; min-height: 2.9rem; margin-top: .3rem; padding: .5rem;
+  font: inherit; color: var(--ink); background: white; border: 1px solid var(--muted); border-radius: .38rem;
+}
+#grid .action { align-items: end; margin: 1rem 0 }
+#grid .action label { max-width: 100% }
+@media (max-width: 42rem) {
+  #grid .action { align-items: stretch }
+  #grid select { width: 100% }
+}

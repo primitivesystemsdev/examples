@@ -18,6 +18,7 @@
       </svg>Primitive Systems
     </a>
     <nav aria-label="More examples">
+      <a href="#grid">Export all rows</a>
       <a href="#import">Import a CSV</a>
       <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
       <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
@@ -98,6 +99,39 @@ import totals from "./sample.json" with { type: "json" };
 console.log(JSON.stringify(summarize(totals)))'</code></pre>
         <p>Expect <code>{"count":100,"total":150500}</code>. Keep this small calculation inline. To see how a slower report could finish after the caller exits, <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#how-many-totals-exceed-1000">use these files in a local worker</a>.</p>
       </div>
+    </section>
+    <section class="explain" id="grid" aria-labelledby="grid-title">
+      <h2 id="grid-title">Five rows on screen. How many in the CSV?</h2>
+      <p>Open a sample export, then change pages. Each sample ID picks a month and sort order for all 1,001 published posts. This page builds both files locally from synthetic data. It never looks up your account.</p>
+      <div id="grid-controls" hidden>
+        <div class="action">
+          <label>Sample export ID
+            <select id="grid-id">
+              <option>posts-2026-11-DESC</option>
+              <option>posts-2026-10-ASC</option>
+            </select>
+          </label>
+          <button type="button" id="grid-open">Open sample export</button>
+        </div>
+        <div id="grid-result" hidden>
+          <label>View a page
+            <select id="grid-page">
+              <option value="1">First page</option>
+              <option value="2">Second page</option>
+              <option value="201">Last page</option>
+            </select>
+          </label>
+          <p role="status" aria-atomic="true" id="grid-count"></p>
+          <pre><code id="grid-rows"></code></pre>
+          <div class="action">
+            <a id="grid-part" download>Download this page</a>
+            <a id="grid-all" download>Download all 1,001 rows</a>
+          </div>
+        </div>
+      </div>
+      <p><strong>Already requested a file in the MUI example?</strong> Sign back into the same app and account, paste the original ID into <strong>Saved export ID</strong> and choose <strong>Check export</strong>. That reads the original receipt without submitting again.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/react-admin-export/mui/README.md">Try the MUI Community grid and worker</a>. From an examples checkout, this command drops the save reply, opens a fresh client and verifies the entire CSV.</p>
+      <pre><code>node examples/react-admin-export/check.mjs</code></pre>
     </section>
     <section class="explain" id="import">
       <h2>Did the CSV import commit?</h2>

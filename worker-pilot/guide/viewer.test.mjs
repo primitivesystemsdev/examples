@@ -109,7 +109,7 @@ test("the plan starts hidden, with a warning before focusable text", () => {
   const details = markup.match(/<details id="plan" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(details);
   assert.match(details, /<summary>[^<]+<\/summary>\s*<p id="plan-warning">.*can be sensitive.*remove anything.*<\/p>\s*<pre id="plan-text" tabindex="0"[^>]*><\/pre>/s);
-  assert.doesNotMatch(details, /<button/);
+  assert.doesNotMatch(details, /<button|id="trial-options"/);
 });
 
 test("the demo keeps its exact prompt and an unapplied draft adds no plan", async t => {
@@ -157,6 +157,28 @@ function expectTrial(page, choice) {
   assert.equal(page.element("disk-trial").hidden, choice !== "disk");
   assert.equal(page.element("postgres-trial").hidden, choice !== "postgres");
 }
+
+test("the sample offers a first worker without collecting timings or changing the prompt", async t => {
+  const page = await openPage(t);
+  expectDemo(page);
+  const prompt = page.element("agent-prompt").textContent;
+  assert.equal(page.element("trial-options").hidden, false);
+  page.type("trial", "disk");
+  expectTrial(page, "disk");
+  page.click("plus");
+  expectTrial(page, "disk");
+  page.click("minus");
+  assert.equal(page.element("agent-prompt").textContent, prompt);
+  assert.equal(page.plan(), "");
+  page.replay(DISTINCT);
+  expectTrial(page, "");
+  assert.equal(page.element("trial-options").hidden, false);
+  page.type("trial", "postgres");
+  page.type("seconds", "");
+  assert.equal(page.element("trial-options").hidden, true);
+  expectTrial(page, "");
+  assert.deepEqual(page.touched, []);
+});
 
 test("the developer picks an offline check without changing the plan", async t => {
   const page = await openPage(t);

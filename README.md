@@ -105,6 +105,8 @@ node worker.mjs status november
 
 Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If you see `The saved export is incomplete`, keep the original files. Don’t run `work` or resubmit.
 
+**Missing `save-csv.mjs` or its `--check` option?** If you used First Worker 0.1.1 from the original Claude Code Templates guide, you can still get your CSV. [Check or save the original CSV with a separate helper](docs/first-worker.md#save-a-csv-from-an-older-starter). Keep the worker and database in place. Skip setup and submission.
+
 If the status is `succeeded`, go straight to the download. For `pending` with no active worker, check `node worker.mjs --help`. If it lists `work-checked`, run the command below once. If it doesn’t, [use the older command](examples/first-export/README.md#older-workers) with the original worker.
 
 ```sh
@@ -126,7 +128,7 @@ Expect a `saved` receipt for 100,000 data rows and 2,377,880 bytes, then the hea
 node save-csv.mjs --check november 2026-11 november.csv
 ```
 
-A `verified` receipt means every byte matches. The check leaves the file and queue alone. If the file differs, leave it in place and save to an unused name. [Using an older starter?](docs/first-worker.md#save-a-csv-from-an-older-starter)
+A `verified` receipt means every byte matches. The check leaves the file and queue alone. If the file differs, leave it in place and save to an unused name.
 
 [See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
 
@@ -617,20 +619,20 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/4e4f286ee66088bc152a34d321043675c6d1cff9/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@4e4f286ee66088bc152a34d321043675c6d1cff9 --list --no-telemetry
+  add primitivesystemsdev/examples@34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=4e4f286ee66088bc152a34d321043675c6d1cff9
+rev=34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```

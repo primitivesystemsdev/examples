@@ -480,7 +480,7 @@ node save-csv.mjs --check november 2026-11 november.csv
 ```
 New file? Ask to run `node save-csv.mjs november 2026-11 november.csv`, then check.
 
-Edit `buildExport` in `worker.mjs`. One line per row after header, conditional saves, fixed input per ID. Old IDs return saved files. Test pickup races, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
+Edit `buildExport` in `first-export/worker.mjs`. One line per row after header, conditional saves, fixed input per ID. Old IDs return saved files. Test pickup races, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
 
 ## Optional TypeScript comparison
 

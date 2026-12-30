@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare import INVOICE, MARCH, encode, write_stage  # noqa: E402
+from compare import INVOICE, MARCH, RESULT, REVISION, encode, write_stage  # noqa: E402
 
 
 class TrialTest(unittest.TestCase):
@@ -34,13 +34,35 @@ class TrialTest(unittest.TestCase):
                 "files": files, "bytes": 1, "digest": "a" * 64, "bodyHash": "b" * 64,
             }))
 
-        def run(case=sample, limit="9000"):
+        def run(case=sample, limit="9000", destination=records):
             return subprocess.run([
                 sys.executable, "-ISB", Path(__file__).with_name("prepare_trial.py"),
-                case, stage, records, "--max-credit-micro-usd", limit,
+                case, stage, destination, "--max-credit-micro-usd", limit,
             ], capture_output=True, text=True, timeout=30)
 
         # Both March receipts share the ID and result. Only the input hash differs.
+        receipt = root / "saved March.json"
+        option = f"--march-receipt={receipt}"
+        body = {"id": "march", "revision": REVISION, "state": "succeeded", "result": RESULT,
+                "inputSha256": sha256(encode(batch).encode()).hexdigest()}
+        crossed = MARCH if batch == INVOICE else INVOICE
+        for wrong in ({"inputSha256": sha256(encode(crossed).encode()).hexdigest()},
+                      {"revision": "f" * 64}, {"state": "pending"}):
+            receipt.write_text(encode(body | wrong))
+            self.assertNotEqual(run(option).returncode, 0)
+            self.assertFalse(records.exists())
+        original = encode(body) + "\n"
+        receipt.write_text(original)
+        self.assertNotEqual(run(option, "8999").returncode, 0)
+        self.assertFalse(records.exists())
+        verified = root / "receipt records"
+        checked = run(option, destination=verified)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertEqual(checked.stdout, "payment-match 30 9000\n")
+        self.assertEqual(receipt.read_text(), original)
+        for name in ("comparison.json", "result.json"):
+            self.assertEqual((verified / name).read_bytes(), (stage / name).read_bytes())
+
         mismatch = run(other)
         self.assertNotEqual(mismatch.returncode, 0)
         self.assertIn("Stage differs", mismatch.stderr)

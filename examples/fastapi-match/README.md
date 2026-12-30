@@ -199,15 +199,15 @@ From the folder containing `examples/`, review the files, then run this
 block in Bash or Zsh. Stop on error. Keep the printed directory.
 
 ```sh
-(
-  umask 077
-  scratch=$(mktemp -d "$HOME/fastapi-march.XXXXXXXX") &&
-  printf 'Private demo in %s\n' "$scratch" &&
-  python3 -ISB examples/fastapi-match/compare.py try-march "$scratch" &&
-  stage="$scratch/stage" &&
-  python3 -ISB examples/fastapi-match/compare.py march "$stage" < "$scratch/fastapi-match/march.json" &&
-  node examples/bring-a-job/replay.mjs "$stage" < "$stage/input.json"
-)
+umask 077
+bring="$PWD/examples/bring-a-job"
+scratch=$(mktemp -d "$HOME/fastapi-march.XXXXXXXX") &&
+printf 'Private demo in %s\n' "$scratch" &&
+python3 -ISB examples/fastapi-match/compare.py try-march "$scratch" &&
+stage="$scratch/stage" &&
+receipt="$scratch/fastapi-match/march.json" &&
+python3 -ISB examples/fastapi-match/compare.py march "$stage" < "$receipt" &&
+node "$bring/replay.mjs" "$stage" < "$stage/input.json"
 ```
 
 The worker saves two invoices for 50 and 75 cents and matches the
@@ -309,16 +309,19 @@ For one operator on a private persistent disk, keep the checkout, Node 24,
 verified `cli`, `scratch` and `stage` from the matching replay and previews.
 If the starter linked you to an older checkout, use this checkout for the
 check and keep the original March files. Leave the Python queue in place.
-Replace `invoice=measure` below with the choice for your stage. Both March
-samples return two invoices. Choose by the original invoice amounts.
+Replace `invoice=measure` in the block below with the line for your stage.
+For either FastAPI March sample, set `receipt` to the absolute path of the
+original completed JSON from the account and queue you checked. Both CSVs
+can say `125,yes,2`. The offline check uses the receipt's input digest to
+select the batch and stops if the stage belongs to the other one. It can't
+verify account access.
 
-| Saved request | `invoice` |
+| Saved request | Shell line |
 | --- | --- |
-| [100-invoice calculation](WORKER.md#time-one-larger-calculation) | `measure` |
-| March (50 and 75 cents) | `march` |
-| [March CSV receipt](#compare-the-three-invoice-receipt) (50, 75 and 100 cents) | `invoice-receipt` |
-| November receipt | `november` |
-| 12,000-cent demo | `equal-invoices` |
+| [100-invoice calculation](WORKER.md#time-one-larger-calculation) | `invoice=measure` |
+| March (50 and 75 cents) or [March CSV receipt](#compare-the-three-invoice-receipt) (50, 75 and 100 cents) | `invoice="--march-receipt=${receipt:?Set receipt first}"` |
+| November receipt | `invoice=november` |
+| 12,000-cent demo | `invoice=equal-invoices` |
 
 From the examples root, set your credit limit and an unused absolute records
 path outside Git and synced folders. The [offline check](prepare_trial.py)
@@ -329,20 +332,23 @@ server, new queue or project key.
 ```sh
 umask 077
 set +x
-unset JOBS_API_KEY job_name job_seconds job_cost reviewed_files
+unset JOBS_API_KEY job_name job_seconds job_cost reviewed_files invoice
 invoice=measure
 max_credit=10000
 records="$HOME/invoice-trial"
 input_file="${stage:?}/input.json"
 test "${stage%/*}" = "${scratch:?}" &&
-matched=$(python3 -ISB examples/fastapi-match/prepare_trial.py "$invoice" "$stage" "$records" \
+matched=$(python3 -ISB examples/fastapi-match/prepare_trial.py "${invoice:?}" "$stage" "$records" \
   --max-credit-micro-usd "$max_credit") &&
 reviewed_files=$(shasum -a 256 "$input_file" "$stage/comparison.json" "$records/result.json") &&
+printf '%s\n' "$reviewed_files" &&
 IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
 local_id=$(python3 -ISB -c 'import uuid; print(uuid.uuid4())') &&
 printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
 ```
 
+Keep the three hashes for review. For March, compare the first hash to the
+original JSON receipt’s `inputSha256`. Stop on any difference.
 Expect `payment-match, 30 seconds, 9000 micro-USD of credit` with CLI 0.2.0.
 This estimate sets no spending cap. Stop on any error. Keep existing records.
 You can stop here or [get the terminal helper](../bring-a-job/TERMINAL.md#get-the-terminal-helper).

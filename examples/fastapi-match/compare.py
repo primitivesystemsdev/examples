@@ -106,26 +106,33 @@ def try_march(parent):
     return receipt
 
 
+def checked_march(raw, batches, label="March"):
+    """Match the whole receipt before using one of the requested synthetic inputs."""
+    try:
+        if len(raw) > 4096:
+            raise ValueError
+        receipt = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+        canonical = encode(receipt)
+        for batch in batches:
+            sample = encode(batch).encode()
+            expected = {"id": "march", "state": "succeeded", "revision": REVISION,
+                        "inputSha256": digest(sample), "result": RESULT}
+            if canonical == encode(expected):
+                return receipt, sample
+    except (ValueError, RecursionError):
+        pass
+    raise SystemExit(f"Expected the completed 125-cent {label} receipt. "
+                     "Check the original account, queue, input and revision.")
+
+
 def march(stage, batch=MARCH, label="March"):
     """The receipt omits the input. Only stage the known synthetic batch the caller names."""
     if not stage.is_absolute() or os.path.lexists(stage):
         raise SystemExit("Choose a new absolute stage path in a private directory.")
     require_private(stage.parent, stat.S_ISDIR)
-    sample = encode(batch).encode()
-    expected = {"id": "march", "state": "succeeded", "revision": REVISION,
-                "inputSha256": digest(sample), "result": RESULT}
     if sys.stdin.isatty():
         raise SystemExit("Redirect the saved JSON receipt from a private file.")
-    raw = sys.stdin.buffer.read(4097)
-    try:
-        if len(raw) > 4096:
-            raise ValueError
-        receipt = json.loads(raw.decode(), object_pairs_hook=unique_fields)
-        if encode(receipt) != encode(expected):
-            raise ValueError
-    except (ValueError, RecursionError):
-        raise SystemExit(f"Expected the completed 125-cent {label} receipt. "
-                         "Check the original account, queue, input and revision.") from None
+    receipt, sample = checked_march(sys.stdin.buffer.read(4097), (batch,), label)
     write_stage(stage, sample)
     return receipt
 

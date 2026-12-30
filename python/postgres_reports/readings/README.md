@@ -5,7 +5,7 @@ If a download stops after the first 1,000 rows, finish it from the saved
 parts even if someone has corrected the readings since. Keep a simple
 query in the request when it already finishes in time.
 
-**No database set up?** [Try it in Docker Compose](compose/README.md). Restart FastAPI after the save, then bring up the worker and see whether a second account can read the CSV.
+**No database set up?** [Download the Docker Compose project](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) or [follow the steps in this checkout](compose/README.md). Restart FastAPI after the save, then bring up the worker and see whether a second account can read the CSV.
 
 [Try the interruption in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) with synthetic data, or [download the one-shot worker and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) to run it on PostgreSQL.
 

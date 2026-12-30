@@ -1,6 +1,6 @@
 // Check --mcp in an installed package. Offline, with no dependencies or credentials.
 // node examples/first-worker-package/mcp.check.mjs /absolute/path/to/installed/examples/first-worker.mjs
-import { deepEqual, doesNotMatch, equal, match, ok } from "node:assert/strict";
+import { deepEqual, doesNotMatch, equal, match, ok, rejects } from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.6.0");
+  equal(hello.serverInfo.version, "1.7.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -69,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice"]);
   const monthly = await call(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -134,6 +134,58 @@ try {
       const reply = await callResult(chooser.name, args);
       deepEqual(Object.keys(reply.structuredContent).sort(), ["guide", "nextCheck", "path", "reason"]);
       doesNotMatch(JSON.stringify(reply.content), /latency-1|sveltekit-hosted-report|\/my-report|--init/);
+    }
+  }
+
+  // The Python examples are instructions only. Never run them.
+  const python = [{
+    exampleFor: "fastapi_csv", path: "database_queue",
+    facts: { ...latency, sharedPrivateDisk: false, calculation: "other", jobSize: "large" },
+    fields: {
+      setup: /^(?=[\s\S]*TEST_REPORT_DSN)(?=[\s\S]*disposable PostgreSQL)/i,
+      test: /python -EB -m unittest -v postgres_reports\.readings\.test_live_service$/,
+      expected: /^(?=[\s\S]*1,001 rows)(?=[\s\S]*SIGTERM)/,
+    },
+    misses: [{ sharedPrivateDisk: true }],
+  }, {
+    exampleFor: "nicegui_invoice", path: "local_worker",
+    facts: { ...latency, sharedPrivateDisk: true, calculation: "other" },
+    fields: {
+      confirm: /^\.venv\/bin\/python invoice\.py serve matches\.db north$/,
+      run: /^\.venv\/bin\/python invoice\.py work matches\.db north$/,
+      expected: /7,125,50 75 35,2/,
+    },
+    misses: [{ sharedPrivateDisk: false }, { jobSize: "large" }, { jobSize: "unknown" }],
+  }];
+  for (const { exampleFor, path, facts, fields, misses } of python) {
+    const input = { ...facts, exampleFor };
+    for (const data of ["non_sensitive", "sensitive", "unknown"]) {
+      const { structuredContent: choice, content } = await callResult(chooser.name, { ...input, data });
+      equal(choice.path, path);
+      equal(Object.keys(choice.example)[0], "existingJob");
+      match(choice.example.existingJob, /\S/);
+      for (const [key, pattern] of Object.entries(fields)) match(choice.example[key], pattern);
+      // The text must carry every field in the same order.
+      let end = 0;
+      for (const [key, value] of Object.entries(choice.example)) {
+        const start = content[0].text.indexOf(value, end);
+        ok(start >= 0, `${exampleFor} text is missing ${key} or has it out of order.`);
+        end = start + value.length;
+      }
+    }
+
+    equal((await call(chooser.name, facts)).example, undefined);
+    for (const miss of [{ existingQueueMeetsDeadline: true }, { calculation: "standalone_typescript" }, ...misses]) {
+      const plain = await callResult(chooser.name, { ...facts, ...miss });
+      const { reason, nextCheck, guide } = plain.structuredContent;
+      deepEqual(Object.keys(plain.structuredContent).sort(), ["guide", "nextCheck", "path", "reason"]);
+      deepEqual(plain.content, [{ type: "text", text: [reason, nextCheck, guide].join("\n") }]);
+      deepEqual(await callResult(chooser.name, { ...input, ...miss }), plain);
+    }
+
+    // callResult fails on both a protocol error and a tool error.
+    for (const field of [{ includeExample: true }, { rows: ["synthetic"] }, { dsn: "synthetic" }]) {
+      await rejects(callResult(chooser.name, { ...input, ...field }), /(?:tools\/call|choose_worker_placement) failed\./);
     }
   }
 

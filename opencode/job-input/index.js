@@ -3,6 +3,7 @@ import { lstat, open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { checkJobInput } from "../../examples/check-job-input.mjs";
 import { choose } from "../../examples/worker-planner/placement.mjs";
+import { fastapiCsv, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
 
 const sample = "primitive-input.example.json";
 const unavailable = {
@@ -187,6 +188,8 @@ const fastifyApproved = {
   },
 };
 
+const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice"];
+
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
   try {
@@ -195,7 +198,7 @@ function splitOptions(input) {
     if (!option && !target) return { input, includeExample: false };
     if (option && target) return { input: null };
     if (option && (!option.enumerable || typeof option.value !== "boolean")) return { input: null };
-    if (target && (!target.enumerable || !["nextjs_monthly", "fastify_approved"].includes(target.value))) return { input: null };
+    if (target && (!target.enumerable || !exampleNames.includes(target.value))) return { input: null };
     const fields = Object.getOwnPropertyDescriptors(input);
     delete fields.includeExample;
     delete fields.exampleFor;
@@ -213,13 +216,14 @@ function splitOptions(input) {
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Set exampleFor to nextjs_monthly for Next.js orders or fastify_approved for an approved Fastify build snapshot, only on request. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export or nicegui_invoice for a NiceGUI invoice match. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
       ...facts,
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
-      exampleFor: label(["nextjs_monthly", "fastify_approved"], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. Otherwise returns the decision alone."),
+      exampleFor: label([...exampleNames], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. " +
+        "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
     additionalProperties: false,
@@ -232,6 +236,16 @@ const chooseWorker = {
       const result = choose(options.input);
       if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
         result.example = forecastExample(result.path);
+      if (options.exampleFor === "fastapi_csv" && result.path === "database_queue" && options.input.calculation === "other") {
+        result.nextCheck = "If a save is uncertain, check the exact original ID as its original owner and stop. " +
+          "For a new synthetic trial, get approval, run the service test once on a disposable database and check that test_build_expire_and_stop passed without a skip.";
+        result.example = fastapiCsv;
+      } else if (options.exampleFor === "nicegui_invoice" && result.path === "local_worker" &&
+          options.input.calculation === "other" && options.input.jobSize === "small") {
+        result.nextCheck = "If a save is uncertain, reopen the original account and database, choose Check again and stop. " +
+          "For a new synthetic trial, get approval, save North's request once, stop the app and run the worker. Reopen North and expect a minimum of two invoices.";
+        result.example = niceguiInvoice;
+      }
       if (result.path === "local_worker" && options.exampleFor === "fastify_approved" &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
           options.input.data === "non_sensitive")
@@ -293,7 +307,7 @@ const trialSteps = {
     before: `Only for the TypeScript terminal helper. Wait for the writer to stop. On macOS or Linux use the same machine and user. Set records locally to the original private directory without links or backups. ${trialRuntime}`,
     approval: "Ask the operator to run this locally outside chat in a trusted directory with the cached CLI. Disable tracing and unset JOBS_API_KEY. Keep paths, IDs, digests and records private.",
     review: "Set reviewSha256 locally to the 64 lowercase hex characters saved in the original approval notes. Never copy it from the folder being checked. If missing, stop and follow the guide’s lost digest steps. A folder alone cannot confirm the review.",
-    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.78.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
+    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
     expect: "Only exit 0 and recordedStatus accepted recover a local runId for that review. hostedResult remains unverified. On mismatch, error, prepared or unknown, stop. Never submit again to check.",
     next: "Never drop --expect-review after a mismatch. Only for accepted, get separate approval for the guide’s read step on the same run.",
     guide: trialDocs + "examples/bring-a-job/TERMINAL.md#read-the-original-records",

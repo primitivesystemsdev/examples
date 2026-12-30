@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.78.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.78.0.tgz
+  VERSION: '0.79.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.79.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -78,10 +78,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/worker-planner-1.6.0.mcpb"
+          archive="$RUNNER_TEMP/worker-planner-1.7.0.mcpb"
           curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 2000000 \
-            "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.6.0/primitive-worker-planner-1.6.0.mcpb" -o "$archive"
-          printf '%s  %s\n' 5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e "$archive" | sha256sum -c -
+            "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.7.0/primitive-worker-planner-1.7.0.mcpb" -o "$archive"
+          printf '%s  %s\n' d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8 "$archive" | sha256sum -c -
           mkdir examples/worker-planner/dist
           unzip -q "$archive" server.mjs comparison.html THIRD-PARTY-NOTICES.txt LICENSE -d examples/worker-planner/dist
 
@@ -129,6 +129,7 @@ jobs:
             examples/hosted-export.mjs
             worker-pilot/where.mjs
             examples/worker-planner/placement.mjs
+            examples/worker-planner/placement-example.mjs
             worker-pilot/size.mjs
             worker-pilot/log-trace.mjs
             worker-pilot/replay.mjs

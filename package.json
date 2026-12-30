@@ -36,6 +36,7 @@
     "examples/hosted-export.mjs",
     "worker-pilot/where.mjs",
     "examples/worker-planner/placement.mjs",
+    "examples/worker-planner/placement-example.mjs",
     "worker-pilot/size.mjs",
     "worker-pilot/log-trace.mjs",
     "worker-pilot/replay.mjs",

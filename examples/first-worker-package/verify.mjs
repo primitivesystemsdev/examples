@@ -60,6 +60,7 @@ const files = [
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
+  "examples/worker-planner/placement-example.mjs",
   ...["server.mjs", "comparison.html", "THIRD-PARTY-NOTICES.txt", "LICENSE"]
     .map(name => "examples/worker-planner/dist/" + name),
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/log-trace.mjs", "worker-pilot/scenarios.mjs",
@@ -241,6 +242,19 @@ try {
     assert.equal(report.missing.setup, prefix + " --init --postgres --nextjs --fit-app");
     assert.equal(report.missing.test, example.test);
     assert.deepEqual(next.content.match(/--init/g), ["--init"]);
+    const pythonPlan = async input => JSON.parse((await tools.get("primitive_choose_worker").execute({
+      ...facts, calculation: "other", ...input,
+    }, call)).content);
+    const csv = await pythonPlan({ jobSize: "large", data: "sensitive", exampleFor: "fastapi_csv" });
+    assert.equal(csv.path, "database_queue");
+    assert.match(csv.example.test, /postgres_reports[.]readings[.]test_live_service$/);
+    const invoice = await pythonPlan({ sharedPrivateDisk: true, exampleFor: "nicegui_invoice" });
+    assert.equal(invoice.path, "local_worker");
+    assert.equal(invoice.example.run, ".venv/bin/python invoice.py work matches.db north");
+    for (const exampleFor of ["fastapi_csv", "nicegui_invoice"]) {
+      const input = { sharedPrivateDisk: exampleFor === "nicegui_invoice", existingQueueMeetsDeadline: true };
+      assert.deepEqual(await pythonPlan({ ...input, exampleFor }), await pythonPlan(input));
+    }
     await dispose();
     assert.equal(tools.size, 0);
   `);
@@ -710,6 +724,11 @@ try {
   assert.match(local(bin, ["--check-entry", "./total.ts#total"]).toString(), /Static ESM link passed/);
   assert.deepEqual(readdirSync(staging), ["total.ts"]);
   local(bin, ["--init", "--from", "./total.ts#total"]);
+  const workerGuide = readFileSync(join(staging, "first-job/README.md"), "utf8");
+  for (const anchor of ["check-a-task-without-printing-the-report", "read-the-result-in-the-app"]) {
+    assert(workerGuide.includes("(https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/examples/own-function/CONTINUOUS.md#" + anchor + ")"));
+  }
+  assert.doesNotMatch(workerGuide, /\]\(own-function\//);
   assert.match(local(bin, ["--check-entry"]).toString(), /Static ESM link passed/);
   const original = '{"a":2,"b":3}';
   assert.deepEqual(JSON.parse(local(process.execPath, [job, "request", "total-1"], original)), {

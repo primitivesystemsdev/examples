@@ -11,6 +11,7 @@ import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
 import worker from "../../examples/first-worker-package/manifest.json" with { type: "json" };
 import { choose } from "../../examples/worker-planner/placement.mjs";
+import { fastapiCsv, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
 
 test("the Git package exposes the same tool and includes its shared checker", () => {
   assert.equal(packaged, plugin);
@@ -36,6 +37,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/hosted-export.mjs",
     "worker-pilot/where.mjs",
     "examples/worker-planner/placement.mjs",
+    "examples/worker-planner/placement-example.mjs",
     "worker-pilot/size.mjs",
     "worker-pilot/log-trace.mjs",
     "worker-pilot/replay.mjs",
@@ -270,7 +272,7 @@ test("the worker chooser requires seven facts and offers two mutually exclusive 
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
-    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved"] },
+    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice"] },
   });
 });
 
@@ -373,6 +375,50 @@ test("offers a separate custom query only for a database worker that could use o
       const standalone = await example({ jobSize, data });
       assert.equal("customQuery" in standalone, false);
     }
+  }
+});
+
+test("Python plans preserve the placement and return only the requested matching example", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const select = async (input, exampleFor) =>
+    (await chooser.execute({ ...input, exampleFor }, call)).content;
+  for (const data of ["non_sensitive", "sensitive", "unknown"]) {
+    for (const jobSize of ["small", "unknown", "large"]) {
+      const database = { ...facts, calculation: "other", jobSize, data };
+      const local = { ...database, sharedPrivateDisk: true };
+      const csv = JSON.parse(await select(database, "fastapi_csv"));
+      assert.match(csv.nextCheck, /original ID.*original owner and stop.*test_build_expire_and_stop.*without a skip/);
+      assert.deepEqual(csv, { ...choose(database), nextCheck: csv.nextCheck, example: fastapiCsv });
+      assert.equal(await select(local, "fastapi_csv"), JSON.stringify(choose(local)));
+      assert.equal(await select(database, "nicegui_invoice"), JSON.stringify(choose(database)));
+
+      const invoice = JSON.parse(await select(local, "nicegui_invoice"));
+      if (jobSize === "small") {
+        assert.match(invoice.nextCheck, /original account and database.*Check again and stop.*minimum of two invoices/);
+        assert.deepEqual(invoice, { ...choose(local), nextCheck: invoice.nextCheck, example: niceguiInvoice });
+      } else {
+        assert.deepEqual(invoice, choose(local));
+      }
+    }
+  }
+});
+
+test("Python selectors never override a working queue, inline, browser or TypeScript decision", async (t) => {
+  const { call, chooser } = await fixture(t);
+  for (const exampleFor of ["fastapi_csv", "nicegui_invoice"]) {
+    const input = { ...facts, calculation: "other", sharedPrivateDisk: exampleFor === "nicegui_invoice" };
+    for (const other of [
+      { ...input, existingQueueMeetsDeadline: true },
+      { ...input, mayRunInRequest: true },
+      { ...input, mayRunInBrowser: true },
+      { ...input, calculation: "standalone_typescript", data: "sensitive" },
+    ]) {
+      assert.equal((await chooser.execute({ ...other, exampleFor }, call)).content, JSON.stringify(choose(other)));
+    }
+    assert.equal((await chooser.execute(input, call)).content, JSON.stringify(choose(input)));
   }
 });
 
@@ -519,6 +565,10 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...missing, get data() { throw new Error("hidden"); } },
     { ...facts, includeExample: "true" },
     { ...facts, exampleFor: "hidden" },
+    { ...facts, exampleFor: "fastapi_csv", includeExample: false },
+    { ...facts, exampleFor: "nicegui_invoice", includeExample: true },
+    { ...facts, exampleFor: "fastapi_csv", key: "hidden" },
+    { ...missing, exampleFor: "nicegui_invoice" },
     { ...facts, exampleFor: true },
     { ...facts, exampleFor: "fastify_approved", includeExample: false },
     { ...facts, exampleFor: "fastify_approved", includeExample: true },
@@ -577,7 +627,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.78.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
   assert.match(trial.review, /original approval notes.*Never copy.*If missing, stop/);
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();

@@ -203,7 +203,15 @@ const firstFiles = (await readdir(first, { recursive: true, withFileTypes: true 
   assert.ok(entry.isDirectory() || entry.isFile());
   return relativePath(fileURLToPath(first), entry.parentPath + sep + entry.name).split(sep).join("/");
 });
-assert.deepEqual(firstFiles.sort(), ["LICENSE", "plugin.json", "skills", "skills/add-background-job", firstSkill]);
+// Droid uses the Claude marketplace entry but reads its own plugin metadata.
+assert.deepEqual(await load(first, ".factory-plugin/plugin.json"), {
+  name: quickstart.name,
+  version: quickstart.version,
+});
+assert.deepEqual(firstFiles.sort(), [
+  ".factory-plugin", ".factory-plugin/plugin.json", "LICENSE", "plugin.json",
+  "skills", "skills/add-background-job", firstSkill,
+]);
 assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new URL("LICENSE", repo)));
 const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
 const openCodeInstall = guide.split("## Add a first worker in OpenCode V2\n")[1].split("\n## ")[0];

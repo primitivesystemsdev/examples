@@ -7,6 +7,7 @@ Run each step separately from python/. REV is the revision that prepare prints.
     python -BS local_chat.py work DB REV
     python -B local_chat.py refresh DB REV
     python -B local_chat.py read DB REV --share-counts
+    python -EBS local_chat.py read DB REV --saved-only  # checkout, no chat SDK
 
 The data is synthetic and the chats use TestModel, never a live model. Each
 command plays one app role for local owner 1. There is no authentication.
@@ -71,8 +72,37 @@ def read(selected):
     return json.loads(chat.output)["forecast_status"]
 
 
+def saved_only(database, revision):
+    """Read only the synthetic shop's state. This is not app authentication."""
+    import asyncio
+    from contextlib import closing
+
+    if not Path(__file__).with_name("openai_forecast.py").is_file():
+        raise Stopped("Use the full checkout for --saved-only. Keep the original queue.")
+    from forecasts import _bound
+    from openai_forecast import ForecastTools, Selection
+
+    def allow_demo_read(item, action):
+        if action != "read" or item.owner != OWNER:
+            return False
+        uri = item.database.as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            local.check_calculation(db)
+            row = _bound(db, local.LocalJob(item.database), OWNER, item.revision)
+            return row["item"] == 1 and row["units"] == 300
+
+    reader = ForecastTools(Selection(database, OWNER, revision), allow_demo_read)
+    reply = json.loads(asyncio.run(reader.status(None, "{}")))
+    if reply["state"] == "unavailable":
+        raise Stopped("Check the original demo, absolute database path and revision. Do not resubmit.")
+    return reply
+
+
 def run(args):
     database, revision = args.database, args.revision
+    if args.command == "read" and getattr(args, "saved_only", False):
+        return saved_only(database, revision)
     # Some shared code opens SQLite in a mode that creates missing files.
     if not database.is_file():
         raise FileNotFoundError(f"No database at {database}. Run prepare first.")
@@ -106,7 +136,12 @@ def parse_args():
         if name != "prepare":
             command.add_argument("revision", metavar="REV")
         if name == "read":
-            command.add_argument(
+            mode = command.add_mutually_exclusive_group()
+            mode.add_argument(
+                "--saved-only", action="store_true",
+                help="read only the local demo state without an agent SDK (absolute DB path)",
+            )
+            mode.add_argument(
                 "--share-counts",
                 action="store_true",
                 help="also share stockouts and trials with the chat",

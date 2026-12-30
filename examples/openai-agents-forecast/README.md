@@ -4,8 +4,10 @@ Say you approved a stock forecast and closed the chat. How do you find out
 if it finished? Give a new agent a single read tool. It can look up the job
 without the first agent’s conversation, checkpoint or tool call ID.
 
-**Already saved a forecast or lost the reply?** Go to [Check the original job](#check-the-original-job).
+**Already saved a TypeScript forecast or lost the reply?** Go to [Check the original job](#check-the-original-job).
 Do not generate another worker.
+
+Using Python? [Check your local forecast or try a new one](#python-tools-for-a-local-forecast).
 
 Already using the Responses API? [Replay a completion and a lost save reply](#queue-one-forecast-after-a-responses-api-completion) without an account.
 
@@ -228,3 +230,71 @@ tool to the user.
 For a serverless app with temporary disk, [compare the saved answer and check
 a hosted estimate](../bring-a-job/README.md#compare-a-forecast-saved-through-http)
 before uploading anything.
+
+## Python tools for a local forecast
+
+A forecast can outlive the chat. The app keeps the selected shop and stock
+revision. A new agent needs just one tool, `forecast_status`, to check it.
+This uses a separate SQLite worker. Keep existing TypeScript jobs with
+their [original reader](#check-the-original-job). After a lost Python reply,
+use the original selection and only the read tool below. Never run setup
+or grant approval to recover a result.
+
+For a **new trial**, run from the repository root with Python 3.11+ and
+SQLite. Review [the callbacks](../../python/openai_forecast.py) and
+[the exercise](../../python/check_openai_forecast.py) first.
+
+```sh
+python3 -EBS python/check_openai_forecast.py
+```
+
+This calls the Python handlers directly. In an environment that already
+has [openai-agents 0.30.0](https://github.com/openai/openai-agents-python/tree/v0.30.0),
+run `python3 -EsB python/check_openai_forecast.py --sdk` to invoke the
+SDK's `FunctionTool` objects instead. Both simulate approval, discard
+the reply and check the receipt before starting a separate worker.
+Expect `pending`, then `succeeded` with 49,415 stockouts in 100,000
+simulated months. Each run removes its temporary queue. Neither uses a
+model, account or SDK approval screen. The SDK check ran offline with
+CPython 3.14.5 and tracing disabled.
+
+**Can approval outlive access to a shop?** In the same SDK environment,
+[run the approval check](../../python/check_openai_approval.py) from the repository root.
+
+```sh
+python3 -EsB python/check_openai_approval.py
+```
+
+The SDK pauses before saving. Try three decisions with a scripted tool
+call and a disposable database. Rejection leaves the forecast `ready`.
+Approving after the app has revoked permission also leaves it `ready`.
+With both approvals in place, the forecast becomes `pending`. The script
+simulates the decisions locally, disables tracing and makes no model calls.
+It removes each database when the check ends.
+
+For an existing Python agent, keep this example's `python/` modules
+together. Bind one selection per signed-in session on the application
+side. The local exercise uses owner 1 and a synthetic stock revision.
+The synchronous `authorize(selection, action)` runs on a worker
+thread and must recheck `read` access on every call. Require a grant for
+`start` and separate consent for sharing `counts`. Deny by default.
+
+```python
+from agents import Agent
+from openai_forecast import ForecastTools, Selection
+
+selected = Selection(database, owner, revision)
+binding = ForecastTools(selected, authorize)
+reader = Agent(name="Forecast reader", tools=binding.tools())
+```
+
+Use the original absolute database `Path` on persistent local disk. Never
+rebind an approved call to a different selection. For a separate
+request agent only, `binding.tools(allow_request=True)` also includes
+`request_forecast` with SDK approval required. Keep IDs, paths and the
+approved selection outside model inputs. The model can see tool replies.
+
+Only the operator runs [work and refresh](../../python/local_chat.py)
+for a confirmed local job. Until refresh, the reader sees the last saved
+state. For `unconfirmed` or `unavailable`, stop and check the original
+store and permissions. Never submit again to check.

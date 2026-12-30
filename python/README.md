@@ -1,4 +1,15 @@
-# How can FastAPI start a TypeScript job and get the result after a restart?
+# Should I use FastAPI BackgroundTasks or a separate worker?
+
+**Already sent the request?** Check the original status URL as the same user. For the Python batch below, [check the saved receipt](first_worker/README.md#check-a-saved-batch). A missing reply is a reason to check before submitting again.
+
+For small tasks that can be lost on restart, use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/). If the work needs to survive a restart, save the request before replying and let a separate process pick it up.
+
+**Try a Python worker without a server.** [Run one timesheet batch from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. No account or package install required. After you approve the sample and run the worker, check the same revision in a new terminal. Expect 75 minutes, 13,500 cents and one duplicate. Then [try a function that uses your own packages](first_worker/README.md#try-an-existing-function-with-its-python-packages).
+
+- **One server with a persistent disk.** Save requests and results in SQLite. If you already have sign-in, [add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). You can also [download one customer's invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv).
+- **An ephemeral server with existing Postgres.** Local files can disappear, so save requests and results in Postgres. Run a separate worker against the same database. [Try it with a FastAPI CSV](postgres_reports/readings/README.md) of one day's readings. Each download checks access again.
+
+## How can FastAPI start a TypeScript job and get the result after a restart?
 
 Save the stock revision and a private request key in the app database **before** sending a job. After a disconnect, check the saved receipt. If the receipt is missing, repeat the same input and key only with approval. Return the result only if the signed-in owner still owns that revision.
 
@@ -12,10 +23,6 @@ Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Pytho
 
 Compare delivery dates in [Jupyter](stockroom.ipynb) or [marimo](stockroom/README.md#how-many-weeks-can-you-wait-for-a-delivery). After closing the notebook, [price two case sizes from the saved forecast](PACKING.md). To see the shortfall for your own CSV, [run the Streamlit planner](stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit).
 
-First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Or [try your own function with the packages you already use](first_worker/README.md#try-an-existing-function-with-its-python-packages) and recover the result after closing the terminal.
-
-Already using PostgreSQL? [Resume a FastAPI CSV after the source data changes](postgres_reports/readings/README.md). A separate Python worker saves one day of readings. Each download checks access again.
-
 Starting with Docker? [Save a FastAPI export before starting the worker](postgres_reports/readings/compose/README.md). Restart the API, find the same pending request and verify the CSV. Compose supplies a temporary PostgreSQL database.
 
 With JsWeb, [try losing the reply after HTTP 202](jsweb_receipt/README.md). The callback never runs. A fresh app still finds the report. [Download just the JsWeb example](https://github.com/primitivesystemsdev/examples/releases/tag/jsweb-receipt-3099797e).
@@ -25,8 +32,6 @@ Have a saved Node export? [Compare its total with your ledger in Python](../docs
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
 Can an interrupted upload look like a complete CSV? [Test both files in FastAPI](first_worker/README.md#check-an-invoice-upload-before-queuing-it) before queuing an invoice match.
-
-Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart. [Download one customer’s invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv) while the other request is still pending.
 
 Using FastAdmin? [Refresh a stock report without starting a second job](fastadmin_stock/README.md). Stop FastAPI while the forecast runs, then reopen the dashboard for the result.
 

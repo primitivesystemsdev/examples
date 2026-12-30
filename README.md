@@ -181,12 +181,12 @@ No persistent disk? [Try a private hosted export](https://primitivesystems.dev/t
 
 ## Run your first background job
 
-Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the original folder](#finish-the-invoice-from-a-new-terminal).
+Already tried to save the terminal invoice? Skip setup and `request`. Inside the original trusted `invoice-worker/` on the same disk, run `node first-job/worker.mjs confirm demo-1 < sample.json` with unchanged input (worker 0.11.0+). Stop on any error, wrong ID or `conflict`, even at exit 0. From the parent folder, [check and finish the invoice](#finish-the-invoice-from-a-new-terminal).
 
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example &&
 pwd -P
 ```
 

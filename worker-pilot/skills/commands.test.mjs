@@ -505,8 +505,17 @@ test("keeps a saved TypeScript report in the app queue before offering setup", (
     guide + "#try-an-app-function-before-choosing-a-queue",
     guide + "#use-an-existing-typescript-or-javascript-function",
   ];
+  // The dashboard examples are separate from the installed guide.
+  const gridPin = "a1517f7054950d61627ba17ff4ff5bd05ffc7de1";
+  assert.match(gridPin, /^[0-9a-f]{40}$/);
+  const grids = ["mui", "table"].map(folder => {
+    const file = `examples/react-admin-export/${folder}/README.md`;
+    assert(readFileSync(new URL("../../" + file, import.meta.url), "utf8").trim());
+    return `https://github.com/${examplesRepo}/blob/${gridPin}/${file}`;
+  });
+  assert.match(path, /original ID in the same account.*leaving out pagination.*MUI X.*TanStack Table/);
   assert.deepEqual([...path.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
-    links.map(link => `https://github.com/${examplesRepo}/blob/${pin}/${link}`));
+    [...grids, ...links.map(link => `https://github.com/${examplesRepo}/blob/${pin}/${link}`)]);
   for (const link of links) {
     assert(readme.includes(`(../../${link})`));
     const [file, anchor] = link.split("#");

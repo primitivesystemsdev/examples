@@ -5,7 +5,9 @@ If a download stops after the first 1,000 rows, finish it from the saved
 parts even if someone has corrected the readings since. Keep a simple
 query in the request when it already finishes in time.
 
-[Try the interruption in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) with synthetic data, or [download the worker and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) to run it on PostgreSQL.
+[Try the interruption in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) with synthetic data, or [download the one-shot worker and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) to run it on PostgreSQL.
+
+**Ready for automatic pickup?** [Run a separate Python service](RAILWAY.md) on your machine or stage a worker for Railway from the current checkout. It also cleans up expired exports.
 
 ## Try a lost response
 
@@ -80,7 +82,7 @@ app.include_router(exports(os.environ["REPORT_DSN"], current_owner, approved, ca
 2. **Lost the reply?** As the same owner, `GET /exports/daily-1` on the original
    app and database. A 404 can mean lost access or a missing record.
    Check both before considering another submission.
-3. In a separate terminal from the same package directory, run one pickup.
+3. If the [service](RAILWAY.md) is running, skip this step. Otherwise, run one pickup in a separate terminal from the same package directory.
 
 ```sh
 python -m postgres_reports.readings.worker work
@@ -92,7 +94,7 @@ before retrying. Pending jobs may already be running.
 
 A failed attempt can see newer data on retry. The claim, query, file and
 receipt share one transaction. Budget for that transaction and the saved
-bytes. Arrange pickup, retries and quotas in your app.
+bytes. Set quotas in your app. If you run individual pickups, arrange retries.
 
 GET again. A `ready` receipt adds `rows`, `parts`, `bytes` and `sha256`.
 The worker reads one snapshot when it runs. It orders by UTC time then reading
@@ -145,7 +147,7 @@ and any result from an outstanding read. After a reload, reopen the receipt
 and start reading from part 0.
 
 Parts stop being available 24 hours after completion, even if cleanup
-hasn’t run yet. Schedule regular cleanup. Each call
+hasn’t run yet. Without the service, schedule regular cleanup. Each call
 deletes at most one expired export's parts and keeps its request marked `expired`.
 
 ```sh

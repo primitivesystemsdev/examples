@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-0gYnXYCEBxoepuSVeOjFooq/N6/Z+fQbZS8Un7bk6JU='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-diEo5QlcSTndPgOZp2EvhZqjQvyrVvUeAb0P9U9UahE='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -206,8 +206,10 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         <summary>Plan your first worker with a coding agent</summary>
         <p id="plan-warning">Job counts, slots and deadlines can be sensitive. This plan includes them but leaves out your timings. The page doesn’t copy or send it. Select the text, paste it into a local editor and remove anything you can’t share. Then give it to your agent.</p>
         <pre id="plan-text" tabindex="0" role="region" aria-label="Plan to review" aria-describedby="plan-warning"></pre>
-        <h3>Try one job before adding slots</h3>
-        <p id="trial-note">Keep a queue that already meets the deadline. For a first worker, choose a local check or <a href="https://primitivesystemsdev.github.io/examples/where/#report">compare other setups</a>. Your choice stays out of the plan.</p>
+      </details>
+      <details id="trial-options" hidden>
+        <summary>Try one job before adding slots</summary>
+        <p id="trial-note">Keep a queue that already meets the deadline. For a first worker, choose a local check or <a href="https://primitivesystemsdev.github.io/examples/where/#report">compare other setups</a>. Your choice stays out of both prompts.</p>
         <label for="trial">What can your app and worker share?</label>
         <select id="trial" autocomplete="off" aria-describedby="trial-note">
           <option value="">Choose a check</option>
@@ -218,7 +220,25 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
           <p id="trial-help" hidden>Run this from the root of a reviewed <a href="https://github.com/primitivesystemsdev/examples">examples checkout</a> with Node 24.24+ on 24.x or 26.15.1+ on 26.x. It uses made-up data offline and needs no packages.</p>
           <div id="disk-trial" hidden>
             <pre tabindex="0" role="region" aria-label="SQLite test">node --test examples/function-route.test.mjs</pre>
-            <p>Both tests should pass. After a lost POST reply, a fresh app checks the job with GET. The test verifies 202 while it waits, then 200 with the result 42. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#let-a-web-request-start-work">Connect the SQLite handler</a>. Keep one worker on this queue even if the replay needs more slots.</p>
+            <p>Both tests should pass. The first recovers a lost reply with GET, from 202 to 200 with result 42. The tests remove their workers. Keep one worker per SQLite queue even if the replay needs more slots.</p>
+            <details>
+              <summary>Keep a local worker and finish a forecast after restart</summary>
+              <p><strong>Already tried to save?</strong> Skip setup and save. Open the original <code>forecast-worker/</code> and use the read command below. Never save again to check.</p>
+              <p>For a new example, run once at the checkout root in Bash or Zsh on macOS or Linux. Keep the printed path on private persistent disk. Stop on errors. Skip the separate <code>demo-1</code> instructions.</p>
+              <pre tabindex="0" role="region" aria-label="Create a private forecast worker">first="$PWD/examples/first-worker.mjs" &amp;&amp;
+  demo=$(mktemp -d "$HOME/forecast.XXXXXXXX") &amp;&amp;
+  cd "$demo" &amp;&amp;
+  node "$first" --init --forecast &amp;&amp;
+  cd forecast-worker &amp;&amp; pwd -P</pre>
+              <p>Review <code>forecast.ts</code>, <code>sample.json</code>, <code>first-job/job.json</code> and <code>route-demo.mjs</code>. The demo calls the handler locally with a synthetic account. To approve and save <code>route-demo-1</code>, run once.</p>
+              <pre tabindex="0" role="region" aria-label="Save the forecast once">node route-demo.mjs save</pre>
+              <p>Expect 202. Close the terminal. Even if the reply was lost, reopen the printed directory with the original files and check with GET.</p>
+              <pre tabindex="0" role="region" aria-label="Read the original forecast">node route-demo.mjs read</pre>
+              <p>Only on 202 with no worker running, finish this request. On 200 skip this step. Otherwise stop and check the folder and input.</p>
+              <pre tabindex="0" role="region" aria-label="Finish the pending forecast">node first-job/worker.mjs work-checked route-demo-1 &lt; sample.json &amp;&amp;
+  node route-demo.mjs read</pre>
+              <p>Expect 200 with 623 stockouts in 10,000 trials. For your app, <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#create-the-worker">generate a worker for your function</a> before you <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#let-a-web-request-start-work">connect the SQLite handler</a>. Check the signed-in owner on every request.</p>
+            </details>
           </div>
           <div id="postgres-trial" hidden>
             <pre tabindex="0" role="region" aria-label="PostgreSQL worker tests">node --test examples/postgres-worker/route.test.mjs examples/postgres-worker/long.test.mjs</pre>
@@ -580,7 +600,7 @@ function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
 // The developer chooses a test. Timings alone say nothing about shared storage.
 function showTrial() {
   const trial = byId('trial');
-  if (byId('plan').hidden) trial.value = '';
+  if (byId('trial-options').hidden) trial.value = '';
   byId('disk-trial').hidden = trial.value !== 'disk';
   byId('postgres-trial').hidden = trial.value !== 'postgres';
   byId('trial-help').hidden = trial.value !== 'disk' && trial.value !== 'postgres';
@@ -618,10 +638,12 @@ function refresh() {
   const custom = ready && usingCustom;
   byId('plan').hidden = !custom;
   byId('plan-text').textContent = custom ? describePlan(aggregates) : '';
+  byId('trial-options').hidden = !ready;
   showTrial();
 }
 
 function setTrace(rows, custom, message = '', observed = null) {
+  byId('trial').value = '';
   activeRows = rows;
   usingCustom = custom;
   observedLog = observed;

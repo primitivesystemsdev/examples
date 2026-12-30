@@ -1,0 +1,14 @@
+{
+  "name": "first-worker-policy-trial",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.77.0",
+    "axios": "1.22.0",
+    "fastify": "5.12.10",
+    "permitio": "3.1.0"
+  }
+}

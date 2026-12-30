@@ -4,6 +4,8 @@ Your app can save a request in PostgreSQL, but it can’t keep a connection to t
 
 Try a month-end report. Close the submitting process, check that the request survived and let a second process find it. The sample is quick. It uses ten synthetic orders, two accounts and no external service.
 
+Using a coding assistant? [Check this report over MCP after reconnecting](https://github.com/primitivesystemsdev/examples/tree/main/examples/mcp-postgres-report). The agent sees only the status and can’t start a job.
+
 If a queue already handles the job, keep it. This example needs somewhere to run a worker. PostgreSQL stores the request and the result. It won’t start the process for you.
 
 ## Run one report locally

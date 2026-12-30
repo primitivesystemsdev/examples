@@ -2,6 +2,8 @@
 
 Worker Planner runs locally over stdio. For limits, prices or examples, use the separate [public documentation server](#look-up-limits-and-examples-over-http).
 
+**SvelteKit latency report?** [Check the original request or try the lost-reply demo](../examples/worker-planner/README.md#check-a-sveltekit-latency-report). If you already tried saving or approving, skip setup. For a first connection, choose [Tuff for Cursor](#add-worker-planner-to-cursor-with-tuff) or [manual setup](../examples/worker-planner/README.md#connect-worker-planner-150).
+
 ## Where should my slow report run?
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
@@ -35,7 +37,7 @@ Start in a trusted project where [Tuff](https://tuffcli.dev/primitives/mcp-serve
 tuff mcp search worker-planner --json
 ```
 
-Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) with `installable: true`. Tuff 0.21.1 resolves the latest registry entry when you add it. Check the version before continuing. Its `npx -y` command can download and run code without prompting. For an offline launch after a preview, use the [manual setup](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor).
+Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) with `installable: true`. Tuff 0.21.1 resolves the latest registry entry when you add it. Check the version before continuing. Its `npx -y` command can download and run code without prompting. For the earlier [offline launch after a preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor), skip the commands below.
 
 Close Cursor and run these commands from the project root.
 
@@ -48,10 +50,15 @@ Expect `worker-planner` with status `ok`. This checks local files only. Tuff upd
 
 | Registry | Cursor command | Planner |
 | --- | --- | --- |
+| 1.5.0 | `npx -y @primitivesystemsdev/first-worker@0.75.0 --mcp` | 1.5.0 |
 | 1.4.0 | `npx -y @primitivesystemsdev/first-worker@0.72.0 --mcp` | 1.4.0 |
 | 1.3.2 | `npx -y @primitivesystemsdev/first-worker@0.66.0 --mcp` | 1.3.1 |
 
-Once Cursor lists `choose_worker_placement`, try the [report above](#where-should-my-slow-report-run) with `worker-planner` in place of `worker_planner`. For a [monthly Next.js report](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs), use `exampleFor` only if the tool lists it. To remove this connection, run `tuff delete worker-planner -a cursor`.
+Once Cursor lists `choose_worker_placement`, use `worker-planner` in place of `worker_planner` for the [PostgreSQL example](#where-should-my-slow-report-run).
+
+For a [SvelteKit latency report](../examples/worker-planner/README.md#check-a-sveltekit-latency-report), check the server’s `tools/list` response. Use `sveltekit_latency` only if `choose_worker_placement` lists it in `inputSchema.properties.exampleFor.enum`. Planner 1.4.0 accepts only [`nextjs_monthly`](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs). If you can’t verify the value, [try the lost reply without MCP](../examples/sveltekit-hosted-report/README.md#try-a-lost-reply).
+
+To remove this connection, run `tuff delete worker-planner -a cursor`.
 
 ## Look up limits and examples over HTTP
 
@@ -168,6 +175,8 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).
 
 ## Let an assistant check a local job
+
+**Lost the reply to a PostgreSQL report?** [Check the saved request from a new MCP session](../examples/mcp-postgres-report/README.md#check-the-saved-request). The app chooses the account, request and month. The assistant sees only the status. If it says `unknown`, check in the app before you try anything else.
 
 If the app already saved a job, [let an agent check its status](../examples/mcp-tasks/STATUS.md). The local stdio server can check one request without sending its ID, input or result to the model. You can try it with a local test client before connecting Codex or Claude Code.
 

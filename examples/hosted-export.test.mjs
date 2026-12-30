@@ -134,6 +134,7 @@ function service(fault, polls = 0) {
           },
         });
       assert.equal(pathname, "/v1/artifacts/" + file + "/download");
+      if (fault === "download-limit") return response({ error: "sample-secret" }, 429);
       return new Response(
         fault === "corrupt" ? csv.replace("100", "101") : csv,
       );
@@ -336,6 +337,21 @@ test("keep the first failure when cleanup hits a limit", async () => {
     return true;
   });
   assert.deepEqual(mock.events, [admit, submit, submit, poll, remove]);
+});
+test("keep the write evidence after a lost CSV reply and limited cleanup", async () => {
+  const mock = altered({
+    [download]: (reply, { headers }) => headers.Authorization ? drop() : reply,
+    [remove]: limited,
+  });
+  await rejectsWith(
+    mock,
+    "Network or TLS failure",
+    "Evidence confirmed one write",
+    "Cleanup also hit a limit (HTTP 429)",
+    "Cleanup remains unconfirmed",
+    "withheld the CSV",
+  );
+  assert.deepEqual(mock.events, [admit, submit, submit, poll, poll, evidence, download, download, remove]);
 });
 test("stop a download at its declared size", async () => {
   let pulled = 0;
@@ -736,6 +752,8 @@ for (const [fault, type] of [["race", "file"], ["link", "symlink"]]) {
 
 for (const [fault, reason] of [
   ["admission", /HTTP 429/], ["public", /Private download check failed/],
+  ["missing", /run reported success, but a single write is unconfirmed/],
+  ["download-limit", /HTTP 429.*Evidence confirmed one write, but CSV verification is incomplete/],
   ["corrupt", /integrity check failed/], ["total", /Unexpected CSV rows/],
   ["cleanup-limit", /Cleanup remains unconfirmed/], ["revocation", /Token revocation not confirmed/],
 ]) {
@@ -748,8 +766,15 @@ for (const [fault, reason] of [
       assert.match(result.stderr, /verified one write and all 200 rows before cleanup/);
     else assert.doesNotMatch(result.stderr, /verified one write/);
     assert.deepEqual(readdirSync(result.cwd), []);
+    if (fault !== "admission")
+      assert.match(result.stderr, /withheld the CSV.*Leave any existing file alone/);
+    if (fault === "download-limit")
+      assert.match(result.stderr, /revocation confirmed.*Stop submitting jobs/);
     if (fault === "admission") assert.deepEqual(result.events, [admit]);
-    else if (fault === "cleanup-limit") assert.deepEqual(result.events, verifiedEvents.slice(0, -1));
+    else if (fault === "missing") {
+      assert.doesNotMatch(result.stderr, /Evidence confirmed one write/);
+      assert.deepEqual(result.events, [...verifiedEvents.slice(0, 5), remove, recheck]);
+    } else if (fault === "cleanup-limit") assert.deepEqual(result.events, verifiedEvents.slice(0, -1));
     else if (fault === "public") assert.deepEqual(result.events, [...verifiedEvents.slice(0, 6), remove, recheck]);
     else assert.deepEqual(result.events, verifiedEvents);
   });

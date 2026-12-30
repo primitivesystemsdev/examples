@@ -27,6 +27,7 @@ Connecting is optional. [Connect Worker Planner 1.7.0](#connect-worker-planner-1
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
+- [Compare two deadlines in Emacs](../../docs/worker-in-emacs.md). See which report still misses the deadline with four workers.
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
 - [Earlier manual setup for 1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)

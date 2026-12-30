@@ -45,6 +45,7 @@ async function generatedApp(name) {
 async function stubbedApp(name) {
   enterApp(name);
   mkdirSync("first-job");
+  copyFileSync(source("../check-job-input.mjs"), "first-job/check-job-input.mjs");
   writeFileSync("first-job/client.mjs", `
     export const state = { outcome: "unknown", calls: [] };
     const answer = (...call) => {
@@ -97,6 +98,11 @@ test("an installed handler uses the selected app queue for saves, status and dow
   await assert.rejects(bindReportWorker("first-job-next", accepts, "/totals/"), TypeError);
   await expectReply(await next(post(second, "[1,2]"), " "), 401, { error: "unauthenticated" });
   await expectReply(await next(post(second, sample), "user-a"), 400, { error: "invalid_report" });
+  // JSON.parse alone would round this to the valid input [3,4].
+  for (const route of [second, second + "/confirm"]) {
+    await expectReply(await next(post(route, "[3.0000000000000001,4]"), "user-a"), 400, { error: "invalid_report" });
+  }
+  assert.equal(existsSync("first-job-next/requests.sqlite"), false);
   await expectReply(await current(post(path, "[1,2]"), "user-a"), 202, pending, path);
   await expectReply(await next(post(second + "?source=app", "[3,4]"), "user-a"), 202, pending, second);
   await expectReply(await next(post(second, "[3,4]"), "user-a"), 202, pending, second);
@@ -199,12 +205,22 @@ test("rejects bad requests before calling the client", async () => {
     JSON.stringify({ ...valid, durationsMs: [] }),
     JSON.stringify({ ...valid, durationsMs: [40, -1] }),
     '{"region":"Oslo","budgetMs":1e999,"durationsMs":[40]}',
+    '{"region":"East","region":"West","budgetMs":1,"durationsMs":[1]}',
+    '{"region":"East","budgetMs":1.0000000000000001,"durationsMs":[1]}',
   ]) await expectReply(await handle(post(path, body), "user-a"), 400, invalid);
 
   await expectReply(await handle(post(path, " ".repeat(262_145)), "user-a"), 413, { error: "too_large" });
   await expectReply(await handle(post(path, sample, "text/plain"), "user-a"), 415, { error: "json_required" });
   await expectReply(await handle(post("/reports/Not_Valid", sample), "user-a"), 404, { error: "not_found" });
   await expectReply(await handle(post(path, sample), ""), 401, { error: "unauthenticated" });
+  assert.deepEqual(state.calls, []);
+});
+
+test("an unavailable worker parser never hands unchecked input to the client", async () => {
+  const { handle, state } = await stubbedApp("no-parser");
+  rmSync("first-job/check-job-input.mjs");
+  await expectReply(await handle(post("/reports/test", sample), "user-a"), 503, { error: "not_saved" });
+  await expectReply(await handle(post("/reports/test/confirm", sample), "user-a"), 503, unavailable);
   assert.deepEqual(state.calls, []);
 });
 

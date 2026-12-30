@@ -136,12 +136,20 @@ async function handle(
     return reply(415, { error: "json_required" });
   }
 
+  // Use the selected worker’s parser before the app validator can see a rounded
+  // number or the last occurrence of a repeated key. Keep the original bytes.
+  const root = directory ? (await loadReader()).workerDirectory(directory) : new URL("./first-job/", import.meta.url);
+  const parser: { parseJobInput(bytes: Buffer): unknown } | null =
+    await import(new URL("check-job-input.mjs", root).href).catch(() => null);
+  if (typeof parser?.parseJobInput !== "function") {
+    return reply(503, { error: confirm ? "status_unavailable" : "not_saved" });
+  }
+
   let input: Buffer | undefined;
   try {
     input = await readBody(request);
     if (!input) return reply(413, { error: "too_large" });
-    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(input);
-    if (accepts(JSON.parse(text)) !== true) return reply(400, { error: "invalid_report" });
+    if (accepts(parser.parseJobInput(input)) !== true) return reply(400, { error: "invalid_report" });
   } catch {
     return reply(400, { error: "invalid_report" });
   }

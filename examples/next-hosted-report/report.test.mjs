@@ -215,9 +215,14 @@ test("the operator can check the original answer without replacing a changed row
   assert.deepEqual(state.calls, []);
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "accepted" });
   const saved = receipt();
-  query("UPDATE report_trials SET answer=$1", ['{"changed":true}']);
   state.calls.length = 0;
-  assert.deepEqual(await actions().check(id), unverified);
+  // Parsing this restored text first would silently discard the earlier value.
+  const duplicate = '{"region":"other",' + JSON.stringify(sample.savedResult).slice(1);
+  assert.deepEqual(JSON.parse(duplicate), sample.savedResult);
+  for (const answer of [duplicate, '{"changed":true}']) {
+    query("UPDATE report_trials SET answer=$1", [answer]);
+    assert.deepEqual(await actions().check(id), unverified);
+  }
   for (const changed of [
     { id: "other" }, { owner: "other" }, { originalBytes: Buffer.from("{}") },
     { savedResult: { changed: true } }, { projectId: "prj_" + "7".repeat(32) },
@@ -300,6 +305,9 @@ test("a missing upstream receipt stays unknown, even after another click", async
   assert.deepEqual(await checkOriginal(query, sample, reviewSha256, "fake-check"), { status: "unverified" });
   const checked = await actions().check(id);
   assert.deepEqual(checked, { status: "unknown" });
+  // Even a truncated local answer must leave the stop-and-reconcile state visible.
+  query("UPDATE report_trials SET answer=$1", ['{"region":']);
+  assert.deepEqual(await actions().check(id), { status: "unknown" });
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.deepEqual(state.calls, []);
   assert.equal(state.posts.length, 1);

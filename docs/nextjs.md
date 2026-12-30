@@ -20,6 +20,8 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 **Does a slow Server Action import a helper?** [Time just the calculation](#time-the-calculation-in-your-app) before choosing a queue. If the calculation is fast, measure the query and the rest of the request.
 
+**Importing a CSV in batches?** [Try the progress route](../examples/csv-import-worker/stream/next/README.md#try-the-handler-first) before adding a button. After a lost reply the route still shows 500 invoices. Repeating the approval leaves it at 500. Invoice 501 needs a separate approval.
+
 **Need your own SQL?** Try a [Route Handler for unanswered support tickets](../examples/next-postgres/backlog/README.md) or [count overdue bills from a Server Action](../examples/next-postgres/bills/README.md). The browser sends only the report or statement ID. The app supplies the approved cutoff and owner. A separate worker runs your query on the same PostgreSQL primary.
 
 First decide when the report should read its orders. Suppose November has orders of 1,050 and 200 cents when a manager approves the report, and a 300-cent November order is added before a worker picks it up. This small simulation prints `{"snapshot":1250,"live":1550}`.

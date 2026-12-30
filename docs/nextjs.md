@@ -63,9 +63,11 @@ Expect five checks with simulated requests and SQL. A customer asks for November
 
 **Already have `postgres-worker/`?** Keep it and skip setup. [Check a saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with its original ID, month and owner.
 
-For a new monthly sample worker, start in the Next.js 16 TypeScript package that serves the signed-in page with the report button, even if npm hoists the CLI. A separate API package can also return a valid plan. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. With permission to download the CLI, [choose the package and run the JSON plan](../examples/next-postgres/README.md#add-one-app-router-route) first.
+For a new monthly sample worker, choose the Next.js 16 TypeScript package that serves the signed-in page with the report button, even if npm hoists the CLI. A separate API package can also return a valid plan. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
-The plan reads names only. `PLAN_REPORTS` suggests `/reports`. `PLAN_API_REPORTS` keeps your existing reports page and suggests `/api/reports`. On `REFUSED_*` (exit 2), stop and inspect the conflict. Review configuration, middleware and rewrites yourself.
+[Choose one route check](../examples/next-postgres/README.md#add-one-app-router-route). With permission to download the CLI, use npm 11 for the JSON plan. If you use Aider and already have this checkout beside your app, the local `/run` example starts at the Git root and prints a short decision. Keep private paths and output out of chat.
+
+Both checks read names only. Stop on error or `REFUSED_*` (exit 2). An existing worker can return exit 0. Keep it and skip setup. In the JSON plan, `PLAN_REPORTS` suggests `/reports`. `PLAN_API_REPORTS` keeps your existing reports page and suggests `/api/reports`. Review configuration, middleware and rewrites yourself.
 
 With permission to create files, run the linked guide’s `--fit-app` command in the same package. It checks the layout again and creates only `postgres-worker/`.
 

@@ -278,7 +278,8 @@ test("keeps Next.js recovery separate from the temporary CSV exercise", () => {
   assert.match(get("prompt").textContent, /Recent exports/);
 });
 
-const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md";
+const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/d05e0dd3f2b34780061a9a15c0b0a8937310ab74/README.md";
+const priorExtensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6f191e4610bb060353eecd8ae3aa384805eccc94/README.md";
 const sqliteReadme = "https://github.com/primitivesystemsdev/fastapi-background-worker/blob/246ff25fca3f6dec37aeba75d8c1fce34b72d191/README.md";
 const pdfTest = "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/pdf_export";
 
@@ -294,14 +295,14 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   assert.ok(passage.indexOf("Check the March receipt") < passage.indexOf("init-postgres"));
   assert.match(template, /Full Stack FastAPI Template.*dashboard.*same account and database.*compare Python and TypeScript offline/);
   assert.ok(passage.indexOf("Read March") < passage.indexOf("init-postgres"));
-  assert.match(postgres, /PostgreSQL starter ZIP.*v1[.]7[.]1.*gh fastapi-worker init-postgres.*without opening a database/);
+  assert.match(postgres, /PostgreSQL starter ZIP.*v1[.]12[.]0.*gh fastapi-worker init-postgres.*without opening a database/);
   assert.ok(passage.indexOf("Check the original report") < passage.indexOf("init-postgres"));
   assert.match(passage, /<details id="fastapi-local" class="packaged">\s*<summary>Compare a callback with a worker on one machine<\/summary>/);
   assert.ok(passage.indexOf("init-postgres") < passage.indexOf("<details"));
   assert.ok(passage.indexOf("<details") < passage.indexOf("gh fastapi-worker demo"));
   const links = text => [...text.matchAll(/href="([^"]*)"/g)].map(match => match[1]);
   assert.deepEqual(paragraphs.map(links), [
-    [`${extensionReadme}#recover-the-postgresql-report`],
+    [`${priorExtensionReadme}#recover-the-postgresql-report`],
     [`${sqliteReadme}#check-the-original-receipt`, `${sqliteReadme}#download-a-saved-match-as-csv`],
     [`https://github.com/${examplesRepo}/blob/${pin}/python/postgres_reports/full_stack/README.md#check-a-saved-report-from-the-dashboard`,
       `https://github.com/${examplesRepo}/blob/${pin}/examples/fastapi-match/README.md#download-the-march-example`],
@@ -310,19 +311,19 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
     [`${extensionReadme}#what-happens-if-the-process-stops-after-fastapi-sends-202`],
     [pdfTest],
     [`${extensionReadme}#install`, `${extensionReadme}#try-it-without-github-cli`],
-    [`${extensionReadme}#try-it-in-two-terminals`, `${extensionReadme}#recover-one-report-after-a-lost-202`, `${extensionReadme}#read-the-sample-receipt`],
+    [`${extensionReadme}#try-it-in-two-terminals`, `${extensionReadme}#recover-one-report-after-a-lost-202`, `${priorExtensionReadme}#read-the-sample-receipt`],
   ]);
   assert.match(invoice, /fresh trial.*signed-in download.*wheel 0\.0\.10.*v1\.12\.0.*march.*125,yes,2.*second waits.*original worker/);
   assert.ok(passage.indexOf("Check the March receipt") < passage.indexOf("signed-in download"));
   assert.match(callback, /short callback.*afford to lose it.*app process.*after 202 can interrupt it/);
   assert.match(saved, /Save the payment before 202.*worker builds it.*March payment of 125 cents.*two invoices/);
-  assert.match(demo, /macOS or Linux.*<code>gh fastapi-worker demo<\/code> needs no FastAPI/);
+  assert.match(demo, /macOS or Linux.*gh extension list.*if absent.*v1\.12\.0.*<code>gh fastapi-worker demo<\/code> needs no FastAPI/);
   assert(demo.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
   assert.match(demo, /fresh temporary SQLite file and no HTTP/);
-  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 through v1\.7\.1 and Python with FastAPI and Pydantic 2/);
+  assert.match(compare, /<code>gh fastapi-worker compare<\/code> with v1\.12\.0 needs Python with FastAPI and Pydantic 2/);
   assert.match(compare, /no ports and needs no existing queue/);
-  assert.match(compare, /With v1\.2\.0 through v1\.7\.1.*start the worker before the first request/);
-  assert.match(compare, /In v1\.4\.0 through v1\.7\.1, .*gh fastapi-worker recover.*fresh trial.*Two customers.*Lose one reply.*In v1\.5\.0 through v1\.7\.1, .*read one receipt.*without starting a worker/);
+  assert.match(compare, /gh fastapi-worker --help.*start the worker before the first request/);
+  assert.match(compare, /gh fastapi-worker recover.*fresh trial.*Two customers.*Lose one reply.*original runner.*--confirm.*read one receipt.*without starting a worker/);
   assert.doesNotMatch(passage, /<button|<input|data-copy/);
 
   const fastapi = "first-fastapi-worker";

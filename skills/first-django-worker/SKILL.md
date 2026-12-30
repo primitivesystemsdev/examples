@@ -1,11 +1,13 @@
 ---
 name: first-django-worker
-description: Run a first Django 6 report outside the request with Django Tasks and SQLite, without Redis or a broker. Use when enqueue() blocks a view, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.
+description: Run a first Django 6 report with Django Tasks or a CSV import with django-import-export outside the request on SQLite, without Redis or a broker. Use when enqueue() blocks a view, processing a CSV holds the view open, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.
 ---
 
 # Run a first Django task outside the request
 
-**Already submitted or unsure?** [Read the original request](#finish-one-saved-request) before downloading anything, setting up a queue or starting a worker.
+**Already submitted or unsure?** [Read the original request](#finish-one-saved-request) before downloading anything, setting up a queue or starting a worker. For a CSV import, [check its original URL](#check-a-csv-import) instead.
+
+**New CSV import?** To process a CSV after Django returns 202, [use django-import-export](#import-a-csv). Otherwise continue with Django Tasks.
 
 [Check the task backend](#if-the-view-still-waits) first. Keep quick calculations inline and use an existing worker when available. For a first worker on one machine, try this synthetic report on private, persistent local disk. It matches a 125-cent payment to two invoices of 50 and 75 cents. No project, migration or account is needed.
 
@@ -80,3 +82,27 @@ Inspect the task's backend in `TASKS`. Inside a transaction, `transaction.on_com
 For a development copy, follow **Connect an existing development project** in the extracted `django_invoice/README.md`. Keep the reviewed packages unchanged. Preserve existing task backends. Use a fresh app queue and a free `invoices` alias. Inside the default database transaction, use `transaction.on_commit(partial(match.enqueue, batch))` with `functools.partial` and the reviewed batch. Set `APPROVE_DEMO` back to `False` and reload after submission. The web and queue commits are separate, so a crash between them can leave no receipt.
 
 In Django, use `result = match.get_result("march-close")`. Call `result.refresh()` before reading `result.return_value` after success. This backend accepts only the fixed synthetic report. For real model rows, use a suitable backend, enqueue the approved row ID after commit, recheck access and make repeat execution safe.
+
+## Import a CSV
+
+With permission to download, install and run the example, get `django-invoice-import.zip` from [Django CSV import](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-import-bf6d6ed4). Verify SHA-256 `646a1fb0b184660dea1304c839e62f7bde2e073bff661b05d7d1b2b596d7bd09` before extracting into a new private folder. Review the code and [README](https://github.com/primitivesystemsdev/examples/blob/bf6d6ed4a83c6cc66334b4cfa4bbf08800618f3c/python/django_csv_import/README.md).
+
+Use synthetic data only. In a clean Python 3.14 virtual environment, run this from `django-invoice-import/`.
+
+```sh
+python -m pip install --only-binary=:all: Django==6.1.4 django-import-export==4.4.8 &&
+  cd python &&
+  python -B -m django_csv_import.demo
+```
+
+The demo uses a temporary database. Its first worker exits before commit, leaving the upload `pending` with zero rows. The next makes it `ready` with five, without another upload.
+
+With approval, follow the README to connect a development copy. Don't migrate a live project.
+
+### Check a CSV import
+
+Skip the Django Tasks commands. Before any retry, sign in as the original user, GET the same `/imports/<request-id>` URL and compare `digest` with the original CSV's SHA-256.
+
+- `pending` has no committed rows. The worker picks the oldest compatible upload across users. Only on a private development database, with permission to process that queue and no worker running, run `python manage.py import_invoice_csv` once. Repeat the GET.
+- `ready` confirms the saved rows. Report `rows` and `summary`, then stop.
+- For `rejected`, 404 or a different digest, stop without resubmitting.

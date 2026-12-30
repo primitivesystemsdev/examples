@@ -43,10 +43,13 @@ const ref153 = "815a9e4f5939ffeb3825eea5676e4802809ea7ad";
 const ref154 = "8967ff467900ed97158f72746c2a035e652755b9";
 const ref155 = "2844f9a65b415b469fcde20057f1b53e01878ded";
 const ref156 = "07dcf8139bfa14a3fd50f174980e72bed6ba1d0b";
-const guide156 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const frozen156 = ["first-django-worker", "first-fastapi-worker"];
+const guide156 = name => frozen156.includes(name)
+  ? new URL("./fixtures/" + name + "-1.56.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide155 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.55.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide156(name);
 const guide154 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.54.0.txt", import.meta.url)
   : guide155(name);
@@ -55,7 +58,7 @@ const guide153 = name => name === "first-fastapi-worker"
   : guide155(name);
 const guide152 = name => ["first-fastapi-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.52.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide156(name);
 const ref151 = "4e4f286ee66088bc152a34d321043675c6d1cff9";
 const guide151 = name => ["first-fastapi-worker", "first-postgres-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.51.0.txt", import.meta.url)
@@ -1765,20 +1768,24 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   checkPickerGuide(name, tree156, "1.56.0", ref156, ref155, guide156(name));
   checkRepoId(name, tree156, ref156, "skills-v1.56.0", guide156);
 
-  if (frozen137.includes(name)) {
-    test("verify the archived 1.37.0 source independently of the current " + name, t => {
+  for (const [version, frozen, guide, ref, tree] of [
+    ["1.37.0", frozen137, guide137, ref137, tree137],
+    ["1.56.0", frozen156, guide156, ref156, tree156],
+  ]) {
+    if (!frozen.includes(name)) continue;
+    test("verify the archived " + version + " source independently of the current " + name, t => {
       const { project } = check(t, "codex");
       const script = join(project, "examples", "verify-skills.mjs");
-      const fixture = join(project, "examples", "fixtures", name + "-1.37.0.txt");
+      const fixture = join(project, "examples", "fixtures", name + "-" + version + ".txt");
       const current = join(project, "skills", name, "SKILL.md");
       const file = join(project, ".agents", "skills", name, "SKILL.md");
       cpSync(verify, script);
-      cpSync(guide137(name), fixture);
+      cpSync(guide(name), fixture);
       cpSync(fixture, current);
       editSameSize(current);
-      writeFileSync(file, githubInstall(name, fixture, ref137, tree137, true));
+      writeFileSync(file, githubInstall(name, fixture, ref, tree, true));
       const pin = () => spawnSync(process.execPath,
-        [script, "--offline", "--gh-installed", project, name + "@" + ref137, "codex"], { encoding: "utf8" });
+        [script, "--offline", "--gh-installed", project, name + "@" + ref, "codex"], { encoding: "utf8" });
       const result = pin();
       assert.equal(result.status, 0, result.stderr);
       cpSync(fixture, current);

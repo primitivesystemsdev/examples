@@ -1,0 +1,78 @@
+# Can I check this report after losing the reply?
+
+From the generated app root, review `bills-check/check.mjs`, its lockfile
+and `postgres-worker/`. Use Node 24.24+ on 24.x with npm 11. Only the
+first command needs the npm registry. It installs PGlite under
+`bills-check/`. You can leave the app and worker dependencies uninstalled.
+
+```sh
+npm ci --prefix ./bills-check --workspaces=false --ignore-scripts --no-audit --no-fund &&
+node --run test:bills
+```
+
+Expect `One request. Saved 2 overdue bills. Now 1. Access change denied.`
+
+The test calls the server helpers with synthetic approvals and a fresh
+in-memory database. It discards the POST reply, checks the saved ID, runs
+one worker pass and records a payment. The original result stays at two.
+Another account sees no request. Revoking access during the read hides
+the result. Everything runs in one process and disappears on exit.
+
+## No place to keep a worker running?
+
+The bills query needs live PostgreSQL access. Keep it on a worker connected
+to the same primary. For a separate test of hosted execution, you can try
+one free export of **200 synthetic rows**. It runs no app code and sends
+no bills, SQL or credentials from your app.
+
+**Already tried it or unsure?** [Check the original attempt](https://github.com/primitivesystemsdev/examples/blob/ee2c25ce644477f2d646299d9c46d0315c12f501/docs/hosted-export.md#recover-a-command-line-or-api-request).
+Never relaunch to replace missing files. For a new test, get explicit approval
+for one shared trial and a local download. Follow [the CLI steps](https://github.com/primitivesystemsdev/examples/blob/ee2c25ce644477f2d646299d9c46d0315c12f501/docs/hosted-export.md#try-the-export-without-cloning-the-repo)
+in a new private folder outside the app with `--save-csv report.csv`. Keep the JSON from stdout
+as `receipt.json` beside it. Stop unless the command exited 0 and printed
+`Saved the verified CSV in the current directory.`
+
+From the app root, check the pair offline. Set `trial` to that private folder.
+
+```sh
+node bills-check/sample-totals.mjs "${trial:?}/report.csv" "$trial/receipt.json" >/dev/null
+```
+
+Expect exit 0 and `200 sample rows match, 1593 bytes, receipt fields match.`
+A fixture is only a simulation. The check cannot authenticate the files.
+For your own [self-contained TypeScript calculation](https://github.com/primitivesystemsdev/examples/blob/ee2c25ce644477f2d646299d9c46d0315c12f501/examples/tanstack-hosted-report/README.md),
+try the local rehearsal first. Deployment and paid execution each need separate approval.
+
+## Connect the routes
+
+The app denies access by default. The test never loads your access adapter.
+Keep this example local. To try a separate Node worker with PostgreSQL 17,
+follow [Prepare a disposable database](../postgres-worker/README.md#prepare-a-disposable-database)
+through the sample inserts. Stop **before** the CLI submission if starting
+from the app. Use a fresh database and keep the worker files together.
+
+In `src/lib/bills-access.server.ts`, supply the fixed app origin (no trailing
+slash), your autocommit pool on the same primary with default pg parsers,
+and `authorize(request, id, action)`. Verify the current session, membership,
+statement access and permission to see the owner's entire count on **every**
+call. Require permission to run it on start too. Return the approved
+statement's stored `{ owner, id, before }` with a `YYYY-MM-DD` cutoff, or
+`null`. Keep the owner and cutoff on the server. Keep app rate limits and
+origin checks in place. Never use the test approvals here.
+
+On an authorized statement page render `<SavedBills id={statement.id} viewKey={viewKey} />`
+from `src/components/bills/SavedBills.tsx`. Change the nonsecret view key
+when the viewer, permissions, account or statement changes. Hide it while
+access is uncertain. The button only checks.
+
+* **Start once.** For the sample, use Alice's approved `due-1` with cutoff
+  `2026-12-01`. Only after explicit approval, record the attempt and send
+  one empty same-origin `POST /api/bills/due-1/start`. Expect 202.
+* **Lost the reply?** Reopen the same statement and choose **Check overdue bills**.
+  This uses `GET /api/bills/due-1`. Keep the original account, worker and
+  database. Never repeat POST to check a save.
+* **Pending?** On that fresh database with only this request and no other
+  worker, run `node postgres-worker/server/service.mjs --once` in the setup
+  shell. It takes the oldest eligible job. Check again for a count of two.
+  If the answer is uncertain, check again later. For missing, denied,
+  conflict or failure, stop and investigate the original request.

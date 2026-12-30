@@ -155,7 +155,7 @@ A `verified` receipt means every byte matches. The check leaves the file and que
 
 **Just exploring?** [`--where --demo`](examples/first-worker-package/README.md#where-should-a-90-second-report-run) suggests `local_worker` for a sample report. [`--json`](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) simulates a crash and retry. Reusing the ID saves one record. Changing it saves two. Neither demo keeps a queue.
 
-[Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-new-app-with-a-report-page) and read it after a restart. If your app and worker share a persistent disk, [add a CSV worker to Nuxt 4](examples/first-worker-package/nuxt/README.md).
+[Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-new-app-with-a-report-page) and read it after a restart. No shared disk? [Check a hosted report in SvelteKit](examples/sveltekit-hosted-report/README.md). If your app and worker share a persistent disk, [add a CSV worker to Nuxt 4](examples/first-worker-package/nuxt/README.md).
 
 No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity. Using the CLI? [Choose whether to keep the CSV](docs/hosted-export.md#try-the-export-without-cloning-the-repo) before you start. If the reply went missing, [check what you have](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) without launching another job.
 

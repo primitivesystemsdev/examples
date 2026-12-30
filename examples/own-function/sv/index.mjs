@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { workerState } from "./files/invoice.server.js";
 
 const pageFiles = ["+page.svelte", "+page.server.js"];
+const guide = "https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md";
 
 export default {
   id: "first-worker",
@@ -51,13 +52,15 @@ export default {
   },
   nextSteps: ({ options } = {}) => options?.page === "import" ? [
     "Review src/routes/csv-import. No worker or upload has been created.",
-    "Copy the approval helper and verify the staged file outside the app before saving.",
-    "https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#import-an-invoice-csv"
+    "Worker 1.10.0 includes stream/approval.mjs. On 1.9.0, add it only if missing.",
+    "Keep the original worker outside the app. Verify the staged file before saving.",
+    `${guide}#import-an-invoice-csv`
   ] : options?.page === "report" ? [
-    "Review src/routes/my-report. No worker or request has been created.",
-    "Skip the guide's route creation and page copy. Create only ../my-report in a private folder.",
-    "Put report.ts and sample.json there, then follow the worker setup before opening /my-report.",
-    "https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#use-your-own-report"
+    `Starting fresh? Review src/routes/my-report and follow ${guide}#prepare-the-worker`,
+    "Saved latency-1 with the ZIP? Confirm it from the app root.",
+    "node ../report-worker/first-job/worker.mjs confirm latency-1 < ../report-worker/sample.json",
+    "Stop on conflict or error. Skip worker setup and use Check result without saving again.",
+    `${guide}#connect-the-saved-report`
   ] : [
     "Use Node 24.24+ on 24.x. Start the dev app on localhost and open /first-worker.",
     "Follow the setup on that page, review the sample and save one request.",

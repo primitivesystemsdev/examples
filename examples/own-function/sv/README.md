@@ -12,9 +12,9 @@ For a demo with three synthetic invoices at `/first-worker`, use the
 [invoice app](#start-a-fresh-app). Keep a sum that small inline in a real app.
 
 **Already tried saving?** Use **Check progress** for an import or **Check result** for a report.
-For the [ZIP trial](#run-the-report-before-creating-the-app), use its `confirm`
-command from `report-demo/`. For the generated worker, check from the original app
-directory without installing anything or starting Vite.
+If the original worker is `report-worker/`, use the [terminal trial's
+confirm command](#run-the-report-before-creating-the-app) from `report-demo/`.
+For `my-report/`, check from the app root without starting Vite.
 
 ```sh
 node ../my-report/first-job/worker.mjs confirm latency-1 < ../my-report/sample.json
@@ -41,6 +41,7 @@ real worker without changing your app or rendering a page.
 
 [Run the report first with Node and a 93 KiB ZIP](#run-the-report-before-creating-the-app)
 to see what survives a restart before installing SvelteKit.
+Already in `sv create`? [Choose the report in the menu](#choose-the-report-in-the-svelte-cli).
 
 Use Node 24.24.0+ on 24.x, npm 11 and an interactive Bash or Zsh
 terminal. Start in an empty private directory on one persistent local
@@ -62,7 +63,7 @@ test -f src/routes/my-report/+page.server.js &&
 npm install --ignore-scripts
 ```
 
-**Started with the ZIP?** [Connect the saved report](#connect-the-saved-report)
+**Already saved in `report-worker/`?** [Connect the saved report](#connect-the-saved-report)
 and skip worker setup.
 
 Otherwise, stay in `app/` and [prepare the worker](#prepare-the-worker). The page
@@ -74,6 +75,22 @@ If setup stops, keep `app/`. From there, [add the report page](#add-the-report-p
 only if `src/routes/my-report/` is absent. For a partial page, compare both
 files with the links above. If only the install failed, retry
 `npm install --ignore-scripts` in `app/`.
+
+### Choose the report in the Svelte CLI
+
+At **What would you like to add to your project?** in `sv create` or
+[`sv add`](#add-the-report-page), use the arrow keys to move between options.
+
+1. Highlight **[community]**, press Space, then Enter. Search for
+   `background worker` or `first-worker` with the hyphen.
+2. Arrow down to `@primitivesystemsdev/first-worker`, press Space, then Enter.
+   The menu follows npm updates. Check the full name and version before
+   allowing the download. We checked `0.73.0` with `sv` 1.12.1.
+3. Choose **My own report**. The default **Invoice demo** adds a different page.
+
+From the app root, check for both files in `src/routes/my-report/` and run
+`npm install --ignore-scripts` if you skipped installation. [Prepare the
+worker](#prepare-the-worker) or [connect your ZIP report](#connect-the-saved-report).
 
 ### Run the report before creating the app
 
@@ -139,9 +156,8 @@ or saving a request. Review `../invoice-worker/report.mts` and
 `../invoice-worker/first-job/job.json`, then reload and [try the form](#stop-and-resume).
 If you've already saved work, restore the original directory and queue.
 
-You can also find the add-on from the interactive `sv create` menu. Choose
-**[community]**, search for `worker` and check the full package name. The
-menu follows npm updates. The command above pins the version.
+For this page, choose **Invoice demo** at the last step of the
+[interactive menu](#choose-the-report-in-the-svelte-cli).
 
 To use a local checkout, replace the package after `--add` with
 `"file:/absolute/path/to/examples/own-function/sv=page:invoice"`. The CLI puts that path
@@ -227,7 +243,40 @@ After either method, run `npm install --ignore-scripts` from the app root.
 
 From the app root, check that `src/routes/my-report` contains both
 `+page.svelte` and `+page.server.js`. Review both files and any other
-changes to an existing app. Create the sibling folder once. Stop if this fails.
+changes to an existing app. [Already tried saving?](#save-a-report-in-sveltekit-and-run-it-after-the-app-stops)
+Skip setup and check the original request.
+
+**Try the 20-request latency report.** Use a private project folder
+containing `app/`. Only continue if you want to add `my-report/` beside it.
+For your own function or the CSV exercise, [prepare your own report](#prepare-your-own-report).
+
+Save [report-worker.zip](https://github.com/primitivesystemsdev/examples/releases/download/report-worker-cf0499f7/report-worker.zip)
+beside `app/` without unpacking it. From `app/`, run this once in Bash or Zsh.
+On Linux you can replace `shasum -a 256` with `sha256sum`.
+
+```sh
+(
+  set -eu
+  umask 077
+  cd ..
+  test -f app/src/routes/my-report/+page.server.js
+  test -f app/src/routes/my-report/+page.svelte
+  for dir in my-report report-worker; do
+    if [ -e "$dir" ] || [ -L "$dir" ]; then echo "Keep the existing $dir. Stop here."; exit 1; fi
+  done
+  printf '%s  report-worker.zip\n' 52c21bbaa56549849072186d5d075da2e7f295dd33168f37eff99eec232b8dbd | shasum -a 256 -c -
+  unzip -qn report-worker.zip
+  mv report-worker my-report
+)
+```
+
+Stop on any error. Review `../my-report/report.mts` and `../my-report/sample.json`.
+The worker is ready. Skip the generator, `report-demo.mjs` and `demo-1`.
+[Save from the page](#save-from-the-page) using `latency-1`.
+
+#### Prepare your own report
+
+Create the sibling folder once. Stop if this fails.
 
 ```sh
 mkdir -m 700 ../my-report
@@ -254,7 +303,9 @@ by the CLI. They would start a separate report the page can’t see.
   npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.58.0 --init --from './report.ts#buildReport')
 ```
 
-Review the generated `../my-report/first-job/job.json` and worker. From
+#### Save from the page
+
+Review `../my-report/first-job/job.json` and the worker. From
 `app/`, run `node ../my-report/first-job/worker.mjs check-module` to import
 the module without calling the report. Stop unless it prints
 `{"status":"loaded"}`. Then run `npm run check && npm run dev -- --host 127.0.0.1`.

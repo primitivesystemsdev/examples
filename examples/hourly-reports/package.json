@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": "^24.24.0 || ^26.15.1" },
   "scripts": {
-    "setup": "primitive-first-worker --init --from ./count.ts#count"
+    "setup": "node reports.mjs setup"
   },
   "dependencies": {
     "@primitivesystemsdev/first-worker": "0.16.0",

@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.primitivesystemsdev/worker-planner",
   "title": "Background Worker Planner",
-  "description": "Choose where a background job runs and compare queue delays against a deadline.",
-  "version": "1.6.0",
+  "description": "Plan a first background worker for FastAPI, NiceGUI or Next.js and compare queue delays.",
+  "version": "1.7.0",
   "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
   "repository": {
     "url": "https://github.com/primitivesystemsdev/examples",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@primitivesystemsdev/first-worker",
-      "version": "0.78.0",
+      "version": "0.79.0",
       "transport": {
         "type": "stdio"
       },
@@ -27,8 +27,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.6.0/primitive-worker-planner-1.6.0.mcpb",
-      "fileSha256": "5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.7.0/primitive-worker-planner-1.7.0.mcpb",
+      "fileSha256": "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8",
       "transport": {
         "type": "stdio"
       }

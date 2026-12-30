@@ -90,13 +90,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.6.0");
+assert.equal(registry.version, "1.7.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.78.0",
+  version: "0.79.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -105,7 +105,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e",
+  fileSha256: "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -114,7 +114,7 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.6.0";
+const plannerVersion = "1.7.0";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -188,6 +188,18 @@ assert.deepEqual(JSON.parse(billsPrompt[0]), {
   data: "non_sensitive", exampleFor: "postgres_bills",
 });
 assert.ok(plannerGuide.includes("](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14)"));
+for (const [exampleFor, sharedPrivateDisk, jobSize, data] of [
+  ["fastapi_csv", false, "large", "sensitive"],
+  ["nicegui_invoice", true, "small", "non_sensitive"],
+]) {
+  const prompts = plannerGuide.split("\n").filter(line => line.startsWith("{") &&
+    line.includes(`"exampleFor":"${exampleFor}"`));
+  assert.equal(prompts.length, 1, exampleFor);
+  assert.deepEqual(JSON.parse(prompts[0]), {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+    sharedPrivateDisk, calculation: "other", jobSize, data, exampleFor,
+  });
+}
 const filename = bundle.identifier.split("/").at(-1);
 const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8");
 // Both download guides use the tagged helper. Check the checkout helper separately.
@@ -210,8 +222,8 @@ const connectSetup = connectParts[1].split("\n## ")[0];
 for (const pin of [
   `https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${plannerVersion}/examples/worker-planner/connect.mjs`,
   plannerDownload(plannerVersion),
-  "7e338da0cd8a32d9eacb8d593f58751e97156c4c5f3e60b6bc2fb1b959363437  connect.mjs",
-  `5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e  primitive-worker-planner-${plannerVersion}.mcpb`,
+  "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d  connect.mjs",
+  `d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8  primitive-worker-planner-${plannerVersion}.mcpb`,
 ]) assert.ok(connectSetup.includes(pin), `${connectTitle} is missing ${pin}`);
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
@@ -537,7 +549,11 @@ for (const path of ["README.md", "docs/field-guide.md", "docs/plugins.md", "docs
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
 // These are examples in Markdown only. Never edit or read an actual client profile.
 const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
-const [deepChat, plannerInput, ...configs] = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
+const [pythonPlanner, deepChat, plannerInput, ...configs] = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
+assert.deepEqual(pythonPlanner, {
+  command: "npx",
+  args: ["--workspaces=false", "--ignore-scripts", "--yes", `@primitivesystemsdev/first-worker@${plannerNpm.version}`, "--mcp"],
+});
 const tools = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
 const codex = [...clients.matchAll(/\x60{3}toml\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]);
 assert.deepEqual(codex, [[

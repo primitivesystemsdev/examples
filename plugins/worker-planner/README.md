@@ -2,17 +2,19 @@
 
 Where should your first background job run? Ask `choose_worker_placement`. If you need a queue, check your deadline with `compare_worker_counts`. Both tools run locally. They start no jobs and require no Primitive account or npm install.
 
+**First Python worker?** [Compare a FastAPI CSV export with a NiceGUI invoice match](#plan-a-first-python-worker). You can read both plans before installing.
+
 ## Review first
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.6.0/examples/worker-planner/server.mjs). The [1.6.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.6.0/primitive-worker-planner-1.6.0.mcpb) has SHA-256 `5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-160) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.7.0/examples/worker-planner/server.mjs). The [1.7.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.7.0/primitive-worker-planner-1.7.0.mcpb) has SHA-256 `d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-170) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
-**Did a save time out?** It may have succeeded. Skip setup and check the original [Fastify report](#plan-a-fastify-build-report) or [bills report](#plan-an-overdue-bills-report) first.
+**Did a save time out?** It may have succeeded. Skip setup and check the original [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), [Fastify report](#plan-a-fastify-build-report) or [bills report](#plan-an-overdue-bills-report) first.
 
-If you connected the planner another way, skip this install. Version 1.6.0 adds the Fastify build and overdue bills examples. [Version 1.0.0](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for [comparing worker counts](#try-six-synthetic-jobs). Version 1.1.0 also answers placement questions. Version 1.2.0 added local examples. Version 1.3.0 distinguishes your own PostgreSQL query from the sample report. [Version 1.3.1](https://github.com/primitivesystemsdev/examples/blob/59108107fe8eff59243ef6dc05358e12154e813e/plugins/worker-planner/README.md) keeps the forecast’s recovery command pointed at the worker that saved it.
+If you connected the planner another way, skip this install. Version 1.7.0 adds the FastAPI export and NiceGUI invoice examples. [Version 1.6.0](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-160) added the Fastify build and overdue bills examples. [Version 1.0.0](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for [comparing worker counts](#try-six-synthetic-jobs). Version 1.1.0 also answers placement questions. Version 1.2.0 added local examples. Version 1.3.0 distinguishes your own PostgreSQL query from the sample report. [Version 1.3.1](https://github.com/primitivesystemsdev/examples/blob/59108107fe8eff59243ef6dc05358e12154e813e/plugins/worker-planner/README.md) keeps the forecast’s recovery command pointed at the worker that saved it.
 
 In a trusted project, check `node --version` and `claude plugin list --json`. If `primitive-tools` points to this repository, run `claude plugin marketplace update primitive-tools`. Stop if it points elsewhere. Add it only if missing.
 
@@ -22,15 +24,54 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.6.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.7.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-Check `claude plugin list --json` for **installed** version `1.6.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+Check `claude plugin list --json` for **installed** version `1.7.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
+
+## Plan a first Python worker
+
+Already tried saving? Don’t save again to check. For FastAPI, [look up the original export by ID](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id) as its original owner. For NiceGUI, [open the original account](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice) with the same SQLite file and choose **Check again**. Stop after the check, even if nothing appears. Keep IDs and data out of chat.
+
+For a new job that must outlive the request and the tab, start with what the app and worker share. If an existing queue meets the deadline, keep it.
+
+| App and worker share | Example | Path |
+| --- | --- | --- |
+| PostgreSQL, with separate disks | FastAPI CSV export | `database_queue` |
+| One machine and a private directory on its persistent local disk | NiceGUI invoice match | `local_worker` |
+
+Before installing, you can read both plans as `fastapiCsv` and `niceguiInvoice` in the [1.7.0 source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.7.0/examples/worker-planner/placement-example.mjs).
+
+Once connected, check `choose_worker_placement` in the server’s MCP `tools/list` response. Only send a prompt below if `inputSchema.properties.exampleFor.enum` includes its `exampleFor` value. Version 1.6.0 accepts neither. If unsure, read the source instead. Leave out `includeExample` because the server rejects a call with both.
+
+### FastAPI CSV export
+
+A 2 MiB CSV built from private readings is `large` and `sensitive`. The prompt uses labels and leaves the readings in the app.
+
+```text
+Call only choose_worker_placement once. Show path, example.existingJob and then the rest of example. Stop there. Don't read files, download anything or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"large","data":"sensitive","exampleFor":"fastapi_csv"}
+```
+
+Expect `database_queue` and a plan for one synthetic service test. It needs Python 3.11+, uv and a disposable PostgreSQL database. The test creates and drops a schema, so never point it at your app’s database. [Review the test steps](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/RAILWAY.md#check-pickup-locally) before approving it. A skipped test verifies nothing.
+
+### NiceGUI invoice match
+
+A small synthetic match must survive a server restart.
+
+```text
+Call only choose_worker_placement once. Show path, example.existingJob and then the rest of example. Stop there. Don't read files, download anything or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"nicegui_invoice"}
+```
+
+Expect `local_worker` and a plan for the [locked example](https://github.com/primitivesystemsdev/examples/releases/tag/nicegui-invoice-69663cf1). It needs Python 3.14 and uv. The finished trial shows a minimum of two invoices for North and three for South. These accounts aren’t real sign-ins, so keep the port on loopback.
+
+Neither call saves a request or starts a job. If `example` is missing, follow `nextCheck` and stop. Approve downloads, setup, saves and worker runs separately.
 
 ## Plan a monthly report in Next.js
 

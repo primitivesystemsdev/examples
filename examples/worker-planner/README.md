@@ -23,15 +23,37 @@ Expect `database_queue`. The app and worker have separate disks. Keep the query 
 
 The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
 
-Connecting is optional. [Connect Worker Planner 1.6.0](#connect-worker-planner-160) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
+Connecting is optional. [Connect Worker Planner 1.7.0](#connect-worker-planner-170) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Earlier manual setup for 1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+- [Earlier manual setup for 1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
-[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.4.0) 1.4.0 offers First Worker 0.72.0 over npm and the unsigned Worker Planner 1.4.0 desktop bundle. Choose one. Existing connections keep their own pins.
+Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) before installing. For Worker Planner 1.7.0, look for First Worker 0.79.0 over npm and the unsigned 1.7.0 bundle. Choose one. Existing connections keep their own pins.
+
+## Connect Worker Planner 1.7.0
+
+**Already tried saving?** Skip setup and check the original request in the same app and account. Never submit it again to check.
+
+For a [FastAPI export or NiceGUI invoice match](#try-a-python-worker-from-source), check whether the connected planner already lists the example in `choose_worker_placement` under `inputSchema.properties.exampleFor.enum`. If you need a connection and your policy permits unsigned bundles, review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.7.0/examples/worker-planner/server.mjs). Download [the bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.7.0/primitive-worker-planner-1.7.0.mcpb) and [connect.mjs](https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.7.0/examples/worker-planner/connect.mjs) into a new private folder outside your project.
+
+Review the helper. In that folder on macOS or Linux, use Bash or Zsh with Node 22.24.0 or newer and `unzip`. Stop on errors.
+
+```sh
+(
+  set -e
+  printf '%s\n' \
+    'd01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8  primitive-worker-planner-1.7.0.mcpb' \
+    '5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d  connect.mjs' |
+    if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi || exit 1
+  unzip -qn primitive-worker-planner-1.7.0.mcpb
+  node connect.mjs copilot
+)
+```
+
+The helper verifies the server and chart and prints JSON without starting the server. Review both absolute paths and keep them out of Git. [Try one Copilot CLI session](../../docs/mcp-clients.md#plan-a-saved-report-in-copilot-cli) or [print your client’s configuration](#print-one-configuration) from this folder.
 
 ## Connect Worker Planner 1.6.0
 
@@ -249,7 +271,7 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From your verified [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
+From your verified [1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -624,14 +646,14 @@ Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/firs
 
 Do the app and worker share one private disk, or do they share PostgreSQL? The answer changes what you can recover after a restart.
 
-These optional examples need a [source build](#build-from-source) of 1.7.0. Older versions can still recommend a location using the same seven facts. Omit `exampleFor` on 1.6.0 or earlier. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
+Choose one way to use Worker Planner 1.7.0. Try the [verified download](#connect-worker-planner-170), [First Worker 0.79.0 over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm) or a [source build](#build-from-source). Older versions can still recommend a location using the same seven facts. Omit `exampleFor` on 1.6.0 or earlier. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
 
 **Already pressed Save?** Skip setup. For a [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), check the same request as the original owner. For a [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), open the original account with the same SQLite file and choose **Check again**.
 
 A new FastAPI export uses private readings and produces a 2 MiB CSV. A response timeout should leave a request the worker can still pick up.
 
 ```text
-Call only choose_worker_placement with these facts. Show the plan and stop before any setup.
+Call only choose_worker_placement once. Show path, example.existingJob and then the remaining steps. Don't read files or run commands.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"large","data":"sensitive","exampleFor":"fastapi_csv"}
 ```
 
@@ -640,7 +662,7 @@ Expect `database_queue`. The example tests the real process against a disposable
 A new NiceGUI app and its worker share a private, persistent disk on one machine. The calculation is small but needs to survive a server restart.
 
 ```text
-Call only choose_worker_placement with these facts. Show the plan and stop before any setup.
+Call only choose_worker_placement once. Show path, example.existingJob and then the remaining steps. Don't read files or run commands.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"nicegui_invoice"}
 ```
 

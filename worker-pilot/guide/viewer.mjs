@@ -151,7 +151,7 @@ function describePlan({ count, late, slots, deadlineMs, first, jobTooLong }) {
 // The developer chooses a test. Timings alone say nothing about shared storage.
 function showTrial() {
   const trial = byId('trial');
-  if (byId('plan').hidden) trial.value = '';
+  if (byId('trial-options').hidden) trial.value = '';
   byId('disk-trial').hidden = trial.value !== 'disk';
   byId('postgres-trial').hidden = trial.value !== 'postgres';
   byId('trial-help').hidden = trial.value !== 'disk' && trial.value !== 'postgres';
@@ -189,10 +189,12 @@ function refresh() {
   const custom = ready && usingCustom;
   byId('plan').hidden = !custom;
   byId('plan-text').textContent = custom ? describePlan(aggregates) : '';
+  byId('trial-options').hidden = !ready;
   showTrial();
 }
 
 function setTrace(rows, custom, message = '', observed = null) {
+  byId('trial').value = '';
   activeRows = rows;
   usingCustom = custom;
   observedLog = observed;

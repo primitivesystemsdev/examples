@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Resume a FastAPI CSV download | Primitive Systems</title>
+  <meta name="description" content="Drop a CSV download after 1,000 rows and try to recover the last reading. Run a local simulation, then try the same FastAPI worker on PostgreSQL.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="FastAPI examples">
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart a worker</a>
+      <a href="#worker">Run the code</a>
+    </nav>
+  </header>
+  <main>
+    <p class="eyebrow">FastAPI &nbsp; / &nbsp; PostgreSQL</p>
+    <h1>One row left to download.</h1>
+    <p class="lead">You’re downloading 1,001 readings. The connection drops after row 1,000 and someone corrects the data. Which value will you get when you resume?</p>
+    <p id="fallback">For the interactive example, open this page on HTTPS in a browser with JavaScript, Web Crypto and local file downloads. You can also <a href="#worker">run the worker locally</a>.</p>
+    <section id="app" aria-label="Simulated CSV download" hidden>
+      <div class="panel">
+        <div class="line">
+          <h2>Station 7</h2>
+          <time datetime="2026-03-08">8 Mar 2026 · UTC</time>
+        </div>
+        <dl>
+          <div><dt>Live reading</dt><dd id="live">9 mm</dd></div>
+          <div><dt>Row 1,001</dt><dd id="last">Waiting</dd></div>
+        </dl>
+        <table>
+          <caption>Parts received</caption>
+          <thead><tr><th scope="col">Rows</th><th scope="col">Copies received</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1–1,000</th><td id="first-count">0</td></tr>
+            <tr><th scope="row">1,001</th><td id="last-count">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="task">
+        <div class="line">
+          <h2 id="rows">0 of 1,001 rows</h2>
+          <button type="button" id="reset">Start over</button>
+        </div>
+        <p id="message" aria-live="polite">Start the download. This example drops the last part once, so you can try picking up where it stopped.</p>
+        <div id="controls"></div>
+        <button type="button" id="revoke" hidden>Revoke access before resuming</button>
+      </div>
+    </section>
+    <p class="note">This simulation runs in memory. It uses synthetic data and the same download code as the FastAPI example. Only <strong>Save CSV</strong> asks your browser to save a file.</p>
+    <section id="worker">
+      <h2>Try it with PostgreSQL</h2>
+      <p>The worker reads one snapshot and saves the CSV in two parts. A new query would pick up the correction. A resumed download asks for the missing part of the original export.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16">Download the example</a> and run it against a disposable database.
+        To add it to your app, <a href="https://github.com/primitivesystemsdev/examples/blob/169bbb162d76673ab488c92543919031ace59ef7/python/postgres_reports/readings/README.md#download-in-the-browser">mount the download button</a> after checking the signed-in user’s receipt.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://primitivesystemsdev.github.io/examples/">Size a worker queue</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi/resume">Source and offline build</a>
+  </footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>

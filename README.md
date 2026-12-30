@@ -5,12 +5,13 @@ A customer closes the tab during a 90-second report. When they return, can they 
 > [!IMPORTANT]
 > **Already sent a request?** [Check the original job](#already-sent-a-request) before running setup or trying again.
 
-**Try a worker without cloning this repo.** Choose one example. Both run locally with sample data after installation.
+**Try a worker without cloning this repo.** Choose one example. Each uses sample data.
 
 | What changes? | Try it | Check the result |
 | --- | --- | --- |
 | A Fastify process exits after saving a request | [Download the build report](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) | A new process finds the request and returns 800 bytes of growth. |
 | A customer pays after a report is saved | [Download the bills example](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) or [create a TanStack Start app](examples/tanstack-postgres/add-on/README.md) | The saved count stays at two even though only one bill is overdue now. |
+| A FastAPI download stops and someone edits the data | [Resume in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) or [run the PostgreSQL example](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) | The last row still ends in 9 even though the live reading changed to 25. |
 
 **Starting with the CLI?**
 

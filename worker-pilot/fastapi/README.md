@@ -8,6 +8,8 @@ A client can read `202 Accepted` and still lose the work. FastAPI’s [Backgroun
 
 Did the caller lose the 202 itself? [Try recovering just their invoice match](#recover-one-invoice-match-after-a-lost-202) while someone else has the same report ID. Try the offline ZIP for a new example. For an existing request, check the original receipt.
 
+**Did the worker finish but the download stop?** [Resume the last row in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/). Watch the live data change or revoke access without setting up a database.
+
 ## Run it without cloning
 
 Use macOS or Linux with [uv](https://docs.astral.sh/uv/guides/scripts/). We tested uv 0.11.21 with Python 3.14.

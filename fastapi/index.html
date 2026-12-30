@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-T0uFvKPenMs8l2soRguKGV8UC8luHSXI9H1EHwciNpU='; script-src 'sha256-ZcnQZYwxsIQ+KWvuiGrphX82p4rbznP2SwKAi/RFsK4='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-T0uFvKPenMs8l2soRguKGV8UC8luHSXI9H1EHwciNpU='; script-src 'sha256-sL49RYeqqzfnLTvnR4Q53jme0U/tv9mAsKKYe1d7qCE='">
   <title>Can FastAPI BackgroundTasks survive a restart? | Primitive Systems</title>
   <meta name="description" content="Stop a simulated FastAPI server after HTTP 202. Compare a BackgroundTasks callback with a request saved in SQLite, then finish the pending job.">
   <style>* { box-sizing: border-box }
@@ -205,8 +205,12 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         <div role="status" aria-atomic="true">
           <strong id="invoice-states"></strong>
           <p id="invoice-summary"></p>
+          <p>Simulated <code>GET /api/reports/march/download.csv</code> as owner 1, the original owner, with a matching trusted snapshot.</p>
+          <p id="invoice-download"></p>
         </div>
       </fieldset>
+      <p>For your app, <a href="https://github.com/primitivesystemsdev/examples/blob/6754e4e0a2fd63b92d023860db865d6b48b541d0/python/first_worker/README.md#download-a-saved-invoice-csv">copy the real signed-in CSV route</a>.
+        It needs the original owner and a finished receipt that matches the trusted snapshot.</p>
       <details class="trial" id="receipt-csv">
         <summary>Recover one CSV after a callback crash</summary>
         <p>In this separate FastAPI test, two customers request <code>march</code>.
@@ -447,6 +451,12 @@ function showInvoice(choice) {
     : receipt.minimumInvoices === null
       ? "Owner 2 was first in line. Limiting a worker to one job still leaves owner 1 waiting."
       : "Owner 1 matched the payment with two invoices. Owner 2’s request is untouched.";
+  // Replace the whole simulated response so an earlier 200 or CSV row can't linger.
+  get("invoice-download").textContent = receipt.after === "succeeded"
+    ? `200 OK with CSV row 125,yes,${receipt.minimumInvoices} from owner 1’s finished receipt. Don’t resubmit.`
+    : choice === "next"
+      ? "409 Conflict. Only owner 2’s report finished. Owner 1’s receipt is still pending. Recheck it later. Don’t resubmit."
+      : "409 Conflict. Owner 1’s receipt is still pending, so there is no CSV yet. Recheck it later. Don’t resubmit.";
 }
 
 for (const input of document.querySelectorAll('input[name="invoice"]')) {

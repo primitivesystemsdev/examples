@@ -18,6 +18,26 @@ Use Bash or Zsh, Node 24.24+ on 24.x, npm 11 and PostgreSQL 17 with
 `createdb` and `psql`. Use a clean shell and a local socket account allowed
 to create a disposable database. Keep production settings out of the shell.
 
+### Without a checkout
+
+Download [mcp-postgres-report.zip](https://github.com/primitivesystemsdev/examples/releases/download/mcp-postgres-report-6f3bf64c/mcp-postgres-report.zip)
+into a new private folder. From that folder, verify the [release](https://github.com/primitivesystemsdev/examples/releases/tag/mcp-postgres-report-6f3bf64c)
+before extracting. On Linux you can replace `shasum -a 256` with `sha256sum`.
+
+```sh
+printf '%s  %s\n' ec693f35b2f2ab217658a3f896e7d3c1b35265ddeadb6cfde79effab06a1a056 mcp-postgres-report.zip |
+  shasum -a 256 -c -
+```
+
+Stop unless you see `mcp-postgres-report.zip: OK`. Extract the ZIP.
+Open `report-check/README.md` and run its commands from `report-check/`.
+The first block installs the locked packages, creates the database and
+saves one request, discarding the reply on purpose. Skip the checkout
+steps below. After reconnecting, expect `pending`, then `succeeded` after
+one worker pickup.
+
+### With a checkout
+
 From the examples repository root, review the [pinned packages](package-lock.json)
 and [the worker command](../postgres-worker/demo.mjs). With permission to
 download packages, copy the two examples into a new private folder. Install

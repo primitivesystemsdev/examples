@@ -10,7 +10,7 @@ If the calculation needs live orders, API calls or native tools, [run your own w
 
 Use a trusted, deterministic TypeScript function with small, non-sensitive JSON. No account or upload needed for this step.
 
-- **No function yet?** [Run the stock forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app). The sample counts 623 stockouts in 10,000 simulated months. It runs quickly.
+- **No function yet?** [Run the stock forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app). The sample counts 623 stockouts in 10,000 simulated months. It runs quickly. Keep `forecast-worker/` for the [optional development comparison](#prepare-one-development-comparison).
 - **Have a report?** [Save and finish one request](../first-worker-package/README.md#create-the-worker) with the version in the linked commands. The `--try-function` preview removes its temporary queue. Use the saved ID (`report-1` in the example) and unchanged `sample.json`.
   For a 45-second report, [stage and compare the saved request](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with the same 120-second limit throughout. For work under 30 seconds, [use the shorter example](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app).
 
@@ -94,9 +94,26 @@ Set `REPORT_ORIGIN` on the server to your exact public origin, for example `http
 
 Skip this section if you only want the offline test. The hosted path uploads code and can spend workspace credit. Get separate permission to deploy the code and to run the job. For this trial use a development project, one attempt and a 30–120 second timeout.
 
+**Using the npm forecast?** Its saved ID is `demo-1` and the stage is inside `forecast-worker/`. If you may have uploaded, [check that deployment](../bring-a-job/TERMINAL.md#check-an-interrupted-upload) and stop. Already built both offline previews? [Reuse them](../bring-a-job/TERMINAL.md#reuse-the-npm-forecast) and skip the first build below.
+
+For a **first forecast build**, use Bash or Zsh in the original parent directory after the local match. This reads the saved answer without running the forecast again.
+
+```sh
+unset scratch stage
+cd ./forecast-worker &&
+  test -s review/comparison.json &&
+  node first-job/worker.mjs result-checked demo-1 < sample.json &&
+  scratch=$(pwd -P) &&
+  stage="$scratch/review"
+```
+
+Stop on error or if the sample differs from `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. In that shell, run the [30-second local build](../first-worker-package/README.md#check-a-30-second-job-locally) once.
+
+For either forecast path, stay in `forecast-worker/` for step 1. In [Save the answer](../bring-a-job/TERMINAL.md#save-the-answer), set `local_id=demo-1` and `trial=''` to skip the terminal helper.
+
 1. Follow [Deploy and save the review](../next-hosted-report/README.md#deploy-and-save-the-review) through the CLI 0.2.0 preview and deployment receipt checks. Use Node 24.24+ on 24.x for the CLI. Stop before submitting. Keep the same records and do not also run the job from the terminal.
 2. In a private staging database apply [schema.sql](../next-hosted-report/schema.sql) once, then [approval.sql](approval.sql) once as administrator. Use separate roles. The app needs `SELECT` and `UPDATE (receipt)` only on `report_trials`. Give the preparation role `SELECT` and `INSERT (owner_id, request_id, original, answer, receipt)` only. Reserve changes to `spend_review_sha256` for the administrator.
-3. Use the [operator script](../next-hosted-report/README.md#deploy-and-save-the-review) from that same section with the preparation role. Set `TEST_OWNER_ID` to the test operator's internal owner key. Prepare once using the original ID and input. Keep the review private. If the output was lost **before any approval attempt**, [recover the original review](../next-hosted-report/README.md#recover-a-review-before-approval). Never prepare a second row to recover a reply.
+3. Return to the Start app root in the same shell. Keep the absolute `records` and `input_file` paths and `local_id`. Use the [operator script](../next-hosted-report/README.md#deploy-and-save-the-review) from that same section with the preparation role. Set `TEST_OWNER_ID` to the test operator's internal owner key. Prepare once using the original ID and input. Keep the review private. If the output was lost **before any approval attempt**, [recover the original review](../next-hosted-report/README.md#recover-a-review-before-approval). Never prepare a second row to recover a reply.
 4. In that development project create a **Read only** key for `REPORT_TRIAL_READ_KEY`. Leave `REPORT_TRIAL_RUN_KEY` unset for checks alone. Only the approving server needs a separate **Read and run** key for it. Keep both in server secrets, out of client bundles and logs.
 
 ## Check after a lost reply

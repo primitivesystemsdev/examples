@@ -1,0 +1,7 @@
+.venv/
+.nicegui/
+__pycache__/
+.pytest_cache/
+*.db
+*.db-*
+*.csv

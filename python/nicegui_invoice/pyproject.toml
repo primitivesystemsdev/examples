@@ -1,0 +1,20 @@
+[project]
+name = "nicegui-invoice-match"
+version = "0.1.0"
+description = "Save a NiceGUI request and reopen it after the app exits"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "nicegui==4.2.0",
+    "primitive-fastapi-forecast-demo @ https://github.com/primitivesystemsdev/examples/releases/download/python-worker-94b13c8f/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl#sha256=c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2",
+]
+
+[dependency-groups]
+test = ["pytest==9.2.0", "pytest-asyncio==1.5.0"]
+
+[tool.pytest.ini_options]
+addopts = "-p nicegui.testing.user_plugin"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.uv]
+package = false

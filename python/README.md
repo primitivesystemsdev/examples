@@ -151,6 +151,10 @@ Expect `{"saved": true}` on first pickup. Open a new tab to see **49.415%**
 and **13.19**. Repeating pickup returns `{"saved": false}` and leaves the
 answer in place.
 
+Want to check that exact answer on Primitive? [Compare the three saved
+totals with one hosted forecast](streamlit-comparison.md). A one-unit
+difference can still display as **13.19**. Start with the offline read.
+
 ### What if the approval reply never arrives?
 
 Stop Streamlit and the worker. From the same `python/` directory run
@@ -555,6 +559,8 @@ If the command stopped, keep what you have and don't run it again. [Read the las
 Keep the receipt and the save confirmation together. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
 
 ## Connect a development project
+
+Already have a **Streamlit** result? [Check it from a private shell](streamlit-comparison.md) without adding a FastAPI route.
 
 > **Using Nushell?** [Recover a missing forecast with the small Python ZIP](nushell_receipts/README.md#from-nu_scripts).
 > Keep `primitive` loaded in the same Nu session. If you already have `examples`

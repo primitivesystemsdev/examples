@@ -1,4 +1,5 @@
 import { exportCsv, replayCrash } from "./retry.mjs";
+import { exportPosts } from "../../examples/react-admin-export/posts.mjs";
 
 const get = id => document.getElementById(id);
 const toggle = get("toggle");
@@ -123,3 +124,44 @@ if (typeof Blob === "function" && typeof Blob.prototype.arrayBuffer === "functio
   get("sample-help").hidden = true;
   get("sample-picker").hidden = false;
 }
+
+// Recreate two fixed examples here. A real saved export is read in the signed-in app.
+const sampleId = get("grid-id");
+const page = get("grid-page");
+const grid = get("grid-result");
+let lines;
+
+function showPage() {
+  if (!lines) return;
+  const first = (Number(page.value) - 1) * 5 + 1;
+  const visible = lines.slice(first, first + 5);
+  const csv = [lines[0], ...visible].join("\r\n");
+  const range = visible.length === 1 ? "Row 1,001" : `Rows ${first}–${first + visible.length - 1}`;
+  get("grid-count").textContent = `${range} of 1,001. The full export still uses ${sampleId.value}.`;
+  get("grid-rows").textContent = csv;
+  get("grid-part").download = `${sampleId.value}-page-${page.value}.csv`;
+  get("grid-part").href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+}
+
+sampleId.addEventListener("change", () => {
+  lines = undefined;
+  grid.hidden = true;
+  get("grid-count").textContent = "";
+  get("grid-rows").textContent = "";
+  get("grid-all").removeAttribute("href");
+  get("grid-part").removeAttribute("href");
+});
+get("grid-open").addEventListener("click", () => {
+  const id = sampleId.value;
+  if (id !== "posts-2026-11-DESC" && id !== "posts-2026-10-ASC") return;
+  const [, year, month, order] = id.split("-");
+  const csv = exportPosts({ month: year + "-" + month, order });
+  lines = csv.split("\r\n");
+  page.value = "1";
+  get("grid-all").download = id + ".csv";
+  get("grid-all").href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  grid.hidden = false;
+  showPage();
+});
+page.addEventListener("change", showPage);
+get("grid-controls").hidden = false;

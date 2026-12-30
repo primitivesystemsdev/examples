@@ -4,6 +4,8 @@ If the export fits in one short request, keep React-admin's [built-in export](ht
 
 **Closed the tab or lost the reply?** Sign back into the same account, restore the original month and ID sort order, then choose **Check export**. For November 2026 in descending order this calls `dataProvider.getExport("posts-2026-11-DESC")`. The button only sends a GET. If you can't confirm the save, check the original account and queue before requesting anything else.
 
+Using MUI X instead? [Export all 1,001 posts from a five-row Community grid](mui/README.md) with the same server and worker.
+
 ## Try it in a checkout
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the synthetic calculation](posts.mjs) and [the check](check.mjs), then run from the repository root.

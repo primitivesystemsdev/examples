@@ -126,7 +126,9 @@ On your host, skip one invocation before submission and one before collection in
 
 Three CSV requests arrive six seconds apart. Each takes 18 seconds of work. With two slots, the third request waits for the first export. What happens if each person can wait 23,999 ms?
 
-In a browser, open the [queue chart](https://primitivesystemsdev.github.io/examples/), set **2** slots and **23.999** seconds, and open **Use your own timings**. Paste the three pairs below on separate lines. Select **Replay timings**, then **Save the full schedule as CSV**. The file contains every request, including any rows the chart skips.
+Open [three exports in the queue chart](https://primitivesystemsdev.github.io/examples/#three-exports). With **2** slots and a deadline of **24** seconds, the third export finishes exactly on time. Change the deadline to **23.999**. The third export now misses by one millisecond. Select **Save the full schedule as CSV** to see when it started.
+
+The chart uses these arrival times and durations in milliseconds.
 
 ```csv
 0,18000

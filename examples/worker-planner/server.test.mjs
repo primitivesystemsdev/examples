@@ -275,7 +275,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -355,6 +355,93 @@ test("only an explicit, fitting PostgreSQL bills request gets the saved trial", 
         assert.deepEqual(await expectPlacement(client, { ...outside, exampleFor }, other),
           await expectPlacement(client, outside, other));
       }
+    });
+  }
+});
+
+test("Python opt-ins add a recovery-first example only on their own path", { timeout: 60_000 }, async () => {
+  const cases = [
+    [{}, "database_queue"], [{ sharedPrivateDisk: true }, "local_worker"], [{ mayRunInBrowser: true }, "browser"],
+    [{ mayRunInRequest: true }, "inline"], [{ existingQueueMeetsDeadline: true }, "existing_queue"],
+  ].flatMap(([change, path]) => ["standalone_typescript", "other"].flatMap(calculation =>
+    ["small", "large", "unknown"].flatMap(jobSize => ["non_sensitive", "sensitive", "unknown"].map(data => {
+      const hosted = path === "database_queue" && calculation === "standalone_typescript" && jobSize === "small" && data === "non_sensitive";
+      return [{ ...facts, ...change, calculation, jobSize, data }, hosted ? "compare_hosted" : path];
+    }))));
+  const selectors = {
+    fastapi_csv: { matches: 9, fits: (input, path) => path === "database_queue" && input.calculation === "other" },
+    nicegui_invoice: { matches: 3, fits: (input, path) => path === "local_worker" && input.calculation === "other" && input.jobSize === "small" },
+  };
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const found = { fastapi_csv: [], nicegui_invoice: [] };
+      for (const [input, path] of cases) {
+        const plain = await expectPlacement(client, input, path);
+        for (const [exampleFor, { fits }] of Object.entries(selectors)) {
+          const args = { ...input, exampleFor };
+          if (!fits(input, path)) {
+            assert.deepEqual(await expectPlacement(client, args, path), plain);
+            continue;
+          }
+          const reply = await client.callTool({ name: placementName, arguments: args });
+          assert.ok(!reply.isError);
+          const { example, nextCheck, ...decision } = reply.structuredContent;
+          const { reason, guide } = plain.structuredContent;
+          assert.deepEqual(decision, { path, reason, guide });
+          assert.deepEqual(reply.content, [{
+            type: "text", text: [reason, nextCheck, guide, "", ...Object.values(example)].join("\n"),
+          }]);
+          assert.equal(Object.keys(example)[0], "existingJob");
+          assert.match(nextCheck, /^If a save is uncertain.*and stop\. For a new synthetic trial, get approval/);
+          assert.match(example.before, /ask permission/);
+          found[exampleFor].push({ example, nextCheck });
+        }
+      }
+      for (const [exampleFor, { matches }] of Object.entries(selectors)) {
+        assert.equal(found[exampleFor].length, matches);
+        for (const reply of found[exampleFor]) assert.deepEqual(reply, found[exampleFor][0]);
+        const args = { ...facts, calculation: "other", sharedPrivateDisk: exampleFor === "nicegui_invoice", exampleFor };
+        for (const includeExample of [false, true]) {
+          const refused = await client.callTool({ name: placementName, arguments: { ...args, includeExample } });
+          assert.equal(refused.isError, true);
+          assert.equal(refused.structuredContent, undefined);
+          assert.equal(refused.content[0].text, "Provide either exampleFor or includeExample, never both.");
+        }
+        for (const extra of [{ id: "daily-1" }, { owner: "north" }, { rows: [] }, { example: {} }, { exampleFor: `${exampleFor}_v2` }]) {
+          await expectRefused(client, { ...args, ...extra }, placementName);
+        }
+      }
+
+      const { example: csv, nextCheck: csvCheck } = found.fastapi_csv[0];
+      const csvText = Object.values(csv).join("\n");
+      const pinned = /^https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/5271473f691507f1d05b9ce0a156b50e9afcb824\/python\/postgres_reports\/readings\//;
+      assert.deepEqual(csvText.match(/https:\S+/g).map(link => link.replace(pinned, "")),
+        ["RAILWAY.md#check-pickup-locally", "test_live_service.py", "RAILWAY.md#make-a-worker-directory"]);
+      assert.match(csvCheck, /test_build_expire_and_stop passed without a skip/);
+      assert.match(csv.existingJob, /never POST again.*original owner.*exact original ID.*Stop on an error, mismatch or 404/);
+      assert.match(csv.setup, /TEST_REPORT_DSN.*disposable PostgreSQL.*With approval/);
+      assert.equal(csv.test, "uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 " +
+        "--with 'psycopg[binary]==3.3.11' python -EB -m unittest -v postgres_reports.readings.test_live_service");
+      assert.match(csv.expected, /skipped test verifies nothing.*1,001 rows/);
+      assert.match(csv.limits, /synthetic data only.*200,000 rows.*24 hours/);
+      assert.match(csv.next, /^Optional.*deploying the service needs separate approval/);
+      assert.doesNotMatch(csvText, /readings\.service|railway up|ZIP|(?<!TEST_)REPORT_DSN/i);
+
+      const { example: invoice, nextCheck: invoiceCheck } = found.nicegui_invoice[0];
+      const invoiceText = Object.values(invoice).join("\n");
+      assert.match(invoiceCheck, /Check again.*North's request once.*two invoices/);
+      assert.match(invoice.existingJob, /do not save again.*original matches\.db.*match-125.*Stop on an error/);
+      assert.equal(invoice.confirm, ".venv/bin/python invoice.py serve matches.db north");
+      assert.match(invoice.review, /checksum from https:\/\/github\.com\/primitivesystemsdev\/examples\/releases\/tag\/nicegui-invoice-69663cf1 .*verify.*before extracting/);
+      assert.equal(invoice.setup, "[ ! -e matches.db ] && uv sync --locked --no-build --python 3.14 && .venv/bin/python invoice.py init matches.db");
+      assert.match(invoice.pending, /Skip the worker if the answer is saved.*Only if pending, with approval and no active worker/);
+      assert.equal(invoice.run, ".venv/bin/python invoice.py work matches.db north");
+      assert.match(invoice.expected, /two invoices.*7,125,50 75 35,2/);
+      assert.match(invoice.next, /south.*No saved request.*three invoices.*North should still show two/);
+      assert.match(invoice.limits, /synthetic data.*loopback.*run twice/);
+      assert.doesNotMatch(invoiceText, /git clone|checkout|\/blob\//);
+      const order = [invoice.confirm, invoice.setup, invoice.save, invoice.pending, invoice.run].map(step => invoiceText.indexOf(step));
+      assert.deepEqual(order, order.toSorted((a, b) => a - b));
     });
   }
 });

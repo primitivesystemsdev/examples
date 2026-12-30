@@ -6,7 +6,9 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { choose, describePlacement } from "./placement.mjs";
 import { describe, plan } from "./plan.mjs";
-import { describeExample, fastifyReport, nextReport, placementExamples, savedBills, svelteReports } from "./placement-example.mjs";
+import {
+  describeExample, fastapiCsv, fastifyReport, nextReport, niceguiInvoice, placementExamples, savedBills, svelteReports,
+} from "./placement-example.mjs";
 import { placementInput, placementResult } from "./placement-schema.mjs";
 import { sizingInput, sizingResult } from "./schemas.mjs";
 
@@ -15,7 +17,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.6.0" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.7.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -44,7 +46,7 @@ serveStdio(() => {
       "If a save may have succeeded, stop and check the original request in the app. Do not send IDs or payloads. " +
       "Ask about missing facts. Use unknown for uncertain size or sensitivity. " +
       "Runs locally. It starts no jobs and sends no data. " +
-      "Only on request, set exampleFor for monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report or a SvelteKit latency report, or includeExample for a general example. " +
+      "Only on request, set exampleFor for monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report, a SvelteKit latency report, a FastAPI CSV export or a NiceGUI invoice match, or includeExample for a general example. " +
       "Never send both. Any action requires separate approval.",
     inputSchema: placementInput,
     outputSchema: placementResult,
@@ -64,6 +66,15 @@ serveStdio(() => {
         facts.calculation === "other" && facts.jobSize === "small" && facts.data === "non_sensitive") {
       result.nextCheck = "If a save is uncertain, check the original request and stop. Only a new trial needs setup.";
       result.example = savedBills;
+    } else if (exampleFor === "fastapi_csv" && result.path === "database_queue" && facts.calculation === "other") {
+      result.nextCheck = "If a save is uncertain, check the exact original ID as its original owner and stop. " +
+        "For a new synthetic trial, get approval, run the service test once on a disposable database and check that test_build_expire_and_stop passed without a skip.";
+      result.example = fastapiCsv;
+    } else if (exampleFor === "nicegui_invoice" && result.path === "local_worker" &&
+        facts.calculation === "other" && facts.jobSize === "small") {
+      result.nextCheck = "If a save is uncertain, reopen the original account and database, choose Check again and stop. " +
+        "For a new synthetic trial, get approval, save North's request once, stop the app and run the worker. Reopen North and expect a minimum of two invoices.";
+      result.example = niceguiInvoice;
     } else if (exampleFor === "fastify_approved" && result.path === "local_worker" && smallStandalone) {
       result.reason = "The Fastify app and a separate worker can share a private SQLite queue on persistent local disk.";
       result.nextCheck = "If a save is uncertain, check the original request and stop. Only a new trial needs setup.";

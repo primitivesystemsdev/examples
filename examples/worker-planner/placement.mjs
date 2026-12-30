@@ -15,6 +15,8 @@ const KEYS = Object.keys(FACTS);
 const INVALID_INPUT =
   `Invalid input. Provide exactly these fields: ${KEYS.map((key) => `${key} (${FACTS[key].join(", ")})`).join("; ")}.`;
 
+const RECOVER = "If a save is uncertain, skip setup and do not resubmit. Check the original owner, ID and input in the original store and stop. ";
+
 const ROUTES = {
   inline: {
     reason: "Keep the work in the request. It fits the time budget and can stop with the request.",
@@ -32,13 +34,13 @@ const ROUTES = {
     guide: "where-will-the-worker-run",
   },
   local_worker: {
-    reason: "Keep the queue in a private directory on persistent local disk that both processes can write to. Save the request and its owner before returning 202. Run the worker in a separate process.",
-    nextCheck: "Save one synthetic job locally, stop the app and start the worker. Restart the app and expect one result under the original ID.",
+    reason: "The app and a separate worker need the same machine and a private directory on persistent local disk that both processes can write to. The request and owner must be saved before returning 202.",
+    nextCheck: RECOVER + "For a new trial with approval, save one synthetic job locally, stop the app and start the worker. Restart the app and expect one result under the original ID.",
     guide: "where-will-the-worker-run",
   },
   database_queue: {
-    reason: "Save the request and its owner in a durable database. A worker can claim jobs from that table. Check that the worker can handle the data, size and dependencies.",
-    nextCheck: "Save a synthetic job in a local test database. Stop the app, run a worker and check that only the owner can read the result.",
+    reason: "A durable database holds the request and its owner. A separate worker claims jobs from that table. Check that the worker can handle the data, size and dependencies.",
+    nextCheck: RECOVER + "For a new trial with approval, save a synthetic job in a local test database. Stop the app, run a worker and check that only the owner can read the result.",
     guide: "will-the-job-finish-if-the-customer-never-retries",
   },
   compare_hosted: {

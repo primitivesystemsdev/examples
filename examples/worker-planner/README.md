@@ -456,6 +456,17 @@ Run `npm run demo` from your [source build](#build-from-source) to try it withou
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
 
+### Try a saved report
+
+**Lost a reply?** Check the original request in the same app and account. Skip setup and never save again to check.
+
+For a new trial, check `choose_worker_placement` in `tools/list`. Only use a value listed in `inputSchema.properties.exampleFor.enum`. Omit `includeExample`. If the value is missing, the linked examples also work without the planner.
+
+- [Fastify build report](../fastify-report/README.md#save-an-approved-build-report). With the seven facts above, add `"exampleFor": "fastify_approved"`. Read `fastifyReport` to check an approved snapshot on one private disk. Expect an 800-byte increase.
+- [Overdue bills](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14). For a small, non-sensitive query with separate app and worker disks, change `sharedPrivateDisk` to `false` and `calculation` to `"other"`. Add `"exampleFor": "postgres_bills"`. The steps in `example` use a local PGlite trial. After a payment the saved count stays at two while a fresh count drops to one.
+
+Use the actual facts for your app. If the requested steps are absent, follow `nextCheck`. The planner runs nothing. Ask before downloading, saving or starting work.
+
 ### Check a SvelteKit latency report
 
 The app has ten seconds to respond. A report takes 45 and needs to finish

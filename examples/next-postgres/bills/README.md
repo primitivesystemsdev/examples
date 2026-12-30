@@ -4,7 +4,9 @@ Use the worker you generated for the [overdue bills query](../../postgres-report
 
 **Lost a reply?** Keep the same signed-in account, statement ID, cutoff, database and generated worker. Use only `checkBills(id)`. Regenerating with a changed query or export selects another queue.
 
-**Want to try the query first?** [Check the sample file](../../postgres-report/README.md#try-a-query) without Docker or PostgreSQL. This checks the module and export without running the query. To run it, [use the Docker demo](../../postgres-report/compose/README.md) without setting up Next.js or a database. The demo discards the first reply and checks two accounts. The test data goes away on exit.
+**Want to try the app logic first?** [Recover a lost Start reply with PGlite](../../postgres-report/pglite/next.md) in the full examples checkout. The app helpers find the same job after the reply is lost. After a payment, the saved count stays at two while the live count drops to one. No Docker or Next.js server is needed.
+
+To check the module and export without running the query, [check the sample file](../../postgres-report/README.md#try-a-query). The [Docker demo](../../postgres-report/compose/README.md) runs the query for two accounts and discards the test data on exit.
 
 ## Connect an approved billing statement
 

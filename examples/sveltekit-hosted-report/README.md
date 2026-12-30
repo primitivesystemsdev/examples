@@ -16,6 +16,12 @@ records](../bring-a-job/TERMINAL.md#read-the-original-records).
 
 ## Try a lost reply
 
+**Without a checkout**, download [sveltekit-hosted-report.zip](https://github.com/primitivesystemsdev/examples/releases/download/sveltekit-report-68c5daa4/sveltekit-hosted-report.zip)
+and verify its [SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/sveltekit-report-68c5daa4).
+Extract it into a new folder. Start with `START.md` for the two commands.
+The ZIP includes the SvelteKit page and reader. You can try the lost
+reply before setting up SvelteKit or PostgreSQL.
+
 With a fresh examples checkout and Node 24.24+ on 24.x or 26.15.1+ on
 26.x, read [the rehearsal](rehearse.mjs). From the repository root, install
 the SDK with npm 11 if you have permission, then run the demo offline.

@@ -65,6 +65,12 @@ The chat closed just as your app tried to save an invoice search. On
 resume, the agent calls the same tool again. Can it tell which side of
 the save it reached?
 
+**Just want to run this check?** Download [python-agent-replay.zip](https://github.com/primitivesystemsdev/examples/releases/download/python-agent-replay-e6b67061/python-agent-replay.zip)
+and verify its [SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/python-agent-replay-e6b67061).
+Extract it into a new folder on macOS or Linux. From the folder with the README,
+run `python3 -EBS python/check_agent_replay.py` with Python 3.11 to 3.14 and
+SQLite. Skip the FastAPI setup. The check uses only the standard library.
+
 From a checkout’s `python/` directory, run [this check](check_agent_replay.py)
 with Python 3.11 to 3.14. It uses two temporary databases, closes a child
 process at each interruption and leaves your existing queue alone.

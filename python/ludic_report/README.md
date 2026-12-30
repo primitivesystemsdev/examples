@@ -72,3 +72,38 @@ the app. Each pending response schedules one check two seconds later.
 If the server stops, reopen `/` after restarting it. If you see **Receipt
 uncertain**, verify that the original queue is available, then choose
 **Check again** or reopen `/`. Do not run `init` again.
+
+## Finish the second request first
+
+[Ludic’s May restock example](https://github.com/getludic/ludic/blob/b73e3e8e16f3c04e6aa3b13f77e5a21ff4b3ff8f/examples/update_other_content.py)
+uses one folder for one fixed report. Run `python -m examples.update_other_content`
+from the same directory after requesting it, then check for **Order 14 units**.
+That example works on its own.
+
+The settlement page above also fixes one input. To try two batches with
+the same payment, run this beside the generated `report_jobs/` folder.
+It uses a temporary queue and leaves the page’s database alone.
+
+```sh
+python -EBS - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from report_jobs.jobs import Jobs
+
+with TemporaryDirectory() as folder:
+    jobs = Jobs(Path(folder).resolve() / "demo.sqlite")
+    jobs.init()
+    jobs.submit(1, "a", {"payment": 125, "invoices": [50, 75]})
+    jobs.submit(1, "b", {"payment": 125, "invoices": [50, 75, 125]})
+    jobs.work_request(1, "b")
+    print(jobs.read(1, "a")["state"], jobs.read(1, "b")["result"])
+    jobs.work_request(1, "a")
+    print(jobs.read(1, "a")["result"])
+PY
+```
+
+Expect `pending {'minimumInvoices': 1}`, then `{'minimumInvoices': 2}`.
+The terminal’s `work` command takes the oldest pending job for this
+calculation. `work_request` selects one owner and ID. Keep both for recovery.
+After a lost reply, call `read` on the original queue. Changing the batch
+or calculation under the same owner and ID raises `Conflict` on submission.

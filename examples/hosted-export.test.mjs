@@ -172,7 +172,10 @@ for (const fault of ["admission", "reserve"]) {
       const cli = failureMessage(error, { workerCli: true });
       assert.match(cli, /HTTP 429/);
       assert.match(cli, /Stop submitting jobs/);
-      assert.match(cli, /Replace the hosted flag with --json/);
+      assert.match(cli, /same 200 rows offline.*--local-sample/);
+      assert.match(cli, /Omit --save-csv.*separate local file/);
+      assert.match(cli, /hosted: false.*one SQLite write/);
+      assert.match(cli, /hosted check is incomplete/);
       assert.doesNotMatch(cli, /examples\/|sample-secret|--run-free-sample/);
       return true;
     });

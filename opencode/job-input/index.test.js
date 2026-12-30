@@ -272,7 +272,7 @@ test("the worker chooser requires seven facts and offers two mutually exclusive 
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
-    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice"] },
+    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv"] },
   });
 });
 
@@ -376,6 +376,43 @@ test("offers a separate custom query only for a database worker that could use o
       assert.equal("customQuery" in standalone, false);
     }
   }
+});
+
+test("only an explicit matching grid gets a local full-export check", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const local = { ...facts, sharedPrivateDisk: true, calculation: "other" };
+  const pin = "a1517f7054950d61627ba17ff4ff5bd05ffc7de1";
+  assert.match(pin, /^[a-f0-9]{40}$/);
+  for (const [exampleFor, folder] of [["mui_x_csv", "mui"], ["tanstack_table_csv", "table"]]) {
+    const select = async input => (await chooser.execute({ ...input, exampleFor }, call)).content;
+    for (const data of ["non_sensitive", "sensitive", "unknown"]) {
+      const input = { ...local, data };
+      const { path, reason, guide, nextCheck, example } = JSON.parse(await select(input));
+      assert.equal(path, "local_worker");
+      assert.equal(reason, choose(input).reason);
+      assert.equal(guide, `https://github.com/primitivesystemsdev/examples/blob/${pin}/examples/react-admin-export/${folder}/README.md`);
+      assert.match(nextCheck, /recovery only/);
+      assert.match(example.recovery, /Skip setup.*original account.*Check export.*GET only.*Never repeat the POST/);
+      assert.match(example.recovery, folder === "table" ? /same browser/ : /Saved export ID/);
+      assert.match(example.before, /Ask before.*synthetic data only/);
+      assert.equal(example.preview, "https://primitivesystemsdev.github.io/examples/retry/#grid");
+      assert.equal(example.adapter, folder === "table" ? "node --test examples/react-admin-export/table/export.test.mjs" : undefined);
+      assert.equal(example.test, "node examples/react-admin-export/check.mjs");
+      assert.match(example.expected, /1,001 rows.*one POST/);
+      assert.match(example.review, /excluding pagination.*ownership/);
+    }
+    for (const change of [
+      { existingQueueMeetsDeadline: true }, { mayRunInRequest: true }, { mayRunInBrowser: true },
+      { sharedPrivateDisk: false }, { calculation: "standalone_typescript" }, { jobSize: "large" }, { jobSize: "unknown" },
+    ]) {
+      const input = { ...local, ...change };
+      assert.equal(await select(input), JSON.stringify(choose(input)));
+    }
+  }
+  assert.equal((await chooser.execute(local, call)).content, JSON.stringify(choose(local)));
 });
 
 test("Python plans preserve the placement and return only the requested matching example", async (t) => {
@@ -565,6 +602,8 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...missing, get data() { throw new Error("hidden"); } },
     { ...facts, includeExample: "true" },
     { ...facts, exampleFor: "hidden" },
+    { ...facts, exampleFor: "mui_x_csv", includeExample: false },
+    { ...facts, exampleFor: "tanstack_table_csv", id: "hidden" },
     { ...facts, exampleFor: "fastapi_csv", includeExample: false },
     { ...facts, exampleFor: "nicegui_invoice", includeExample: true },
     { ...facts, exampleFor: "fastapi_csv", key: "hidden" },

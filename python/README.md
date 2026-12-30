@@ -174,6 +174,8 @@ A small [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks
 
 [Compare two callbacks in your browser](https://primitivesystemsdev.github.io/examples/fastapi/) or [run the abrupt-stop test from one file with uv](../worker-pilot/fastapi/README.md#run-it-without-cloning). Both apps send 202. Only one saves the request before replying.
 
+Already in this checkout? [Recover a CSV after the callback stops](first_worker/README.md#test-a-lost-202) without opening a port. Two owners use the same request ID. One report finishes and the other stays pending.
+
 To test a lost reply from a separate job service, run the [restart demo](restart_demo.py) from the repository root with Python 3.11+ and SQLite. Installation needs network access. The demo only uses loopback, a temporary directory and synthetic data.
 
 ```sh

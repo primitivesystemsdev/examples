@@ -45,10 +45,11 @@ Expect six passing tests before replacing `calculation.py`. Four depend
 on the invoice example. One submits different batches for two
 synthetic owners (`1` and `UUID(int=1)`) using the same request ID.
 It drops the approval grants and reads the results after two separate
-worker processes finish. Another queues a sales report with a custom
-request model. The others check request pickup and that
-replacement code, even with only new line endings, leaves old work
-pending and reports it. None opens a port or uses a real account.
+worker processes finish. In `test_custom_report`, two owners request the
+same sales total for May. The worker finishes the second request first
+and leaves the earlier one pending for ordinary pickup. The other tests
+check that work survives a new release, even a line-ending change.
+No test opens a port or uses a real account.
 
 ## Connect your existing app
 
@@ -243,11 +244,42 @@ Use those keys in `calculate`. They can differ from the input aliases.
 Input and result must each be a nonempty JSON object up to 64 KiB.
 Use JSON types in the model. For example, after approval POST
 `{"amounts":[17,23]}` to `/api/reports/may`. Stop the app after 202.
-From the app directory, using the project's virtual environment, run
-`python3 -EsB -m report_jobs work "$REPORT_DB"`. Lowercase `-s` keeps
-installed project dependencies available. Uppercase `-S` skips them.
-Restart the app and GET the same URL as the same owner. If `total` sums
-the list, expect `{"total":40}` in `result`.
+If the reply is lost, GET that URL as the same owner and match the
+revision and input digest to the original approval. Never POST to check.
+
+### Finish just this owner's report
+
+The `work` command takes the oldest pending job for this revision, even
+if it belongs to another owner. See [the offline test](#try-two-owners-offline)
+for two owners using `may`. To try `work_approved`, use a fresh router
+generated with the 0.0.9 wheel or copied from the same source. Wheels
+through 0.0.8 lack this method. Keep existing queues with their original
+release.
+
+For a matching pending receipt, stop other workers. In a separate worker
+process, pass the typed owner, ID, revision and validated batch from the
+original server-side approval. Never take them from the browser or rebuild
+them from the queue.
+
+```python
+import os
+from report_jobs.jobs import Jobs
+
+def finish_report(owner, key, revision, batch):
+    jobs = Jobs(os.environ["REPORT_DB"])
+    return jobs.work_approved(owner, key, revision, batch)
+```
+
+`True` means the worker saved a result. `False` means the matching result
+was already saved. On `Conflict` or any error, stop and check the original
+approval, database and worker release. After success, restart the app
+and GET the same URL as the same owner. With the sum above, expect
+`{"total":40}` in `result`.
+
+For ordinary pickup in queue order, use the project's virtual environment.
+Run `python3 -EsB -m report_jobs work "$REPORT_DB"` from the app directory.
+Lowercase `-s` keeps installed project dependencies available in the
+virtual environment. Uppercase `-S` skips them.
 
 Only `calculation.py` is hashed. Keep each release immutable, including
 its Python runtime. A changed helper or dependency with unchanged

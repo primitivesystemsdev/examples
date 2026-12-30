@@ -56,18 +56,44 @@ use the [separate `--calculation` project](#run-your-own-function).
 
 ### Test a lost 202
 
-Try the [five recovery cases](../../examples/openspec-job-receipt/openspec/changes/add-invoice-match/receipt.md#recovery-cases) before setup. From the root
-of a reviewed examples checkout, use Python 3.11+ with SQLite, FastAPI,
-Pydantic 2 and HTTPX already installed. This [offline test](check_receipt.py)
-starts three disposable processes in turn and removes its temporary queue.
-It opens no port. The wheel and generated app omit this test.
+What if FastAPI sends 202 and stops during a `BackgroundTasks` callback?
+Try a CSV export from a reviewed checkout with Python 3.11+, SQLite,
+FastAPI, Pydantic 2 and HTTPX already installed. From the repository root,
+run this [offline example](check_receipt.py). It opens no port and removes
+its temporary queue on exit.
+
+```sh
+(cd python && python3 -EsB -m first_worker.check_receipt)
+```
+
+Expect this CSV on standard output.
+
+```csv
+payment_cents,matched,minimum_invoices
+125,yes,2
+```
+
+Two customers requested `march` with the same invoices. The second customer's
+callback calculated the match but exited before saving it. A separate worker
+used the server's original approval to [finish only that request](app_jobs/README.md#finish-just-this-owners-report).
+A fresh app returned the saved match to the second owner and still showed
+the first owner's report as pending. The CSV alone cannot identify its owner.
+
+For work you can afford to lose, a callback alone may be enough. If the
+report has to finish, save the request before 202 and arrange a worker.
+The example starts a replacement for you and uses synthetic approvals.
+The wheel and generated app omit this example.
+
+To check the [five recovery cases](../../examples/openspec-job-receipt/openspec/changes/add-invoice-match/receipt.md#recovery-cases)
+alongside the CSV example, run both tests.
 
 ```sh
 (cd python && python3 -EsB -m unittest -v first_worker.check_receipt)
 ```
 
-Expect one passing test. FastAPI exits before delivering the 202. A new
-app reads the same pending receipt without another POST. The first worker
+Expect two passing tests. The other test stops FastAPI before it
+delivers 202. A new app reads the same pending receipt without another
+POST. The first worker
 exits after calculating and the next saves one answer, two invoices for
 125 cents. Another owner gets 404 before and after completion. A separate
 test of the same ID with a 100-cent payment gets 409 and leaves the answer

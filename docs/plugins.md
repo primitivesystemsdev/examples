@@ -107,6 +107,18 @@ Start in `first-worker-trial/`. Open the skill you installed and follow **Save o
 
 If you might have sent the request already, leave setup alone. Go back to the original folder and use the code you saved before the request. Stop if the code is missing or the folder check fails.
 
+## Preview the Node CSV guide with KungFu
+
+Already using KungFu v0.9.1? Read the [pinned guide](https://github.com/primitivesystemsdev/examples/blob/2844f9a65b415b469fcde20057f1b53e01878ded/skills/first-node-csv-worker/SKILL.md) in your terminal without adding a catalog or changing an alias.
+
+```sh
+kungfu load --raw https://raw.githubusercontent.com/primitivesystemsdev/examples/2844f9a65b415b469fcde20057f1b53e01878ded/skills/first-node-csv-worker/SKILL.md
+```
+
+`load` uses the network and can cache the guide locally. It prints the full Markdown without installing a skill or running a job. Look for `name: first-node-csv-worker`.
+
+If you may have submitted an export already, go to **Recover a saved job** and keep the original ID. For a new export, **Try a CSV retry before changing the project** shows how to compare two synthetic CSVs. Run that example separately and look for `csvsEqual: true`.
+
 ## Try a TypeScript function with GitHub CLI
 
 > Can my report run outside the request? Check `./src/report.ts#buildReport` without executing it. Tell me which files it needs and ask before running any code or installing anything.

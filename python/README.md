@@ -14,6 +14,8 @@ Compare delivery dates in [Jupyter](stockroom.ipynb) or [marimo](stockroom/READM
 
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Or [try your own function with the packages you already use](first_worker/README.md#try-an-existing-function-with-its-python-packages) and recover the result after closing the terminal.
 
+Already using PostgreSQL? [Resume a FastAPI CSV after the source data changes](postgres_reports/readings/README.md). A separate Python worker saves one day of readings. Each download checks access again.
+
 With JsWeb, [try losing the reply after HTTP 202](jsweb_receipt/README.md). The callback never runs. A fresh app still finds the report. [Download just the JsWeb example](https://github.com/primitivesystemsdev/examples/releases/tag/jsweb-receipt-3099797e).
 
 Have a saved Node export? [Compare its total with your ledger in Python](../docs/first-worker.md#check-the-november-total-in-python). The read leaves other reports pending.

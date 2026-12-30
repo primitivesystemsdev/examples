@@ -10,10 +10,10 @@
     },
     {
       "name": "first-fastapi-worker",
-      "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
+      "description": "Compare FastAPI BackgroundTasks with a first background worker for reports and CSV or PDF downloads after restart. Covers approved payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and long-running Streamlit tasks.",
       "type": "archive",
-      "url": "./first-fastapi-worker-bf85596365f1e09add994cdd324cb793a35d20d8833c3e60c8a6b9701e228878.zip",
-      "digest": "sha256:bf85596365f1e09add994cdd324cb793a35d20d8833c3e60c8a6b9701e228878"
+      "url": "./first-fastapi-worker-1bcd1335c96c402447a0fc4711787a55da6cff0bf884aab13af9ca8681fcebf0.zip",
+      "digest": "sha256:1bcd1335c96c402447a0fc4711787a55da6cff0bf884aab13af9ca8681fcebf0"
     },
     {
       "name": "first-django-worker",
@@ -40,8 +40,8 @@
       "name": "first-postgres-worker",
       "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-9728d499d576b407655f03870d35bd61bd88a68d23ef339c6d44a87ee8f56116.zip",
-      "digest": "sha256:9728d499d576b407655f03870d35bd61bd88a68d23ef339c6d44a87ee8f56116"
+      "url": "./first-postgres-worker-f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4.zip",
+      "digest": "sha256:f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4"
     }
   ]
 }

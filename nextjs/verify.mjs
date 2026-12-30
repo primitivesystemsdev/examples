@@ -10,20 +10,25 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 const state = await mkdtemp(join(tmpdir(), "export-demo-"));
-async function port() {
-  const s = createServer().listen(0, "127.0.0.1");
-  await once(s, "listening");
-  const n = s.address().port;
-  await new Promise((r) => s.close(r));
-  return n;
+async function ports() {
+  // Keep both sockets bound until the OS has picked distinct ports.
+  const servers = [createServer(), createServer()];
+  try {
+    for (const server of servers) {
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+    }
+    return servers.map((server) => server.address().port);
+  } finally {
+    await Promise.all(servers.map((server) => new Promise((done) => server.close(done))));
+  }
 }
-const apiPort = await port(),
-  webPort = await port();
+const [apiPort, webPort] = await ports();
 const origin = "http://127.0.0.1:" + webPort;
 const api = origin + "/api/exports";
 const started = performance.now();
 const procs = new Set();
-async function launch(args, url) {
+async function launch(args, url, readyStatus) {
   const proc = spawn(process.execPath, args, {
     stdio: "inherit",
     env: {
@@ -41,14 +46,14 @@ async function launch(args, url) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(800) });
       await r.body?.cancel();
-      if (r.status < 500) return;
+      if (r.status === readyStatus) return;
     } catch {}
     await delay(90);
   }
   throw Error("Local server did not start.");
 }
 async function start(worker = "worker.mjs") {
-  await launch([worker], "http://127.0.0.1:" + apiPort);
+  await launch([worker], "http://127.0.0.1:" + apiPort, 401);
   await launch(
     [
       "node_modules/next/dist/bin/next",
@@ -59,6 +64,7 @@ async function start(worker = "worker.mjs") {
       String(webPort),
     ],
     origin,
+    200,
   );
 }
 async function stop() {

@@ -40,7 +40,7 @@ Add a link to the signed-in account page. The customer can use it on a second de
 <a href="/exports/saved/list">My exports</a>
 ```
 
-Sign back in and open **My exports**. Find the month and select **Check again** if it says **Pending**. Select **Download CSV** when ready. The server checks access again on download. The page only reads existing work. It needs no JavaScript or browser storage.
+Sign back in and open **My exports**. Find the month and select **Check again** if it says **Pending**. Select **Download CSV** when ready. If it says **Unavailable**, do not request it again. Ask the operator to [check for an incomplete restore](CONTRACT.md#recover-after-a-lost-reply). The server checks access again on download. The page only reads existing work. It needs no JavaScript or browser storage.
 
 For a custom client, use the JSON routes.
 

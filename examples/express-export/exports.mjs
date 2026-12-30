@@ -163,13 +163,15 @@ function sendHistoryPage(req, res) {
   const { entries, before } = res.locals.history;
   if (entries.some(({ ref, month, status }) =>
     typeof ref !== "string" || !/^[a-f0-9-]{36}$/.test(ref) ||
-    typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !status
+    typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    ![null, "pending", "succeeded"].includes(status)
   )) return res.sendStatus(500);
 
   const path = req.path.endsWith("/") ? "../" : "./";
   const rows = entries.map(({ ref, month, status }) => {
     const label = `${month} · ${ref.slice(0, 8)}`;
-    const action = status === "pending" ? "Pending" :
+    // A null status means a partial restore. Its receipt and file routes return 500.
+    const action = status === null ? "Unavailable" : status === "pending" ? "Pending" :
       `<a href="${path}${ref}/file" aria-label="Download CSV for ${label}">Download CSV</a>`;
     return `<li><strong>${label}</strong> ${action}</li>`;
   });

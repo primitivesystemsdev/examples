@@ -144,6 +144,75 @@ test("history and the worker row commit together, without adopting older jobs", 
   });
 });
 
+test("a partially restored row is unavailable without hiding the rest of the history", async t => {
+  const { asUser, work } = setup(t, () => true, { history: true });
+  const history = "/exports/saved/list";
+  await asUser(alice, async ({ put }) => {
+    assert.equal((await put("2026-07", "oldest")).status, 202);
+    assert.equal((await put("2026-08", "ready")).status, 202);
+  });
+  const completed = [work(), work()];
+  const saved = completed.find(row => row.month === "2026-08");
+  assert.equal(saved.status, "succeeded");
+
+  let path;
+  await asUser(alice, async ({ db, put, get }) => {
+    assert.equal((await put("2026-09", "broken")).status, 202);
+    for (let i = 0; i < 18; i++) assert.equal((await put("2026-10", "p" + i)).status, 202);
+    const list = await (await get("/exports")).json();
+    const refOf = month => list.entries.find(row => row.month === month).ref;
+    path = `/exports/saved/${refOf("2026-09")}`;
+    const readyRef = refOf("2026-08");
+    const items = html => html.match(/<li>.*?<\/li>/g);
+    const others = rows => rows.filter(row => !row.includes("2026-09"));
+    const before = items(await (await get(history)).text());
+    assert.equal(before.length, 20);
+    assert.equal(before.filter(row => row.endsWith("</strong> Pending</li>")).length, 19);
+
+    const csv = "id,item\n42,café\n";
+    const fields = [1, Buffer.byteLength(csv), hash("sha256", csv), csv];
+    const id = hash("sha256", JSON.stringify([alice.id, "broken"]));
+    const restore = db.prepare("UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ?");
+    for (const missing of [0, 1, 2, 3]) {
+      assert.equal(restore.run(...fields.with(missing, null), id).changes, 1);
+      const page = await get(history);
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      const rows = items(html);
+      assert.equal(rows.find(row => row.includes("2026-09")),
+        `<li><strong>2026-09 · ${refOf("2026-09").slice(0, 8)}</strong> Unavailable</li>`);
+      assert.deepEqual(others(rows), others(before));
+      assert.ok(html.includes(`href="?before=${list.before}"`));
+      assert.deepEqual(await (await get("/exports")).json(), list);
+      for (const route of ["/status", "/file"]) {
+        const reply = await get(path + route);
+        assert.equal(reply.status, 500);
+        assert.equal(reply.headers.get("content-disposition"), null);
+        assert.equal(await reply.text(), "Internal Server Error");
+      }
+    }
+
+    assert.ok(before.some(row => row.includes(`href="./${readyRef}/file"`)));
+    const download = await get(`/exports/saved/${readyRef}/file`);
+    assert.equal(download.status, 200);
+    assert.equal(hash("sha256", await download.bytes()), saved.sha256);
+    const older = items(await (await get(`${history}?before=${list.before}`)).text());
+    assert.equal(older.length, 1);
+    assert.match(older[0], /2026-07.*Download CSV/);
+
+    // Other invalid values still close the whole page.
+    const setMonth = db.prepare("UPDATE exports SET month = ? WHERE id = ?");
+    setMonth.run("<b>", id);
+    assert.equal((await get(history)).status, 500);
+    setMonth.run("2026-09", id);
+  });
+  await asUser(bob, async ({ get }) => {
+    assert.match(await (await get(history)).text(), /No saved exports/);
+    assert.equal((await get(path + "/status")).status, 404);
+    assert.equal((await get(path + "/file")).status, 404);
+  });
+});
+
 test("a lost reply and a stopped Express app leave one recoverable export", async (t) => {
   const { asUser, work } = setup(t);
   await asUser(alice, async ({ put }) => {

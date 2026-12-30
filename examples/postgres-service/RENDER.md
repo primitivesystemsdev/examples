@@ -14,24 +14,41 @@ Use a restricted PostgreSQL URL with encoded credentials, a fully qualified host
 
 Use Node 24.24.0. Your app needs a root `package-lock.json` with `pg` 8.23.1 as a production dependency. The generated subdirectory’s manifest won’t install it there.
 
-Set `EXAMPLES` to the absolute path of the reviewed checkout containing this guide. Start in your app root. If you already ran [npm setup](../first-worker-package/README.md#start-a-postgresql-worker), keep your `postgres-worker/` directory and skip this first command.
+Run these commands from your app root. You don't need an examples checkout. If you already have `postgres-worker/`, keep it with your edits and skip this first command.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --postgres
+test ! -e postgres-worker && test ! -L postgres-worker &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --postgres
 ```
 
-[Check the generated files](prepare.mjs), add [service.mjs](service.mjs) and copy the Blueprint. This stops if you already have a Blueprint at that path or if your worker differs from the example. For a customized worker, [review the setup manually](README.md#connect-the-worker).
+Review the generated files, including `postgres-worker/server/service.mjs`. If your worker is customized or an older setup lacks that file, [review the setup manually](README.md#connect-the-worker) before continuing.
+
+Test the routes and check the service syntax. Both checks run offline without a database.
 
 ```sh
-(
-  set -eu
-  : "${EXAMPLES:?Set EXAMPLES to the examples checkout}"
-  test ! -e render-worker.yaml
-  test ! -L render-worker.yaml
-  node "$EXAMPLES/examples/postgres-service/prepare.mjs" --stage
-  node --test postgres-worker/server/route.test.mjs
-  cp -n "$EXAMPLES/examples/postgres-service/render-worker.yaml" .
-)
+node --test postgres-worker/server/route.test.mjs &&
+node --check postgres-worker/server/service.mjs
+```
+
+Once both pass, download the Blueprint. This verifies its SHA-256 before saving and never runs it. If `render-worker.yaml` already exists, even as a symlink, the command fails and leaves it unchanged.
+
+```sh
+node --input-type=module <<'NODE'
+import { createHash } from "node:crypto"
+import { writeFile } from "node:fs/promises"
+
+const url = "https://raw.githubusercontent.com/primitivesystemsdev/examples/47d9889ee033aaef69d38627491bc24dd8dd6709/examples/postgres-service/render-worker.yaml"
+const sha256 = "2255ae6c4478fa6a769bb3e6430948d418f11deb242400586d5d07354ad8bb06"
+
+const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30000) })
+if (!response.ok) throw new Error(`Download failed with HTTP ${response.status}`)
+const bytes = Buffer.from(await response.arrayBuffer())
+if (createHash("sha256").update(bytes).digest("hex") !== sha256) {
+  throw new Error("Blueprint checksum does not match")
+}
+await writeFile("render-worker.yaml", bytes, { flag: "wx" })
+console.log("Saved render-worker.yaml")
+NODE
 ```
 
 Add `postgres-worker/server/pool.mjs` if absent. Review any existing pool before reusing it. It gives only the worker a dedicated connection. A read-only startup check rejects a standby before polling.

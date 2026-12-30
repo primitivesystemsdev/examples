@@ -35,6 +35,7 @@ function render() {
 
   byId("amount").textContent = units;
   byId("selected").textContent = units;
+  byId("restart-stock").textContent = stock;
   byId("save").textContent = save.replace('"stock":300', `"stock":${stock}`);
   byId("command").textContent = command.replace("stock:300", `stock:${stock}`);
   byId("result").textContent = JSON.stringify({ trials, stockouts, totalShortfall });

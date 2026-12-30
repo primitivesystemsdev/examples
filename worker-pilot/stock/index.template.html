@@ -77,10 +77,10 @@
     <section id="download" aria-labelledby="run">
       <p class="eyebrow">TypeScript example</p>
       <h2 id="run">Run the same forecast locally</h2>
-      <p>Unzip the files and open a terminal in <code>restock-worker</code>. With Node.js 22.24.0 or 24.24.0, run the command below. You don’t need npm, credentials or an account.</p>
+      <p>Verify the v2 download, extract it into an empty folder and open a terminal in <code>restock-worker</code>. With Node.js 22.24.0 or 24.24.0, run the command below. You don’t need npm, credentials or an account.</p>
       <div class="actions">
-        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/restock-worker-1f20cf6b/restock-worker-1f20cf6b.zip">Download .zip <span>13 KB</span></a>
-        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/restock-worker-1f20cf6b">Check the download</a>
+        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/stock-restart-v2/restock-worker-v2.zip">Download .zip <span>15 KB</span></a>
+        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/stock-restart-v2">Check the download</a>
       </div>
       <pre tabindex="0" aria-label="Shell command for the selected stock"><code id="command">node --experimental-strip-types --input-type=module -e 'import {forecast} from "./jobs/inventory.ts"; console.log(JSON.stringify(forecast({stock:300})))'</code></pre>
       <p class="expected">Expected result for <span id="amount">300 units</span></p>
@@ -89,7 +89,9 @@
     <section id="worker" aria-labelledby="next">
       <h2 id="next">When would you use a worker?</h2>
       <p>For this small sample, running in the tab is enough. If a larger forecast has to finish after the tab closes, save the request first. A separate process can finish the job and let the customer come back for the answer.</p>
-      <p>Try the restart exercise in the download. The caller exits before it gets a receipt. The worker finishes the forecast. Retry with the same key to recover the result.</p>
+      <p>Already saved <code>monday</code>? Expand the queue instructions below and confirm the original request. For a new trial, use the v2 download to lose the reply for the selected quantity. The old ZIP always checks 300 units.</p>
+      <pre tabindex="0" aria-label="Recover a new forecast for the selected stock"><code>node --experimental-strip-types tests/mocks/check-restart.mjs --stock <span id="restart-stock">300</span></code></pre>
+      <p>A new process finds the request without submitting again. The worker finishes it and the check removes its temporary queue. Check <code>stock</code> and compare the three totals with the result above.</p>
       <details id="queue">
         <summary>Queue <span id="selected">300 units</span> with a local Primitive worker</summary>
         <p>Use a new trial on one private machine with persistent disk. This downloads <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0">first-worker 0.27.0</a> from npm and creates a separate queue. No Primitive account is needed.</p>
@@ -110,7 +112,7 @@
         <p>Once you see <code>succeeded</code>, compare this result to the forecast for the original quantity. Start a fresh trial for another quantity.</p>
         <pre tabindex="0" aria-label="Read the result"><code id="read">node first-job/worker.mjs result-checked monday --input-file stock.json</code></pre>
       </details>
-      <p><a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#run-the-forecast-with-a-local-worker">Use a background worker in Epic Stack →</a></p>
+      <p><a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive#try-it-locally">Try the Epic Stack app from a full checkout →</a></p>
     </section>
   </main>
   <footer>

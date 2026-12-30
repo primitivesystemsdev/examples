@@ -106,6 +106,18 @@ test("tell an existing stage from other jobs with the same ID, input and answer"
   assert.match(f.checkStage(false, sample, limit("60")),
     /request\.\n- jobs\/measure\.ts\n- jobs\/measure\.json\n- comparison\.json\n.*--timeout-seconds/);
   assert.deepEqual(snapshot(f.cwd), before);
+
+  // The build adds files. Exercise the terminal guide’s local check on that stage.
+  mkdirSync(join(f.stage, "node_modules"));
+  const built = snapshot(f.cwd);
+  const guide = readFileSync(join(here, "TERMINAL.md"), "utf8");
+  const script = guide.match(/node -e '\n([^']+)\n  ' "\$worker" "\$stage"/)?.[1];
+  assert.ok(script);
+  for (const folder of ["first-job", "first-job-v2", "first-job-v3"]) {
+    f.call(["--permission", "--allow-fs-read=" + f.cwd, "-e", script,
+      join(f.cwd, folder, "worker.mjs"), f.stage], "", folder === "first-job");
+  }
+  assert.deepEqual(snapshot(f.cwd), built);
 });
 
 test("check a stage only with a successful receipt, the original input and the saved result", t => {

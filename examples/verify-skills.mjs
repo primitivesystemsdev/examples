@@ -35,7 +35,7 @@ const approvalChecks = new Map([
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "5c0a8b43c8de21c6438694503f300b4f6afdd147caa94c6dae716c864f587f17";
+const postgresSource = "a26d6e77934f12f0e8a14a27947669983f5dfa0d2b2419ad4d00d5b505685266";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -60,7 +60,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "420cfa7d5160bf50f3942266d802e43f4bb370c8465de378c7a9a90df4a2d22c";
+const forecastSource = "1433f7ae2b0104f9747dd20ec1d987b908da3ff8a1a4d0a47655b7ee145a37d1";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -2741,6 +2741,8 @@ const githubCopies = new Map([
 // FastAPI 1.42.0 through 1.46.0 share the 1.46.0 source.
 // PostgreSQL 1.44.0 through 1.47.0 share the 1.47.0 source.
 const sharedFixtures = new Map([
+  ["5c0a8b43c8de21c6438694503f300b4f6afdd147caa94c6dae716c864f587f17", "1.52.0"],
+  ["420cfa7d5160bf50f3942266d802e43f4bb370c8465de378c7a9a90df4a2d22c", "1.52.0"],
   ["a9bcff8e7c6a49ef68db28d570bd467b86110ed0fcd15c0596b8058d68809543", "1.51.0"],
   ["05c2daba12aceb75201ef77b1df8a130d95d58ab310d1779caad127678449133", "1.51.0"],
   ["1cc3da88656e234f47fbfb0062639a3002f441e89b09c993f17a82e901da9eb6", "1.51.0"],

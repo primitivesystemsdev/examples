@@ -9,7 +9,7 @@
     },
     {
       "name": "first-fastapi-worker",
-      "version": "420cfa7d5160bf50f3942266d802e43f4bb370c8465de378c7a9a90df4a2d22c",
+      "version": "1433f7ae2b0104f9747dd20ec1d987b908da3ff8a1a4d0a47655b7ee145a37d1",
       "files": [
         "SKILL.md"
       ]
@@ -38,7 +38,7 @@
     },
     {
       "name": "first-postgres-worker",
-      "version": "5c0a8b43c8de21c6438694503f300b4f6afdd147caa94c6dae716c864f587f17",
+      "version": "a26d6e77934f12f0e8a14a27947669983f5dfa0d2b2419ad4d00d5b505685266",
       "files": [
         "SKILL.md"
       ]

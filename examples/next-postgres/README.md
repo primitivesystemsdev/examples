@@ -14,22 +14,38 @@ For a longer calculation over fixed rows, start with [the 15-minute report](#run
 
 Use an existing Next.js 16 TypeScript app with `app/` or `src/app/` and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree by default. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Check for conflicts before copying anything.
 
-In a workspace, choose the package that serves the signed-in page where you’ll add the report button. For `apps/app/app/(authenticated)/page.tsx`, run `cd apps/app` from the workspace root. A separate `apps/api` package can pass the same route check. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
+In a workspace, choose the package that serves the signed-in page where you’ll add the report button. A valid plan only shows that a package’s layout fits. It can’t tell you which package serves that page.
+
+For example, `apps/api` and `apps/app` can both return `"ok":true`, `"code":"PLAN_REPORTS"` and `"route":"app/reports/[[...path]]/route.ts"`. The route is relative to each package. If the signed-in page is `apps/app/app/(authenticated)/page.tsx`, choose `apps/app` and run `cd apps/app` from the workspace root. Check the page and its session code yourself. Folder names don’t show who owns an account or its orders. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
+
+**Using Aider in a monorepo?** [`/run`](https://aider.chat/docs/usage/commands.html) starts at the Git root. With a trusted checkout of this repository named `examples` beside your app repository, choose the package explicitly. This local check replaces the npm route check below.
+
+```text
+/run node ../examples/examples/aider/next-report.mjs apps/web
+```
+
+Use `.` only if the Git root serves the page. For `apps/web/src/app/reports/page.tsx`, expect **Keep the existing /reports page. Review /api/reports**. The helper checks names only and prints a short decision. Aider can add both command and output to chat. For private paths or results, run the command in a terminal without `/run`. Stop on a refusal or existing worker. For a new worker, review the route and get approval before fitting templates from the chosen package.
 
 **New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json
 ```
 
-The planner lists names without loading app code or writing files. Expect `PLAN_REPORTS` or, for an existing reports page, `PLAN_API_REPORTS`. Review configuration, middleware and ownership yourself. On `REFUSED_*` (exit 2), stop and inspect the conflict. The printed imports already include the path adjustments below.
+The planner lists names without loading app code or writing files. It prints one JSON object. Omit `--json` to read the plan as text. Every JSON plan has `"stop":true` and `"setupAuthorized":false`, so get approval before setup.
+
+- **Exit 0, `"nextStep":"REVIEW_BEFORE_SETUP"`.** `workerStatus` is `missing`. Review `route`, `panel`, `client`, `access` and every `review` item. Reserve `reportPath` and everything under it. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps an existing reports page and uses `/api/reports`.
+- **Exit 0, `"nextStep":"REVIEW_EXISTING_WORKER"`.** `workerStatus` is `existing`. Keep the original worker, database and report path. Skip setup. After a lost reply, [confirm the original request](#check-an-existing-report-in-your-app).
+- **Exit 2, `"ok":false`.** Stop on this `REFUSED_*` code. Read `message` and inspect the conflict by hand.
+
+Stop on any other output or exit code. Review configuration, middleware and ownership yourself. `routeImports` already includes the path adjustments below.
 
 The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total, and stops at grouped `reports` or `api` folders and groups under `api`.
 
-For a new worker, fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
+For a new worker, get permission to create files, then fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --init --postgres --nextjs --fit-app
 ```
 
 Stop on refusal or error. Review the files, then test the handler offline.
@@ -108,6 +124,8 @@ Stop on any error or mismatch. From the printed folder, use `route.ts`, `client.
    | `api/reports/[[...path]]/route.ts` | `../../../../../postgres-worker/server/route.mjs` |
 
 ### Connect report access
+
+**Using next-forge?** [Recover a report after switching organizations](next-forge/README.md). Try the fitted route with a single test grant and no database server.
 
 Keep `postgres-worker/` at the package root. For `--fit-app`, use the printed access path, such as `src/lib/report-access.ts`. The app needs `pg` and `@types/pg`.
 

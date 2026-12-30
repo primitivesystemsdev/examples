@@ -57,7 +57,7 @@ const plans = {
     proof: "Show how to read this one request by its original ID after the app restarts. Its owner must see the expected result. A second test account must be refused.",
   },
   compare_hosted: {
-    steps: "Plan a comparison that stays on this machine. Name the function, JSON input and standalone script. Explain how each option keeps the owner and request ID after restart.",
+    steps: "Show a comparison that stays on this machine. Use example names and synthetic JSON. Explain how each option keeps the owner and request ID after restart.",
     recovery: lostReply,
     proof: "Show how to time both versions. Their outputs must match the same known answer.",
   },
@@ -78,6 +78,9 @@ let copying = false;
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 // The local comparison pins a later release for --check-stage.
 const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
+
+// Use the same literal example on screen and in the optional agent prompt.
+const entryCommand = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './src/report.mts#buildReport'";
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
@@ -109,13 +112,22 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
   const { steps, recovery, proof } = plans[path];
   const query = element("postgres-query");
   return [
-    "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
+    path === "compare_hosted"
+      ? "Give at most five steps. Do not run commands, read project files or ask for source code."
+      : "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
     JSON.stringify(facts, null, 2),
     `The first-worker chooser suggests ${path}. ${reason}`,
     "If available, cross-check with either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Flag any disagreement before proceeding.",
     steps,
     recovery,
-    `Propose this local check without running it.\n${nextCheck}`,
+    path === "compare_hosted" && !nextCheck.includes("--check-entry") && [
+      "First, show this command. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Ask before any npm download or file read.",
+      "The developer substitutes the path and export in their app package. For a saved first-job/ omit the quoted argument. For first-job-v2/ replace it with --name v2.",
+      entryCommand,
+      "Stop unless Static ESM link passed. This links the file without running it. The developer must still review the function.",
+    ].join("\n"),
+    path === "compare_hosted" ? `Then describe this test for the developer to run after approval.\n${nextCheck}`
+      : `Propose this local check without running it.\n${nextCheck}`,
     proof,
     `Guide\n${guide}`,
     path === "compare_hosted" && `If you need a sample, propose the offline stock comparison in the linked workspace. For a lost reply there, use the original apps/web. Check demo-1 with node demo.mjs read compare. Only route-demo-1 uses GET. Stop if unsure.\n${element("workspace-guide").href}`,
@@ -151,6 +163,28 @@ async function copyPrompt() {
   }
 }
 
+// A plan belongs to one app. Never restore it from the URL or reuse it for another setup.
+const ordersStart = element("orders-start");
+const ordersPlan = element("orders-plan");
+function showOrders() {
+  const setup = ordersStart.value;
+  const next = setup === "next";
+  const manual = setup === "tanstack" || setup === "node";
+  if (!next) ordersPlan.value = "stop";
+  const route = ordersPlan.value;
+  const fit = next && /^(src\/)?app\/(api\/)?reports$/.test(route);
+  element("orders-new").hidden = !next && !manual;
+  element("orders-next").hidden = !next;
+  element("orders-fit").hidden = !fit;
+  element("orders-route").textContent = fit ? `${route}/[[...path]]/route.ts` : "";
+  element("orders-manual").hidden = !manual;
+  element("orders-tanstack").hidden = setup !== "tanstack";
+  element("orders-node").hidden = setup !== "node";
+  element("orders-test").hidden = !manual && !fit;
+  element("orders-access").hidden = !fit;
+  element("orders-driver").hidden = !manual;
+}
+
 function refresh() {
   const facts = Object.fromEntries(fields.map(key => {
     const value = element(key).value;
@@ -161,10 +195,21 @@ function refresh() {
   const [title, label] = choices[path];
   element("verdict").textContent = title;
   element("reason").textContent = reason;
-  element("check").textContent = nextCheck;
+  const compare = path === "compare_hosted";
+  const query = path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
+  let first = nextCheck;
+  if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
+  if (path === "database_queue") {
+    const start = query
+      ? "For live rows, use your own read-only query on the same primary. Retries can see changes. Keep results within 64 KiB."
+      : "For a new worker, try sample orders in a disposable database. Check that only the owner can read the result.";
+    first = `Confirm any uncertain save with the original owner, ID and input before setup. ${start}`;
+  }
+  element("check").textContent = first;
   element("guide").textContent = label;
   element("guide").href = guide;
-  const compare = path === "compare_hosted";
+  element("entry-check").hidden = !compare;
+  element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;
@@ -179,10 +224,11 @@ function refresh() {
   element("workspace-title").textContent = compare ? "Compare a stock forecast offline" : "Try a Fetch route in a workspace";
   element("workspace-compare").hidden = !compare;
   element("workspace-route").hidden = !localTypeScript;
-  element("postgres-query").hidden =
-    path !== "database_queue" || facts.calculation !== "other" || facts.jobSize === "large";
+  element("postgres-query").hidden = !query;
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
+  ordersStart.value = "check";
+  showOrders();
   element("drizzle-worker").hidden = path !== "database_queue";
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
   element("cherry-disk").hidden = path !== "database_queue";
@@ -219,6 +265,8 @@ function linkPreset(key) {
 }
 
 element("copy-prompt").addEventListener("click", copyPrompt);
+ordersStart.addEventListener("change", showOrders);
+ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);
 showComparison();
 example.addEventListener("change", () => {

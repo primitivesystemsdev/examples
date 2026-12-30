@@ -90,25 +90,30 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.3.2");
-// The registry adds an npm install. The Claude plugin and its bundle stay on 1.3.1.
-const bundleVersion = "1.3.1";
+assert.equal(registry.version, "1.4.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.66.0",
+  version: "0.72.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
-const bundle = registry.packages[1];
-assert.deepEqual(bundle, {
+const plannerDownload = version =>
+  `https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v${version}/primitive-worker-planner-${version}.mcpb`;
+assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
-  identifier: `https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v${bundleVersion}/primitive-worker-planner-${bundleVersion}.mcpb`,
-  fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
+  identifier: plannerDownload(registry.version),
+  fileSha256: "d12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6",
   transport: { type: "stdio" },
 });
+// The Claude plugin and its manual download checks remain on 1.3.1.
+const bundleVersion = "1.3.1";
+const bundle = {
+  identifier: plannerDownload(bundleVersion),
+  fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
+};
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: bundleVersion,
@@ -164,6 +169,14 @@ for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
 assert.ok(publishPlanner.includes(`${hash("sha256", registryBytes)}  server.json`));
+const [plannerNpm, plannerDesktop] = registry.packages;
+assert.ok(publishPlanner.includes(`.version == "${plannerNpm.version}"`));
+assert.ok(publishPlanner.includes(`/@primitivesystemsdev%2ffirst-worker/${plannerNpm.version}" npm.json`));
+assert.ok(publishPlanner.includes(`/first-worker-${plannerNpm.version}.tgz"`));
+assert.ok(publishPlanner.includes(`.identifier == "${plannerDesktop.identifier}"`));
+assert.ok(publishPlanner.includes(`.fileSha256 == "${plannerDesktop.fileSha256}"`));
+assert.match(publishPlanner, /\.dist\.integrity == "sha512-[A-Za-z0-9+/]{86}=="/);
+assert.match(publishPlanner, /[0-9a-f]{64}  worker\.tgz/);
 
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "license", "name", "repository", "version",

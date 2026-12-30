@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "primitive-fastapi-forecast-demo"
-version = "0.0.11"
+version = "0.0.12"
 description = "Run a local FastAPI forecast and pick it up after shutdown"
 requires-python = ">=3.11"
 classifiers = ["Private :: Do Not Upload"]
@@ -30,6 +30,8 @@ only-include = [
     "first_worker/app_jobs/README.md",
     "first_worker/invoice_csv.py",
     "first_worker/check_invoice_csv.py",
+    "first_worker/invoice_upload.py",
+    "first_worker/check_invoice_upload.py",
     "first_worker/local.py",
     "first_worker/scaffold.py",
     "first_worker/PROJECT.md",
@@ -47,6 +49,8 @@ only-include = [
 [tool.hatch.build.targets.wheel.force-include]
 "first_worker/invoice_csv.py" = "first_worker/invoice_csv.py.txt"
 "first_worker/check_invoice_csv.py" = "first_worker/check_invoice_csv.py.txt"
+"first_worker/invoice_upload.py" = "first_worker/invoice_upload.py.txt"
+"first_worker/check_invoice_upload.py" = "first_worker/check_invoice_upload.py.txt"
 
 # Keep uv run in sibling examples independent of this demo.
 [tool.uv]

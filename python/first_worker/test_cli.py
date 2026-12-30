@@ -175,6 +175,101 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(Path("invoice_csv.py").read_bytes(), b"existing")
         self.assertEqual(Path("demo/invoice_csv.py").read_bytes(), b"edited")
 
+    def test_invoice_upload_ships_only_as_data(self):
+        import tomllib
+
+        root = Path(__file__).resolve().parents[1]
+        build = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["tool"]["hatch"]["build"]
+        resources = build["targets"]["wheel"]["force-include"]
+        for name in ("invoice_upload.py", "check_invoice_upload.py"):
+            source = "first_worker/" + name
+            self.assertTrue((root / source).is_file())
+            self.assertIn(source, build["only-include"])
+            # Hatch leaves a remapped source out of its original wheel path.
+            self.assertEqual(resources[source], source + ".txt")
+
+    def test_invoice_upload_writes_exact_bytes_only_in_a_new_folder(self):
+        from . import scaffold
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        jobs = ("__init__.py", "__main__.py", "jobs.py", "routes.py",
+                "calculation.py", "test_jobs.py", "README.md")
+        uploads = ("invoice_upload.py", "check_invoice_upload.py")
+        downloads = ("invoice_csv.py", "check_invoice_csv.py")
+        # Only the .txt resources exist, as in the installed wheel.
+        sources = {"report_jobs/" + name: "first_worker/app_jobs/" + name for name in jobs}
+        sources.update({name: f"first_worker/{name}.txt" for name in uploads + downloads})
+        (root / "first_worker/app_jobs").mkdir(parents=True)
+        contents = {}
+        for target, source in sources.items():
+            contents[target] = source.encode() + b"\r\n\x00\xff\n"
+            (root / source).write_bytes(contents[target])
+        contents["report_jobs/LICENSE"] = b"Synthetic license\n"
+        package = self.enterContext(patch.object(scaffold, "distribution")).return_value
+        package.locate_file.side_effect = lambda name: root / name
+        package.read_text.return_value = "Synthetic license\n"
+        with self.assertRaises(ValueError):
+            scaffold.app_files(invoice_csv=True, invoice_upload=True)
+
+        def tree(folder="."):
+            folder = Path(folder)
+            return {p.relative_to(folder).as_posix(): p.read_bytes() if p.is_file() else None
+                    for p in folder.rglob("*")}
+
+        self.enterContext(chdir(self.enterContext(tempfile.TemporaryDirectory())))
+        Path("report_jobs").mkdir()
+        Path("report_jobs/jobs.py").write_bytes(b"original")
+        Path("invoice_upload.py").write_bytes(b"existing")
+        Path("empty").mkdir()
+        before = tree()
+        outputs = {
+            "--invoice-csv": (
+                "Created demo. Review report_jobs/, invoice_csv.py and check_invoice_csv.py.\n"
+                "From that folder with FastAPI, Pydantic 2 and HTTPX installed, run:\n"
+                "python3 -EsB -m unittest -v check_invoice_csv\n"
+            ),
+            "--invoice-upload": (
+                "Created demo. Review report_jobs/, invoice_upload.py and check_invoice_upload.py.\n"
+                "Run the offline check from that folder in your app's Python environment with HTTPX.\n"
+                "python3 -EsB -m unittest -v check_invoice_upload\n"
+            ),
+        }
+        for option, omitted in (("--invoice-csv", uploads), ("--invoice-upload", downloads)):
+            with self.subTest(option=option):
+                parent = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                output = StringIO()
+                with (chdir(parent), patch.object(sys, "argv", ["init", "demo", option]),
+                      redirect_stdout(output)):
+                    scaffold.main()
+                self.assertEqual(output.getvalue(), outputs[option])
+                expected = {name: data for name, data in contents.items() if name not in omitted}
+                self.assertEqual(tree(parent / "demo"), {**expected, "report_jobs": None})
+
+        with (patch.object(sys, "argv", ["init", "demo", "--invoice-upload"]),
+              redirect_stdout(StringIO())):
+            scaffold.main()
+        after = tree()
+        self.assertEqual({name: data for name, data in after.items()
+                          if name != "demo" and not name.startswith("demo/")}, before)
+
+        Path("demo/invoice_upload.py").write_bytes(b"edited")
+        saved = tree()
+        cases = [([name, "--invoice-upload"], "Destination exists")
+                 for name in ("demo", "empty", "report_jobs", "invoice_upload.py")]
+        cases += [(["other", "--invoice-upload", mode], "not allowed with argument")
+                  for mode in ("--calculation", "--with-pdf", "--app-jobs", "--invoice-csv")]
+        cases += [([name, "--invoice-upload"], "Choose a new folder name")
+                  for name in ("nested/demo", "../demo", ".", "..")]
+        for args, message in cases:
+            with self.subTest(args=args):
+                error = StringIO()
+                with (patch.object(sys, "argv", ["init", *args]), redirect_stderr(error),
+                      self.assertRaises(SystemExit) as stopped):
+                    scaffold.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn(message, error.getvalue())
+                self.assertEqual(tree(), saved)
+
     def test_pdf_is_opt_in_and_keeps_the_same_app_dependencies(self):
         from . import scaffold
 

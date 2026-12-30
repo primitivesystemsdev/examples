@@ -7,10 +7,14 @@ Your Next.js route has 10 seconds to respond. A forecast takes 90. If the custom
 
 Save the request ID, owner and input before returning HTTP 202. Give the customer a status URL. Use your existing queue if it meets the deadline. When the customer returns, check ownership again before showing the result.
 
-**Choosing your first worker?** [Check where the forecast fits](https://primitivesystemsdev.github.io/examples/where/#stateless) or run this sample in an empty folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the package before you approve the download. The check reads no app code and starts no jobs.
+**Should an order placed after the click count?** [Try both totals](docs/nextjs.md#choose-where-to-start). The approved snapshot stays at 1,250 cents. A live read includes the late order and returns 1,550.
+
+**No setup?** [Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/). The worker saves a CSV and crashes. Retrying with the same ID leaves one record. A new ID leaves two. The simulation stays in memory.
+
+**Choosing your first worker?** [Change the sample answers](https://primitivesystemsdev.github.io/examples/where/#stateless) or run this sample in an empty folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the package before approving the download. The check reads no app code and starts no jobs.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.67.0 --where --demo forecast
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.71.0 --where --demo forecast
 ```
 
 The sample returns `compare_hosted`. The app has no queue or shared disk. It can save a small snapshot and run a standalone TypeScript calculation without network or file access.
@@ -18,7 +22,7 @@ The sample returns `compare_hosted`. The app has no queue or shared disk. It can
 | What does the report need? | What to try |
 | --- | --- |
 | A fixed snapshot | Compare [a Primitive job](docs/first-worker.md#try-your-90-second-report-on-primitive) with a worker that polls your database. For Primitive, keep the wrapped JSON input within 256 KiB and the inline result within 64 KiB. |
-| Orders placed after the click | Replace `forecast` with `query`. Expect `database_queue`. [Read live orders from a Next.js app](examples/next-postgres/README.md) or [try one Railway worker before building the app](examples/postgres-service/RAILWAY.md#run-a-first-report-without-a-web-app). |
+| Orders placed after the click | Replace `forecast` with `query`. Expect `database_queue`. [Plan a monthly PostgreSQL report in Next.js 16 and use `--fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [try one Railway worker before building the app](examples/postgres-service/RAILWAY.md#run-a-first-report-without-a-web-app). |
 | A CSV on one machine with private, persistent disk | Replace `forecast` with `csv`. Expect `local_worker`. [Check the disk requirements](https://primitivesystemsdev.github.io/examples/where/#report) or [save a request and come back for 100,000 rows](#use-local-node-and-npm). |
 
 For [one Primitive attempt](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) with a 120-second timeout, the [hold is $0.018](https://primitivesystems.dev/pricing). If the attempt uses 90 billed seconds including launch, it costs $0.009 before credits and tax.
@@ -27,7 +31,7 @@ For [one Primitive attempt](docs/first-worker.md#take-the-finished-calculation-t
 
 > Read our report handler and deployment docs. Can we reuse a queue? Should orders placed after the click count? Check the disk, network calls and JSON sizes. Recommend where to run the report and flag missing facts. Don’t edit files or start a job.
 
-**Want to see a worker crash and recover?** [Try a free export in your browser](docs/hosted-export.md#run-one-hosted-export-in-your-browser). The worker saves 200 synthetic rows, crashes and tries again. Check that the retry left one write. No install or signup.
+**Want to try a real worker?** With approval for one free hosted job, [export 200 synthetic rows](docs/hosted-export.md#run-one-hosted-export-in-your-browser). Verify the file and check that the retry left one write. No install or signup.
 
 <details>
 <summary>Find a starter for your app or framework</summary>
@@ -40,8 +44,6 @@ For [one Primitive attempt](docs/first-worker.md#take-the-finished-calculation-t
 | A serverless app that can save a small, non-sensitive snapshot | For standalone TypeScript with no network access, compare [a forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [your own 90-second report](docs/first-worker.md#try-your-90-second-report-on-primitive) locally. Simulate a lost reply from Primitive in [Next.js](examples/next-hosted-report/README.md#rehearse-a-lost-reply) or [TanStack Start](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). |
 
 </details>
-
-**Should a late order count?** [Try both totals with Node.js](docs/nextjs.md#choose-where-to-start). The approved snapshot stays at 1,250 cents. A live read includes the new order and returns 1,550.
 
 **Building a web app?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Close the tab after requesting the export, finish it in a separate Node process and reopen the app to download 100,000 rows. In this checkout, [test a crash and retry offline](#did-a-retry-write-the-same-csv-twice).
 
@@ -78,7 +80,7 @@ Skip the npm setup below. In `FIRST-WORKER.md`, follow **Save a request** throug
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. Run this only if you approve installing the CLI and creating `first-export/`. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --init &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.71.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -147,7 +149,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --example &&
 pwd -P
 ```
 
@@ -275,7 +277,7 @@ Already have `first-job/`? Skip setup and [check any earlier request](#already-s
 In your app package, point `--from` at a pure function that takes and returns plain JSON. Use `.mts` for TypeScript in CommonJS or `.mjs` for JavaScript. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm 11 downloads the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.58.1 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --from './src/report.ts#buildReport'
 ```
 
 Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.

@@ -1269,15 +1269,15 @@ A report takes 90 seconds and the request times out after 10. [Check where it co
 
 ## Build a worker in Claude Code
 
-**Tried saving `demo-1` or lost the reply?** Skip setup. In the original trial folder, check the unchanged sample without repeating `request`.
+**Already tried saving the terminal invoice `demo-1`?** Skip setup. Check `pwd -P` against the trial path you kept. Two copies can have the same ID and input. Stop unless this is the original folder and disk with the worker you reviewed. With permission, check the unchanged sample without repeating `request`.
 
 ```sh
 node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
 ```
 
-Read the JSON. Stop on errors, conflict or an unknown result. For `succeeded`, use only `result-checked`. For `pending`, check that no worker is running before finishing just that ID.
+Read the JSON. Stop on errors, conflict or an unknown result. For `succeeded`, read with `result-checked` and skip pickup. For `pending`, get approval and check that no worker is running before finishing just that ID.
 
-Check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it. Otherwise choose one catalog. Claude Code’s `first-worker` contains [six different guides](#use-the-worker-guides).
+From a trusted project, check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it and skip installation. Otherwise choose one catalog. Claude Code’s `first-worker` contains [six different guides](#use-the-worker-guides).
 
 ### Use Build with Claude
 
@@ -1288,7 +1288,19 @@ Check `claude plugin list --json` first. If either `worker-quickstart` is instal
 /plugin install worker-quickstart@buildwithclaude
 ```
 
-Check the installed name and version again. Follow the [pinned Node restart exercise](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) with first-worker 0.47.0. Expect three invoices totaling 250 cents. Skip the other installation below.
+Continue only if `claude plugin list --json` shows `worker-quickstart@buildwithclaude` 1.0.15 enabled here. Skip the other catalog. The [pinned Node restart exercise](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) uses first-worker 0.47.0. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+```text
+/worker-quickstart:add-background-job Follow “Try a restart in Node” with npm. Leave my app untouched. Ask before downloads, writes or execution. Use a new private folder outside the app and show me the output of pwd -P there. Skip the printed preview and request example. After review and approval, save the sample as demo-1 once. Stop at one pending, zero completed.
+```
+
+Keep the path. In a fresh Claude Code session in the same project, supply the original trial path.
+
+```text
+/worker-quickstart:add-background-job In the original trial folder, stop if pwd -P differs from the path I kept. Run only the skill’s confirm command for demo-1 with the unchanged sample. Show the status and wait. No setup, submission or pickup.
+```
+
+Only if pending and no worker is running, approve `work-checked` for `demo-1`. After `succeeded`, ask for `result-checked` and `summary`. Expect `{"count":3,"total":250}` in cents and one completed job.
 
 ### Use the Primitive Tools catalog
 

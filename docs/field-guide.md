@@ -18,33 +18,24 @@ Use the saved run ID if you have it. Otherwise a retry can recover a retained re
 
 ### Try a lost Server Action reply
 
-For a small JSON report, [the Next.js example](../examples/next-hosted-report/README.md) records the claim before submitting the job. After a refresh, call `check(id)` with the original ID. If the upstream receipt is missing, the app reports `unknown` and stops.
+For a small JSON report, [the Next.js example](../examples/next-hosted-report/README.md) records the claim before submitting. **Already tried to approve?** [Check the original](../examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) with `check(id)` as the same owner. If the upstream receipt is missing, the app reports `unknown`. Stop and investigate without approving again.
 
-To try the [offline rehearsal](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba), check the ZIP digest and open `next-rehearsal/START.md`. Two approval attempts make one submission to a local stub. No install or account needed.
+For an offline test, download the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Verify SHA-256 `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45`, extract it outside your app and follow `next-rehearsal/START.md`. Keep the included `node_modules/`. No clone, install or account is needed.
 
-For the app integration, get the server files, helpers and license in a new folder beside your app. Tested in Bash and Zsh with Git 2.54.0.
+Expect nine passing tests. Two approval attempts send one request to a local stub. The app recovers the answer after a lost browser reply. Compare the simulated hold of 1.8 US cents with the settlement of 0.6 cents. Incomplete evidence gives no verified amount.
 
-```sh
-git clone --depth=1 --filter=blob:none --no-checkout --revision=da4f39ba999940b5801c47e58f20144b4d3177e1 \
-  https://github.com/primitivesystemsdev/examples.git next-report &&
-cd next-report &&
-git sparse-checkout set --no-cone /LICENSE /examples/next-hosted-report/ \
-  /examples/bring-a-job/hosted.mjs /examples/check-job-input.mjs &&
-git checkout --detach HEAD
-```
+**Ready to use your own calculation?** This trial covers one small synthetic input, one attempt, a timeout of 30 to 120 seconds and a non-null inline JSON answer up to 64 KiB. For a CSV file, use the [private download example](nextjs.md#try-the-private-csv-app-locally).
 
-To [rehearse a lost reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) from that checkout, add the worker and test inputs. Leave `NEXT_REPORT_TEST_SOCKET` unset. With permission to download SDK 0.2.4, run these commands in `next-report` on Node 24.24+ on 24.x.
+For the app integration, get the current source in a new folder beside your app. Save the printed revision so you can use the matching guide and helpers.
 
 ```sh
-git sparse-checkout add /examples/{first-worker.mjs,first-job.md} \
-  /examples/function-{worker.mjs,client.mjs,client.d.mts,route.mjs.template,route.d.mts,save-text.mjs} \
-  /examples/own-function/{serve.mjs,sample.json,src/report.ts} \
-  /examples/bring-a-job/{sample,stage,replay}.mjs &&
-npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.4 &&
-node examples/next-hosted-report/report.test.mjs --rehearse
+git clone --depth=1 https://github.com/primitivesystemsdev/examples.git next-report &&
+git -C next-report rev-parse HEAD
 ```
 
-Expect eight tests to pass with no account or hosted run. For your app, keep the three [server modules](../examples/next-hosted-report/README.md#prepare-your-report-once) at the same paths and review the schema before applying it.
+Open `next-report/examples/next-hosted-report/README.md`. To test those files, follow **Already have this checkout?** under [Rehearse a lost reply](../examples/next-hosted-report/README.md#rehearse-a-lost-reply). Review the code and get permission for the SDK download. Stop if a test fails.
+
+[Prepare your report once](../examples/next-hosted-report/README.md#prepare-your-report-once). Get approval before uploading code. On every approval and check, verify the current session, membership and permission for the request. Take the owner and API key from server records. Require separate [approval to send the input and spend credit](../examples/next-hosted-report/README.md#show-the-terms-before-approval) from the test operator after reviewing the exact `maxCreditMicroUsd`.
 
 ## How much does a retry cost?
 

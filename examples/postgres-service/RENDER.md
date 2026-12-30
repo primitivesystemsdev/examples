@@ -65,6 +65,8 @@ try {
 
 ## Save one report before starting the worker
 
+Use the reports path your app already configured for every request below. If it is `/api/reports`, submit there, confirm at `POST /api/reports/requests/confirm` even after a lost reply, expect `Location: /api/reports/render-november` and read that path.
+
 1. On a fresh staging PostgreSQL 17 database, apply [schema.sql](../postgres-worker/schema.sql) then [demo-orders.sql](../postgres-worker/demo-orders.sql) once from `postgres-worker/server/`. Give both roles schema usage and SELECT on `primitive_reports.jobs`. Add INSERT for the app, UPDATE for the worker and SELECT on `primitive_reports.demo_orders` for the worker.
 2. Wire [the three routes](../postgres-worker/route.md#wire-the-three-routes) into your app with its own pool and session checks. With no worker running, submit this JSON once to `POST /reports` as the test account mapped to `demo-alice` (`Content-Type: application/json`).
 

@@ -74,7 +74,7 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystems
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
 the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.11.1
-installs the same files. If the directory exists or setup stops partway
+or 1.11.2 installs the same files. If the directory exists or setup stops partway
 through, inspect it before continuing. Do not overwrite app files or saved requests.
 
 Before editing the installed files, run this check from the app root.

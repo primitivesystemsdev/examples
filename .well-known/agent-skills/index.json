@@ -12,15 +12,15 @@
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for reports and CSV or PDF downloads after restart. Covers approved payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and long-running Streamlit tasks.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-2dda46cd165cc5338bc07bef3b3efbfd73de20b2c790b2726c31702b5ad353e7.zip",
-      "digest": "sha256:2dda46cd165cc5338bc07bef3b3efbfd73de20b2c790b2726c31702b5ad353e7"
+      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-3a1b36f779edff308427c44fb223d809674464060d7c7342e9741810833c1a31.zip",
+      "digest": "sha256:3a1b36f779edff308427c44fb223d809674464060d7c7342e9741810833c1a31"
     },
     {
       "name": "first-django-worker",
-      "description": "Run a first Django 6 report outside the request with Django Tasks and SQLite, without Redis or a broker. Use when enqueue() blocks a view, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.",
+      "description": "Run a first Django 6 report with Django Tasks or a CSV import with django-import-export outside the request on SQLite, without Redis or a broker. Use when enqueue() blocks a view, processing a CSV holds the view open, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-django-worker-a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13.zip",
-      "digest": "sha256:a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13"
+      "url": "../../skills/.well-known/agent-skills/first-django-worker-8c6587aceac8382de65fac01ece241f0cc6b3ed172c206dea1222211ce0223fa.zip",
+      "digest": "sha256:8c6587aceac8382de65fac01ece241f0cc6b3ed172c206dea1222211ce0223fa"
     },
     {
       "name": "approved-job-receipt",

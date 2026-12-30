@@ -93,6 +93,10 @@ function jobProgress(stage) {
       return "The client received a job receipt but could not confirm the replay. ";
     case "verification":
       return "Both receipts named the same run. ";
+    case "evidence":
+      return "Both receipts named the same run. The run reported success, but a single write is unconfirmed. ";
+    case "download":
+      return "Both receipts named the same run. Evidence confirmed one write, but CSV verification is incomplete. ";
     case "cleanup":
       return "The client verified one write and all 200 rows before cleanup. ";
     default:
@@ -118,7 +122,10 @@ export function failureMessage(error, { workerCli = false } = {}) {
     (cleanupLimited && error.stage !== "cleanup"
       ? "Cleanup also hit a limit (HTTP 429). "
       : "") +
-    cleanup;
+    cleanup +
+    (known && ["evidence", "download", "cleanup"].includes(error.stage)
+      ? " Keep this error. The client withheld the CSV. Leave any existing file alone."
+      : "");
   if (status === 429 || cleanupLimited) {
     const offline = workerCli
       ? "Replace the hosted flag with --json and omit any --save-csv option and filename to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
@@ -257,6 +264,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
       run?.status === "succeeded" && run.costMicroUsd === 0,
       "A free result was not confirmed",
     );
+    stage = "evidence";
     report("The run finished. Checking the write count and file.");
     const proof = await json(path + "/evidence");
     const v = proof.verification;
@@ -283,6 +291,7 @@ export async function runFreeSampleWithCsv({ request = fetch, wait = pause, prog
         v.missing.length === 0,
       "A single write could not be verified",
     );
+    stage = "download";
     const file = run.artifacts?.[0];
     requireCheck(
       Array.isArray(run.artifacts) &&

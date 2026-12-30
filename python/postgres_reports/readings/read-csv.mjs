@@ -50,8 +50,7 @@ async function fetchBytes(get, path, type, limit) {
   }
 }
 
-function parseReceipt(body, id) {
-  const receipt = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
+function validateReceipt(receipt, id) {
   const { state, rows, parts, bytes, sha256 } = receipt;
   check(Object.keys(receipt).length === 6 && receipt.id === id && state === 'ready');
   check(Number.isInteger(rows) && rows >= 0 && rows <= MAX_ROWS);
@@ -82,11 +81,13 @@ function countRecords(bytes) {
   return bytes.at(-1) === 0x0a ? count : count + 1;
 }
 
-export function createReader(id, get) {
+// Optionally bind all attempts to the ready receipt the user selected.
+export function createReader(id, get, selected) {
   if (typeof id !== 'string' || !ID.test(id) || typeof get !== 'function') {
     throw new ExportError('invalid');
   }
 
+  const expected = selected === undefined ? null : validateReceipt({ ...selected }, id);
   const base = `/exports/${id}`;
   let busy = false;
   let receipt = null;
@@ -94,12 +95,13 @@ export function createReader(id, get) {
 
   async function fetchReceipt() {
     const { bytes } = await fetchBytes(get, base, 'application/json', MAX_RECEIPT_BYTES);
-    return parseReceipt(bytes, id);
+    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return validateReceipt(value, id);
   }
 
   async function load() {
     const current = await fetchReceipt();
-    receipt ??= current;
+    receipt ??= expected ?? current;
     check(sameReceipt(receipt, current));
 
     while (parts.length < receipt.parts) {

@@ -37,13 +37,18 @@ import MarchReport from "@/MarchReport"
 Inside `Dashboard`, just below the welcome paragraph, add
 
 ```tsx
-{currentUser && <MarchReport key={currentUser.id} />}
+{currentUser?.is_active && <MarchReport ownerId={currentUser.id} />}
 ```
 
-The key resets the displayed result when the user changes. The component
-calls the generated client directly. This lets it handle a denied approval
-locally because the template’s global query and mutation handlers sign out
-on a 403. The backend still checks the signed-in owner on every request.
+The panel resets when the confirmed user ID changes. A sign-in change
+in another tab clears the buttons and any old reply. Reload and verify the original
+account before checking again. For in-place changes in this tab, unmount
+the panel before switching and remount with a fresh non-secret key only
+after confirming access, even for the same UUID.
+
+The component calls the generated client directly to handle denied approval
+locally. The template’s global query and mutation handlers sign out on a
+403. The backend checks the signed-in owner on every request.
 
 ## Stop and resume
 
@@ -52,13 +57,16 @@ on a 403. The backend still checks the signed-in owner on every request.
    and sign in as the disposable user.
 2. Click **Check receipt**. If the report is pending, go to step 4. If you
    see the result, stop. If you expected a receipt but cannot find it,
-   check the owner, queue and release. Never resubmit for recovery.
+   check the owner, queue and release. If the API didn’t reply, try the
+   same check again. Never resubmit for recovery.
 3. Only for a first attempt on a fresh queue, use the user's `id` from
    `GET /api/v1/users/me`. After approving that UUID and the exact batch,
    set `REPORT_APPROVED_OWNER` to the UUID in the API environment. Restart
    the API with the same `REPORT_DB`. Click **Check receipt**, then
-   **Submit approved report** once. If the reply is lost, return to step 2.
-   Continue only on a verified pending receipt.
+   **Submit approved report** once. A request stops waiting after 30 seconds.
+   Closing the page or timing out can still leave a saved job. If you lose
+   the reply, use **Check receipt** under the original account. Continue
+   only on a verified pending receipt.
 4. Stop the API. From `backend/` run
    `python3 -EBS -m report_jobs work "$REPORT_DB"` once with the original
    queue and release. This picks the oldest matching job.
@@ -70,3 +78,11 @@ on a 403. The backend still checks the signed-in owner on every request.
 Loading the dashboard sends no report request. Submit stays disabled until
 a check finds no receipt (404 with `Cache-Control: no-store`). That response
 can also mean a different user or queue. It never grants approval.
+
+Before sending, the panel saves a flag in `sessionStorage` under a hash
+of the signed-in user ID and this example's name. A reload in that tab
+keeps the same user's panel read-only. Another signed-in user can still
+check their own report. If storage or Web Crypto is unavailable, only
+checks are possible. Another tab or cleared storage can lose the flag.
+After any attempt, use only **Check receipt** under the original account.
+Stop if the receipt is missing or different.

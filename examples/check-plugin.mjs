@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.23");
+assert.equal(firstCfg.version, "1.0.24");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -156,8 +156,9 @@ assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
 assert.ok(publishPlanner.includes(`${hash("sha256", registryBytes)}  server.json`));
 
 assert.deepEqual(Object.keys(firstCfg).sort(), [
-  "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
+  "$schema", "author", "description", "extensions", "homepage", "keywords", "license", "name", "repository", "version",
 ]);
+assert.equal(firstCfg.license, "MIT");
 assert.deepEqual(Object.keys(firstCfg.extensions), ["com.openai"]);
 assert.deepEqual(Object.keys(firstCfg.extensions["com.openai"]), ["interface"]);
 assert.equal(firstCfg.extensions["com.openai"].interface.displayName, "First Worker");
@@ -173,6 +174,10 @@ const openCodeInstall = guide.split("## Add a first worker in OpenCode V2\n")[1]
 const sourceRevision = openCodeInstall.match(/\n  rev=([a-f0-9]{40}) &&\n/)[1];
 const sourcePath = "examples/first-worker-plugin/" + firstSkill;
 assert.ok(openCodeInstall.includes("/blob/" + sourceRevision + "/" + sourcePath));
+assert.equal(firstCfg.homepage,
+  "https://github.com/primitivesystemsdev/examples/blob/" + sourceRevision + "/" + sourcePath + "#try-a-restart-in-node");
+assert.ok(skillGuide.includes("\n## Try a restart in Node\n"));
+assert.doesNotMatch(skillGuide, /github\.com\/primitivesystemsdev\/examples\/(?:blob|tree)\/(?:main|master)\//);
 assert.ok(openCodeInstall.includes("https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/" + sourcePath));
 assert.ok(openCodeInstall.includes(hash("sha256", skillGuide) + " | shasum -a 256 -c -"),
   "The OpenCode install must verify the same skill that ships with the plugin");

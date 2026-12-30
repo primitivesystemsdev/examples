@@ -100,7 +100,7 @@ test("the database guide separates recovery from a trial without a query file", 
   assert.ok(section);
   assert.match(section, /postgres-report\/README\.md#check-the-request.*postgres-worker\/route\.md.*#preview-a-live-query/s);
   const trial = doc.split("### Preview a live query\n")[1].split("\n## ")[0];
-  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0";
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0";
   assert.ok(trial.includes(cli + " --where --demo query\n"));
   assert.ok(trial.includes(cli + " --init --postgres --bills\n"));
 });

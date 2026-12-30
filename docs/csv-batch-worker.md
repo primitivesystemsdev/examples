@@ -4,7 +4,7 @@ Recover a lost reply with 501 invoices or [find a duplicate in 5,001 invoices](#
 
 ## Will retrying the first batch import invoice 501?
 
-Try a lost reply before adding anything to your app. In a fresh private folder, put these three files together. If you have the trial bundle, use the files in it.
+[Download the 501-invoice trial](https://github.com/primitivesystemsdev/examples/releases/tag/invoice-approval-f744523d). Check the ZIP digest on the release page, unpack it in a fresh private folder and follow `START.md`. You can also put these three files together yourself.
 
 - [try-approval.mjs](../examples/csv-import-worker/stream/try-approval.mjs) runs the synthetic import.
 - [registry-trial.mjs](../examples/csv-import-worker/stream/registry-trial.mjs) checks the release digest and copies the 15 worker files into a temporary folder.

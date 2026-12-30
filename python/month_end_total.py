@@ -1,8 +1,9 @@
 """Total one finished starter export without running a job.
 
-Keep this file beside the trusted save-csv.mjs and first-export.sqlite.
-Usage: python3 -I month_end_total.py ID YYYY-MM EXPECTED_CENTS
+Keep this file beside the trusted save-csv.mjs. By default the database
+is beside them too. Use --export-dir to read a separate original folder.
 """
+import argparse
 import re
 import subprocess
 import sys
@@ -15,12 +16,13 @@ CENTS = re.compile(rb"0|[1-9][0-9]{0,14}")
 TIMEOUT_SECONDS = 30
 
 
-def read_export(export_id, month):
+def read_export(export_id, month, export_dir=None):
     # Read-only. The helper validates the arguments, saved month and SHA-256.
     # Its error messages go straight to stderr.
+    helper = Path(__file__).resolve().with_name("save-csv.mjs")
     return subprocess.run(
-        ["node", "save-csv.mjs", "--stdout", export_id, month],
-        cwd=Path(__file__).resolve().parent,
+        ["node", str(helper), "--stdout", export_id, month],
+        cwd=export_dir if export_dir is not None else helper.parent,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         timeout=TIMEOUT_SECONDS,
@@ -46,16 +48,23 @@ def total_cents(data, month):
 
 
 def main():
-    if len(sys.argv) != 4 or not re.fullmatch(r"0|[1-9][0-9]{0,19}", sys.argv[3]):
-        sys.exit("Usage: python3 -I month_end_total.py ID YYYY-MM EXPECTED_CENTS")
-    export_id, month, expected = sys.argv[1:]
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--export-dir", type=Path, help="Absolute path to the original first-export folder")
+    parser.add_argument("export_id", metavar="ID")
+    parser.add_argument("month", metavar="YYYY-MM")
+    parser.add_argument("expected", metavar="EXPECTED_CENTS")
+    args = parser.parse_args()
+    if args.export_dir is not None and not args.export_dir.is_absolute():
+        parser.error("--export-dir must be an absolute path")
+    if not re.fullmatch(r"0|[1-9][0-9]{0,19}", args.expected):
+        parser.error("Expected whole nonnegative cents")
     try:
-        total = total_cents(read_export(export_id, month), month)
+        total = total_cents(read_export(args.export_id, args.month, args.export_dir), args.month)
     except (OSError, subprocess.SubprocessError):
         sys.exit("No total. Check the original export and the worker status.")
     except ValueError as error:
         sys.exit(f"No total. {error}")
-    if total != int(expected):
+    if total != int(args.expected):
         sys.exit("No match. The export total differs from the expected cents.")
     print(f"rows={ROWS} total_cents={total}")
 

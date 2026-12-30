@@ -12,7 +12,8 @@ For a demo with three synthetic invoices at `/first-worker`, use the
 [invoice app](#start-a-fresh-app). Keep a sum that small inline in a real app.
 
 **Already tried saving?** Use **Check progress** for an import or **Check result** for a report.
-For the `/my-report` example you can also check from the original app
+For the [ZIP trial](#run-the-report-before-creating-the-app), use its `confirm`
+command from `report-demo/`. For the generated worker, check from the original app
 directory without installing anything or starting Vite.
 
 ```sh
@@ -38,9 +39,13 @@ real worker without changing your app or rendering a page.
 
 ## Start a new app with a report page
 
+[Run the report first with Node and a 93 KiB ZIP](#run-the-report-before-creating-the-app)
+to see what survives a restart before installing SvelteKit.
+
 Use Node 24.24.0+ on 24.x, npm 11 and an interactive Bash or Zsh
 terminal. Start in an empty private directory on one persistent local
-disk. This page is for local development with synthetic data. There's no
+disk, or in your ZIP trial's `report-demo/` if `app/` and `my-report/`
+are both absent. This page is for local development with synthetic data. There's no
 sign-in. A temporary serverless filesystem can lose the queue.
 
 The [community add-on](https://svelte.dev/docs/cli/community) runs code
@@ -57,7 +62,10 @@ test -f src/routes/my-report/+page.server.js &&
 npm install --ignore-scripts
 ```
 
-Stay in `app/` and [prepare the worker](#prepare-the-worker). The page
+**Started with the ZIP?** [Connect the saved report](#connect-the-saved-report)
+and skip worker setup.
+
+Otherwise, stay in `app/` and [prepare the worker](#prepare-the-worker). The page
 is in `app/src/routes/my-report/`. The worker goes in
 `my-report/` beside `app/`. Nothing is queued until you choose **Save request**.
 For CSV, [adapt the sample](#download-a-saved-csv) before generating the worker.
@@ -66,6 +74,43 @@ If setup stops, keep `app/`. From there, [add the report page](#add-the-report-p
 only if `src/routes/my-report/` is absent. For a partial page, compare both
 files with the links above. If only the install failed, retry
 `npm install --ignore-scripts` in `app/`.
+
+### Run the report before creating the app
+
+For a fresh trial on Node 24.24+ on 24.x, [get the verified ZIP](../quick-report.md#get-the-example)
+and stop before **Save one request**. The [ZIP demo](../quick-report.md#reopen-the-request)
+uses a different ID. In the printed `report-demo/` folder, save once with the page's ID.
+
+```sh
+node report-worker/first-job/worker.mjs request latency-1 < report-worker/sample.json
+```
+
+Reopen the terminal in the same folder. Even if the reply was lost, run
+
+```sh
+node report-worker/first-job/worker.mjs confirm latency-1 < report-worker/sample.json
+```
+
+For `pending` with no worker running, run both commands. For `succeeded`,
+run only the second. Stop on a conflict or error.
+
+```sh
+node report-worker/first-job/worker.mjs work-checked latency-1 < report-worker/sample.json &&
+node report-worker/first-job/worker.mjs result-checked latency-1 < report-worker/sample.json
+```
+
+Expect 20 requests, a p95 of 260 ms and 2 over budget.
+
+### Connect the saved report
+
+If needed, [create the app](#start-a-new-app-with-a-report-page) once in
+`report-demo/` beside `report-worker/`. Skip the add-on's worker setup.
+In `app/src/routes/my-report/`, replace `../my-report/` with `../report-worker/`
+in both `+page.server.js` and `+page.svelte`. Keep the route and `latency-1` unchanged.
+
+From `app/`, run `npm run check && npm run dev -- --host 127.0.0.1`. Open
+`/my-report` and choose **Check result**. Expect **20 requests. p95 260 ms.
+2 over budget.** Leave the original queue in place.
 
 ## Start a fresh app
 

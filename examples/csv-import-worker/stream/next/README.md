@@ -4,6 +4,27 @@ If the first 500 invoices commit before the worker saves its checkpoint, the che
 
 This example serves one authorized account and one immutable upload on a self-hosted Node app. The upload has already arrived through your app’s own intake. Keep the original CSV, worker and databases outside the app on the same private, persistent disk. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. The server must be able to start Node processes.
 
+## Try the handler first
+
+You can call the real GET handler before creating a Next.js app. From the root of a full checkout, run
+
+```sh
+cd examples/csv-import-worker/stream &&
+  npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false csv-parse@7.0.3 &&
+  node try-approval.mjs --next
+```
+
+The demo imports 501 synthetic invoices in a temporary copy and discards the first approval’s reply. Its output starts with these GET results.
+
+```text
+GET before approval: 200 {"status":"pending","checkpointRows":0}
+GET after lost reply: 200 {"status":"partial","checkpointRows":500}
+GET after repeat: 200 {"status":"partial","checkpointRows":500}
+GET after final approval: 200 {"status":"imported","checkpointRows":501}
+```
+
+The remaining lines confirm the billing totals. The demo uses one fixed owner and starts no server. It does not test the button or your authorization check.
+
 ## Review a new upload locally
 
 Use the [shadcn setup](../../../../docs/csv-batch-worker.md) in a separate private folder with the 1.10.0 `csv-batch-worker` item. Check that `stream/approval.mjs` is present. From the installed `csv-batch-worker/`, use a fresh ID and an absolute path to a [supported CSV](../README.md#file-contract). You can [create the 501 sample invoices](../../../../docs/csv-batch-worker.md#try-501-invoices) before continuing.

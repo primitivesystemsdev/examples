@@ -1255,7 +1255,9 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 
 Say the order ledger shows 49,796,904 cents. Does the finished export add up to that? Use Python 3.11+ on macOS or Linux with the [local worker above](#keep-a-worker-you-can-edit). If you already have an export, keep its original directory. Skip setup and pickup.
 
-In that private `first-export/` directory, check that `node save-csv.mjs --help` lists `--stdout`. Older copies that lack it can't run this check. Read and copy [month_end_total.py](../python/month_end_total.py) beside the trusted `save-csv.mjs`.
+**Using First Worker 0.1.1 from [Claude Code Templates](https://github.com/davila7/claude-code-templates/blob/d109afee5ee0dd14e17cc3dbd2465531246349d7/cli-tool/components/skills/development/first-node-csv-worker/source.json)?** It came without `save-csv.mjs`. [Read that export from a separate folder](#check-the-original-claude-code-templates-export).
+
+If your private `first-export/` directory already has a trusted `save-csv.mjs` and `node save-csv.mjs --help` lists `--stdout`, read and copy [month_end_total.py](../python/month_end_total.py) beside it.
 
 ```sh
 python3 -I month_end_total.py november 2026-11 49796904
@@ -1264,6 +1266,21 @@ python3 -I month_end_total.py november 2026-11 49796904
 Expect `rows=100000 total_cents=49796904` and exit 0. Try 49796905 instead. The check fails and prints no total on stdout. If the worker's reply went missing, repeat the check with the original amount. It never picks up a job or opens a downloaded CSV. To see whether the request is still pending, run `node worker.mjs status november` in that directory.
 
 Node checks the saved month, size and SHA-256 before sending any CSV. Python waits for Node to exit successfully. It then checks the unedited starter’s header, account, month and all 100,000 row numbers in order. Both processes hold the CSV in memory. For your own export, adapt those checks and get the expected cents independently. A matching total alone can't tell you that every order is correct.
+
+#### Check the original Claude Code Templates export
+
+Leave the original `first-export/` in place. Use Node 24.24+ on 24.x. In a separate new private folder, review and save the raw [Python checker](../python/month_end_total.py) and [Node reader](https://github.com/primitivesystemsdev/examples/blob/f744523d1db1275dd0eb3f794079d0a5ca63330e/examples/first-export/save-csv.mjs). The checker uses the reader beside it. Only the database comes from `--export-dir`.
+
+Start in the parent of the original `first-export/`. In Bash or Zsh, set `tools` to the absolute path of the separate folder. This example uses `$HOME/november-total`. On Linux you can replace `shasum -a 256` with `sha256sum`.
+
+```sh
+tools="$HOME/november-total"
+export_dir="$(pwd -P)/first-export"
+(cd "$tools" && printf '%s  save-csv.mjs\n' 9bc6206e99d184aa1b37e648d70579fecb3a55d1b6c10eebd66ca94e250006a5 | shasum -a 256 -c -) &&
+  python3 -I "$tools/month_end_total.py" --export-dir "$export_dir" november 2026-11 49796904
+```
+
+Expect `rows=100000 total_cents=49796904` for the unedited November sample. On any error, stop. [Check the original receipt](#save-a-csv-from-an-older-starter) before deciding whether work remains. This check never runs the worker or writes a CSV.
 
 ### Return a saved CSV from Node
 

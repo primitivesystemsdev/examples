@@ -37,6 +37,12 @@ try {
     copy(url, path);
   }
 
+  // The installed CLI copies this query into a new worker without reading the caller's files.
+  const bills = readFileSync(join(stage, "examples/postgres-report/compose/bills.mts"));
+  if (bills.length !== 673 || hash("sha256", bills) !== "4a1305150d21984e4af5eeda27a8c0483f0c24e35a4107bc49744509625abcbb") {
+    throw new Error("Expected the reviewed overdue bills query");
+  }
+
   // Stage the four files from Worker Planner 1.5.0 before packing (see examples.yml).
   // Reject stale local builds. Never download or rebuild the server here.
   const planner = {

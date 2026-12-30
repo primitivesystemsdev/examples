@@ -64,6 +64,7 @@
     "examples/next-postgres/NovemberReport.tsx",
     "examples/tanstack-postgres/reports.$.ts",
     "examples/postgres-report/README.md",
+    "examples/postgres-report/compose/bills.mts",
     "examples/postgres-report/demo.mjs",
     "examples/postgres-report/install.mjs",
     "examples/postgres-report/pool.mjs",

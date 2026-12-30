@@ -60,7 +60,8 @@ test("the query demo uses the live table facts and keeps the original receipt fi
   assert(result.reason.includes("no queue or shared disk"));
   assert(result.reason.endsWith(plain.reason));
   assert.equal(result.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md");
-  assert.match(result.nextCheck, /confirm the original owner, ID and input.*--init --postgres --report '\.\/bills\.mts#buildReport'/);
+  assert.match(result.nextCheck, /confirm the original owner, ID and input.*Do not resubmit.*--init --postgres --bills\b/);
+  assert.doesNotMatch(plain.nextCheck, /--bills/);
 });
 
 test("the forecast demo checks the original first and stops at a local match", async () => {

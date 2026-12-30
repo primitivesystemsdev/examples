@@ -24,8 +24,8 @@ function queryDemo() {
       "The app has no queue or shared disk. " + plan.reason,
     nextCheck: "If a save is uncertain, skip setup. Recheck access and confirm the original owner, ID and input " +
       "with the same worker, schema and primary. Do not resubmit. " +
-      "For a new trial, review and save the guide's bills.mts in an empty private folder. " +
-      "Run First Worker with --init --postgres --report './bills.mts#buildReport'. " +
+      "For a new trial in an empty private folder, ask before running First Worker with --init --postgres --bills. " +
+      "Review postgres-worker/server/query.mts. Start at ‘Prepare a disposable database’ in postgres-worker/README.md. " +
       "Setup doesn't run your code or connect to PostgreSQL. Each attempt reads current rows. Check the result fits 64 KiB.",
     guide: "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md",
   };

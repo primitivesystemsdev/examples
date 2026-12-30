@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -80,6 +80,10 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Includes a TypeScript report, HTTP routes and an optional worker
           for closed months that take longer than five minutes.
           Setup only copies files. It never installs pg or connects to a database.
+  --init --postgres --bills
+          Copy the overdue bills example for a new private trial. No source
+          file, driver install or database connection needed for setup.
+          Lost a reply? Skip setup. Confirm with the original worker and input.
   --init --postgres --report './bills.mts#buildReport'
           Copy one self-contained TypeScript query for live PostgreSQL data.
           Use a dedicated worker and a new schema. Setup never runs your code
@@ -1101,7 +1105,9 @@ const fitApp = !separate && args.length === 4 && args[0] === "--init" && args[1]
 const framework = fitApp ? "nextjs" :
   args.length === 3 && ["--tanstack", "--nextjs"].includes(args[2]) && args[2].slice(2);
 const appReport = args.length === 4 && args[2] === "--report" && !args[3].startsWith("-");
-const postgres = !separate && (args.length === 2 || framework || appReport) && args[0] === "--init" && args[1] === "--postgres";
+const bills = args.length === 3 && args[2] === "--bills";
+const postgres = !separate && (args.length === 2 || framework || appReport || bills) &&
+  args[0] === "--init" && args[1] === "--postgres";
 const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
@@ -1229,14 +1235,17 @@ If you installed the npm package, reinstall it.`);
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    if (postgres && appReport) {
-      const { installReport } = await import("./postgres-report/install.mjs");
-      installReport(args[3]);
+    if (postgres && (appReport || bills)) {
+      const { installBills, installReport } = await import("./postgres-report/install.mjs");
+      if (bills) installBills();
+      else installReport(args[3]);
     } else if (postgres) await installPostgres(framework, fitApp);
     else if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {
-    if (error.code === "EEXIST" && postgres) {
+    if (error.code === "EEXIST" && postgres && bills) {
+      console.error("Keep the existing postgres-worker folder. For a lost reply, confirm with the original worker, database, owner, ID and input. Do not resubmit.");
+    } else if (error.code === "EEXIST" && postgres) {
       console.error("postgres-worker already exists. Keep it intact and choose another working directory.");
     } else if (postgres && appReport) {
       console.error("Check ./path/to/report.mts#exportName, the regular file (256 KiB max) and any partial files in postgres-worker/.");

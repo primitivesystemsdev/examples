@@ -94,7 +94,7 @@ With permission, download the [ten-file archive](https://github.com/primitivesys
 
 ## Save the answer
 
-From the app root in the same shell, edit this block once. Use your original worker, ID and input bytes, even for a top-level list. For `--name v2`, set `worker="$app/first-job-v2/worker.mjs"`. The comparison doesn't store the request ID. Pick your own credit limit in whole micro-USD before checking the estimate. For example, a 30-second job at the saved rate needs 9,000.
+From the app root in the same shell, edit this block once. For the Next.js actions, replace the entire `trial=...` line with `trial=''`. Use your original worker, ID and input bytes, even for a top-level list. For `--name v2`, set `worker="$app/first-job-v2/worker.mjs"`. The comparison doesn't store the request ID. Pick your own credit limit in whole micro-USD before checking the estimate. For example, a 30-second job at the saved rate needs 9,000.
 
 **For the npm CLI forecast or invoice**, stay in `forecast-worker/` or `invoice-worker/` and change `local_id` to `demo-1`. Set the CLI path and a new private records path outside Git and synced folders, with no symlinks. Keep the absolute paths, including `$scratch`, for recovery. No account, project or key is needed yet.
 
@@ -167,14 +167,21 @@ IFS=' ' read -r job_name job_seconds job_cost <<< "$matched" &&
 printf '%s, %s seconds, %s micro-USD of credit\n' "$job_name" "$job_seconds" "$job_cost"
 ```
 
+**Using the Next.js actions with `trial=''`?** Stop on any error. If all checks passed, keep these records and [check the destination](#check-the-destination-before-you-deploy).
+
 **Did the terminal check reject `result.json`?** Keep the file. The helper needs the saved bytes with at most one final newline. Even pretty-printing changes them. After any possible submission, [read the original records](#read-the-original-records) only.
 
-Before any upload, use the verified ZIP in the same shell to check the worker’s answer against the stage. This stays offline and doesn't print the answer or run the calculation again.
+**Terminal only.** Before any upload, use the verified ZIP in the same shell to check the worker’s answer against the stage. This stays offline and doesn't print the answer or run the calculation again.
 
 ```sh
 (
   set +x
   unset JOBS_API_KEY
+  if [ -z "${trial?}" ]; then
+    : "${reviewed_files:?Stop. Check the saved answer and estimate first.}"
+    echo 'Next.js actions selected. Skip the terminal helper.'
+    exit 0
+  fi
   set -o pipefail
   helper="${trial:?}"
   node "${worker:?}" result-checked "${local_id:?}" < "${input_file:?}" |
@@ -182,7 +189,7 @@ Before any upload, use the verified ZIP in the same shell to check the worker’
 )
 ```
 
-Stop on error. Exit 0 with `"mode":"local"` confirms the saved answer matches the stage. It leaves `result.json` unchanged. To continue before any upload attempt, change only `records` to an unused path and repeat from “Read the saved answer” through the estimate.
+Stop on error. Exit 0 with `"mode":"local"` confirms the saved answer matches the stage. It leaves `result.json` unchanged. If the estimate passed, keep these records and continue. If the terminal check rejected `result.json` before any upload attempt, change only `records` to an unused path and repeat from “Read the saved answer” through the estimate.
 
 ## Check the destination before you deploy
 
@@ -280,7 +287,7 @@ Open `$records/deployed.json`. Check for `active` with the same plan, digest and
 )
 ```
 
-**Using Next.js?** Stop here and [save the review in the app](../next-hosted-report/README.md#deploy-and-save-the-review). Resume at `schema.sql` with the existing deployment receipt. Pass `"$input_file"` to `prepare.mjs`. Skip terminal review and submission.
+**Selected the Next.js actions with `trial=''`?** Stop here and [save the review in the app](../next-hosted-report/README.md#deploy-and-save-the-review). Resume at `schema.sql` with the existing deployment receipt. Pass `"$input_file"` to `prepare.mjs`. Skip terminal review and submission.
 
 Prepare the local record without sending input.
 

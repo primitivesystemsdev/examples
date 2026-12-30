@@ -3,6 +3,8 @@
 Counting overdue bills takes 90 seconds. The request ends after ten.
 Can the customer close the tab if there's no queue or shared disk?
 
+**Using SvelteKit?** [Check an existing latency report or choose a planner connection](mcp-clients.md) and skip the setup below.
+
 ## Choose a first monthly Next.js worker
 
 **Already clicked?** [Check the original report][original] with the same

@@ -27,6 +27,9 @@ If your app already saved the job, [expose just its status to a coding
 assistant](invoice/README.md). That ordinary MCP tool can check one invoice
 across restarts. It has no tool for submitting or running jobs.
 
+For a report that reads live orders, [check the saved PostgreSQL request](../mcp-postgres-report/README.md)
+after reconnecting. The tool rechecks access and returns only the status.
+
 ## How do I let a Mastra agent wait for a report?
 
 [Run the two Mastra clients](mastra/README.md) to choose what the agent sees.

@@ -117,8 +117,12 @@
         <div role="status" aria-atomic="true">
           <strong id="invoice-states"></strong>
           <p id="invoice-summary"></p>
+          <p>Simulated <code>GET /api/reports/march/download.csv</code> as owner 1, the original owner, with a matching trusted snapshot.</p>
+          <p id="invoice-download"></p>
         </div>
       </fieldset>
+      <p>For your app, <a href="https://github.com/primitivesystemsdev/examples/blob/6754e4e0a2fd63b92d023860db865d6b48b541d0/python/first_worker/README.md#download-a-saved-invoice-csv">copy the real signed-in CSV route</a>.
+        It needs the original owner and a finished receipt that matches the trusted snapshot.</p>
       <details class="trial" id="receipt-csv">
         <summary>Recover one CSV after a callback crash</summary>
         <p>In this separate FastAPI test, two customers request <code>march</code>.

@@ -69,6 +69,7 @@ function showInvoice(choice) {
       ? "Owner 2 was first in line. Limiting a worker to one job still leaves owner 1 waiting."
       : "Owner 1 matched the payment with two invoices. Owner 2’s request is untouched.";
   // Replace the whole simulated response so an earlier 200 or CSV row can't linger.
+  get("keep-invoice").hidden = receipt.after !== "succeeded";
   get("invoice-download").textContent = receipt.after === "succeeded"
     ? `200 OK with CSV row 125,yes,${receipt.minimumInvoices} from owner 1’s finished receipt. Don’t resubmit.`
     : choice === "next"

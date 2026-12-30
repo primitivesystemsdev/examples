@@ -113,6 +113,7 @@ test("the simulated CSV response follows owner 1's receipt with no stale success
   const check = choice => {
     assert.deepEqual(page.checked("invoice"), [choice]);
     assert.match(page.text("invoice-download"), expected[choice]);
+    assert.equal(page.get("keep-invoice").hidden, choice !== "recover");
     assert.doesNotMatch(page.text("invoice-download"), choice === "recover" ? /409|pending/ : /200|125,yes/);
   };
   check("check");
@@ -137,6 +138,21 @@ test("the CSV simulation is announced as one update and links to the real route 
   const section = markup.split('id="lost-202">')[1].split("</section>")[0];
   const visible = section.replace(/<(fieldset|details|noscript)\b[\s\S]*?<\/\1>/g, "");
   assert.ok(visible.includes('href="https://github.com/primitivesystemsdev/examples/blob/6754e4e0a2fd63b92d023860db865d6b48b541d0/python/first_worker/README.md#download-a-saved-invoice-csv"'));
+});
+
+test("the replay points to a separate starter for a CSV the visitor can keep", () => {
+  const starter = "https://github.com/primitivesystemsdev/fastapi-background-worker";
+  const pin = "26df39d960cf45cfb4b4f40d73cc0a781d9571cf";
+  const [, offer] = markup.match(/<p id="keep-invoice" hidden>([\s\S]*?)<\/p>/);
+  assert.match(offer, /replay saved no file/);
+  assert.ok(offer.includes(`href="${starter}/tree/${pin}"`));
+  for (const anchor of ["try-a-restart", "check-the-original-receipt", "download-a-saved-match-as-csv"]) {
+    assert.ok(offer.includes(`href="${starter}/blob/${pin}/README.md#${anchor}"`));
+  }
+  assert.match(offer, /try_march\.py.*once.*125,yes,2/);
+  assert.match(offer, /--check-csv.*original file/);
+  assert.ok(markup.includes("demo.py receipt march</code>"));
+  assert.doesNotMatch(markup, /demo\.py approve|report_jobs work/);
 });
 
 test("the CSV exercise links to the checkout and runs separately from the replay", () => {

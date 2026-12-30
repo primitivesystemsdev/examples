@@ -121,6 +121,8 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 [Print a configuration for Codex, Claude Code, Copilot or Zed](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
 
+[Compare the same six reports in Emacs](worker-in-emacs.md). Would a fourth worker get all of them under 44 seconds? Call the local server twice with mcp.el, without a model.
+
 ### Size an export in DeepChat
 
 Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?

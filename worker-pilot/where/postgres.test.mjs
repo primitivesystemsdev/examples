@@ -11,10 +11,12 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
 const version = "0.49.0";
+const fitVersion = "0.71.0";
 // The recipe for a developer's own function pins a later published release.
 const recipeVersion = "0.54.0";
 // The local comparison needs --check-stage.
 const compareVersion = "0.59.0";
+const entryVersion = "0.71.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const COMPARE_CLI = CLI.replace(version, compareVersion);
 const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
@@ -162,10 +164,13 @@ function expectPage(page, preset, path) {
   assert.equal(page.element("workspace-compare").hidden, !compare);
   assert.equal(page.element("workspace-route").hidden, !local);
   assert.equal(prompt.includes(WORKSPACE), compare);
+  assert.equal(page.element("entry-check").hidden, !compare);
+  assert.equal(prompt.includes("--check-entry"), compare);
   if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
     links.unshift("postgres-query");
   }
   assert.equal(page.element("postgres-setup").hidden, path !== "database_queue");
+  if (path === "database_queue") assert.match(page.element("check").textContent, /original owner, ID and input before setup/);
   assert.equal(page.element("drizzle-worker").hidden, path !== "database_queue");
   assert.equal(page.element("drizzle-pg-boss").hidden, path !== "existing_queue");
   assert.equal(page.element("csv-import").hidden, path !== "local_worker");
@@ -433,6 +438,7 @@ test("the built page offers a custom query only for a suitable live report", asy
   const link = page.element("postgres-query");
   const prompt = () => page.element("prompt").textContent;
   assert.match(prompt(), /Never submit.*read-only TypeScript query.*64 KiB.*#bring-your-own-postgresql-query/s);
+  assert.match(page.element("check").textContent, /original owner, ID and input.*same primary.*64 KiB/);
   assert.equal(link.href, QUERY);
   assert.equal(link.hidden, false);
   assert.equal(page.element("postgres").href, DEMO);
@@ -458,7 +464,12 @@ test("the built page offers a custom query only for a suitable live report", asy
 
 test("recovery precedes the sample installers and both PostgreSQL guides work without JS", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)[1];
-  assert.match(setup, /Skip setup\..*original ID and input.*sample orders report.*<pre>/s);
+  assert.match(setup, /Skip setup\..*original ID and input.*<label for="orders-start">Sample orders report<\/label>.*<pre tabindex="0">/s);
+  assert.ok(html.indexOf('id="postgres-setup"') < html.indexOf('<p class="next">'));
+  for (const id of ["orders-start", "orders-plan"]) {
+    assert.ok(setup.includes(`<label for="${id}">`));
+    assert.ok(setup.indexOf(`for="${id}"`) < setup.indexOf(`<select id="${id}"`));
+  }
   const notes = html.match(/<section class="notes".*?<noscript>(.*?)<\/noscript>/s)[1];
   assert.deepEqual([...notes.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [QUERY, DEMO]);
   assert.match(notes, /skip setup.*own TypeScript query.*sample orders/s);
@@ -500,6 +511,28 @@ test("choices still work without the History API", async (t) => {
   expectPage(page, "private", "database_queue");
   page.select("data", "non_sensitive");
   expectPage(page, "custom", "compare_hosted");
+});
+
+test("an eligible comparison starts with the same file-only check on screen and in the prompt", async (t) => {
+  const details = html.match(/<details id="entry-check" hidden>(.*?)<\/details>/s)[1];
+  assert.match(details, /original local request.*Never submit again.*id="entry-command" tabindex="0".*saved source digest.*--name v2/s);
+  assert.match(details, /Static ESM link passed.*Stop on error.*callable.*review and approval/s);
+  assert.doesNotMatch(details, /<input|<textarea|--init|--run-trusted|--stage-job/);
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  const command = `${CLI.replace(version, entryVersion)} --check-entry './src/report.mts#buildReport'`;
+  const prompt = page.element("prompt").textContent;
+  assert.equal(page.element("entry-command").textContent, command);
+  assert.equal(prompt.split("--check-entry").length, 2);
+  assert.ok(prompt.indexOf(command) < prompt.indexOf("Show how to time both versions."));
+  assert.ok(prompt.includes(command));
+  assert.match(prompt, /Do not run commands, read project files or ask for source code/);
+  const recovery = prompt.indexOf("Never submit it again");
+  assert.ok(recovery >= 0 && recovery < prompt.indexOf(command));
+  page.select("report-limit", "180");
+  assert.equal(page.element("entry-command").textContent, command);
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "database_queue");
+  assert.equal(page.element("entry-command").textContent, "");
 });
 
 test("the local comparison follows the stateless choice and keeps both limits together", async (t) => {
@@ -657,31 +690,78 @@ test("each Drizzle recipe starts hidden and has one pinned link", () => {
   }
 });
 
+test("sample orders start with checks only and use just the selected plan", async t => {
+  const page = await openBuiltPage(t, { hash: "#orders" });
+  const visible = (...ids) => {
+    const panels = ["new", "next", "fit", "manual", "tanstack", "node", "test", "access", "driver"];
+    assert.deepEqual(panels.filter(id => !page.element(`orders-${id}`).hidden), ids);
+  };
+  const prompt = page.element("prompt").textContent;
+  visible();
+  page.select("orders-start", "next");
+  visible("new", "next");
+  for (const root of ["app", "src/app"]) {
+    for (const mount of ["reports", "api/reports"]) {
+      const route = `${root}/${mount}`;
+      const plan = mount === "reports" ? "PLAN_REPORTS" : "PLAN_API_REPORTS";
+      assert.ok(html.includes(`<option value="${route}">${plan} · ${route}</option>`));
+      page.select("orders-plan", route);
+      visible("new", "next", "fit", "test", "access");
+      assert.equal(page.element("orders-route").textContent, `${route}/[[...path]]/route.ts`);
+    }
+  }
+  assert.equal(page.location.hash, "#orders");
+  assert.equal(page.element("prompt").textContent, prompt);
+  page.select("orders-plan", "stop");
+  visible("new", "next");
+  assert.equal(page.element("orders-route").textContent, "");
+  page.select("orders-plan", "app/reports");
+  page.select("orders-start", "check");
+  visible();
+  page.select("orders-start", "next");
+  visible("new", "next");
+  page.select("orders-plan", "src/app/reports");
+  page.goTo("#private");
+  visible();
+  assert.equal(page.element("orders-plan").value, "stop");
+  for (const setup of ["tanstack", "node"]) {
+    page.select("orders-start", setup);
+    visible("new", "manual", setup, "test", "driver");
+  }
+});
+
 test("the PostgreSQL setup has the supported commands and review link", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
-  assert.deepEqual([...setup.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command), [
-    `${CLI} --init --postgres --nextjs`,
+  assert.equal([...setup.matchAll(/<pre\b/g)].length, 5);
+  assert.deepEqual([...setup.matchAll(/<pre tabindex="0">(.*?)<\/pre>/gs)].map(([, command]) => command), [
+    `${CLI.replace(version, fitVersion)} --plan-next-report`,
+    `${CLI.replace(version, fitVersion)} --init --postgres --nextjs --fit-app`,
     `${CLI} --init --postgres --tanstack`,
     `${CLI} --init --postgres`,
     "node --test postgres-worker/server/route.test.mjs",
   ]);
   assert.ok(setup.includes("npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x"));
-  assert.ok(setup.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${version}"`));
+  for (const pin of [fitVersion, version]) {
+    assert.ok(setup.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${pin}"`));
+  }
 });
 
 test("only the PostgreSQL setup has the framework steps, with no nested toggle", () => {
+  const next = "https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md";
   const guide = "https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/";
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.ok(!setup.includes("<details"));
-  assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => href.startsWith(guide) && href.includes("README.md#")), [
-    `${guide}next-postgres/README.md#add-one-app-router-route`,
+  assert.deepEqual([...setup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href).filter(href => (href.startsWith(guide) || href.startsWith(next)) && href.includes("README.md#")), [
+    `${next}#check-an-existing-report-in-your-app`,
+    `${next}#add-one-app-router-route`,
     `${guide}tanstack-postgres/README.md#add-one-server-route`,
     `${guide}first-worker-package/README.md#start-a-postgresql-worker`,
+    `${next}#connect-report-access`,
   ]);
   const outside = html.replace(setup, () => "");
-  for (const text of ["src/app/", "--nextjs", "--tanstack", `${guide}next-postgres/`, `${guide}tanstack-postgres/`]) assert.ok(!outside.includes(text), text);
+  for (const text of ["src/app/", "--nextjs", "--tanstack", next, `${guide}tanstack-postgres/`]) assert.ok(!outside.includes(text), text);
 
   const mount = "https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/postgres-worker/route.md#keep-an-existing-reports-page";
   assert.ok(setup.includes(`href="${mount}"`));
@@ -690,23 +770,25 @@ test("only the PostgreSQL setup has the framework steps, with no nested toggle",
   // Each location must come before the commands it applies to.
   const steps = [
     "POST /reports/requests/confirm",
-    "Never run two in the same directory",
+    "POST /api/reports/requests/confirm",
+    "Never resubmit",
+    "Never run two installers",
     "from the app root",
     "apps/web",
+    "--plan-next-report</pre>",
+    "REFUSED_*",
+    "worker missing",
     "templates stay inactive",
-    "/api/reports",
+    "--postgres --nextjs --fit-app</pre>",
+    "Keep the fitted imports",
     mount,
-    "src/app/",
-    "Stop if both exist",
-    "never create a second",
-    "on the worker import",
-    "--postgres --nextjs</pre>",
     "--postgres --tanstack</pre>",
     "Start in a new private directory",
     "--init --postgres</pre>",
     "before adding a driver",
-    "<pre>node --test",
+    '<pre tabindex="0">node --test',
     "open no database and need no credentials",
+    "connect report access",
     "install the driver",
   ].map(text => setup.indexOf(text));
   assert.ok(!steps.includes(-1));
@@ -732,7 +814,7 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 
   const long = paragraphs.find(body => body.includes("Could the report take over five minutes?"));
   assert.ok(long);
-  const sample = setup.indexOf("<pre>");
+  const sample = setup.indexOf('<pre tabindex="0">');
   assert.ok(sample > setup.indexOf(approval));
   assert.ok(sample > setup.indexOf(long));
   assert.deepEqual(links(long), [
@@ -750,6 +832,7 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 test("the terminal and setup commands retain their reviewed CLI versions", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
+  const entry = html.match(/<details id="entry-check" hidden>(.*?)<\/details>/s)[1];
   const compare = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
   const cherry = html.match(/<details id="cherry-disk" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(cherry);
@@ -757,12 +840,13 @@ test("the terminal and setup commands retain their reviewed CLI versions", () =>
   assert.ok(recipe);
   assert.ok(compare);
   for (const [name, text, ...expected] of [
-    ["PostgreSQL setup", setup, version],
+    ["PostgreSQL setup", setup, fitVersion, version],
     ["local function recipe", recipe, recipeVersion],
+    ["file-only check", entry, entryVersion],
     ["local comparison", compare, compareVersion],
     ["Cherry Studio", cherry, "0.67.0"],
-    ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(compare, "").replace(cherry, ""), version],
-    ["viewer.mjs", read("viewer.mjs"), version, compareVersion],
+    ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(entry, "").replace(compare, "").replace(cherry, ""), version],
+    ["viewer.mjs", read("viewer.mjs"), version, compareVersion, entryVersion],
     ["README.md", read("README.md"), version, compareVersion],
   ]) {
     const pins = [...text.matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);

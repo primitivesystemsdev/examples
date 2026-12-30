@@ -1,15 +1,15 @@
 ---
 name: first-node-csv-worker
-description: Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.
+description: Add a Node.js background worker for a slow report. Build a CSV export worker or recover a CSV after a lost reply. Includes TypeScript imports, HTTP 202 and VS Code.
 ---
 
-# Run a Node.js calculation or CSV export after a restart
+# Run a Node.js job after a restart
 
-1. **Restored?** Stop app and workers. Found `-journal`, `-wal` or `-shm` without `requests.sqlite` or `first-export.sqlite`? Run nothing. Keep files together. Find the original or a consistent backup. [Check exports](#check-the-monthly-csv) before pickup.
-2. **Saved or unsure?** Never resubmit. PostgreSQL monthly CLI demo only → `node demo.mjs confirm` in the original `postgres-worker/server/` (same DB). Reports app → `POST /reports/requests/confirm` (same user, body and any `/api` prefix). [Other jobs](#recover-a-saved-job). Stop if missing or mismatched.
-3. **New?** Keep a queue that meets the deadline. Fix slow queries. Stay inline if safe and fast enough.
+1. **Restored?** Stop app and workers. `-journal`, `-wal` or `-shm` without `requests.sqlite` or `first-export.sqlite`? Run nothing. Keep files together. Find the original or a consistent backup. [Check exports](#check-the-monthly-csv) before pickup.
+2. **Saved or unsure?** Never resubmit. PostgreSQL monthly CLI demo only → `node demo.mjs confirm` in the original `postgres-worker/server/` (same DB). Reports app → `POST /reports/requests/confirm` (same user, body and any `/api` prefix). [Other jobs](#recover-a-saved-job).
+3. **New?** Reuse a queue if it fits. Fix slow queries. Stay inline if safe and fast.
 
-Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). Ask before downloads, writes, upgrades or runs. Stop on errors or mismatches. Never overwrite. Bash/Zsh, npm 11, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Use Node 24 for 0.6.x. CLI upgrades leave workers unchanged.
+Private disk, synthetic input. CSV saves need local hard links (macOS/Linux). Ask before downloads, writes, upgrades or runs. Stop on errors, missing data or mismatches. Never overwrite. Bash/Zsh, npm 11, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Node 24 for 0.6.x. CLI upgrades keep workers.
 
 ## Try an app function before choosing a queue
 
@@ -448,7 +448,7 @@ Require `succeeded` and `{"count":3,"total":250}` or stop and check table. Never
 
 ## Create the worker only when requested
 
-With approval start outside workspaces in an empty private folder. Keep partial files.
+With approval use an empty private folder outside workspaces. Keep partial files.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init &&
 cd ./first-export &&
@@ -459,7 +459,7 @@ Expect `pending`. Lost reply? Check below.
 
 ### Check the monthly CSV
 
-In the original folder run `node worker.mjs status november`. Match ID and month (`2026-11`) or stop. Substitute both throughout. Check read-only too. Old workers can miss partial restores.
+In the original folder run `node worker.mjs status november`. Match ID and month (`2026-11`) or stop. Check for partial restores.
 ```sh
 node --input-type=module <<'JS'
 import { DatabaseSync } from "node:sqlite";
@@ -468,18 +468,20 @@ console.log(db.prepare(`SELECT count(rows)+count(bytes)+count(sha256)+count(csv)
   FROM exports WHERE id=? GROUP BY id`).get("november"));
 JS
 ```
-- `fields: 4` and `succeeded` → check the file (demo: 100,000 rows, 2,377,880 bytes).
+- `fields: 4` and `succeeded` → check CSV (demo: 100,000 rows, 2,377,880 bytes).
 - `fields: 0`, `pending` and idle → ask to run `node worker.mjs work november` and recheck.
-- Otherwise stop. Keep all files. Repeat both reads on the original or a consistent backup.
+- Else stop. Keep files. Recheck both on the original or a consistent backup.
 
-**Save attempted?** Require `verified` on the original file (saved bytes, 0.39.0+) or stop.
+Missing `save-csv.mjs` or `--check`? Skip setup and steps below. [Verify SHA-256 and use the helper](https://github.com/primitivesystemsdev/examples/blob/859ed10bb814b1071062d2d16b69900d30afd35f/docs/first-worker.md#save-a-csv-from-an-older-starter).
+
+Save attempted? Require `verified` on the original file or stop.
 ```sh
 node save-csv.mjs --check november 2026-11 november.csv
 ```
-**First save?** Ask to write a new file. Run `node save-csv.mjs november 2026-11 november.csv`, then check above.
+New file? Ask to run `node save-csv.mjs november 2026-11 november.csv`, then check.
 
-Edit `buildExport` in `first-export/worker.mjs`. Keep one line per row after header, conditional saves and immutable input per ID. Old IDs return old files. Test concurrent pickup, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
+Edit `buildExport` in `first-export/worker.mjs`. One line per row after header, conditional saves, fixed input per ID. Old IDs return saved files. Test pickup races, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
 
 ## Optional TypeScript comparison
 
-If work outlives the host, compare `jobs/csv-export.ts` (Node 24.24+, 24.x). In the new starter ask to run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2`, then `node --test verify-job.mjs` for CSV streaming, manifest and cancellation offline. Hosted input is a month. No DB or external API. Ask separately for deployment, credentials and spending.
+Compare `jobs/csv-export.ts` (Node 24.24+, 24.x). In the new starter ask to run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2`, then `node --test verify-job.mjs` offline for streaming, manifest and cancellation. Hosted input is a month. No DB or external API. Ask separately for deployment, credentials and spending.

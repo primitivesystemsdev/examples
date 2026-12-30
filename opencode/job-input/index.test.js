@@ -270,7 +270,7 @@ test("the worker chooser requires seven facts and offers two mutually exclusive 
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
-    exampleFor: { type: "string", enum: ["nextjs_monthly"] },
+    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved"] },
   });
 });
 
@@ -374,6 +374,34 @@ test("offers a separate custom query only for a database worker that could use o
       assert.equal("customQuery" in standalone, false);
     }
   }
+});
+
+test("the approved Fastify trial requires an explicit local fit and never selects a monthly plan", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const local = { ...facts, sharedPrivateDisk: true };
+  const select = async input => (await chooser.execute({ ...input, exampleFor: "fastify_approved" }, call)).content;
+  const { path, nextCheck, guide, example } = JSON.parse(await select(local));
+  assert.equal(path, "local_worker");
+  assert.match(nextCheck, /recovery only/);
+  assert.equal(guide, "https://github.com/primitivesystemsdev/examples/blob/main/examples/fastify-report/README.md#save-an-approved-build-report");
+  assert.equal(Object.keys(example)[0], "recovery");
+  assert.match(example.recovery, /Skip setup.*Do not save again.*original app.*node approved\.mjs check/);
+  assert.match(example.before, /Ask before.*first-worker@0\.77\.0/);
+  assert.match(example.save, /node approved\.mjs save once/);
+  assert.match(example.pending, /permission and no active worker.*work-checked build-1 < sizes\.json/);
+  assert.match(example.check, /deltaBytes 800/);
+  for (const change of [
+    { existingQueueMeetsDeadline: true }, { mayRunInRequest: true }, { mayRunInBrowser: true },
+    { jobSize: "large" }, { jobSize: "unknown" }, { data: "unknown" }, { data: "sensitive" },
+    { calculation: "other" }, { sharedPrivateDisk: false }, { sharedPrivateDisk: false, calculation: "other" },
+  ]) {
+    const other = { ...local, ...change };
+    assert.equal(await select(other), JSON.stringify(choose(other)));
+  }
+  assert.equal((await chooser.execute(local, call)).content, JSON.stringify(choose(local)));
 });
 
 test("offers only a fitted Next.js plan for an eligible monthly report", async (t) => {
@@ -492,6 +520,9 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...facts, includeExample: "true" },
     { ...facts, exampleFor: "hidden" },
     { ...facts, exampleFor: true },
+    { ...facts, exampleFor: "fastify_approved", includeExample: false },
+    { ...facts, exampleFor: "fastify_approved", includeExample: true },
+    { ...facts, exampleFor: "fastify_approved", id: "hidden" },
     { ...facts, exampleFor: "nextjs_monthly", includeExample: false },
     { ...facts, exampleFor: "nextjs_monthly", includeExample: true },
     { ...facts, exampleFor: "nextjs_monthly", private: "hidden" },
@@ -546,7 +577,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.78.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
   assert.match(trial.review, /original approval notes.*Never copy.*If missing, stop/);
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();

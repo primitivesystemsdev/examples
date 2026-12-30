@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.5.0");
+  equal(hello.serverInfo.version, "1.6.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -69,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills"]);
   const monthly = await call(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -87,6 +87,23 @@ try {
     mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
     calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive",
   };
+  const build = { ...latency, sharedPrivateDisk: true, exampleFor: "fastify_approved" };
+  const { structuredContent: local, content: buildText } = await callResult(chooser.name, build);
+  equal(local.path, "local_worker");
+  equal(local.fastifyReport.check, "node approved.mjs check");
+  equal(local.fastifyReport.save, "node approved.mjs save");
+  equal(local.fastifyReport.run, "node first-job/worker.mjs work-checked build-1 < sizes.json");
+  match(buildText[0].text, /node approved\.mjs check[\s\S]*node approved\.mjs save/);
+  equal((await call(chooser.name, { ...build, sharedPrivateDisk: false })).fastifyReport, undefined);
+
+  const bills = { ...latency, sharedPrivateDisk: false, calculation: "other", exampleFor: "postgres_bills" };
+  const { structuredContent: sql, content: billsText } = await callResult(chooser.name, bills);
+  equal(sql.path, "database_queue");
+  equal(sql.example.confirm, "node installed.mjs confirm");
+  equal(sql.example.run, "node installed.mjs work");
+  match(billsText[0].text, /node installed\.mjs confirm[\s\S]*saved-bills-8430bb14[\s\S]*node installed\.mjs start/);
+  equal((await call(chooser.name, { ...bills, data: "sensitive" })).example, undefined);
+
   const worker = action => `node ../my-report/first-job/worker.mjs ${action} < ../my-report/sample.json`;
   for (const sharedPrivateDisk of [true, false]) {
     const facts = { ...latency, sharedPrivateDisk };

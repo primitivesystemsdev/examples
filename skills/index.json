@@ -2,14 +2,14 @@
   "skills": [
     {
       "name": "first-node-csv-worker",
-      "version": "1cc3da88656e234f47fbfb0062639a3002f441e89b09c993f17a82e901da9eb6",
+      "version": "468118aa853da88186f527784c922db536d234d7f9263126f9a46c1310ec73ad",
       "files": [
         "SKILL.md"
       ]
     },
     {
       "name": "first-fastapi-worker",
-      "version": "a9bcff8e7c6a49ef68db28d570bd467b86110ed0fcd15c0596b8058d68809543",
+      "version": "420cfa7d5160bf50f3942266d802e43f4bb370c8465de378c7a9a90df4a2d22c",
       "files": [
         "SKILL.md"
       ]
@@ -38,7 +38,7 @@
     },
     {
       "name": "first-postgres-worker",
-      "version": "05c2daba12aceb75201ef77b1df8a130d95d58ab310d1779caad127678449133",
+      "version": "5c0a8b43c8de21c6438694503f300b4f6afdd147caa94c6dae716c864f587f17",
       "files": [
         "SKILL.md"
       ]

@@ -21,7 +21,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "468118aa853da88186f527784c922db536d234d7f9263126f9a46c1310ec73ad";
+const workerSource = "86d72f72cd15dabda4e2a2beebb3b2e71a6961bc41306edc5d03a5c8c405b2c0";
 const django = "first-django-worker";
 const djangoSource = "fe70a0185217f73034f6be8f7ef91296d97782abdb772a2f6801b1fa083382bd";
 const approval = "approved-job-receipt";

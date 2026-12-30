@@ -35,6 +35,8 @@
 <body>
 <main>
   <h1>Invoice imports</h1>
+  <p>The worker imports all valid rows on pickup. Want to check the matches first?
+    <a href="/imports/preview/">Preview before importing</a>.</p>
   <p>Use synthetic data in your development app. Stay signed in to the same account.</p>
   <noscript>Enable JavaScript to prepare a file or check a receipt.</noscript>
   <div class="panels">
@@ -52,7 +54,7 @@
       <ul id="summary" hidden></ul>
       <div id="pickup" hidden>
         <p>Only with approval to process the whole development queue, run this in a second terminal on the same database and code revision. Stop if another worker is active.</p>
-        <code>python manage.py import_invoice_csv</code>
+        <code>python {% if invoice_local_demo %}-m django_csv_import.try_local{% else %}manage.py{% endif %} import_invoice_csv</code>
         <p>It picks up one oldest compatible pending upload across all users. Check your receipt again after it exits.</p>
       </div>
     </section>

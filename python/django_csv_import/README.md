@@ -13,6 +13,10 @@ writes. The original upload is still pending.
 **Already sent the file?** [Check the original request](#check-the-original-request).
 If you saved the two lines from the [upload page](#upload-five-invoices),
 paste them on that page and use **Check receipt**. Keep the original file.
+For a preview, go back to `/imports/preview/` instead.
+
+**Starting without a project?** [Sign in to a disposable Django app](try_local/README.md).
+Pick a direct import or [review the matches first](#preview-before-importing).
 
 ## Try a restart
 
@@ -90,6 +94,30 @@ If the reply went missing, follow step 3. A different file, an unavailable
 receipt or a changed account is a reason to stop and check the saved pair.
 Keep real customer data out of this development example.
 
+## Preview before importing
+
+Use `/imports/preview/` for a new upload if a reviewer needs to approve
+the matches. The final slash matters. Keep the [preview form](static/django_csv_import/preview.mjs)
+and [client](static/django_csv_import/preview-client.mjs) with the other static files.
+
+1. Choose the sample CSV and **Prepare locally**. Save the ID and digest.
+   Confirm that you saved them and select **Send for preview only**.
+2. Close the tab. Reopen the preview page as the same user, paste both lines
+   and select **Check receipt**. Use this read after a lost reply, too.
+3. When pending, run the worker once as above. The same worker takes the
+   oldest compatible request across both modes and all accounts. Check
+   again. Expect five rows awaiting confirmation and two invoices per
+   payment. No invoice lines have been inserted for this upload.
+4. Review the saved pair and matches. Only if you want all five rows,
+   including invoices outside the match, check the box and select
+   **Import reviewed rows**. Look up that same receipt to verify it.
+
+The preview worker does the calculation. The confirmation request checks
+the exact review and parses the bounded file again before saving the lines
+and receipt in one transaction. Repeating the same confirmation returns
+the finished result. To check an uncertain outcome, only read the receipt.
+Closing the preview leaves the uploaded CSV and result in the database.
+
 ## Use an existing upload page
 
 Skip this step if you already sent a file. To connect your own page,
@@ -127,8 +155,9 @@ writer and keep the database on a persistent local disk.
 
 ## Check the original request
 
-Using the [sample page](#upload-five-invoices)? Return to `/imports/`
-with the same account and the two saved lines. Use **Check receipt**.
+Return to the page you used. Direct imports use `/imports/` and previews
+use `/imports/preview/`. Sign in with the same account, paste the two
+saved lines and use **Check receipt**.
 
 For your own page, restore the original URL and digest, sign in as the same
 user and run only this read.

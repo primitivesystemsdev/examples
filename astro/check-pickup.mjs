@@ -8,6 +8,11 @@ import job from "./jobs/link-review.ts";
 import { input, notes } from "./src/lib/notes.mjs";
 import { pickupCode } from "./src/lib/report.mjs";
 
+const measure = process.argv[2] === "--measure";
+if (process.argv.length !== (measure ? 3 : 2)) {
+  throw new Error("Usage: node check-pickup.mjs [--measure]");
+}
+let sample;
 const root = mkdtempSync(join(tmpdir(), "link-review-"));
 try {
   const target = "sqlite/test/edition";
@@ -43,7 +48,10 @@ try {
   await assert.rejects(finishReview([code], jobs, run, root), /Worker reply lost/);
   assert.match(await check(), /pending/);
   row.status = "succeeded";
-  row.output = await job.run(input, { signal: new AbortController().signal });
+  const signal = new AbortController().signal;
+  const start = performance.now();
+  row.output = await job.run(input, { signal });
+  const calculationMs = performance.now() - start;
   const { pair } = JSON.parse(await check());
   const { best } = row.output;
   if (best === null) {
@@ -54,6 +62,13 @@ try {
   }
   assert.equal(launches, 1);
   assert.equal(reads, 2);
+  sample = {
+    pages: notes.length,
+    possiblePairs: notes.length * (notes.length - 1) / 2,
+    calculationMs,
+    sharedTopics: best?.shared ?? null,
+    simulatedPickups: launches,
+  };
 
   row.output = { count: notes.length, best: null };
   assert.deepEqual(JSON.parse(await check()), { pair: null });
@@ -67,4 +82,5 @@ try {
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
-console.log("Read the saved result after a lost worker reply without a session or another pickup.");
+console.log(measure ? JSON.stringify(sample) :
+  "Read the saved result after a lost worker reply without a session or another pickup.");

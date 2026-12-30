@@ -2,11 +2,17 @@
 
 An editor wants to find two related articles that have no link between them. A form starts the check. The editor can browse the site and return to the result, even if the job service accepted the request and lost its reply. No browser JavaScript is required.
 
+**Already started a SQLite review?** [Check the original result](#lost-the-reply-or-the-browser-session) before setup. Keep the same folder and session.
+
 ## Try it locally
 
 Use Node 24.20+ on the 24.x line. The full form also needs npm 11. This local review needs no account, key or credit.
 
+Choosing your first worker? [Time the calculation](#does-this-site-need-a-worker) before installing app dependencies.
+
 <!-- ASTRO:REMOVE:START -->
+For the timing check, [get the current template](#get-the-current-template). The older ZIP only includes the in-memory demo.
+
 ### Recover a receipt without installing Astro
 
 Download [astro-link-review.zip](https://github.com/primitivesystemsdev/examples/releases/download/astro-offline-d71ef703/astro-link-review.zip) into an empty directory. From there, verify and extract it with `shasum` and `unzip`.
@@ -26,9 +32,9 @@ node astro-link-review/astro/offline.mjs
 
 The exercise uses this app’s server logic, TypeScript job and locked SDK. Sessions and HTTP responses stay in memory. Two reads leave the missing receipt alone. Explicit recovery finds one pending run, then **Night portraits ↔ A steady portrait**. A separate session stops at HTTP 429.
 
-### Run the Astro form
+### Get the current template
 
-Already extracted the ZIP? Run `cd astro-link-review/astro` and skip creation. The full form test below drops a real loopback connection.
+Already extracted the ZIP and only want to try the form? Run `cd astro-link-review/astro` and [skip to the form](#run-the-astro-form). The full form test drops a real loopback connection.
 
 To create a new app, start outside any npm workspace with `astro-link-report` unused. [Create Astro](https://github.com/withastro/astro/tree/main/packages/create-astro) downloads this [community template](https://github.com/primitivesystemsdev/examples/tree/main/astro) from GitHub.
 
@@ -41,6 +47,22 @@ Already in a checkout of the examples repository? Skip creation and run `cd astr
 
 <!-- ASTRO:REMOVE:END -->
 Create Astro removes the `private` flag when it names your app. If you generated the app, add `"private": true` back to `package.json` to prevent accidental npm publication.
+
+### Does this site need a worker?
+
+Use the current [GitHub template](https://github.com/primitivesystemsdev/examples/tree/main/astro) with Node 24.24+ on 24.x. The offline ZIP lacks this check. From the template directory, review [the check](check-pickup.mjs) and [the calculation](jobs/link-review.ts), then run
+
+```sh
+node check-pickup.mjs --measure
+```
+
+The six articles make 15 possible pairs. Look for `"sharedTopics":3` and `"simulatedPickups":1`. The check loses a reply, reads the saved result and removes its temporary receipt. It uses a simulated queue and runs the calculation once on your machine.
+
+For a realistic comparison, [replace the article summaries](#add-the-form-to-an-existing-astro-site) in a fresh copy and repeat the check. A `null` topic count means no pair qualified. `calculationMs` measures one calculation. Allow time for loading articles and serving the response under load.
+
+Keep a short, cancellable review inline. If the editor needs the result after a restart, [try a separate worker](#finish-a-review-while-astro-is-stopped). To explore a lost reply in the browser with the original sample, continue below.
+
+### Run the Astro form
 
 From the app directory, install the locked dependencies and start the review. The install downloads packages and replaces local `node_modules`.
 

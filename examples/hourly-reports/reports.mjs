@@ -5,7 +5,7 @@
 //   node reports.mjs last-input  Print the exact synthetic bytes for a local comparison.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { hash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Cron } from "croner";
@@ -26,6 +26,34 @@ const EVENTS = [
 // No callback, so Croner only calculates times. Clocks go back during this
 // range. 05:00Z and 06:00Z are both 1 AM in New York.
 const hourly = new Cron("0 * * * *", { timezone: "America/New_York" });
+
+function setup() {
+  if (process.cwd() !== import.meta.dirname || existsSync(`${SERIES}.sqlite`)) {
+    console.error("Use a fresh hourly-reports directory. For saved hours, run node reports.mjs status in the original folder.");
+    process.exitCode = 1;
+    return;
+  }
+  // The generic demo-1 instructions bypass the app's UTC boundaries and saved attempts.
+  const cli = fileURLToPath(import.meta.resolve("@primitivesystemsdev/first-worker/examples/first-worker.mjs"));
+  const child = spawnSync(process.execPath, [cli, "--init", "--from", "./count.ts#count"], {
+    stdio: ["ignore", "ignore", "inherit"], timeout: 15000,
+  });
+  if (child.status !== 0) {
+    if (child.error) console.error(child.error.message);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`Created first-job. Keep it with the app on private persistent disk.
+Review first-job/job.json, the worker, count.ts and its imports.
+If you trust the code to run with your permissions, check the module.
+  node first-job/worker.mjs check-module
+
+Only after "loaded", save the first hour once.
+  node reports.mjs save
+
+If you lose the reply, check the same hour from this folder.
+  node reports.mjs next`);
+}
 
 function openReports(action) {
   const file = join(import.meta.dirname, `${SERIES}.sqlite`);
@@ -147,8 +175,10 @@ async function run(db, action) {
 }
 
 const [action, ...extra] = process.argv.slice(2);
-if (extra.length || !["save", "next", "status", "last-input"].includes(action)) {
-  console.error("Use node reports.mjs save, next, status or last-input.");
+if (action === "setup" && !extra.length) {
+  setup();
+} else if (extra.length || !["save", "next", "status", "last-input"].includes(action)) {
+  console.error("Use node reports.mjs setup, save, next, status or last-input.");
   process.exitCode = 1;
 } else {
   let db;

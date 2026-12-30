@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 const root = import.meta.dirname;
-const cli = join(root, "node_modules/@primitivesystemsdev/first-worker/examples/first-worker.mjs");
 
 for (const hour of [1, 2]) {
   test(`a retry leaves the ${hour === 1 ? "missing" : "older"} queue alone`, (t) => {
@@ -30,7 +29,12 @@ for (const hour of [1, 2]) {
       run(["first-job/worker.mjs", "work-next", "--id", receipt.id]);
     }
 
-    run([cli, "--init", "--from", "./count.ts#count"]);
+    const setup = run(["reports.mjs", "setup"]);
+    assert.match(setup, /node reports\.mjs save/);
+    assert.doesNotMatch(setup, /demo-1|sample\.json/);
+    assert.equal(existsSync(queue), false);
+    assert.equal(existsSync(join(cwd, "hourly-v1.sqlite")), false);
+    assert.deepEqual(JSON.parse(run(["first-job/worker.mjs", "check-module"])), { status: "loaded" });
     finish();
     if (hour === 2) {
       assert.equal(report("next").count, 1);
@@ -45,8 +49,13 @@ for (const hour of [1, 2]) {
     assert.equal(report("next", 1).status, "unknown");
     assert.equal(report("save", 1).status, "unknown");
     assert.deepEqual(report("status"), before);
-    if (hour === 1) assert.equal(existsSync(queue), false);
-    else assert.deepEqual(readFileSync(queue), readFileSync(older));
+    if (hour === 1) {
+      assert.equal(existsSync(queue), false);
+      renameSync(join(cwd, "first-job"), join(cwd, "backup"));
+      run(["reports.mjs", "setup"], 1);
+      assert.equal(existsSync(join(cwd, "first-job")), false);
+      renameSync(join(cwd, "backup"), join(cwd, "first-job"));
+    } else assert.deepEqual(readFileSync(queue), readFileSync(older));
 
     renameSync(original, queue);
     assert.equal(report("next").count, hour);

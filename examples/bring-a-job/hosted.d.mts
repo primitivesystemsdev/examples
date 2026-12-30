@@ -23,14 +23,18 @@ export type Sample = {
   savedResult: unknown;
 };
 
-export function stagedRun(store: Store, owner: string, id: string, target: Target): {
-  prepare(sample: Sample): Promise<Target & {
-    baseUrl: string; environment: string; backend: string;
-    timeoutSeconds: number; maxAttempts: number; reservedSeconds: number;
-    /** Only for a top-level array. The digest still covers the original bytes. */
-    inputEnvelope?: "items";
-    inputSha256: string; resultSha256: string; reviewSha256: string;
-  }>;
+type Review = Target & {
+  baseUrl: string; environment: string; backend: string;
+  timeoutSeconds: number; maxAttempts: number; reservedSeconds: number;
+  /** Only for a top-level array. The digest still covers the original bytes. */
+  inputEnvelope?: "items";
+  inputSha256: string; resultSha256: string; reviewSha256: string;
+};
+
+type Trial = {
+  prepare(sample: Sample): Promise<Review>;
+  /** Reload a prepared review locally, before approval. After any submit attempt use check instead. */
+  recover(sample: Sample): Promise<Review>;
   submit(apiKey: string, approvedSha256: string, originalBytes: Buffer): Promise<
     { status: "accepted"; runId: string } | { status: "blocked" | "check" | "unknown" }
   >;
@@ -45,3 +49,10 @@ export function stagedRun(store: Store, owner: string, id: string, target: Targe
     { status: "prepared" | "unknown" | "pending" | "failed" | "unverified"; verifiedCostMicroUsd?: never }
   >;
 };
+
+// A server can reopen the owner's saved request without a write-capable store.
+// const review = await stagedRun({ get }, owner, id, target).recover(sample);
+export function stagedRun(
+  store: Pick<Store, "get"> & { swap?: never }, owner: string, id: string, target: Target,
+): Pick<Trial, "recover" | "check" | "checkUsage">;
+export function stagedRun(store: Store, owner: string, id: string, target: Target): Trial;

@@ -410,6 +410,15 @@ For the 120-second example, add `timeoutSeconds: 120` to the target and set `max
 
 Use the deployed bundle digest and your approved credit limit in microdollars. Preparation saves a unique key and hashes without sending anything. Only after explicit spending approval for `review.reviewSha256`, call `await trial.submit(runKey, approvedSha256, originalBytes)` with the original bytes and a server key scoped to `read` and `run`. Version and price can change after preflight. This cannot enforce a spending cap or pin a version at submission.
 
+**Did the app stop before approval?** Reopen the saved review from a server with read access to the original store. Authenticate the owner again and load the original target and sample from trusted records.
+
+```ts
+const reader = stagedRun({ get: (owner, id) => store.get(owner, id) }, ownerId, requestId, target)
+const reopened = await reader.recover({ comparison, preview, originalBytes, savedResult })
+```
+
+This reads the prepared receipt and recomputes the review locally. It needs no API key. If the receipt or sample differs, stop and reconcile the original request. If submission might already have started, use `check` instead. The [TypeScript checks](hosted.types.mts) cover which operations a reader can use.
+
 After a restart, recreate `trial` with the original identifiers, credit limit and any `timeoutSeconds` you set. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
 
 On `matched` or `different`, `trial.check` also returns `verifiedCostMicroUsd`, the settled charge in millionths of a US dollar. Compare it with your reviewed `maxCreditMicroUsd`. A different answer can still cost credit. If the amount is missing, the charge is unverified. Keep billing details on the server.

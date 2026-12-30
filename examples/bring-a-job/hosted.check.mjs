@@ -312,6 +312,22 @@ test("an SDK without snapshot cannot claim or send the reviewed request", async 
   assert.equal(posts.length, 1);
 });
 
+test("reopen a lost preparation reply with just the original owner's read access", async t => {
+  const { app, store, calls } = fixture(t);
+  const review = await app().prepare(sample);
+  const before = store.get("shop", "batch-7");
+  // No swap, API key or new request. Each get reopens the SQLite database.
+  const reader = (owner, id) => stagedRun({ get: store.get }, owner, id, target);
+  const trial = reader("shop", "batch-7");
+  assert.deepEqual(await trial.recover(sample), review);
+  await assert.rejects(reader("other", "batch-7").recover(sample));
+  await assert.rejects(reader("shop", "batch-8").recover(sample));
+  await assert.rejects(trial.recover({ ...sample, originalBytes: changed }));
+  await assert.rejects(trial.recover({ ...sample, savedResult: { wrong: true } }));
+  assert.equal(store.get("shop", "batch-7"), before);
+  assert.deepEqual(calls, []);
+});
+
 test("commit the claim before one POST, restart and check only its result", async t => {
   const { app, current, api, calls, posts, id } = fixture(t);
   const { reviewSha256 } = await app().prepare(sample);
@@ -324,6 +340,7 @@ test("commit the claim before one POST, restart and check only its result", asyn
   assert.ok(replies.some(r => r.status === "accepted" && r.runId === id));
   assert.deepEqual(posts, [{ state: "unknown", key: current().plan.key, body: { input: JSON.parse(originalBytes) } }]);
   calls.length = 0;
+  await assert.rejects(app().recover(sample));
   assert.deepEqual(await app("other").check("fixture", savedResult), { status: "unverified" });
   assert.deepEqual(calls, []);
   api.me.scopes = ["read"];
@@ -349,6 +366,7 @@ test("a lost reply remains unresolved without another send", async t => {
   assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "unknown" });
   calls.length = 0;
   await assert.rejects(app().prepare(sample));
+  await assert.rejects(app().recover(sample));
   assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "check" });
   assert.deepEqual(await app().check("fixture", savedResult), { status: "unknown" });
   assert.deepEqual(calls, []);

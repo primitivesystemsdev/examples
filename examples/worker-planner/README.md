@@ -10,6 +10,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0
 
 Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
+**First SvelteKit report?** [Check what happens after the tab closes](#check-a-sveltekit-latency-report).
+
 **First Next.js worker?** [Check where a monthly orders route fits](#plan-a-monthly-report-in-nextjs) before adding files.
 
 **Next, check your export.** If standalone TypeScript can use a [small, non-sensitive snapshot](#does-the-worker-need-the-database) instead, the answer can become `compare_hosted`. Running your own job on Primitive costs money. The comparison is local.
@@ -37,12 +39,21 @@ Otherwise use the [unsigned 1.4.0 bundle](https://github.com/primitivesystemsdev
 or [build from source](#build-from-source). Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/server.mjs)
 and [helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/connect.mjs)
 first. Follow your installation policy. Start in a private directory on the
-client machine with Bash or Zsh, curl, shasum, unzip and Node 22.24.0+.
+client machine with Bash or Zsh, curl, unzip and Node 22.24.0+. You’ll also need
+`sha256sum` or `shasum` to verify both files.
 
 ```sh
 (
   set -e
   umask 077
+  if command -v sha256sum >/dev/null; then
+    verify_planner_files() { sha256sum -c -; }
+  elif command -v shasum >/dev/null; then
+    verify_planner_files() { shasum -a 256 -c -; }
+  else
+    printf '%s\n' 'Verification requires sha256sum or shasum.' >&2
+    exit 1
+  fi
   mkdir worker-planner-1.4.0 || exit 1
   cd ./worker-planner-1.4.0 || exit 1
   file=primitive-worker-planner-1.4.0.mcpb
@@ -52,7 +63,7 @@ client machine with Bash or Zsh, curl, shasum, unzip and Node 22.24.0+.
     https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.4.0/examples/worker-planner/connect.mjs
   printf '%s\n' \
     'd12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6  primitive-worker-planner-1.4.0.mcpb' \
-    '74ee325999a0a5d4b6269118c4b994a10415c07c96103e8449532b1bbd33cad0  connect.mjs' | shasum -a 256 -c - >&2 || exit 1
+    '74ee325999a0a5d4b6269118c4b994a10415c07c96103e8449532b1bbd33cad0  connect.mjs' | verify_planner_files >&2 || exit 1
   unzip -qn "$file"
   node connect.mjs claude
 )
@@ -393,6 +404,39 @@ By default the structured reply includes `path`, `reason`, `nextCheck` and a lin
 Run `npm run demo` from your [source build](#build-from-source) to try it without a model. The last three calls start with the report above, then set `sharedPrivateDisk` to `false`, then also set `calculation` to `other` for live rows. Look for a local queue, a comparison with hosted execution, then a database queue.
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
+
+### Check a SvelteKit latency report
+
+The app has ten seconds to respond. A report takes 45 and needs to finish
+after the user closes the tab. It can run on a small, non-sensitive snapshot.
+
+**Already tried saving or approving?** [Check the original hosted request](../sveltekit-hosted-report/README.md#read-the-reply)
+or [confirm the local request](../own-function/sv/README.md). Skip setup.
+
+For a new example, check `tools/list` for `sveltekit_latency` in
+`choose_worker_placement` → `inputSchema.properties.exampleFor.enum`.
+The 1.4.0 tool also has `exampleFor`, but only accepts `nextjs_monthly`.
+If the option is missing, [build from source](#build-from-source) or
+[try the lost reply directly](../sveltekit-hosted-report/README.md#try-a-lost-reply).
+
+On a host without persistent storage, ask your agent to use these labels.
+
+```text
+Call choose_worker_placement once. Show me how to recover a lost reply before I choose a worker. Don't run commands or change files.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"sveltekit_latency"}
+```
+
+Expect `compare_hosted`. The `svelteReport` steps use the real SDK with a
+simulated approval. You can check the original receipt with no key or credit.
+
+If the app and worker do share a private persistent disk, set
+`sharedPrivateDisk` to `true`. Expect `local_worker`. The [local
+page](../own-function/sv/README.md#start-a-new-app-with-a-report-page)
+lets you save once, stop Vite and check the answer after a restart.
+
+Both exercises should show 20 requests, p95 260 ms and two over budget.
+The planner only prints instructions. Check with the developer before
+downloading, running or uploading anything.
 
 ### Plan a monthly report in Next.js
 

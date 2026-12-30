@@ -1,3 +1,4 @@
+import { bindRecent } from "./recent.mjs"
 import { checkPreview, preparePreview } from "./preview-client.mjs"
 
 const el = id => document.getElementById(id)
@@ -11,6 +12,15 @@ let prepared, offer
 let busy = false
 let started = false
 let attempted = false
+
+const resetRecent = bindRecent(preparePreview, (id, digest) => {
+  started = true
+  csv.value = ""
+  receipt.value = id + "\n" + digest
+  resetDecision()
+  resetFile()
+  controls()
+})
 
 function resetDecision() {
   offer = null
@@ -33,7 +43,7 @@ function resetFile() {
 function controls() {
   const canWrite = !busy && token?.value
   receipt.disabled = busy
-  el("check").disabled = busy || !receipt.value.trim()
+  el("check").disabled = busy || !receipt.value.trim().includes("\n")
   el("fresh").disabled = !canWrite || started || Boolean(receipt.value)
   el("prepare").disabled = !csv.files.length || Boolean(prepared)
   el("send").disabled = !prepared || !el("saved").checked
@@ -83,6 +93,7 @@ async function exchange(action, kind) {
   if (busy) return
   const pair = receipt.value
   started = busy = true
+  resetRecent(true)
   resetDecision()
   resetFile()
   csv.value = ""
@@ -98,11 +109,12 @@ async function exchange(action, kind) {
       "A reply may be delayed. Use Check receipt without sending or confirming again."
   } finally {
     busy = false
+    resetRecent()
     controls()
   }
 }
 
-receipt.oninput = () => { resetDecision(); resetFile(); controls() }
+receipt.oninput = () => { resetRecent(); resetDecision(); resetFile(); controls() }
 el("check").onclick = () => {
   const parts = receipt.value.trim().split(/\r?\n/)
   if (parts.length !== 2) {
@@ -111,7 +123,7 @@ el("check").onclick = () => {
     status.textContent = "Paste the request ID on the first line and its SHA-256 on the second."
     return
   }
-  exchange(() => checkPreview(parts[0], parts[1]), "Checking the saved receipt…")
+  return exchange(() => checkPreview(parts[0], parts[1]), "Checking the saved receipt…")
 }
 el("approved").onchange = controls
 el("confirm").onclick = () => {
@@ -127,6 +139,7 @@ el("prepare").onclick = async () => {
   if (el("fresh").disabled || el("prepare").disabled) return
   const file = csv.files[0]
   busy = true
+  resetRecent(true)
   controls()
   notice.textContent = "Preparing locally…"
   try {
@@ -138,6 +151,7 @@ el("prepare").onclick = async () => {
     notice.textContent = "Nothing sent. Check the file size and use HTTPS or localhost."
   } finally {
     busy = false
+    resetRecent()
     controls()
     if (prepared) el("pair").select()
   }
@@ -153,6 +167,7 @@ el("send").onclick = () => {
 resetFile()
 resetDecision()
 if (location.pathname === "/imports/preview/") {
+  resetRecent()
   controls()
   if (!token?.value) notice.textContent = "Sign in and reload before sending or confirming."
 } else {

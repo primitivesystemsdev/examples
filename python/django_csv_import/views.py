@@ -1,8 +1,10 @@
 """Save a bounded body once. Only the original signed-in owner can check it."""
 
+import logging
 import re
 from hashlib import sha256
 
+from django.db import DatabaseError
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -13,10 +15,31 @@ from .jobs import PREVIEW_REVISION, REVISION, confirm_preview, review_id
 from .models import Upload
 
 MAX_BYTES = 65_536
+PREVIEW_TEMPLATE = "django_csv_import/preview.html"
+# Use the words on each page. Any state its receipt can't show is unknown.
+DIRECT_STATES = {"pending": "Pending", "ready": "Ready", "rejected": "Rejected"}
+PREVIEW_STATES = {"preparing": "Pending", "previewed": "Previewed",
+                  "ready": "Ready", "rejected": "Rejected"}
+logger = logging.getLogger(__name__)
 
 
 def reply(data, status=200):
     return JsonResponse(data, status=status, headers={"Cache-Control": "no-store"})
+
+
+def _recent(owner, preview):
+    """Read only IDs and states. None means the list is unavailable, not empty."""
+    revision = PREVIEW_REVISION if preview else REVISION
+    states = PREVIEW_STATES if preview else DIRECT_STATES
+    try:
+        saved = Upload.objects.filter(owner=owner, revision=revision).order_by("-pk")
+        return [
+            {"request_id": request_id, "state": states.get(state, "Unknown state")}
+            for request_id, state in saved.values_list("request_id", "state")[:5]
+        ]
+    except DatabaseError:
+        logger.exception("Could not read recent imports.")
+        return None
 
 
 @require_GET
@@ -25,7 +48,8 @@ def reply(data, status=200):
 def import_page(request, template="django_csv_import/upload.html"):
     if not request.user.is_authenticated or not request.user.is_active:
         return reply({}, 404)
-    return render(request, template)
+    recent = _recent(request.user, preview=template == PREVIEW_TEMPLATE)
+    return render(request, template, {"recent": recent})
 
 
 def _allowed(owner, request_id):

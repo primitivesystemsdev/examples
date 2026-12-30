@@ -18,7 +18,7 @@
     fieldset { min-width: 0; padding: 0; border: 0; margin: 0 }
     label { display: block; font-weight: 600; margin: .8rem 0 .3rem }
     input, textarea, button { font: inherit; color: inherit; max-width: 100%; min-height: 2.8rem }
-    input:not([type=checkbox]), textarea { display: block; width: 100%; padding: .5rem; border: 1px solid #71858c; border-radius: .4rem }
+    input[type=text], input[type=file], textarea { display: block; width: 100%; padding: .5rem; border: 1px solid #71858c; border-radius: .4rem }
     textarea, code, input[type=text] { font: .94rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
     textarea { resize: vertical; word-break: break-all }
     input[type=checkbox] { width: 1.3rem; min-height: 0; height: 1.3rem; margin: 0; accent-color: #006156 }
@@ -29,6 +29,9 @@
     [role=status]:not(:empty) { padding: .8rem; margin: 1rem 0 0; border-left: .3rem solid #00746a; background: #ebf7f5 }
     #pickup, #summary { margin-top: 1rem; overflow-wrap: anywhere }
     code { display: block; background: #eff3f6; padding: .65rem; margin-bottom: .7rem }
+    .choice { display: flex; gap: .6rem; align-items: center; cursor: pointer }
+    .choice input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #006156 }
+    .choice code { display: inline; padding: .2rem }
   </style>
   <script type="module" src="{% static 'django_csv_import/form.mjs' %}"></script>
 </head>
@@ -39,6 +42,29 @@
     <a href="/imports/preview/">Preview before importing</a>.</p>
   <p>Use synthetic data in your development app. Stay signed in to the same account.</p>
   <noscript>Enable JavaScript to prepare a file or check a receipt.</noscript>
+  <section aria-labelledby="recent-heading">
+    <h2 id="recent-heading">Recent imports</h2>
+    <p>Your newest direct imports from this version, up to five. Reload to update the list. On a shared computer, make sure this is your account. Sign out and close this tab when you finish.</p>
+    {% if recent is None %}
+    <p>Recent imports are unavailable. Your file may still be saved. Reload to try the list again. Don’t upload again.</p>
+    {% elif recent %}
+    <fieldset id="recent" disabled>
+      <legend>Lost both lines? Select a request and choose the original CSV.</legend>
+      {% for item in recent %}
+      <label class="choice">
+        <input type="radio" name="recent-id" value="{{ item.request_id }}" autocomplete="off">
+        <span><strong>{{ item.state }}</strong> <code>{{ item.request_id }}</code></span>
+      </label>
+      {% endfor %}
+      <label for="original-csv">Original CSV for this request</label>
+      <input id="original-csv" type="file" accept=".csv,text/csv" autocomplete="off" aria-describedby="local-help" disabled>
+      <p id="local-help">Your file stays on this device. We fill in the ID and SHA-256 below. Choose Check receipt to read the saved result.</p>
+      <p id="local-status" role="status"></p>
+    </fieldset>
+    {% else %}
+    <p>No recent direct imports found for this account and version. An upload may still be in progress. Check your account and <a href="/imports/preview/">your previews</a> before uploading again.</p>
+    {% endif %}
+  </section>
   <div class="panels">
     <section aria-labelledby="receipt-heading">
       <h2 id="receipt-heading">Check a saved import</h2>

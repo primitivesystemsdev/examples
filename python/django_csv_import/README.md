@@ -78,12 +78,31 @@ from django.urls import include, path
 urlpatterns += [path("imports/", include("django_csv_import.urls"))]
 ```
 
+## Find an import after closing the tab
+
+If you saved both lines, use **Check receipt** on the original page as before.
+Lost the request ID or SHA-256? Sign back in to the same account. Use
+`/imports/` for direct imports or `/imports/preview/` for previews.
+
+1. Under **Recent imports**, select the original request. Each page shows
+   the five newest IDs for this account, mode and version of the importer.
+2. Choose the original CSV. [The page](static/django_csv_import/recent.mjs)
+   computes its SHA-256 on your device and fills in both lines.
+3. Choose **Check receipt**. The page sends a GET for that ID and compares
+   the saved digest with the file you chose. It never uploads the file or
+   confirms a preview during this check.
+
+If you don't see the ID, check the account, page and original records.
+A missing row doesn't prove that an upload failed. Don't send the file again.
+Several requests can use identical bytes. Check which ID you meant before
+taking any further action.
+
 ## Upload five invoices
 
 Keep the route at `/imports/`. Use a development project with Django
 templates, `APP_DIRS=True`, `django.contrib.staticfiles` and a same-origin
-`STATIC_URL` such as `/static/`. Serve the [form](static/django_csv_import/form.mjs)
-and [upload client](static/django_csv_import/upload-client.mjs) as JavaScript. Use HTTPS or localhost. Sign in to a test account before
+`STATIC_URL` such as `/static/`. Serve the [form](static/django_csv_import/form.mjs),
+[upload client](static/django_csv_import/upload-client.mjs) and [file helper](static/django_csv_import/recent.mjs) as JavaScript. Use HTTPS or localhost. Sign in to a test account before
 opening `/imports/`.
 
 1. Under **Start a new import**, download [five sample invoices](static/django_csv_import/invoices.csv).

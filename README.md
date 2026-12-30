@@ -282,6 +282,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Django Tasks | See when a task blocks your view with [`django-invoice-request.zip` (51 KiB)](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-19f7f7f7) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
 | aiohttp | [Drop the connection and recover the same report after a restart](python/aiohttp_reports/README.md#try-the-disconnect-without-opening-a-port). Download the CSV when the worker finishes. |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
+| FastCRUD | [Read two pages of paid orders](python/fastcrud_sales/README.md) and finish the day’s total after the app exits. |
 | Plop or Turborepo | [Create a CSV worker from your existing generator menu](https://github.com/primitivesystemsdev/node-background-worker/blob/7aed45cb8a4a59ef377959790ce8d8c81bcd7170/PLOP.md) |
 | New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |
 

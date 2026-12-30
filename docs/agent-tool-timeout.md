@@ -11,6 +11,7 @@ When the report can take longer than the chat request, save the approved job and
 | Mastra agent calling a native tool | [Mastra tool](../examples/own-function/mastra/README.md) |
 | OpenAI Agents SDK approval pause in TypeScript | [OpenAI Agents forecast](../examples/openai-agents-forecast/README.md) |
 | Python 3.11+ callbacks or OpenAI Agents SDK 0.30.0 `FunctionTool` | [Offline Python forecast trial](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast) |
+| A Python tool runs again after the chat lost the reply | [Replay the call before and after a save](../python/INVOICE-CHAT.md#what-if-the-agent-repeats-the-call) with Python alone or Pydantic AI |
 | LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
 | AgentOS tool that needs a first worker | [AgentOS stock forecast](#try-a-first-worker-with-agentos) |
 | Coding agent checking status only through MCP | [Approved status check](../examples/agent-job/WALKTHROUGH.md#recover) |

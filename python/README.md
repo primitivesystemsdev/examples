@@ -20,6 +20,8 @@ Have a saved Node export? [Compare its total with your ledger in Python](../docs
 
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
+Can an interrupted upload look like a complete CSV? [Test both files in FastAPI](first_worker/README.md#check-an-invoice-upload-before-queuing-it) before queuing an invoice match.
+
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart. [Download one customer’s invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv) while the other request is still pending.
 
 Using FastAdmin? [Refresh a stock report without starting a second job](fastadmin_stock/README.md). Stop FastAPI while the forecast runs, then reopen the dashboard for the result.

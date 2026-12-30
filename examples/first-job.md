@@ -318,6 +318,8 @@ If a Node client saved the bytes directly, you may not have a `sample.json` to p
 
 After an `ok` reply, check `reply.receipt.status`. For `succeeded`, pass `reply.receipt` to `readJobResult`. For `pending`, make sure no other pickup is active, then run `work-next --id` with that ID.
 
+For a task runner, [check one request by exit code](own-function/CONTINUOUS.md#check-a-task-without-printing-the-report). This returns a status word without printing the receipt or the answer.
+
 ## Keep a worker running
 
 For a laptop or VPS with a persistent local disk, start **one** foreground worker from the app root. Use macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review the function first.
@@ -325,6 +327,8 @@ For a laptop or VPS with a persistent local disk, start **one** foreground worke
 ```sh
 node first-job/worker.mjs serve --timeout-ms 120000
 ```
+
+[Read the answer in the app](own-function/CONTINUOUS.md#read-the-result-in-the-app) while the worker waits for the next request. The example checks both the saved bytes and current access.
 
 While it runs, send a new request from another terminal.
 

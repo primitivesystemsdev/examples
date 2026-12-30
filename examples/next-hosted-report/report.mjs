@@ -135,7 +135,13 @@ export function reportActions(query, authorize) {
         const { status } = await trial.submit(apiKey, approval, Buffer.from(row.original));
         return { status }; // Keep the run ID and key on the server.
       }
-      const result = JSON.parse(row.answer);
+      // A damaged answer must not hide an unresolved claim. Only an accepted
+      // run needs it. Check the exact saved text before parsing can drop duplicate keys.
+      let result;
+      if (receipt.status === "accepted") {
+        ok(hash("sha256", row.answer) === receipt.plan.resultSha256);
+        result = JSON.parse(row.answer);
+      }
       const { status } = await trial.check(apiKey, result);
       if (!await sameOwner()) return { status: "missing" };
       return status === "matched" ? { status, result } : { status };

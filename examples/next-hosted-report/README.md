@@ -259,7 +259,7 @@ export async function check(id) {
 - If approval returned `blocked` or `check`, keep the row. Check the original input and saved answer against the review. The action checks both again when claiming the request. Never approve again to check.
 - `pending` means check again later. Only `matched` returns the saved answer, after comparing the hosted result and checking evidence.
 - `unknown` means the app claimed the request but lacks a confirmed receipt. Keep the row, reconcile in Runs and never resend or infer a match from timing.
-- `missing`, `prepared` or `unverified` means check access and the original records. If the database answer changed after acceptance, [check the original answer](#check-the-original-answer-after-submission). Stop on `failed` or `different`.
+- `missing`, `prepared` or `unverified` means check access and the original records. If the database answer changed after acceptance, even if it still parses to the same value, leave the row intact and [check the original answer](#check-the-original-answer-after-submission). Stop on `failed` or `different`.
 
 If a run was accepted with an older SDK, keep the row. [Check the app SDK](#check-the-app-sdk-before-signing-up), rebuild and restart the app with a version that passes, then call only `check(id)` with the original ID.
 

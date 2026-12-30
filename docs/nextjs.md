@@ -52,7 +52,7 @@ The trial normally removes its queue. If the app and worker share a private pers
 
 ### Read live PostgreSQL rows
 
-Download the [Next.js PostgreSQL client demo](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Verify the ZIP against the published SHA-256, extract it outside your app and keep `node_modules/`. From `next-offline/` with Node 24.24+ on 24.x, run
+For an offline preview, download the [Next.js PostgreSQL client demo](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef). Verify the ZIP against the published SHA-256, extract it outside your app and keep `node_modules/`. From `next-offline/` with Node 24.24+ on 24.x, run
 
 ```sh
 unset NEXT_REPORT_TEST_SOCKET
@@ -61,24 +61,44 @@ node --test examples/next-postgres/client.test.mjs
 
 Expect five checks with simulated requests and SQL. A customer asks for November’s orders. The reply disappears after the app saves the job. A new client finds the original request, even if the worker has yet to pick it up.
 
-**Using `apps/web`?** Run setup in the Next.js app, even when npm installs the CLI at the workspace root. If your pages live in `src/app/`, keep them there. Creating a second `app/` directory at the root can hide your existing pages.
+**Already have `postgres-worker/`?** Keep it and skip setup. [Check a saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with its original ID, month and owner.
 
-[Generate the PostgreSQL worker and three inactive templates](../examples/next-postgres/README.md#add-one-app-router-route). Review the route and your access checks. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
+For a new [monthly sample worker](../examples/next-postgres/README.md#add-one-app-router-route), start in the Next.js 16 TypeScript package, such as `apps/web`, even if npm hoists the CLI. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. With permission to download the CLI, check the route first.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+```
+
+This reads names only. `PLAN_REPORTS` suggests `/reports`. `PLAN_API_REPORTS` keeps your existing reports page and suggests `/api/reports`. On `REFUSED_*` (exit 2), stop and inspect the conflict. Review configuration, middleware and rewrites yourself.
+
+With permission to create files, run setup in the same package. It checks the layout again and creates only `postgres-worker/`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app
+```
+
+Stop on error or if the destinations differ from the plan. For `src/app/reports/page.tsx`, expect the route template to point to `src/app/api/reports/[[...path]]/route.ts`. Keep the existing page. The three templates stay inactive. Leave the imports and `reportPath` as generated.
+
+Review the files, then run `node --test postgres-worker/server/route.test.mjs` from the same package. Expect two passing tests with simulated storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before copying files. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
+
+**Using earlier templates?** First Worker 0.70.0 with `--init --postgres --nextjs` leaves path edits to you. Skip setup and follow [manual placement](../examples/next-postgres/README.md#manual-template-placement) to keep an existing reports page. If you use `src/app/`, never create another `app/` at the root.
 
 Keep a live query well under five minutes. For a [15-minute report](../examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), use a separate queue over a month frozen for every account. With Drizzle, [save the approval and job together](../examples/drizzle-report/README.md#connect-your-app).
 
 ### Run a self-contained TypeScript calculation
 
-Download the [Server Action rehearsal](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba). Check the published SHA-256 and extract it outside your app. Keep `node_modules/`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
+Download the [Server Action rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Check its SHA-256 against `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45` before extracting it into an empty folder outside your app. Keep the included `node_modules/`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
 
 ```sh
 unset NEXT_REPORT_TEST_SOCKET
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect eight passing tests. Two approvals make one submission to a local stub. A new Server Action instance checks the saved request and sees `pending`, then `matched`. Check the result for São Paulo. Two of the 20 requests were over budget.
+Expect nine passing tests. Two approval attempts send one request to a local stub. After the browser loses the reply, a new action checks `report-1` and sees `pending`, then `matched`. Two of the 20 São Paulo requests were over budget.
 
-[Try the Server Actions](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) when the job can run on a small, non-sensitive snapshot with no database, secrets or network access. Your app still needs durable storage for the receipt. Use the [current Server Action helper](../examples/next-hosted-report/report.mjs) for your own job. The ZIP is a fixed rehearsal. Before a paid development run, [check your own calculation](#check-a-calculation-you-already-have).
+Compare the simulated hold of 1.8 US cents with the settled cost of 0.6 cents. Incomplete evidence returns `unverified` without an amount. The rehearsal needs no account and spends nothing. The [earlier eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba) covers the lost reply without this cost check. Its SHA-256 is `d147e5146d24cc6b54a3b9a445da343409d682b9e341f64c7a1548827907a20f`.
+
+[Try the Server Actions](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) for a small, non-sensitive snapshot that needs no database, secrets or network during calculation. Your app still needs durable receipt storage. For a paid development trial, [check your own calculation](#check-a-calculation-you-already-have) and use the [current server helper](../examples/next-hosted-report/report.mjs). Get separate approval to upload the code and to [send the reviewed input and spend credit](../examples/next-hosted-report/README.md#show-the-terms-before-approval).
 
 ### Not sure which fits?
 

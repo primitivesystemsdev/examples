@@ -14,6 +14,8 @@ Use a Node app with a root `package.json`, lockfile and `pg` runtime dependency.
 
 [Connect the worker](README.md#connect-the-worker) in your app. Include [service.mjs](service.mjs) and your own `pool.mjs` beside `queue.mjs`, `report.mts` and `input.mjs` in `postgres-worker/server/`. Export a dedicated `pg.Pool` named `pool` that works in plain Node. Commit the code without credentials. Keep your app’s start script unchanged.
 
+Use the reports path your app already configured for every request on this page. If it is `/api/reports`, submit there, confirm at `POST /api/reports/requests/confirm` even after a lost reply, expect `Location: /api/reports/railway-november` and read that path.
+
 Apply [schema.sql](../postgres-worker/schema.sql) then [demo-orders.sql](../postgres-worker/demo-orders.sql) once in a fresh staging database. Keep other workers disconnected. Through your [authenticated app](../postgres-worker/route.md), send this JSON once to `POST /reports` as the test owner matching the `demo-alice` rows.
 
 ```json

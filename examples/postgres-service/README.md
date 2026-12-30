@@ -59,6 +59,11 @@ statement timeout. Keep credentials, SQL errors and order data out of logs.
 
 ## See a request finish
 
+Use the reports path your app already configured. If it is `/api/reports`,
+replace the `/reports` prefix when you submit, confirm and read, and expect
+it in `Location`. After a lost reply, send the same body to
+`POST /api/reports/requests/confirm`, never to the other path.
+
 With the worker stopped, follow [step 1 of the interrupted request](../postgres-worker/route.md#try-an-interrupted-request).
 Confirm `check-orders` is pending. For step 2, start the service from your
 app root and leave it running.

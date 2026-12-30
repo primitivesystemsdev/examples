@@ -133,7 +133,16 @@ After **Parse & Continue**, check that the command is `node` and there’s one a
 {"source":"timings","deadlineMs":24000,"maxWorkers":3,"jobs":[{"arrivalMs":0,"runMs":18000},{"arrivalMs":6000,"runMs":18000},{"arrivalMs":12000,"runMs":18000}]}
 ```
 
-Look for “The smallest count that meets every deadline is 2.” The third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds waiting and 18 doing the work. Change only `deadlineMs` to `23999` and execute again. Now it takes three workers. At `17999`, all three exports miss even without waiting. This assumes equal worker speeds and no startup or retry delays.
+Wait for the first response and note its answer beside `24000`. Then change only `deadlineMs` to `23999` and select **Execute Tool** again. Editing the JSON can leave the previous answer visible, so wait for a response that names the new deadline. Compare both answers.
+
+| `deadlineMs` | Expected text |
+| --- | --- |
+| `24000` | “24 seconds from arrival to finish. The smallest count that meets every deadline is 2.” |
+| `23999` | “23.999 seconds from arrival to finish. The smallest count that meets every deadline is 3.” |
+
+Stop if either answer names the wrong deadline, differs from the table or can't be tied to its run.
+
+With two workers, the third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds waiting and 18 doing the work. At `17999`, all three exports miss even without waiting. This assumes equal worker speeds and no startup or retry delays.
 
 If the wrench shows zero, open **More → MCP diagnostics** and check **Connection**. After correcting the toolchain, switch just this server off and back on. If the direct call works but chat can't see the tool, check that agent's allowed servers. A model provider may see chat inputs and results.
 

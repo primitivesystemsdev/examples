@@ -8,7 +8,7 @@ A customer asks for overdue bills. The answer needs current rows and takes 90 se
 
 ## Try a query
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and PostgreSQL 17. Only use trusted, self-contained TypeScript and synthetic data for this trial. Don't put credentials in the module. The worker runs your code with its own permissions.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. You don't need PostgreSQL 17 until you [prepare the database](#prepare-a-disposable-database). Only use trusted, self-contained TypeScript and synthetic data for this trial. Don't put credentials in the module. The worker runs your code with its own permissions.
 
 If you already have a generated `postgres-worker/`, skip setup. Otherwise start in an empty private folder. Save this as `bills.mts`. Alice has two overdue bills. A paid bill and one due exactly on the cutoff don't count.
 
@@ -34,7 +34,17 @@ export async function buildReport(db: DB, job: { owner: string, input: unknown }
 }
 ```
 
-Run the First Worker CLI from your local installation with the following arguments. You can also use `node /absolute/path/to/examples/first-worker.mjs` from the examples repository in place of `primitive-first-worker`.
+For a new trial, check the file from the same folder before setup. If you may run npm packages on this machine, `npx` downloads the CLI if needed and runs it with your permissions. Use this command only on the snippet above.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './bills.mts#buildReport'
+```
+
+Expect `Static ESM link passed` and the file's SHA-256. This proves Node can parse the file as a self-contained module and link the `buildReport` export. It doesn't run the function, check types or test the SQL, database access or result.
+
+If it fails, stop before setup. Follow the message, check your Node version and compare `bills.mts` with the snippet. Then run the check again. If npm couldn't download the CLI, the file hasn't been checked.
+
+After it passes, run the First Worker CLI from your local installation with the following arguments. The `npx` check doesn't install that command. You can also use `node /absolute/path/to/examples/first-worker.mjs` from the examples repository in place of `primitive-first-worker`.
 
 ```sh
 primitive-first-worker --init --postgres --report './bills.mts#buildReport'

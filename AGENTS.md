@@ -8,26 +8,26 @@
 
 ## Choose a first worker
 
-Keep a worker that meets the deadline. Stay inline if the job fits and cancellation is safe. Ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run) and whether the job needs live data. Resolve unknowns before suggesting a host.
+Reuse a queue that meets the deadline. Stay inline if cancellation is safe and the work fits. Ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run). Should a late order count? [Compare both totals](docs/nextjs.md#choose-where-to-start).
 
-**Only comparing options?** Keep the [workload checklist](skills/primitive-background-jobs/SKILL.md) read-only. Disclose that Primitive Systems charges for hosted jobs. Stop with a recommendation and a proposed test.
+**Comparing options?** Use the [checklist](skills/primitive-background-jobs/SKILL.md) read-only. Flag unknowns and hosted costs. Stop with a recommendation and a proposed test. [Replay a crash](https://primitivesystemsdev.github.io/examples/retry/) in memory without a hosted job.
 
 **Starting from a blank app?** For React and Vite on one machine, the [CSV starter](https://github.com/primitivesystemsdev/vite-react-csv-worker) has a local Node route and a worker. In that starter, `node check.mjs` tests a separate temporary queue. For a prior request, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover). For a Node app without a UI, [try the latency report](docs/first-worker.md#start-a-report-inside-your-app-without-cloning).
 
 **Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For Next.js, [check a route group or dynamic segment](#run-one-90-second-report). For other TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs). Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --try-function './src/report.ts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
 The digest covers the entry alone. Review the export and all imports. Get approval before [timing one call](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with local permissions. The trial prints its result and discards its queue. Never stage its ID.
 
 If your [Node skill](skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) pins 0.60.0, keep its trial unchanged. `--timing` needs 0.61.0 or later.
 
-- **Live PostgreSQL rows.** Run a separate worker on the same primary. Keep the whole report well under five minutes.
-  - **Your own tables.** If a deployment stopped halfway, [compare the stopped files](examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) before restarting. For new work, [preview the decision](docs/first-worker.md#preview-a-live-query) or [review a self-contained query](examples/postgres-report/README.md#use-your-own-tables). Check access in the app and bind the owner in every query. For a new queue, in an empty private folder with [`bills.mts`](examples/postgres-report/README.md#try-a-query), run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'`. Setup copies the file without loading it.
-  - **Sample orders.** Check for `postgres-worker/` and `/reports` conflicts, then set up [Next.js](examples/next-postgres/README.md#add-one-app-router-route), [TanStack Start](examples/tanstack-postgres/README.md#add-one-server-route) or [plain Node.js](examples/first-worker-package/README.md#start-a-postgresql-worker) (omit both framework flags).
-  - Use the [Next.js templates](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [Start templates](examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) once. Review the session checks and trusted origin before adding routes. [Try both Next.js report paths offline](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef) outside the app. In a workspace, run setup in the Next.js package. If pages use `src/app/`, put routes there. A second `app/` beside `src/` can hide them.
+- **Live PostgreSQL rows.** Skip setup if `postgres-worker/` exists. Keep reports well under five minutes on a separate worker sharing the primary. Check route conflicts, session and trusted origin.
+  - **Your own tables.** If a deployment stopped halfway, [compare the stopped files](examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy) before restarting. For new work, [preview the decision](docs/first-worker.md#preview-a-live-query) or [review a self-contained query](examples/postgres-report/README.md#use-your-own-tables). Check access in the app and bind the owner in every query. For a new queue, in an empty private folder with [`bills.mts`](examples/postgres-report/README.md#try-a-query), run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --report './bills.mts#buildReport'`. Setup copies the file without loading it.
+  - **[Next.js 16](examples/next-postgres/README.md#add-one-app-router-route), new monthly sample.** In the app package with npm 11 and approval, run `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report`. Stop on refusal. With setup approval, replace the flag with [`--init --postgres --nextjs --fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs). Keep the fitted imports. Use `/api/reports` if the plan preserves `/reports`. [Test offline](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef).
+  - [TanStack Start](examples/tanstack-postgres/README.md#add-one-server-route) uses [Start templates](examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start). [Plain Node](examples/first-worker-package/README.md#start-a-postgresql-worker) omits framework flags.
 - **15-minute PostgreSQL report.** A live query this long needs a different setup. Confirm a closed month with orders, payments and refunds frozen for all accounts, including late arrivals. Use a separate queue and worker for [Next.js](examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs), [Node.js](examples/postgres-worker/README.md#when-the-report-takes-more-than-five-minutes) or [Railway](examples/postgres-service/RAILWAY.md#run-a-longer-report-on-a-closed-month). The 30-minute limit includes the save.
 - **Drizzle with postgres.js.** For an approved export of live orders well under five minutes, [save the approval and job together](examples/drizzle-report/README.md#connect-your-app). Inside a transaction, pass `tx` to `approveReport` and wait for the outer commit before returning 202. Lost reply? Recheck access and use only `confirmReport` on the primary with the original owner, ID and month.
 - **First CPU job.** [Run your own 90-second report](#run-one-90-second-report). On one machine with private persistent disk, [queue your function](docs/first-worker.md#move-a-typescript-function-out-of-the-request) in SQLite. No function yet? [Try an invoice](README.md#run-your-first-background-job). For a [15-minute calculation](docs/first-worker.md#run-a-15-minute-calculation), allow 20 minutes at pickup on macOS or Linux. With `--separate-state`, [share one volume](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for new queues.
@@ -41,7 +41,7 @@ If the user wants an agent skill, [preview six worker guides without cloning](RE
 
 Ask before using a tool. Share the seven answers only. Keep code and records out of the prompt.
 
-- **OpenCode V2.** Use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode). With First Worker 0.57.0, [check a custom query](docs/check-job-input.md#check-your-own-query) or [test the sample route](docs/check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
+- **OpenCode V2.** Use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode). With First Worker 0.71.0, [check a custom query](docs/check-job-input.md#check-your-own-query) or [test the sample route](docs/check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
 - **Worker Planner.** Use [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) with 1.1.0 or later. In 1.3.0, [check whether the worker needs live rows](examples/worker-planner/README.md#does-the-worker-need-the-database).
 - **Terminal.** Pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. For the sample alone, use `--where --demo` or `gh first-worker where --demo` with gh-first-worker v1.9.0 or later.
 
@@ -58,13 +58,13 @@ Ask before downloads, writes or running commands. From the package that owns the
 **Next.js App Router.** In Bash or Zsh quote the path with literal `(dashboard)` and `[id]`. Put synthetic IDs in `sample.json`. Use a separate file without Next.js APIs or aliases.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
 ```
 
 Require `"mode":"review"`. Keep `entrySha256`. This checks the path and JSON without loading app code or creating a queue. Stop for setup approval. Reuse the exact export.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
 ```
 
 Check `first-job/job.json`. Stop unless `spec` and `sha256` match the reviewed export and digest. Review the module and imports. Run `node first-job/worker.mjs check-module` to import it with your permissions. Require exit 0 and `{"status":"loaded"}`. Skip the printed `demo-1`. Save once as `report-1`.
@@ -99,7 +99,7 @@ Verify the authenticated owner and original revision. Status checks must never s
 
 - **Node.** [Mount the generated function route](docs/first-worker.md#return-202-from-a-node-route) on the same machine. Verify the user and approved revision on the server. Lost POST reply? GET only that revision. Preserve folder and input. For `route-demo-1` in the [workspace forecast](examples/workspace-forecast/README.md#read-the-original-request), `node demo.mjs read` in the original `apps/web` only sends a GET.
 - **Your own PostgreSQL query.** Keep the original worker and primary. Recheck access. [Confirm the request](examples/postgres-report/README.md#check-the-request) with the original owner, ID and input. Changing the module or export can select a different queue.
-- **[PostgreSQL orders](skills/first-postgres-worker/SKILL.md).** Lost the 202 from `POST /reports`? Skip setup. Confirm the original account, database, ID and month. With permission, send the original body to `POST /reports/requests/confirm` as the same signed-in owner. This only reads. A missing request may still be in flight. Never resubmit to check.
+- **[PostgreSQL orders](skills/first-postgres-worker/SKILL.md).** Lost the 202? Keep the account, database, ID and month. With permission, POST the saved body to the original endpoint (`/reports/requests/confirm` or `/api/reports/requests/confirm`) as the same signed-in user. This only reads. Writes may be in flight. Never resubmit to check.
   - In the Next.js sample leave the box unchecked and choose **Check report** for `next-november`. The standalone `confirm` and `status` commands read a different job, `november`.
   - In the TanStack Start sample leave the box unchecked and choose **Check** for `november`. The terminal demo bypasses app authentication.
 - **CSV import.** [Try 501 invoices](docs/csv-batch-worker.md#try-501-invoices) if batches can commit separately. Already uploaded? [Check the original request](examples/csv-import-worker/stream/README.md#retry-one-approved-batch) before setup. Each new range needs approval.
@@ -140,7 +140,7 @@ For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation) on 
 
 ## Start locally with Node.js
 
-For new workers, use [first-worker 0.69.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
+For new workers, use [first-worker 0.71.0](examples/first-worker-package/README.md) with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Finish 0.6.x work on Node 24 before opening a separate queue on Node 26. See the [Node skill](skills/first-node-csv-worker/SKILL.md) for a new folder.
 
 - **No app?** [Finish a forecast in another terminal](docs/worker-after-restart.md). Without npm or a clone, [check the report ZIP](examples/own-function/quick-report.md). Ask before download and extraction. Saved work? Skip setup and use `confirm` in the original folder.
 - **[Invoice](docs/first-worker.md#save-an-invoice-request).** Save the parent path from `pwd -P`. Show `./invoice-worker/sample.json` unchanged, a JSON array of cents. Never wrap or reformat. Always use that parent and full `./invoice-worker/...` paths. Match the saved result to the preview. For APIs [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before edits.
@@ -165,8 +165,8 @@ A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) dep
 - For a calculation taking 30 seconds or more, [choose a longer timeout](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) before staging. Use identical `--timeout-seconds` for stage, comparison and preview. Ask for a credit limit before the longer preview. Never edit staged files to set timeout.
 - [Check one run against budget](docs/first-worker.md#check-the-cost-before-uploading-a-job) with the original stage, saved validation and dry run. The cost check can pass without a destination. Even on success, [get separate approvals](docs/first-worker.md#decide-whether-to-move-this-calculation) to deploy and to send input or spend credit.
 - Before the first submission, [rehearse a lost reply](examples/bring-a-job/README.md#rehearse-a-lost-reply-offline) offline with the matched stage and original synthetic sample. If submission may have started, skip the rehearsal and check the original records.
-- After a 120-second match, [review one development run](examples/bring-a-job/TERMINAL.md). Before upload, [check the fresh deploy preview](examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with first-worker 0.39.0 or gh-first-worker v1.12.2. Keep `--development-project` last, after the credit limit.
-- If submission may have started, [read the original records](examples/bring-a-job/TERMINAL.md#read-the-original-records) only. After the writer stops, run `gh first-worker inspect-trial "$records"` (v1.12.0 through v1.12.2) or `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.39.0 --inspect-trial "$records"`. npm may download the package. A saved run ID confirms a receipt only. Keep it private and check the result separately.
+- After a 120-second match, [review one development run](examples/bring-a-job/TERMINAL.md). Before upload, [check the fresh deploy preview](examples/first-worker-package/README.md#check-which-project-would-receive-the-job) with first-worker 0.71.0 or gh-first-worker v1.12.2. Keep `--development-project` last, after the credit limit.
+- After a possible submission, wait for the writer to stop. [Check the original ledger against the approved digest](examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) with `--expect-review`. Stop on mismatch. A private run ID confirms only a receipt. [Verify the answer](examples/bring-a-job/TERMINAL.md#read-the-original-records) without resubmitting.
 
 ### Serverless forecast
 
@@ -183,7 +183,7 @@ In a workspace, a hoisted CLI can run while Intent misses its guide. Compare the
 Ask to download and write in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 

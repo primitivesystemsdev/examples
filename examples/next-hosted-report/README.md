@@ -16,7 +16,7 @@ Have a local match for your own calculation? [Keep that stage](#prepare-your-rep
 
 ## Rehearse a lost reply
 
-**One download.** Get the [Next.js rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba). Check its SHA-256 against `d147e5146d24cc6b54a3b9a445da343409d682b9e341f64c7a1548827907a20f`. Extract it outside your app and keep the included `node_modules/`. Open `next-rehearsal/START.md`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, leave `NEXT_REPORT_TEST_SOCKET` unset and run
+**One download.** Get the [Next.js rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Check its SHA-256 against `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45`. Extract it outside your app and keep the included `node_modules/`. Open `next-rehearsal/START.md`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, leave `NEXT_REPORT_TEST_SOCKET` unset and run
 
 ```sh
 node examples/next-hosted-report/report.test.mjs --rehearse
@@ -29,7 +29,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-The fixed ZIP has eight tests. The checkout adds a ninth for a changed answer after submission. Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+Look for nine passing tests in either version. Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -37,7 +37,7 @@ The fixed ZIP has eight tests. The checkout adds a ninth for a changed answer af
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
 
-**What did you approve, and what was charged?** This comparison needs the current checkout and its commands above. The fixed ZIP doesn't include it. After the missed reply, `checkOriginal` reads the same accepted run and the rehearsal prints
+**What did you approve, and what was charged?** After the missed reply, `checkOriginal` reads the same accepted run and the rehearsal prints
 
 ```text
 Simulated charge. Reviewed hold 18000 micro-USD ($0.018000). Verified settled cost 6000 micro-USD ($0.006000). Answer matched. Submitted requests 1.
@@ -51,6 +51,8 @@ One US dollar is 1,000,000 micro-USD, so this hold is 1.8 US cents and this sett
 **The SDK never got a run receipt.** In this separate case the check returns `unknown`. A run may have started. Stop and investigate the original request without approving again.
 
 The stub controls when the answer is ready. In your app, [check the original report](#check-after-a-lost-approval-reply) after a lost reply. To run the tests without the walkthrough, use `node --test examples/next-hosted-report/report.test.mjs`.
+
+Already have the [earlier eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba)? Keep it for the lost-reply rehearsal. For the simulated cost and the changed-answer check, extract the new ZIP into a separate empty folder.
 
 ### Optional PostgreSQL rehearsal
 

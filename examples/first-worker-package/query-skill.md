@@ -16,7 +16,7 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.77.0 installed. Choose one path before setup.
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.78.0 installed. Choose one path before setup.
 
 - **Fresh trial.** Use a separate private app and run the block below as written. `--bills` copies the package's reviewed [overdue bills query](../../examples/postgres-report/README.md#try-a-query). You don't need to create `bills.mts`.
 - **Existing report.** Change the block's last line to `node "$cli" --init --postgres --report './src/bills.mts#buildReport'` with your own path and export. Your source file stays in place.
@@ -39,8 +39,8 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.77.0" || found !== script) {
-    console.error(`Need ${pkg}@0.77.0. Check ${file}.`)
+  if (name !== pkg || version !== "0.78.0" || found !== script) {
+    console.error(`Need ${pkg}@0.78.0. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&

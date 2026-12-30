@@ -25,6 +25,25 @@ Keep an existing queue if it already meets the deadline. Already have a `/report
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
 
+### Plan a Python worker with npm
+
+**Already saved a request or unsure?** Skip setup. [Check the export by ID](../python/postgres_reports/readings/README.md#save-once-and-check-by-id) as the original owner. For the [NiceGUI match](../python/nicegui_invoice/README.md), reopen the same account on the original database and choose **Check again**. Keep IDs and data out of chat.
+
+A CSV export can use PostgreSQL across machines. An invoice match on one machine can use a private SQLite file. If your queue already handles the work on time, keep it.
+
+If `choose_worker_placement` already lists `fastapi_csv` or `nicegui_invoice` in `inputSchema.properties.exampleFor.enum`, use the matching [synthetic prompt](../examples/worker-planner/README.md#try-a-python-worker-from-source). The answer starts with how to recover. Stop before running commands.
+
+For a new connection, [review First Worker 0.79.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.79.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
+
+```json
+{
+  "command": "npx",
+  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.79.0", "--mcp"]
+}
+```
+
+Check for Worker Planner 1.7.0 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.7.0/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
+
 ### Can the app and worker share SQLite? Try Cherry Studio
 
 [Open the 90-second orders export](https://primitivesystemsdev.github.io/examples/where/#orders). Expand **Take these answers to a coding agent** → **Would a shared disk change the answer? Try Cherry Studio**. The preview contains only the [server configuration](../examples/worker-planner/cherry-studio.json). Your answers stay out of the install link.
@@ -473,7 +492,7 @@ Look for `node worker.mjs status november`. In Replit Shell, use the [status che
 
 Already tried saving? Check the original request and skip setup. Already connected? Use your existing server name and skip the command.
 
-For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.6.0 folder](../examples/worker-planner/README.md#connect-worker-planner-160) in Bash or Zsh, run
+For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.7.0 folder](../examples/worker-planner/README.md#connect-worker-planner-170) in Bash or Zsh, run
 
 ```sh
 planner="$(node connect.mjs copilot)" &&
@@ -482,7 +501,7 @@ copilot --additional-mcp-config="$planner" --deny-tool='worker_planner(compare_w
 
 Check `/mcp list` for `worker_planner`. This blocks the planner’s sizing tool for this session. Other tools may still be available. Keep approval prompts on. Copilot may send messages and results to a model. Use synthetic facts only.
 
-[Ask for a Fastify build or overdue bills plan](../examples/worker-planner/README.md#try-a-saved-report). Review the recommendation before approving any work. Exit to drop the session connection.
+Try one [Python export or invoice match](../examples/worker-planner/README.md#try-a-python-worker-from-source), [Fastify build or overdue bills report](../examples/worker-planner/README.md#try-a-saved-report). Review the recommendation before approving any work. Exit to drop the session connection.
 
 ### Does my forecast need a background job?
 

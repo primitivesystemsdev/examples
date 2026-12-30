@@ -24,7 +24,12 @@ the app and worker run.
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. npm downloads the
 package on first use. The SQLite examples need no account or server.
 
-**Lost the reply to a hosted trial?** [Read the saved receipt](#recover-a-saved-run-id-after-a-lost-reply) before trying anything else.
+**Lost a hosted reply?** Don’t launch again.
+
+- Ran `--run-free-sample`? [Check the original terminal output](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request). The sample creates no `trial.sqlite`.
+- Submitted your own job with the terminal helper? [Read the saved receipt](#recover-a-saved-run-id-after-a-lost-reply) from the original records folder.
+
+**Trial full or HTTP 429?** Stop submitting jobs. [Get the same 200 rows locally](#export-200-rows-offline) without starting another trial.
 
 **Interrupted a local forecast comparison?** [Check the copy you already have](#check-the-forecast-copy) before running it.
 
@@ -190,7 +195,7 @@ invoice amounts. Keep the absolute path to this folder. Run each command on
 its own from here and stop on any error.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --example
 ```
 
 Review `invoice-worker/report.mts` and `invoice-worker/first-job/job.json`.
@@ -362,7 +367,7 @@ Start in a private directory that has no `forecast-worker/` folder. Run every
 command for this example from that same directory, in Bash or Zsh.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -447,7 +452,7 @@ This exercise calls the handler directly with Fetch requests. It opens no
 port and uses a synthetic account. No application credentials are needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --forecast &&
 cd forecast-worker &&
 cat forecast.ts sample.json route-demo.mjs first-job/job.json
 ```
@@ -1229,7 +1234,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example --separate-state
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --example --separate-state
 ```
 
 If setup fails, stop. For your own function, put `--separate-state` last, after
@@ -1575,7 +1580,7 @@ and Intent from npm. Stop on any error.
 mkdir -m 700 first-worker-trial &&
 cd ./first-worker-trial &&
 printf '%s\n' '{"private":true,"intent":{"skills":["@primitivesystemsdev/first-worker#primitive-local-forecast"]}}' > package.json &&
-npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.79.1
+npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.80.0
 ```
 
 From `first-worker-trial/`, list the permitted skills, then print the guide
@@ -1784,7 +1789,7 @@ the route fits before creating files. npm may download the tool.
 The planner reads names without loading app code or writing files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --plan-next-report
 ```
 
 - `PLAN_REPORTS` suggests `/reports` and its children.
@@ -1795,7 +1800,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 above. Keep both flags in this order. `--json` alone runs the CSV exercise.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --plan-next-report --json
 ```
 
 Read one JSON object on stdout and check the exit code. Require
@@ -1816,7 +1821,7 @@ Only after approval for a new worker, run this from the same package
 to generate templates fitted to those paths.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --postgres --nextjs --fit-app
 ```
 
 This checks the layout again and creates only `postgres-worker/`. A refusal
@@ -1978,31 +1983,51 @@ For a web app, [return 202 from a Next.js route](https://github.com/primitivesys
 and [run a separate process](https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-service/README.md#connect-the-worker).
 Both processes must reach the same primary. Keep authorization in your app.
 
+## Export 200 rows offline
+
+What happens if a worker saves your CSV, crashes and picks up the same request again?
+This runs two worker threads in succession against one temporary SQLite file.
+It uses the same 200 synthetic rows as the free sample. It can’t tell you what happened to a hosted request.
+
+With permission to download the package, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+Run this in an empty private folder.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.80.0 --local-sample
+```
+
+The first worker exits with 42 after saving the CSV. The second exits with 0.
+Look for `"hosted":false`, `"writes":1` and `"bytes":1593`. The temporary database is removed.
+The command makes no job requests. If npm already has this version cached, add `--offline` after `npx`.
+
+To keep the CSV on macOS or Linux, get approval to save a file, then append
+`--save-csv local-200.csv` to the command above. Choose a new filename on a filesystem
+with hard links. Wait for exit code 0. The last line is `200,2000`.
+Keep this file separate from any hosted result.
+
 ## Without a persistent host
 
 To prepare your own code, [stage a finished calculation](#take-a-finished-calculation-to-a-serverless-app)
 on your machine first.
 
-To evaluate managed execution, you can [review and run one hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo).
-It needs network access and runs a fixed synthetic export. It does not
-upload, run or test your code.
+**Already tried `--run-free-sample`?** Let the original process finish cleanup.
+Keep any JSON receipt and [check that attempt](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request).
+A new launch can create a second job. The receipt can’t reopen the CSV after cleanup.
 
-Only the explicit `--run-free-sample` flag sends a job to
-Primitive from this CLI. It uses 200 synthetic rows and shared trial capacity.
-Get approval before using that flag. Allow a few minutes. The command reports
-progress on stderr when it connects to a terminal. Read the final JSON from
-stdout. If the reply is lost, stop. Starting another trial can create a second job.
+**First time?** The free sample runs a fixed export of 200 synthetic rows on
+shared capacity. It needs network access and never uploads or runs your code.
+Only `--run-free-sample` sends a job from this CLI. Get approval for one launch.
 
-Want to keep the verified CSV? Get permission to save a file and append
-`--save-csv report.csv` to that same launch. Use a new filename in an empty
-private directory on macOS or Linux with local hard links. The client requests
-trial deletion and confirms token revocation before saving. The JSON confirms
-the hosted check. Wait for exit code 0 and the save confirmation on stderr
-before opening the file.
+Decide before launching whether to keep the CSV. With permission to save
+a file, append `--save-csv report.csv` to that same command. Use a new filename
+in an empty private directory on macOS or Linux with local hard links.
+The CLI leaves existing files alone.
 
-If a file already exists, the CLI leaves it alone. If you lose the reply or
-the save fails, [check the original attempt](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply).
-Keep the receipt and avoid running the trial again.
+[Review the local check and the hosted command](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo).
+Allow a few minutes. Progress goes to stderr in a terminal. The client requests
+trial deletion and confirms token revocation before printing the JSON receipt
+on stdout. If you requested a CSV, the save happens next. Wait for exit code 0
+and the save confirmation on stderr before opening it.
 
 If cleanup hits a rate limit, keep the full error from stderr. A failed
 status check can show HTTP 503 followed by HTTP 429 during cleanup. If

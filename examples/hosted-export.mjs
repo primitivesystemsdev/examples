@@ -128,7 +128,7 @@ export function failureMessage(error, { workerCli = false } = {}) {
       : "");
   if (status === 429 || cleanupLimited) {
     const offline = workerCli
-      ? "Replace the hosted flag with --json and omit any --save-csv option and filename to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
+      ? "To check the same 200 rows offline, replace the hosted flag with --local-sample. Omit --save-csv and its filename unless you have approval for a separate local file. Expect hosted: false and one SQLite write. For a second test with a changed ID, use --json alone. "
       : "From the examples repository root, run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. ";
     return (
       summary + " Stop submitting jobs. Do not open a new trial, switch keys or buy credits to retry. " +

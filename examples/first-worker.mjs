@@ -2,7 +2,7 @@
 // Default: run the two local cases in worker-crash.mjs. --init, --stage-job and --save-csv
 // write files. --compare-job runs reviewed code. Only --run-free-sample
 // loads the hosted client. Only --mcp loads the bundled Worker Planner server.
-import { ok } from "node:assert/strict";
+import { deepStrictEqual, ok } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash, randomUUID } from "node:crypto";
 import {
@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -216,6 +216,14 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Exit 1 means prepared, unknown, unreadable or a mismatch. Never submit again to check.
   --help Print this help without running anything
 
+  --local-sample [--save-csv NEW_FILE]
+          Run the 200-row CSV crash and retry offline with temporary SQLite.
+          Print a JSON receipt after checking both exits, one write and every row.
+          This never starts or checks a hosted job, even after a trial limit.
+          With permission, add --save-csv report.csv to keep the verified CSV.
+          Use a new .csv name in a private directory with local hard links on
+          macOS or Linux. Wait for exit code 0 and the save confirmation.
+
   --run-free-sample [--save-csv NEW_FILE]
           Optional way to evaluate managed execution without a persistent host.
           Start a real job on primitivesystems.dev with 200 synthetic rows.
@@ -245,8 +253,8 @@ const exits = [42, 0];
 const rows = 100_000;
 const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
 
-function runCase(requestId, flags, records) {
-  const child = spawnSync(process.execPath, [script, ...flags], {
+function runExercise(flags) {
+  return spawnSync(process.execPath, [script, ...flags], {
     encoding: "utf8",
     // Sandboxed runners may allow writes only in their chosen temporary directory.
     // Pass that path alone so the exercise never inherits the caller's other settings.
@@ -256,6 +264,10 @@ function runCase(requestId, flags, records) {
     stdio: ["ignore", "pipe", "pipe"],
     timeout: deadlineMs,
   });
+}
+
+function runCase(requestId, flags, records) {
+  const child = runExercise(flags);
   const fail = (reason) => {
     throw Error(`The ${requestId} request ID case ${reason}.`);
   };
@@ -967,6 +979,49 @@ function saveDownload(file, csv) {
   }
 }
 
+function localSample(output) {
+  const problem = output && csvDestinationError(output);
+  if (problem) {
+    console.error(problem + " The offline sample did not run.");
+    process.exitCode = 1;
+    return;
+  }
+
+  const child = runExercise(["--local-sample"]);
+  if (child.error || child.status !== 0) {
+    console.error("The offline sample could not finish. Check the installation and writable temporary directory.");
+    process.exitCode = 1;
+    return;
+  }
+  const digest = "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179";
+  let sample;
+  try {
+    sample = JSON.parse(child.stdout);
+    let csv = "id,total\n";
+    for (let i = 1; i <= 200; i++) csv += i + "," + 10 * i + "\n";
+    deepStrictEqual(sample, { exits, writes: 1, rows: 200, sha256: digest, csv });
+    ok(Buffer.byteLength(sample.csv) === 1593 && hash("sha256", sample.csv) === digest);
+  } catch {
+    console.error("Could not verify the offline retry and CSV. Check the installed worker files.");
+    process.exitCode = 1;
+    return;
+  }
+  if (output) {
+    try {
+      saveDownload(output, sample.csv);
+      console.error("Saved the verified offline CSV in the current directory.");
+    } catch {
+      console.error("Could not save the offline CSV. Leave existing files alone and choose a new filename.");
+      process.exitCode = 1;
+      return;
+    }
+  }
+  console.log(JSON.stringify({
+    schemaVersion: 1, exercise: "local-sample", hosted: false, rows: sample.rows,
+    attempts: sample.exits, writes: sample.writes, bytes: 1593, sha256: digest,
+  }));
+}
+
 async function hostedSample(output) {
   const problem = output && csvDestinationError(output);
   if (problem) {
@@ -1122,11 +1177,12 @@ const sizing = args[0] === "--size";
 const trial = trials.get(args[0]);
 const inspect = args[0] === "--inspect-trial" && args[1] && !args[1].startsWith("-") &&
   (args.length === 2 || (args.length === 4 && args[2] === "--expect-review" && /^[0-9a-f]{64}$/.test(args[3])));
-const saveCsv = args.length === 3 && args[0] === "--run-free-sample" && args[1] === "--save-csv" &&
+const local = args[0] === "--local-sample";
+const saveCsv = args.length === 3 && (local || args[0] === "--run-free-sample") && args[1] === "--save-csv" &&
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const planNext = args.includes("--plan-next-report");
 const planJson = !separate && args.length === 2 && args[0] === "--plan-next-report" && args[1] === "--json";
-const simple = planNext || saveCsv || inspect || !args.length || (args.length === 1 &&
+const simple = planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count }) {
@@ -1148,7 +1204,10 @@ function trialArguments({ count }) {
 }
 const validTrial = trial && trialArguments(trial);
 // Reject a mixed command before another mode can treat the flag as a value.
-if (planNext && !planJson && (separate || args.length !== 1)) {
+if (args.includes("--local-sample") && (!local || separate || (args.length !== 1 && !saveCsv))) {
+  console.error("Unexpected arguments. For the offline sample use --local-sample [--save-csv NEW_FILE].");
+  process.exitCode = 2;
+} else if (planNext && !planJson && (separate || args.length !== 1)) {
   console.error("REFUSED_USAGE\nRun --plan-next-report from your Next.js package root. Only --json may follow it.");
   process.exitCode = 2;
 } else if (args.includes("--fit-app") && !fitApp) {
@@ -1273,6 +1332,8 @@ If you installed the npm package, reinstall it.`);
   }
 } else if (args[0] === "--help") {
   console.log(usage);
+} else if (local) {
+  localSample(saveCsv ? args[2] : undefined);
 } else if (args[0] === "--run-free-sample") {
   await hostedSample(saveCsv ? args[2] : undefined);
 } else {

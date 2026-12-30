@@ -10,20 +10,28 @@ import { Worker, isMainThread, workerData } from "node:worker_threads";
 
 const expected = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
 const rows = 100_000;
+// --local-sample writes the same 200 rows as the hosted example.
+const sampleExpected = "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179";
+const sampleRows = 200;
 
 if (!isMainThread) {
-  const { file, attempt, key } = workerData;
+  const { file, attempt, key, localSample } = workerData;
   const db = new DatabaseSync(file);
   db.exec("CREATE TABLE IF NOT EXISTS exports (id TEXT PRIMARY KEY, csv TEXT NOT NULL)");
-  const csv = ["account,month,row,total_cents"];
-  for (let i = 0; i < rows; i++) csv.push(`alice,2026-11,${i},${(17 * i) % 997}`);
+  const csv = [localSample ? "id,total" : "account,month,row,total_cents"];
+  if (localSample) {
+    for (let i = 1; i <= sampleRows; i++) csv.push(`${i},${10 * i}`);
+  } else {
+    for (let i = 0; i < rows; i++) csv.push(`alice,2026-11,${i},${(17 * i) % 997}`);
+  }
   db.prepare("INSERT INTO exports VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(key, csv.join("\n") + "\n");
   db.close();
   // Simulate a crash after commit and before acknowledgement.
   process.exit(attempt === 1 ? 42 : 0);
 } else {
   const duplicate = process.argv[2] === "--duplicate";
-  if (process.argv.length > (duplicate ? 3 : 2)) throw Error("Usage: node worker-crash.mjs [--duplicate]");
+  const localSample = process.argv[2] === "--local-sample";
+  if (process.argv.length > (duplicate || localSample ? 3 : 2)) throw Error("Usage: node worker-crash.mjs [--duplicate | --local-sample]");
   const dir = mkdtempSync(join(tmpdir(), "primitive-example-"));
   try {
     const file = join(dir, "exports.sqlite");
@@ -32,7 +40,7 @@ if (!isMainThread) {
       const key = duplicate ? "attempt-" + attempt : "alice/2026-11/report-1";
       exits.push(
         await new Promise((resolve, reject) => {
-          const worker = new Worker(new URL(import.meta.url), { workerData: { file, attempt, key } });
+          const worker = new Worker(new URL(import.meta.url), { workerData: { file, attempt, key, localSample } });
           worker.once("error", reject);
           worker.once("exit", resolve);
         }),
@@ -43,11 +51,14 @@ if (!isMainThread) {
     const records = db.prepare("SELECT csv FROM exports").all();
     db.close();
     assert.equal(records.length, duplicate ? 2 : 1);
+    const sha256 = localSample ? sampleExpected : expected;
     for (const { csv } of records) {
-      assert.equal(Buffer.byteLength(csv), 2377880);
-      assert.equal(createHash("sha256").update(csv).digest("hex"), expected);
+      assert.equal(Buffer.byteLength(csv), localSample ? 1593 : 2377880);
+      assert.equal(createHash("sha256").update(csv).digest("hex"), sha256);
     }
-    console.log(JSON.stringify({ exits, writes: records.length, rows, sha256: expected }));
+    const result = { exits, writes: records.length, rows: localSample ? sampleRows : rows, sha256 };
+    if (localSample) result.csv = records[0].csv;
+    console.log(JSON.stringify(result));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

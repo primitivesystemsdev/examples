@@ -188,7 +188,27 @@ const fastifyApproved = {
   },
 };
 
-const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice"];
+function gridExport(table) {
+  const folder = table ? "table" : "mui";
+  return {
+    nextCheck: "If a save is uncertain, follow example.recovery only. For a new trial, compare five visible rows with all 1,001 matching posts.",
+    guide: `https://github.com/primitivesystemsdev/examples/blob/a1517f7054950d61627ba17ff4ff5bd05ffc7de1/examples/react-admin-export/${folder}/README.md`,
+    example: {
+      recovery: "Skip setup. Sign back into the original account. " +
+        (table ? "In the same browser, choose Check export for the saved ID." :
+          "Paste the original ID into Saved export ID and choose Check export.") +
+        " Use GET only. Stop on uncertainty. Never repeat the POST to check.",
+      before: "Ask before downloading or running code. Run from the examples checkout at the linked revision, outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Use synthetic data only.",
+      ...(table ? { adapter: "node --test examples/react-admin-export/table/export.test.mjs" } : {}),
+      test: "node examples/react-admin-export/check.mjs",
+      expected: "The disposable SQLite check recovers 1,001 rows after a lost reply with one POST and four checks. It checks the shared worker, without rendering the UI.",
+      preview: "https://primitivesystemsdev.github.io/examples/retry/#grid",
+      review: "For the frozen posts sample, save the approved month and ID order, excluding pagination and visible rows. For changing data, freeze an authorized snapshot. Check ownership on every read and protect writes against CSRF.",
+    },
+  };
+}
+
+const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv"];
 
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
@@ -216,14 +236,15 @@ function splitOptions(input) {
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export or nicegui_invoice for a NiceGUI invoice match. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
       ...facts,
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
       exampleFor: label([...exampleNames], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. " +
-        "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. Otherwise returns the decision alone."),
+        "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. " +
+        "mui_x_csv (MUI X) and tanstack_table_csv (TanStack Table v8 with Express 5) need local_worker, calculation other and small jobSize. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
     additionalProperties: false,
@@ -236,6 +257,9 @@ const chooseWorker = {
       const result = choose(options.input);
       if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
         result.example = forecastExample(result.path);
+      if (result.path === "local_worker" && options.input.calculation === "other" && options.input.jobSize === "small" &&
+          (options.exampleFor === "mui_x_csv" || options.exampleFor === "tanstack_table_csv"))
+        Object.assign(result, gridExport(options.exampleFor === "tanstack_table_csv"));
       if (options.exampleFor === "fastapi_csv" && result.path === "database_queue" && options.input.calculation === "other") {
         result.nextCheck = "If a save is uncertain, check the exact original ID as its original owner and stop. " +
           "For a new synthetic trial, get approval, run the service test once on a disposable database and check that test_build_expire_and_stop passed without a skip.";

@@ -1748,6 +1748,75 @@ test("--init refuses to write through an existing directory link", { skip: proce
   assert.deepEqual(readdirSync(outside), []);
 });
 
+test("--local-sample retries the real 200-row export offline and leaves no files by default", (t) => {
+  const { script, log } = withHostedMock(t);
+  copyFileSync(new URL("./worker-crash.mjs", import.meta.url), join(dirname(script), "worker-crash.mjs"));
+  const scratch = tempDir(t);
+  const check = (result, stderr = "") => {
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1, exercise: "local-sample", hosted: false, rows: 200,
+      attempts: [42, 0], writes: 1, bytes: 1593,
+      sha256: "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179",
+    });
+    assert.deepEqual(readdirSync(scratch), []);
+    assert.equal(existsSync(log), false);
+  };
+  check(run(t, ["--local-sample"], script, scratch));
+
+  if (!["darwin", "linux"].includes(process.platform)) return;
+  const cwd = tempDir(t);
+  const file = join(cwd, "report.csv");
+  const save = () => spawnSync(process.execPath, [script, "--local-sample", "--save-csv", "report.csv"], {
+    cwd, env: { [tempKey]: scratch }, encoding: "utf8", timeout: 10_000,
+  });
+  check(save(), "Saved the verified offline CSV in the current directory.\n");
+  let csv = "id,total\n";
+  for (let i = 1; i <= 200; i++) csv += i + "," + 10 * i + "\n";
+  assert.deepEqual(readFileSync(file), Buffer.from(csv));
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+
+  writeFileSync(file, "keep");
+  const refused = save();
+  assert.equal(refused.status, 1, refused.stderr);
+  assert.equal(refused.stdout, "");
+  assert.equal(readFileSync(file, "utf8"), "keep");
+  assert.deepEqual(readdirSync(cwd), ["report.csv"]);
+  assert.equal(existsSync(log), false);
+});
+
+test("--local-sample withholds output if the worker reports the right digest for the wrong CSV", (t) => {
+  const { script, log } = withHostedMock(t);
+  const wrong = {
+    exits: [42, 0], writes: 1, rows: 200,
+    sha256: "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179",
+    csv: "id,total\n" + Array.from({ length: 200 }, (_, i) => (i + 1) + "," + (10 * (i + 1) + 1) + "\n").join(""),
+  };
+  assert.equal(Buffer.byteLength(wrong.csv), 1593);
+  writeFileSync(join(dirname(script), "worker-crash.mjs"), `console.log(JSON.stringify(${JSON.stringify(wrong)}));`);
+  const result = run(t, ["--local-sample"], script);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Could not verify/);
+  assert.equal(existsSync(log), false);
+});
+
+test("--local-sample rejects mixed commands and invalid CSV paths before starting either worker", (t) => {
+  const { script, marker, log } = withHostedMock(t);
+  const local = "--local-sample", hosted = "--run-free-sample", save = "--save-csv";
+  for (const args of [
+    [local, hosted], [hosted, local], [local, local], [local, "--json"], [local, "--separate-state"],
+    [local, save], [local, save, "dir/report.csv"], [local, save, canary], [local, save, "report.csv", hosted],
+  ]) {
+    const result = run(t, args, script);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, "");
+  }
+  assert.equal(existsSync(marker), false);
+  assert.equal(existsSync(log), false);
+});
+
 test("--help discloses what the hosted sample does", (t) => {
   const { script } = withHostedMock(t);
   const help = run(t, ["--help"], script).stdout.replace(/\s+/g, " ");

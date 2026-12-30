@@ -122,14 +122,21 @@ For a report that takes 15 minutes, first freeze the orders, payments and refund
 Use another staging database and a separate service. Leave the worker above on its original queue. A worker picks the oldest available job, so a different request ID won’t separate the two modes.
 
 1. Set up [the November constraint and validator](../next-postgres/README.md#run-a-15-minute-report-from-nextjs) in the new database and app. Stop before sending a request. Keep the edited `input.mjs` and its neighbour `month.mjs` in both builds. Keep `check-job-input.mjs` one level above `server/`. Rebuild Next.js after changing the allowed months.
-2. Give the [worker pool](SERVICE.md#run-a-long-report-on-a-closed-month) at least two connections and finite timeouts well below five minutes. Use the build command above. Set the new service’s **Start Command** to
+2. Copy [service.mjs](service.mjs) and [the November test](railway-november.test.mjs.template) from the same checkout into `postgres-worker/server/`. Save the test as `railway-november.test.mjs`. Add a [worker pool](SERVICE.md#add-your-pool) with at least two connections and finite timeouts well below five minutes.
+3. Run this **Build Command** locally from the app root before committing. Use it on the new service too. The test confirms a simulated November request and expects December to fail before lookup. It catches a missing November entry or the original unrestricted validator. It can’t verify the database constraint or that the orders are frozen.
+
+   ```sh
+   node --version && node --check postgres-worker/server/pool.mjs && node --check postgres-worker/server/service.mjs && node --test --test-concurrency=1 postgres-worker/server/route.test.mjs postgres-worker/server/railway-november.test.mjs
+   ```
+
+   Set the new service’s **Start Command** to
 
    ```sh
    exec node postgres-worker/server/service.mjs --closed-month
    ```
 
-3. Check for `Closed-month report worker polling.` before sending anything. If you see `Report worker polling.`, stop that service and check its start command.
-4. Send `{"id":"railway-november-closed","input":{"month":"2026-11"}}` once to `POST /reports` as `demo-alice`. To recover a lost reply, send that same body to `POST /reports/requests/confirm`. Expect 202 while pending or 200 when done. Check `GET /reports/railway-november-closed` for five orders and two exceptions.
+4. Check for `Closed-month report worker polling.` before sending anything. If you see `Report worker polling.`, stop that service and check its start command.
+5. Send `{"id":"railway-november-closed","input":{"month":"2026-11"}}` once to `POST /reports` as `demo-alice`. To recover a lost reply, send that same body to `POST /reports/requests/confirm`. Expect 202 while pending or 200 when done. Check `GET /reports/railway-november-closed` for five orders and two exceptions.
 
 Avoid deploying while a report is running. On SIGTERM the worker stops polling and lets the current pass finish. If the process is killed before it saves, a later claim can start over. Keep the same queue, request ID and frozen rows. Check the original request before taking further action.
 

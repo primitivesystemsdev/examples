@@ -186,9 +186,29 @@ Use a live, non-secret `viewKey` that changes with the session, account or membe
 
 Use this variant only when you can **freeze orders, payments and refunds for every account** in a month, including late arrivals. Each page reads a new snapshot. A date in the past or a disabled button can't guarantee that the data is final. For orders that can still change, keep the single-query example above well under five minutes.
 
-Start a fresh trial in a separate database. The demo requires a database named `primitive_worker_demo`. If that name is taken, use a fresh local PostgreSQL cluster. Point the app and both terminals at the same primary.
+**Fresh trial only.** If the worker or queue has been used, or you’re unsure, stop. Keep the original files and database and [check the original request](#check-an-existing-report-in-your-app). Use [one examples checkout](https://github.com/primitivesystemsdev/examples/tree/c8d3e55543e023c71a1035891998c3364999594a/examples) for either path below.
 
-Use one examples checkout for the whole trial. Keep the [app dependencies](#add-one-app-router-route) and skip the installers. Create a new `postgres-worker/` directory at the root of your app. Copy [check-job-input.mjs](../check-job-input.mjs) into it and [the worker folder](../postgres-worker/) into it as `server/`. Connect the route and the [November button](#lose-the-reply-on-purpose) as above. Leave both processes stopped until setup succeeds.
+**Fitted with First Worker 0.73.0.** For a new worker, follow [the route plan and approved setup](#add-one-app-router-route) through the two offline tests only. If you just did that, keep the untouched `postgres-worker/`. Don’t run setup again. Before connecting a database, compare the files from your app package root in Bash or Zsh.
+
+```sh
+(
+  set -e
+  examples="/absolute/path/to/checkout/examples"
+  cmp postgres-worker/check-job-input.mjs "$examples/check-job-input.mjs"
+  for file in demo.mjs input.mjs queue.mjs report.mts route.mjs schema.sql demo-orders.sql; do
+    cmp "postgres-worker/server/$file" "$examples/postgres-worker/$file"
+  done
+  test ! -e postgres-worker/server/month.mjs
+  test ! -L postgres-worker/server/month.mjs
+  printf '%s\n' 'Files match the checkout.'
+)
+```
+
+Stop unless you see **Files match the checkout.** This can’t prove the worker is unused. [Connect access](#connect-report-access) and copy the fitted templates only to the free paths printed by setup. Keep the generated imports and report path, including `/api/reports` if `/reports` is a page.
+
+**From the checkout instead.** Keep the [app dependencies](#add-one-app-router-route) and skip the installers. Create a new `postgres-worker/` directory at the root of your app. Copy [check-job-input.mjs](../check-job-input.mjs) into it and [the worker folder](../postgres-worker/) into it as `server/`. Connect the route and the [November button](#lose-the-reply-on-purpose) as above.
+
+Use a new local database named `primitive_worker_demo`. If that name is taken, use a fresh local PostgreSQL cluster. Point the app and both terminals at the same primary. Leave the app and worker stopped through step 2.
 
 1. From `postgres-worker/server/`, follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) through `demo-orders.sql` only. Keep those rows fixed. In `psql`, limit all writers to the queue’s exact encoding for November.
 
@@ -198,7 +218,7 @@ Use one examples checkout for the whole trial. Keep the [app dependencies](#add-
    ```
 
 2. In `server/` rename `input.mjs` to `month.mjs`. Keep `input.d.mts`. Copy [closed-input.mjs](closed-input.mjs) there as `input.mjs`. It starts with no allowed months. Uncomment `"2026-11",` for this trial. Both the route and worker use this file. A December save or confirmation now returns 400 before reaching the database. Confirmations for allowed months still check the original input.
-3. Build and start the Next.js app with the new validator. Follow the button exercise above through the `pending` confirmation. With only that request waiting, run `node demo.mjs work-closed-month` once in `server/`. Use **Check report** again. Expect **5 checked, 2 to review**. Never run the default worker on this queue.
+3. Build and start the Next.js app with the new validator. Skip database setup in the [button exercise](#lose-the-reply-on-purpose). Save once from the app and confirm `next-november` as the same owner, even after a lost reply. Only if that request is `pending` and alone in the queue, run `node demo.mjs work-closed-month` once in `server/`. Wait two seconds and use **Check report** again. Expect **5 checked, 2 to review**. Never run the default worker on this queue.
 
 For ongoing pickup, configure [the service with `--closed-month`](../postgres-service/SERVICE.md#run-a-long-report-on-a-closed-month) with at least two pool connections and bounded timeouts. Leave time to save within 30 minutes. The result must fit in 64 KiB.
 

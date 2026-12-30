@@ -1,0 +1,27 @@
+// Copy beside route.mjs for the November-only staging trial. No database.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { handleReportRequest } from "./route.mjs";
+
+test("closed-month trial confirms November and rejects December before lookup", async () => {
+  const id = "railway-november-closed";
+  const owner = "demo-alice";
+  const reads = [];
+  const pool = {
+    async query(sql, values) {
+      reads.push([sql.trim().split(/\s/, 1)[0], ...values]);
+      return { rows: [{ input: '{"month":"2026-11"}', status: "pending" }] };
+    },
+  };
+  const confirm = month => handleReportRequest(new Request("https://app.example/reports/requests/confirm", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id, input: { month } }),
+  }), owner, pool);
+
+  const waiting = await confirm("2026-11");
+  assert.equal(waiting.status, 202, "Enable November in the trial's input.mjs");
+  assert.equal(waiting.headers.get("location"), "/reports/" + id);
+  assert.equal((await confirm("2026-12")).status, 400, "Use the November-only trial validator");
+  assert.deepEqual(reads, [["SELECT", owner, id]]);
+});

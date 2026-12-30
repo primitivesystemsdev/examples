@@ -17,7 +17,7 @@ Repeat with only sharedPrivateDisk changed to true. Show both paths.
 - **Separate disks** → `database_queue`. [Keep the query beside the PostgreSQL primary](../examples/first-worker-package/README.md#bring-your-own-postgresql-query).
 - **Shared disk** → `local_worker`. [Try two saved requests with SQLite](first-worker.md#keep-a-worker-you-can-edit) and finish one after closing the terminal.
 
-Keep an existing queue if it already meets the deadline.
+Keep an existing queue if it already meets the deadline. Already have a `/reports` page? [Plan a monthly orders route in Next.js](#where-can-a-first-monthly-worker-add-a-route).
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
 
@@ -492,11 +492,45 @@ Check both calls in the tool history. If your client shows structured results, l
 
 The example pins its own CLI version. Use its commands together in an empty private folder. Review the download and generated code before running them. Save once, reopen that folder and confirm before pickup. Stop after the local comparison.
 
+**Would the saved forecast fit a hosted trial?** For the planner’s synthetic `demo-1` only, continue after `matchesSavedResult: true` with no `hostedTrialIssue`. If you may have submitted a hosted run, [check the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) instead.
+
+Review [check-answer.mjs](https://github.com/primitivesystemsdev/examples/blob/ae2432a1b9fc6d6d7e6c59286c8b613d10786ea9/examples/bring-a-job/check-answer.mjs). With permission, save the [raw file](https://raw.githubusercontent.com/primitivesystemsdev/examples/ae2432a1b9fc6d6d7e6c59286c8b613d10786ea9/examples/bring-a-job/check-answer.mjs) beside `forecast-worker/` without replacing anything. From that parent folder in Bash or Zsh, check the saved result offline with Node alone.
+
+```sh
+(
+  set -o pipefail
+  node forecast-worker/first-job/worker.mjs result-checked demo-1 < forecast-worker/sample.json |
+    node ./check-answer.mjs forecast-worker/review forecast-worker/sample.json
+)
+```
+
+Expect exit 0, `"job":"measure"`, `"inlineBytes":54` and `"timeoutSeconds":30`. Stop on any difference. This checks the saved bytes against the local comparison. It doesn't rerun the calculation or upload anything.
+
+If your job needs live rows or private disk, keep it with your app. Otherwise [preview the forecast bundle and check a one-cent budget](../examples/bring-a-job/README.md#check-the-npm-forecast) before signing up. The estimate sets no spending cap. Get separate approval for upload and for a paid run.
+
 For your own job, [check the seven fields](../examples/worker-planner/README.md#choose-where-a-job-runs). Keep an existing queue that meets the deadline. Leave quick, cancellable work inline. If both processes can write to the same private directory on one machine’s persistent disk, try a local worker.
 
 Unsure whether the data is sensitive? Repeat the original **Save** call with `data` set to `unknown`. Expect a database queue. Check with a synthetic job that only its owner can read the result.
 
 To disconnect, remove only the entry you added and start a fresh session.
+
+### Where can a first monthly worker add a route?
+
+Your Next.js 16 TypeScript app already serves an orders page at `/reports`. Where can customers request a monthly export?
+
+**Already tried saving, or unsure?** Stop here and [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Keep any existing `postgres-worker/` or queue that meets the deadline.
+
+For a new worker, check that your [Worker Planner 1.4.0](../examples/worker-planner/README.md#connect-worker-planner-140) connection lists `exampleFor`. Use your server name. Copilot may send the prompt and result to a model, so keep these sample facts.
+
+```text
+Call only choose_worker_placement on worker_planner, once. Don't read files or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"unknown","data":"sensitive","exampleFor":"nextjs_monthly"}
+Show path and nextReport.plan, then stop.
+```
+
+Expect `database_queue` and a command. The planner hasn’t read your app.
+
+**Check the app separately.** If you approve downloading and running First Worker, use the [monthly report plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs) in the app package. It reads file names and writes no project files. With `/reports` taken, look for `PLAN_API_REPORTS` and review `/api/reports`. Stop on a refusal, error or existing worker. Creating templates needs separate approval.
 
 ### Size two CSV exports in Copilot CLI
 

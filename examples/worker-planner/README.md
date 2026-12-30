@@ -25,9 +25,43 @@ Connecting is optional. Choose one setup and review each call. Your model provid
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.3.1 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [run the offline example](#try-a-90-second-report-before-connecting). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+- [Manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) lists the npm package and desktop bundle separately. Check the version of the one you use.
+
+## Connect Worker Planner 1.4.0
+
+For a monthly Next.js report, use the [unsigned 1.4.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.4.0)
+or [build from source](#build-from-source). Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/server.mjs)
+and [helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/connect.mjs)
+first. Follow your installation policy. Start in a private directory on the
+client machine with Bash or Zsh, curl, shasum, unzip and Node 22.24.0+.
+
+```sh
+(
+  set -e
+  umask 077
+  mkdir worker-planner-1.4.0 || exit 1
+  cd ./worker-planner-1.4.0 || exit 1
+  file=primitive-worker-planner-1.4.0.mcpb
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
+    https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.4.0/primitive-worker-planner-1.4.0.mcpb
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.4.0/examples/worker-planner/connect.mjs
+  printf '%s\n' \
+    'd12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6  primitive-worker-planner-1.4.0.mcpb' \
+    '74ee325999a0a5d4b6269118c4b994a10415c07c96103e8449532b1bbd33cad0  connect.mjs' | shasum -a 256 -c - >&2 || exit 1
+  unzip -qn "$file"
+  node connect.mjs claude
+)
+```
+
+Stop on any error. The last command prints `mcpServers` JSON without starting
+a server or changing settings. If your client accepts this format, review the
+`worker-planner-1.4.0/server.mjs` path before configuring one entry. Keep any
+old folder intact. Start a new session and check for `exampleFor` before
+[trying the monthly call](#plan-a-monthly-report-in-nextjs). Use the smoke
+check below only with its matching 1.3.1 download.
 
 ## Use the desktop bundle
 
@@ -232,15 +266,17 @@ The recipe [filters the two planner tools](https://github.com/aaif-goose/goose/b
 
 A report takes 90 seconds. The request times out after 10. The report reads live orders, the web host has temporary storage and there’s no queue. Where should you save the request?
 
-You can check from the terminal without a model or an editor change. Start with [MCPorter 0.20.1](https://github.com/openclaw/mcporter/tree/v0.20.1) with Node 24 or newer and the [verified files](#get-the-files). [OpenClaw’s MCPorter skill](https://github.com/openclaw/openclaw/blob/d934de53e56341668599b605d857d6d532c8cb7d/skills/mcporter/SKILL.md) uses the same CLI.
+You can check from the terminal without a model or an editor change. Start with [MCPorter 0.20.1](https://github.com/openclaw/mcporter/tree/v0.20.1) with Node 24 or newer and a verified copy of Worker Planner. [OpenClaw’s MCPorter skill](https://github.com/openclaw/openclaw/blob/d934de53e56341668599b605d857d6d532c8cb7d/skills/mcporter/SKILL.md) uses the same CLI.
 
-From the private `worker-planner-1.3.1` folder, create a new file. Stop on any error. Keep it outside your project.
+For a monthly Next.js report, start in the [verified `worker-planner-1.4.0` folder](#connect-worker-planner-140). For the seven labels below, you can also use the [original `worker-planner-1.3.1` folder](#get-the-files). Create a new file outside your project. Stop on any error.
 
 ```sh
 (umask 077 && set -C && node connect.mjs mcporter > planner.mcporter.json)
 ```
 
-Review the file. Expect one server named `worker_planner`, the absolute Node and server paths in `command`, `lifecycle` set to `ephemeral` and both tools under `allowedTools`. Keep [`imports: []` and the explicit `--config`](https://github.com/openclaw/mcporter/blob/v0.20.1/docs/config.md#config-resolution-order) together so MCPorter skips your editor and other server settings. The call starts Node with access to your environment. Use a trusted shell without secrets and approve the command first. Send only the seven labels.
+Review the file. Expect one server named `worker_planner`, the absolute Node and server paths in `command`, `lifecycle` set to `ephemeral` and both tools under `allowedTools`. Keep [`imports: []` and the explicit `--config`](https://github.com/openclaw/mcporter/blob/v0.20.1/docs/config.md#config-resolution-order) together so MCPorter skips your editor and other server settings. The call starts Node with access to your environment. Use a trusted shell without secrets and approve the command first. Use the seven labels below for a placement decision.
+
+**First monthly report in Next.js 16?** If you’ve already tried saving it, [check the original report](../next-postgres/README.md#check-an-existing-report-in-your-app) and skip planning. With 1.4.0, add `"exampleFor": "nextjs_monthly",` after the opening brace in the JSON below. Expect `database_queue`. Read `nextReport.recovery` first and compare `nextReport.plan` with [the route check](#plan-a-monthly-report-in-nextjs). Stop for approval before running that command.
 
 ```sh
 mcporter --config ./planner.mcporter.json call worker_planner.choose_worker_placement --output json --args - <<'JSON'
@@ -357,7 +393,7 @@ Send the labels only. Keep your code and data out of the conversation. [Check cu
 
 Already tried saving? Keep the original database and [check the report in your app](../next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Skip setup. If your queue meets the deadline, keep using it.
 
-For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. The [1.4.0 source build](#build-from-source) supports it. Ask for one call with these facts. Omit `includeExample`.
+For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. Use the [1.4.0 download](#connect-worker-planner-140) or [build from source](#build-from-source) for this option. Ask for one call with these facts. Omit `includeExample`.
 
 ```json
 {

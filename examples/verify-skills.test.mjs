@@ -40,7 +40,9 @@ const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref152 = "34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8";
 const ref153 = "815a9e4f5939ffeb3825eea5676e4802809ea7ad";
-const guide153 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide153 = name => name === "first-fastapi-worker"
+  ? new URL("./fixtures/" + name + "-1.53.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide152 = name => ["first-fastapi-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.52.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -1129,8 +1131,21 @@ test("the two FastAPI invoice setups run the same private download check", () =>
   assert.ok(demo.includes("wheel=" + wheel) && demo.includes(hash));
   assert.ok(demo.includes("invoice-demo --invoice-csv"));
   assert.equal(demo.split("python3 -EsB -m unittest -v check_invoice_csv").length - 1, 2);
-  const router = guide.split("#### Generate the router from a wheel")[1].split("report_jobs --app-jobs")[0];
+  const previous = readFileSync(guide153("first-fastapi-worker"), "utf8");
+  const router = previous.split("#### Generate the router from a wheel")[1].split("report_jobs --app-jobs")[0];
   assert.ok(router.includes("wheel=" + wheel) && router.includes(hash));
+});
+
+test("the FastAPI sales guide checks the edited function with its own known answer", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const router = guide.split("#### Generate the router from a wheel")[1].split("#### Finish one approved report")[0];
+  const wheel = "primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl";
+  assert.ok(router.includes("python-worker-6113f6e8/" + wheel));
+  assert.ok(router.includes("wheel=" + wheel));
+  assert.ok(router.includes("026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37ed2"));
+  assert.ok(router.includes("report_jobs --app-jobs"));
+  assert.ok(router.includes("from report_jobs.test_jobs import check_calculation"));
+  assert.ok(router.includes('check_calculation(Sales, {"amounts":[17,23]}, {"total":40})'));
 });
 
 test("check the FastAPI router source separately from installed GitHub copies", t => {
@@ -1149,6 +1164,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide153("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide152("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);

@@ -998,7 +998,7 @@ Using Docker? [Keep the queue on a volume](../skills/first-node-csv-worker/SKILL
 
 Using Kiro IDE? [Import just the Node guide from GitHub](#import-the-node-guide-in-kiro-ide).
 
-Using Factory Droid? [Pin the guide in your project manifest](#pin-the-node-guide-in-packagejson).
+Using Factory Droid? [Install the quickstart plugin and recover an invoice](factory-droid.md) or [pin the standalone Node guide in your project manifest](#pin-the-node-guide-in-packagejson).
 
 Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
 

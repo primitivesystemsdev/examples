@@ -11,10 +11,19 @@ When the report can take longer than the chat request, save the approved job and
 | Mastra agent calling a native tool | [Mastra tool](../examples/own-function/mastra/README.md) |
 | OpenAI Agents SDK approval pause | [OpenAI Agents forecast](../examples/openai-agents-forecast/README.md) |
 | LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
+| AgentOS tool that needs a first worker | [AgentOS stock forecast](#try-a-first-worker-with-agentos) |
 
-Lost the reply? [Check for saved work](#did-the-lost-reply-save-work) first.
+**Already sent a request or unsure?** [Check the original job](#did-the-lost-reply-save-work) before setup. For a new job, [check where it can run](first-worker.md#where-should-a-90-second-report-run). A local queue needs one private, persistent directory that the app and worker share on the same machine.
 
 **Did the poll and webhook both say the response finished?** [Queue one approved forecast](../examples/openai-agents-forecast/README.md#queue-one-forecast-after-a-responses-api-completion). From the repository root, run `node --test examples/openai-agents-forecast/after-response.test.mjs` to replay both deliveries locally. Expect one saved job. Your app still has to check the owner's approval.
+
+## Try a first worker with AgentOS
+
+[Save a stock forecast](../examples/agentos-forecast/README.md), close the session and run the job separately. A later session can read the answer. The demo runs on your machine without a model or API key.
+
+Once `check` succeeds, [review the same forecast for a hosted worker](../examples/agentos-forecast/README.md#review-the-same-forecast-for-a-hosted-worker). Compare it locally and check the estimate before you decide whether to deploy.
+
+If your disk disappears between requests, save the request and owner in a database. If the forecast needs live tables, use a worker with database access. A Primitive job can only use the snapshot you send.
 
 ## What belongs in the request
 
@@ -33,6 +42,7 @@ Use the original app, storage, job ID and exact input. Check the owner's current
 - **Mastra** can submit on the first call. Check the original dispatch record before calling the tool again with that revision. If the record is missing or uncertain, stop and reconcile it first.
 - **OpenAI Agents** can [check the original job](../examples/openai-agents-forecast/README.md#check-the-original-job) with a fresh agent. `not_found` can also mean access was denied.
 - **LangGraph.js** calls `readJobStatusChecked` with the [original ID and bytes](../examples/own-function/langgraph/README.md#when-a-check-stops). Rerun the demo only if `latency-1.input.json` remains.
+- **AgentOS** forecast users can run `node forecast.mts check` in the original folder. `unknown` can also mean the queue is missing or unreadable.
 
 Outside Chat, `pending` means the job is saved. Let the worker finish and don't resubmit. `succeeded` has the result. Other statuses don't prove that nothing was saved. After a worker timeout, wait for it to stop, then check before rerunning.
 

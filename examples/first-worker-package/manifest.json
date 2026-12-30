@@ -1,13 +1,17 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.76.0",
+  "version": "0.77.0",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
-  "description": "Node.js background workers for slow reports on PostgreSQL or SQLite. CSV export, CSV import, Next.js, TanStack Start, Nuxt, Fetch, SvelteKit dev, OpenCode and a local MCP planner. After install, try npx --offline @primitivesystemsdev/first-worker --where --demo csv",
+  "description": "Node.js background workers for reports on PostgreSQL or SQLite. CSV export, CSV import, Next.js, Fastify, TanStack Start, Nuxt, Fetch, SvelteKit dev, OpenCode and an MCP planner. Try npx --offline @primitivesystemsdev/first-worker --where --demo csv",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "mcp", "sveltekit", "nuxt"],
+  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "mcp", "sveltekit", "nuxt", "fastify"],
   "type": "module",
   "exports": {
     "./server": "./opencode/job-input/index.js",
+    "./fastify": {
+      "types": "./examples/first-worker-package/fastify/index.d.mts",
+      "default": "./examples/first-worker-package/fastify/index.mjs"
+    },
     "./nuxt": "./examples/first-worker-package/nuxt/index.mjs",
     "./sv": "./examples/own-function/sv/index.mjs",
     "./*": "./*"
@@ -38,6 +42,8 @@
     "skills/primitive-period-report/SKILL.md",
     "skills/primitive-period-report/orders.mts",
     "skills/primitive-period-report/november.json",
+    "examples/first-worker-package/fastify/index.mjs",
+    "examples/first-worker-package/fastify/index.d.mts",
     "examples/first-worker-package/nuxt/index.mjs",
     "examples/first-worker-package/nuxt/server.js",
     "examples/first-worker-package/nuxt/server.d.ts",

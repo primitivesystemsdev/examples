@@ -50,8 +50,10 @@ const tanstackRoute = "examples/tanstack-postgres/reports.$.ts";
 const nextjs = ["route.ts", "client.ts", "NovemberReport.tsx"];
 const nextSource = name => "examples/next-postgres/" + name;
 const plugin = "opencode/job-input/index.js";
+const fastify = "examples/first-worker-package/fastify/index";
 const files = [
   plugin,
+  fastify + ".mjs", fastify + ".d.mts",
   ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
   cli, "examples/try-function.mjs", "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts", "examples/function-save-text.mjs",
@@ -88,6 +90,7 @@ assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
 assert.deepEqual(pkg.exports, {
+  "./fastify": { types: "./" + fastify + ".d.mts", default: "./" + fastify + ".mjs" },
   "./nuxt": "./examples/first-worker-package/nuxt/index.mjs", "./sv": "./examples/own-function/sv/index.mjs",
   "./server": "./" + plugin, "./*": "./*",
 });
@@ -147,14 +150,27 @@ try {
   // Optional integrations do not install their frameworks.
   run(process.execPath, "--input-type=module", "-e", `
     import assert from "node:assert/strict";
+    import firstWorker from "@primitivesystemsdev/first-worker/fastify";
     import addon from "@primitivesystemsdev/first-worker/sv";
     import { existsSync } from "node:fs";
+    assert(!existsSync("node_modules/fastify"));
+    assert.equal(typeof firstWorker, "function");
+    assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/fastify"),
+      import.meta.resolve("@primitivesystemsdev/first-worker/${fastify}.mjs"));
     assert(!existsSync("node_modules/nuxt"));
     assert.equal(addon.id, "first-worker");
     assert(!existsSync("node_modules/sv"));
     for (const path of ["examples/first-worker.mjs", "worker-pilot/replay.mjs", "package.json"]) {
       assert(existsSync(new URL(import.meta.resolve("@primitivesystemsdev/first-worker/" + path))));
     }
+  `);
+  // Resolve the types condition without loading declarations or installing a compiler.
+  run(process.execPath, "--conditions=types", "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { existsSync } from "node:fs";
+    const types = import.meta.resolve("@primitivesystemsdev/first-worker/fastify");
+    assert.equal(types, import.meta.resolve("@primitivesystemsdev/first-worker/${fastify}.d.mts"));
+    assert(existsSync(new URL(types)));
   `);
   // Register the installed OpenCode plugin with a host that offers only tool registration.
   run(process.execPath, "--input-type=module", "-e", `
@@ -228,6 +244,7 @@ try {
   // From here on, any command that loads the optional plugin exits 97 and fails its check.
   writeFileSync(join(dir, "node_modules", pkg.name, plugin), "process.exit(97);\n");
   const bin = join(dir, "node_modules/.bin/primitive-first-worker");
+  assert.equal(realpathSync(bin), realpathSync(join(installedRoot, cli)));
   const result = JSON.parse(run(bin, "--json"));
   assert.equal(result.csvsEqual, true);
   assert.deepEqual(result.cases.map(c => [c.requestId, c.records, c.rows]), [

@@ -356,6 +356,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |
 | Check an Excel workbook in the background | [Match orders to split deliveries after the workbook is replaced](examples/workbook-receipts/README.md) |
 | Did a GraphQL mutation run after a 504? | [Recover a cut plan with Apollo Client and a separate worker](examples/graphql-cut-plan/README.md) |
+| An approved build in Fastify 5 | [Save it and check the result after a restart](examples/fastify-report/README.md#save-an-approved-build-report) with a bodyless POST and GET |
 | Process an upload in Fastify 5 | [Save a JSON manifest](examples/fastify-report/README.md) or [accept a multipart CSV](examples/fastify-report/README.md#upload-a-csv-from-a-form) and download the report after restart |
 | A webhook sender missed your 202 | [Check a paid order after a retry](examples/paid-order-retry/README.md) and reject a changed amount under the same delivery ID |
 | Queue a report from a Probot handler | [Distinguish a redelivery from closing the same issue again](examples/probot-webhook/README.md) |

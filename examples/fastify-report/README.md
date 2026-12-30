@@ -6,6 +6,9 @@ adds up the change and lists the five largest increases. This tiny calculation
 can run inline. Use the worker pattern when the real calculation should
 finish after the HTTP request ends.
 
+**Already have the approved manifest?** [Use the Fastify plugin](#save-an-approved-build-report)
+and check the result at the same URL after a restart.
+
 Need a CSV? [Export the saved increases](#export-a-utf-8-csv) after step 4.
 You can skip the download checks.
 
@@ -320,6 +323,91 @@ Run the synthetic tests from `examples/fastify-report` in the checkout.
 ```sh
 node --test recover-upload.test.mjs
 ```
+
+## Save an approved build report
+
+The build service already has the manifest and permission to run a report.
+An engineer clicks **Save**, closes the tab and comes back after a deploy.
+Give them one URL where they can check the original result. They shouldn't
+have to upload the manifest again.
+
+[approved.mjs](approved.mjs) registers the Fastify 5 plugin on `/builds`.
+It uses a synthetic session and calls the routes in memory. It never
+listens on a port. Try this on a Mac or Linux machine with a private,
+persistent local disk, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+From `examples/fastify-report` in a checkout, review the script, then run
+these steps once in a fresh directory.
+
+```sh
+recipe=$(pwd -P) &&
+mkdir -m 700 "$HOME/approved-build" &&
+cd "$HOME/approved-build" &&
+cp "$recipe/approved.mjs" "$recipe/sizes.json" . &&
+cp "$recipe/src/report.ts" report.mts &&
+printf '%s\n' '{"private":true,"type":"module"}' >package.json &&
+npm install --save-exact --ignore-scripts --workspaces=false --no-fund --no-audit fastify@5.12.10 @primitivesystemsdev/first-worker@0.77.0 &&
+node node_modules/.bin/primitive-first-worker --init --from './report.mts#compareBuilds'
+```
+
+Inspect the generated route and worker. Run the next command only for a
+new trial. It discards the reply to `POST /builds/report`, closes the app
+and starts a new one. A bodyless `GET /builds/report` should see `pending`.
+
+```sh
+node approved.mjs save
+```
+
+**Already tried to save?** Reopen the original directory and check there.
+Keep `sizes.json`, `report.mts` and the generated `first-job/` together.
+Changing the input creates a conflict. If the check fails, stop and verify
+the original files and access before taking any further action.
+
+```sh
+cd "$HOME/approved-build" &&
+node approved.mjs check
+```
+
+If it says `pending`, run the checked worker in a separate process, then
+ask the app again. Skip the worker when the report has already succeeded.
+
+```sh
+cd "$HOME/approved-build" &&
+node first-job/worker.mjs work-checked build-1 < sizes.json &&
+node approved.mjs check
+```
+
+The original input gives `"deltaBytes":800`. The worker also computed a
+list of filenames. The route returns only the number. The example checks
+that another viewer can't read it and that losing access while preparing
+the answer also blocks the read.
+
+### Mount the plugin in an existing app
+
+[The TypeScript adapter](mount.mts) keeps the build ID in the URL.
+Copy it beside `first-job/` if your report returns the same shape.
+Register it inside your authenticated Fastify scope.
+
+```ts
+import buildReports from "./mount.mts"
+
+await app.register(buildReports, {
+  prefix: "/builds",
+  sessionOwner,
+  readableBuild,
+  allowSave
+})
+```
+
+For build `release-42`, POST once to `/builds/release-42/report`.
+If the reply is lost, GET that URL even after `release-43` arrives.
+Your app provides the three functions. `sessionOwner` identifies the
+current viewer. `readableBuild` loads the authorized record for the
+viewer and build ID. `allowSave` must explicitly approve a submission.
+Verify the session and the viewer's access to that revision on every
+lookup. For a save, check approval and CSRF protection too. Load a globally unique key
+and the frozen input bytes from the server. The caller sends neither.
+Run the web app and worker on the same persistent local disk. Keep that
+disk through deploys. For separate machines, [use PostgreSQL instead](../postgres-report/README.md).
 
 ## Connect your app
 

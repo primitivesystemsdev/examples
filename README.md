@@ -1,23 +1,29 @@
 # Primitive Systems · Background workers for web apps
 
-Your customer asks for a CSV, closes the tab and comes back later. The worker saved the file, then crashed before it could say so. Will a retry make a second copy?
+Need a 90-second report to finish after the tab closes? Keep a queue that meets the deadline.
 
 > [!IMPORTANT]
 > **Already sent a request?** [Check the original job](#already-sent-a-request) before running setup or trying again.
 
-[Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/) or try the same experiment locally with SQLite. The browser simulation stays in memory. The local check uses synthetic data and temporary files.
+Choose one command in an empty private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Ask before downloading.
 
-In an empty folder, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. [Review the package](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) and run only if you approve the download.
+**No queue yet?** [Try an in-memory browser demo](https://primitivesystemsdev.github.io/examples/retry/) or [simulate a crash](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) with temporary SQLite files.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.72.0 --json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --json
 ```
 
-**Look at `records`.** Reusing the request ID leaves one record. A new ID leaves two, even though the CSVs match. The worker exits with 42 after saving and 0 on retry.
+Check `records` after retry. Reusing the ID leaves one record. A new ID leaves two. Private persistent disk on one machine? [Use your function](examples/first-worker-package/README.md#create-the-worker) or [try the ZIP](examples/own-function/quick-report.md).
 
-**The retry demo is temporary.** If your app and worker share a private, persistent disk on one machine, [save a request for your own TypeScript function](examples/first-worker-package/README.md#create-the-worker) or [try the report ZIP without npm](examples/own-function/quick-report.md). Close the terminal and finish the same request in a new one.
+**Shared PostgreSQL primary?** [Read live orders in a worker](examples/first-worker-package/README.md#start-a-postgresql-worker). Ask before creating `postgres-worker/`. Setup needs no database.
 
-[Add a first worker to your app](docs/first-worker.md) · [Try a monthly report in Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Try Python and FastAPI](AGENTS.md#python-and-fastapi)
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --init --postgres
+```
+
+Review the files. Run `node --test postgres-worker/server/route.test.mjs` offline. The disposable PostgreSQL 17 trial flags two of five orders.
+
+[First worker](docs/first-worker.md) · [Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Python and FastAPI](AGENTS.md#python-and-fastapi)
 
 <details>
 <summary>Where should a 90-second report run?</summary>
@@ -29,7 +35,7 @@ Save the ID, owner and input before returning HTTP 202 with a status URL. Check 
 [Change the sample answers](https://primitivesystemsdev.github.io/examples/where/#stateless) or run this check in the same empty folder. It reads no app code and starts no jobs.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.72.0 --where --demo forecast
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --where --demo forecast
 ```
 
 The sample returns `compare_hosted`. The app has no queue or shared disk. It can save a small snapshot and run a standalone TypeScript calculation without network or file access.

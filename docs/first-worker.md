@@ -1,30 +1,48 @@
 # How do I add a first background worker to a web app?
 
-A customer closes the tab before your slow export finishes. Save the request with its owner and a stable ID, then return HTTP 202. Let a worker build the file. Check the owner before showing the result.
+**Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
 
-**Already sent a request, or not sure?** Skip setup and check the original request. [Find the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
+Keep a queue that meets your deadline. For a first worker, can the app and worker write to a private directory on one machine’s persistent disk?
 
-- **Scheduled work.** Check [node-cron](#did-my-node-cron-task-save-the-request) or [Node-RED after a restart](../node-red/README.md#which-export-needs-attention-after-a-restart).
-- **Hosted trial.** [Check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply), [read its records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) or [verify the downloaded CSV](hosted-export.md#check-a-browser-download-after-expiry).
-- **Older starter.** [Recover the CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
+- **No.** Skip SQLite. [Use PostgreSQL for live queries](#preview-a-live-query) or [compare hosts for a small standalone calculation](#where-should-a-90-second-report-run).
+- **Yes.** Try your function below, a [sample report](#start-a-report-inside-your-app-without-cloning), [invoice](#start-without-a-function) or [Python worker](#try-a-python-worker).
 
-**Starting fresh?**
+For SQLite use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. In the package with your pure function and synthetic `sample.json`, substitute your path and export. Skip setup if `first-job/` exists or you haven’t approved the download.
 
-- **Browser simulation.** [Compare both retries after a crash](https://primitivesystemsdev.github.io/examples/retry/). The same ID leaves one record and a new ID leaves two.
-- **Local SQLite worker.** [Test that crash on your machine](../examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) with one npm command.
-- **Your own function.** [Run a TypeScript report in your app](#start-a-report-inside-your-app-without-cloning). No function yet? [Start with an invoice worker](#start-without-a-function) or [try Python](#try-a-python-worker).
-- **CSV worker.** [Queue two exports and finish just November](#keep-a-worker-you-can-edit) on one machine with private, persistent storage.
-- **Result page.** Read the saved status URL with the customer’s current session. [Download the CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker). For an open tab, [use server-sent events in Node](../examples/invoice-http/EVENTS.md) or [compare polling, SSE and WebSockets in FastAPI](../python/forecast_events/README.md).
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.75.0 --init --from './src/report.mts#buildReport'
+```
 
-**Optional hosted trial.** This starts a real job on shared capacity. If synthetic data is enough and you have approval, [export 200 rows](hosted-export.md#run-one-hosted-export-in-your-browser) in one free job.
+Follow the printed `demo-1` steps through `result-checked`. SQLite keeps the request and answer in `first-job/requests.sqlite`.
 
-**Have the examples checkout?** From its root, run the [invoice example](../examples/invoice-job/README.md) locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+**Lost the `demo-1` reply?** Stop. From the original package and disk, run only `node first-job/worker.mjs confirm demo-1 < sample.json` with unchanged input.
+
+After verifying the answer, [connect the route](#return-202-from-a-node-route). Save the owner, stable ID and input before returning HTTP 202. Recheck access before serving the result.
+
+<details>
+<summary>Scheduled jobs, hosted trials and older starters</summary>
+
+- [node-cron](#did-my-node-cron-task-save-the-request) · [Node-RED](../node-red/README.md#which-export-needs-attention-after-a-restart) · [Older CSV worker](#save-a-csv-from-an-older-starter)
+- [Recover a trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) · [Read its records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) · [Verify a download](hosted-export.md#check-a-browser-download-after-expiry)
+- With approval, [export 200 synthetic rows](hosted-export.md#run-one-hosted-export-in-your-browser) in one free hosted job on shared capacity.
+
+</details>
+
+<details>
+<summary>Crash tests, CSVs and result pages</summary>
+
+- Retry [in the browser](https://primitivesystemsdev.github.io/examples/retry/) or [locally with SQLite](../examples/first-worker-package/README.md#test-a-crash-without-creating-a-project). Reusing the ID leaves one record. Changing it leaves two.
+- [Finish just November](#keep-a-worker-you-can-edit) · [React download](https://github.com/primitivesystemsdev/vite-react-csv-worker) · [Node server-sent events](../examples/invoice-http/EVENTS.md) · [FastAPI polling, SSE and WebSockets](../python/forecast_events/README.md)
+
+From the checkout root, run the [invoice example](../examples/invoice-job/README.md).
 
 ```sh
 node examples/invoice-job/first-report.mjs
 ```
 
-Alice and Bob both request `november`. Bob loses the reply and checks the same request. He gets 7 cents, Alice gets 250 and changing Bob’s input gets HTTP 409. The example uses synthetic owners and deletes its temporary queues.
+Both owners request `november`. Bob recovers 7 cents, Alice gets 250 and changed input gets HTTP 409. The demo deletes its temporary queues.
+
+</details>
 
 ## Try the report in your app
 

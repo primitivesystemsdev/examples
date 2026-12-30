@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-diEo5QlcSTndPgOZp2EvhZqjQvyrVvUeAb0P9U9UahE='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-bdQoBVxMonysTkkYjWLsivTZ7npAZ/9hEAmvbKHozbI='; script-src 'sha256-DcBsB8o6Rs1Ba5eQLU92hXErishiw478yepw3eblMdo='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -149,7 +149,7 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         </div>
         <div class="selection">
           <strong id="data-name">Six example reports</strong>
-          <button type="button" id="use-sample">Reset example</button>
+          <button type="button" id="use-sample">Reset to six reports</button>
         </div>
       </section>
       <p id="error" role="alert" hidden></p>
@@ -176,6 +176,8 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         </details>
         <p id="save-unavailable" hidden>CSV download is unavailable in this browser. <a href="https://github.com/primitivesystemsdev/examples/blob/main/worker-pilot/README.md#when-does-each-export-start">Save the schedule from a terminal</a>.</p>
       </section>
+      <p><button type="button" id="use-exports" aria-describedby="exports-note">Show three exports</button>
+        <span id="exports-note">With two slots, the third export waits 6 s and runs for 18 s. Change the deadline from 24 to 23.999 s to see it miss by 1 ms.</span></p>
       <details id="editor">
         <summary>Use your own timings</summary>
         <div>
@@ -457,6 +459,7 @@ const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
 const VISIBLE_JOBS = 10;
 const REVOKE_DELAY_MS = 40_000;
+const threeExports = [[0, 18_000], [6000, 18_000], [12_000, 18_000]];
 
 const byId = (id) => document.getElementById(id);
 const [slotsInput, secondsInput, timingsInput] = ['slots', 'seconds', 'timings'].map(byId);
@@ -630,7 +633,8 @@ function refresh() {
   byId('save-csv').textContent = ready
     ? `Save ${usingCustom ? 'your' : 'the example'} schedule (${plural(activeRows.length, 'job')})`
     : 'Save worker-schedule.csv';
-  const sample = ready && !usingCustom;
+  // The agent command replays the six reports.
+  const sample = ready && !usingCustom && activeRows !== threeExports;
   byId('agent').hidden = !sample;
   // Once each job can start immediately, more slots cannot improve the example.
   byId('agent-prompt').textContent = sample
@@ -647,11 +651,13 @@ function setTrace(rows, custom, message = '', observed = null) {
   byId('trial').value = '';
   activeRows = rows;
   usingCustom = custom;
+  const fromExports = rows === threeExports;
   observedLog = observed;
   cachedFit = null;
-  byId('data-name').textContent = custom ? 'Your timings' : 'Six example reports';
+  const example = fromExports ? 'Three exports' : 'Six example reports';
+  byId('data-name').textContent = custom ? 'Your timings' : example;
   timingsInput.setAttribute('aria-invalid', String(custom && !rows && message !== pending));
-  byId('intro').hidden = custom;
+  byId('intro').hidden = custom || fromExports;
   showMessage('trace-error', message);
   refresh();
 }
@@ -660,6 +666,13 @@ function useSample() {
   slotsInput.value = '2';
   secondsInput.value = '60';
   setTrace(parseTrace(demoTrace), false);
+}
+
+// Leaves any draft in the timings box, as useSample does.
+function useThreeExports() {
+  slotsInput.value = '2';
+  secondsInput.value = '24';
+  setTrace(threeExports, false);
 }
 
 function useCustom() {
@@ -728,10 +741,16 @@ fitButton.addEventListener('click', () => {
   byId('verdict').focus();
 });
 byId('use-sample').addEventListener('click', useSample);
+byId('use-exports').addEventListener('click', () => {
+  useThreeExports();
+  byId('verdict').focus();
+});
 byId('use-custom').addEventListener('click', useCustom);
 timingsInput.addEventListener('input', () => usingCustom && setTrace(null, true, pending));
 
-useSample();
+// Compared once at load. The fragment is never parsed, stored or shown.
+if (location.hash === '#three-exports') useThreeExports();
+else useSample();
 byId('interactive').hidden = false;
 </script>
 </body>

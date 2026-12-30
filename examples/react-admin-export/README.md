@@ -6,6 +6,8 @@ If the export fits in one short request, keep React-admin's [built-in export](ht
 
 Using MUI X instead? [Export all 1,001 posts from a five-row Community grid](mui/README.md) with the same server and worker.
 
+Using TanStack Table v8? [Export every matching row with server-side pagination](table/README.md) and recover the original CSV after the filters change.
+
 ## Try it in a checkout
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the synthetic calculation](posts.mjs) and [the check](check.mjs), then run from the repository root.
@@ -15,6 +17,12 @@ node examples/react-admin-export/check.mjs
 ```
 
 Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response and creates a fresh client. It checks that reversing the sort can't retrieve the original export, restores the original sort and starts one worker in another process. The final read gets every row in descending ID order. October and another account’s November export stay pending. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
+
+## Try it without a checkout
+
+**Already ran the ZIP’s save step?** Run `node demo.mjs read` in the original folder. Keep `first-job/` on the same disk.
+
+For a fresh trial, [download `react-admin-export.zip` and `SHA256SUMS`](https://github.com/primitivesystemsdev/examples/releases/tag/react-admin-export-be95466f). Verify the ZIP and follow the README inside. After a one-time npm setup, the terminal demo simulates a five-row page. Save once, close the terminal, then reopen it to check the request and run the worker. The final read verifies all 1,001 matching posts in descending ID order.
 
 ## Wire it into an app
 

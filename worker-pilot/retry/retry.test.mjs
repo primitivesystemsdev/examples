@@ -179,9 +179,15 @@ test("switching grid pages changes only the page download, reopening an ID resto
   }
 });
 
-test("synthetic totals and a checked export offer the same files with distinct evidence", async () => {
+test("synthetic totals and a checked export offer the same calculation with distinct evidence", async () => {
   const { html, get } = openPage();
   assert.equal(get("sample-picker").hidden, false);
+  assert.match(html, /HTTP 429.*href="#sample".*does not check or finish a hosted request/);
+  assert.match(html, /id="local-csv" download="sample-200\.csv" hidden>/);
+  const csvHidden = () => {
+    assert.equal(get("local-csv").hidden, true);
+    assert.equal(get("local-csv").href, undefined);
+  };
   assert.match(html, /id="totals" download="sample\.json"/);
   assert.match(html, /id="report" download="report\.mts"/);
 
@@ -190,6 +196,7 @@ test("synthetic totals and a checked export offer the same files with distinct e
     return get("sample-file").change();
   };
   const unavailable = () => {
+    csvHidden();
     assert.equal(get("sample-files").hidden, true);
     assert.equal(get("totals").href, undefined);
     assert.equal(get("report").href, undefined);
@@ -203,6 +210,8 @@ test("synthetic totals and a checked export offer the same files with distinct e
   assert.equal(get("sample-files").hidden, false);
   assert.match(get("sample-status").textContent, /Synthetic totals ready/);
   const decoded = id => decodeURIComponent(get(id).href.split(",")[1]);
+  assert.equal(get("local-csv").hidden, false);
+  assert.equal(decoded("local-csv"), csv);
   assert.equal(decoded("totals"), JSON.stringify(totals) + "\n");
   const guide = readFileSync(new URL("../../docs/hosted-export.md", import.meta.url), "utf8");
   assert.equal(decoded("report"), get("report-source").textContent);
@@ -210,6 +219,7 @@ test("synthetic totals and a checked export offer the same files with distinct e
 
   const sample = [decoded("totals"), decoded("report")];
   await choose(new File([csv], "report (1).csv"));
+  csvHidden();
   assert.equal(get("sample-files").hidden, false);
   assert.match(get("sample-status").textContent, /All 200 rows match/);
   assert.deepEqual([decoded("totals"), decoded("report")], sample);
@@ -223,6 +233,7 @@ test("synthetic totals and a checked export offer the same files with distinct e
   earlier.resolve(new TextEncoder().encode(csv).buffer);
   await checking;
   assert.match(get("sample-status").textContent, /didn’t check a CSV or start a trial/);
+  assert.equal(decoded("local-csv"), csv);
   assert.deepEqual([decoded("totals"), decoded("report")], sample);
   const slow = Promise.withResolvers();
   const pending = choose({ size: csv.length, arrayBuffer: () => slow.promise });

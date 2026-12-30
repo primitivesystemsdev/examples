@@ -2,6 +2,8 @@
 
 The worker saves an export and crashes before it can acknowledge the request. Did the retry write a second copy?
 
+**Need your own CSV?** The free trial runs a fixed example. [Check your report locally](#check-your-report-without-a-hosted-job) without starting a trial.
+
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
 - **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
@@ -328,8 +330,20 @@ npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/fir
 Expect `"mode":"review"`, the file digest and input size. This checks the path
 and JSON without importing the app, creating a queue or sending a job.
 It doesn’t verify the named export. Review the function and its imports before
-[trying it in a temporary worker](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue).
-Keep your existing worker if it meets the deadline.
+running code. Keep an existing worker if it meets the deadline.
+
+**Need to keep the file?** A [temporary worker](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue)
+discards its queue. On one machine with private persistent storage, get approval to
+[save and finish `report-1`](../examples/first-worker-package/README.md#create-the-worker)
+with synthetic input. Keep the JSON result within 256 KiB. For a CSV string on macOS or Linux,
+[save the text and verify it](../examples/first-worker-package/README.md#save-a-text-result-as-a-file)
+after success. Redirecting `result-checked` would save JSON quotes and escapes.
+
+**Considering hosting?** For a self-contained TypeScript calculation, [compare the saved answer locally](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app).
+The hosted comparison requires [non-null inline JSON up to 64 KiB](../examples/bring-a-job/README.md#input-and-result-limits).
+Keep live database reads and large files in your app. Hosting your code requires
+workspace credit. [Check the estimate](../examples/bring-a-job/README.md#connect-the-app)
+and get separate approvals to upload code and spend credit.
 
 ## What the client checks
 
@@ -347,6 +361,8 @@ If admission is closed or the run fails, stop. Do not retry with new keys or loo
 A 429 can mean a request limit or shared capacity. A trial can have runs remaining even when the service returns `Daily reserve exhausted.` on submission. The [trial contract](https://primitivesystems.dev/openapi.json) documents the daily limit. Remaining shared capacity can change between requests.
 
 Stop submitting jobs. With a usable trial token, the client requests deletion. If that request succeeds, it checks for revocation. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
+
+Need the 200 rows to finish your calculation? Open the [local export](https://primitivesystemsdev.github.io/examples/retry/#sample), select **Use synthetic totals**, then **Download local CSV**. The page builds `sample-200.csv` on your device. Keep it separate from any hosted download. Matching rows can’t confirm a hosted write.
 
 If you came from npm, use the [offline check](#try-the-export-without-cloning-the-repo). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
 

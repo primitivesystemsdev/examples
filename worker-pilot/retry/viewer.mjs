@@ -68,6 +68,7 @@ if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === 
 // The hosted export has a different schema and size from the two local retries.
 // Both paths offer the same fixed values and reviewed code. Only a selected CSV is checked.
 const picker = get("sample-file");
+const localCsv = get("local-csv");
 const sampleStatus = get("sample-status");
 const files = get("sample-files");
 const report = `export function summarize(totals: number[]) {
@@ -87,12 +88,16 @@ function offerFiles() {
 let selection = 0;
 get("sample-demo").addEventListener("click", () => {
   ++selection; // Ignore any pending file check.
+  localCsv.href = "data:text/csv;charset=utf-8," + encodeURIComponent(expected);
+  localCsv.hidden = false;
   offerFiles();
   sampleStatus.textContent = "Synthetic totals ready. This step didn’t check a CSV or start a trial.";
 });
 
 picker.addEventListener("change", async () => {
   const current = ++selection;
+  localCsv.hidden = true;
+  localCsv.removeAttribute("href");
   const file = picker.files[0];
   picker.value = "";
   files.hidden = true;

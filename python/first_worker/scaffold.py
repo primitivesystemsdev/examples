@@ -55,7 +55,7 @@ dependencies = {json.dumps(package.requires)}
     return files
 
 
-def app_files():
+def app_files(*, invoice_csv=False):
     package = distribution("primitive-fastapi-forecast-demo")
     license_text = package.read_text("licenses/LICENSE")
     if not license_text:
@@ -64,6 +64,10 @@ def app_files():
     for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py",
                  "calculation.py", "test_jobs.py", "README.md"):
         files[name] = package.locate_file("first_worker/app_jobs/" + name).read_bytes()
+    if invoice_csv:
+        files = {"report_jobs/" + name: data for name, data in files.items()}
+        for name in ("invoice_csv.py", "check_invoice_csv.py"):
+            files[name] = package.locate_file("first_worker/" + name + ".txt").read_bytes()
     return files
 
 
@@ -86,12 +90,19 @@ def main():
         action="store_true",
         help="Create an importable router and worker for an existing FastAPI app.",
     )
+    mode.add_argument(
+        "--invoice-csv",
+        action="store_true",
+        help="Create a new folder with report_jobs/, an invoice CSV download and its offline test.",
+    )
     args = parser.parse_args()
     folder = args.directory
     if folder.parent != Path(".") or folder.name in ("", ".."):
         parser.error("Choose a new folder name in the current directory.")
 
-    if args.app_jobs:
+    if args.invoice_csv:
+        files = app_files(invoice_csv=True)
+    elif args.app_jobs:
         if not folder.name.isidentifier() or keyword.iskeyword(folder.name):
             parser.error("Choose a valid Python package name, for example report_jobs.")
         if folder.name in sys.stdlib_module_names:
@@ -111,13 +122,20 @@ def main():
     except OSError as error:
         parser.error(f"Cannot create the project directory. {error.strerror}")
     try:
-        if not args.app_jobs:
+        if args.invoice_csv:
+            (folder / "report_jobs").mkdir()
+        elif not args.app_jobs:
             (folder / "first_worker").mkdir()
         for name, data in files.items():
             with (folder / name).open("xb") as stream:
                 stream.write(data)
     except OSError as error:
         parser.error(f"Incomplete project. Check the new directory. {error.strerror}")
+    if args.invoice_csv:
+        print(f"Created {folder}. Review report_jobs/, invoice_csv.py and check_invoice_csv.py.")
+        print("From that folder with FastAPI, Pydantic 2 and HTTPX installed, run:")
+        print("python3 -EsB -m unittest -v check_invoice_csv")
+        return
     if args.app_jobs:
         print(f"Created {folder}. Review {folder}/README.md before adding the router.")
         return

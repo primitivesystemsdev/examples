@@ -9,7 +9,9 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare import BATCH, INVOICE, MARCH, ROOT, encode, require_private, write_stage  # noqa: E402
+from compare import (  # noqa: E402
+    BATCH, INVOICE, MARCH, ROOT, checked_march, encode, require_private, write_stage,
+)
 from worker import LARGE, NOVEMBER  # noqa: E402
 
 SAMPLES = {
@@ -25,7 +27,7 @@ def read(path, limit):
     return path.read_bytes()
 
 
-def prepare(stage, case, records, limit):
+def prepare(stage, case, records, limit, *, march_receipt=None):
     if (not stage.is_absolute() or not records.is_absolute() or records.resolve() != records
             or stage in records.parents or os.path.lexists(records)):
         raise SystemExit("Use absolute paths and a new records directory. Keep any earlier trial.")
@@ -37,7 +39,11 @@ def prepare(stage, case, records, limit):
     with TemporaryDirectory() as scratch:
         root = Path(scratch)
         review = root / "review"
-        write_stage(review, encode(SAMPLES[case]).encode())
+        if march_receipt is not None:
+            _, sample = checked_march(read(march_receipt, 4096), (MARCH, INVOICE))
+        else:
+            sample = encode(SAMPLES[case]).encode()
+        write_stage(review, sample)
         for name in ("comparison.json", "input.json", "result.json", "package.json",
                      "jobs/payment-match.json", "jobs/payment-match.ts", "jobs/calculation.ts"):
             if read(stage / name, 65536) != (review / name).read_bytes():
@@ -61,12 +67,16 @@ def prepare(stage, case, records, limit):
 if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=SAMPLES)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("case", nargs="?", choices=SAMPLES)
+    source.add_argument("--march-receipt", type=Path, metavar="FILE",
+                        help="Use the completed synthetic March JSON receipt to select the batch.")
     parser.add_argument("stage", type=Path)
     parser.add_argument("records", type=Path)
     parser.add_argument("--max-credit-micro-usd", required=True)
     args = parser.parse_args()
     try:
-        print(prepare(args.stage, args.case, args.records, args.max_credit_micro_usd))
+        print(prepare(args.stage, args.case, args.records, args.max_credit_micro_usd,
+                      march_receipt=args.march_receipt))
     except (OSError, subprocess.SubprocessError):
         sys.exit("Stop. Check Node, the original files, previews and limit. Keep any partial records.")

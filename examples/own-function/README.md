@@ -530,13 +530,13 @@ and suggested command. Keep `$stage` for the next step or discard it to stop her
 
 ## Run the same report on Primitive
 
-Need a report after your server stops? From `examples/own-function`, [complete `sample-1`](#keep-a-local-worker), [install the SDK](#compare-the-same-report-with-the-typescript-sdk), [compare the saved result](#would-the-sdk-job-return-the-same-result-for-a-saved-request) and [validate the bundle](#validate-the-bundle-offline). Keep this shell, `first-job/` and the exact `sample.json`.
+Need a report after your server stops? From `examples/own-function`, [complete `sample-1`](#keep-a-local-worker), [install the SDK](#compare-the-same-report-with-the-typescript-sdk), [compare the saved result](#would-the-sdk-job-return-the-same-result-for-a-saved-request) and [validate the bundle](#validate-the-bundle-offline). Keep this shell, the worker that passed the comparison and the exact `sample.json`.
 
 ```sh
 node --test --test-concurrency=1 review-upload.check.mjs hosted-report.check.mjs
 ```
 
-Expect 12 passes with a [simulated service](hosted-report.check.mjs). Stop here to avoid using an account. Continuing requires a **verified workspace with credit**, a development project and permission to deploy. Use synthetic data. Project readers can see run details and output.
+Expect 13 passes with a [simulated service](hosted-report.check.mjs). Stop here to avoid using an account. Continuing requires a **verified workspace with credit**, a development project and permission to deploy. Use synthetic data. Project readers can see run details and output.
 
 ### Review the upload
 
@@ -576,6 +576,8 @@ Confirm `active`, the destination and reviewed digest. Save the version ID. If u
 
 ### Approve one run
 
+**Used a named queue?** For the same `./src/report.ts#buildReport` in `first-job-v2/`, append `--name v2` immediately before `< sample.json` on both **review** and **submit** below. Check for `"queue":"first-job-v2"` in the review. Keep the original `state/` mounted if you used separate storage. The reader uses the saved selection. Without a label, review and submit use `first-job/`.
+
 Open a private shell in the same directory with tracing off. Export the same workspace and project IDs. Have the workspace owner issue a development **Read and run** key in Settings. [Inject it server-side](https://primitivesystems.dev/docs/v1) as `JOBS_API_KEY`.
 
 ```sh
@@ -583,7 +585,7 @@ records="$HOME/latency-records"
 node hosted-report.mjs review "$records" sample-1 < sample.json
 ```
 
-Review creates no run. The approval digest covers the target, deployment records, version, local ID, input bytes, expected result and estimate. Check for 180 reserved seconds and up to $0.018 of workspace credit. **The service accepts the active version at submission.** Both version and price can change after review. Stop if you need a guaranteed version or spending cap.
+Review creates no run. The approval digest covers the target, deployment records, version, queue selection, local ID, input bytes, expected result and estimate. Check for 180 reserved seconds and up to $0.018 of workspace credit. **The service accepts the active version at submission.** Both version and price can change after review. Stop if you need a guaranteed version or spending cap.
 
 With explicit approval, replace `REVIEW_SHA256` with the printed `reviewSha256`. **Submit once. This uses credit.**
 

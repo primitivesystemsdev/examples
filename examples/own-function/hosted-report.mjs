@@ -15,7 +15,10 @@ import { buildReport } from "./src/report.ts";
 const baseUrl = "https://primitivesystems.dev";
 const environment = "development";
 const { JOBS_API_KEY: apiKey, JOBS_PROJECT_ID: projectId, JOBS_WORKSPACE_ID: workspaceId } = process.env;
-const [action, dir, id, flag, approval, ...extra] = process.argv.slice(2);
+const [action, dir, id, ...options] = process.argv.slice(2);
+const label = action !== "read" && options.at(-2) === "--name" ? options.splice(-2)[1] : undefined;
+const [flag, approval, ...extra] = options;
+const validQueue = name => typeof name === "string" && /^first-job(?:-[a-z0-9][a-z0-9-]{0,31})?$/.test(name);
 const sha = data => hash("sha256", data);
 const digest = value => sha(JSON.stringify(value));
 const source = name => readFileSync(new URL("./src/" + name, import.meta.url));
@@ -41,7 +44,7 @@ const save = (file, data) => writeFileSync(join(dir, "run", file), JSON.stringif
 // Get both values independently from the operator, never from the records being checked.
 const portable = action === "read" && flag === "--reviewed";
 const validDigest = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-let step = "Use review DIR LOCAL_ID, submit DIR LOCAL_ID --use-credit REVIEW_SHA256, read DIR [RUN_ID] or read DIR RUN_ID --reviewed REVIEW_SHA256.";
+let step = "Use review DIR LOCAL_ID [--name LABEL], submit DIR LOCAL_ID --use-credit REVIEW_SHA256 [--name LABEL], read DIR [RUN_ID] or read DIR RUN_ID --reviewed REVIEW_SHA256.";
 
 async function inputBytes() {
   ok(!process.stdin.isTTY);
@@ -55,34 +58,28 @@ async function inputBytes() {
   return Buffer.concat(parts);
 }
 
-function boundRequest(localId, bytes) {
+function boundRequest(localId, bytes, queue = "first-job", state) {
+  ok(validQueue(queue) && (state === undefined || state === "separate"));
+  // Preserve the original digest for a default worker with adjacent SQLite.
+  const selected = queue === "first-job" && !state ? {} : { queue, ...(state ? { state } : {}) };
   const parsed = parseJobInput(bytes);
   const input = job.input.parse(parsed);
   ok(same(input, parsed));
   const expected = buildReport(input);
-  return { localId, inputSha256: sha(bytes), resultSha256: digest(expected), input, expected };
+  return { localId, ...selected, inputSha256: sha(bytes), resultSha256: digest(expected), input, expected };
 }
 
-async function localRequest(localId) {
-  step = "Check the completed local request, original function, input bytes and saved result.";
-  ok(typeof localId === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(localId));
-  const queue = join(import.meta.dirname, "first-job");
-  const file = join(queue, "requests.sqlite");
-  ok(lstatSync(queue).isDirectory() && lstatSync(file).isFile());
-  const binding = read(join(queue, "job.json"));
-  ok(same(binding, { spec: "./src/report.ts#buildReport", sha256: sha(source("report.ts")) }));
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(file, { readOnly: true });
-  let row;
-  try {
-    row = db.prepare("SELECT binding, input, result, sha256 FROM requests WHERE id = ?").get(localId);
-  } finally {
-    db.close();
-  }
-  ok(row?.binding === JSON.stringify(binding) && typeof row.result === "string" && sha(row.result) === row.sha256);
+async function localRequest(localId, queue = "first-job") {
+  step = "Check the worker (--name LABEL for a named queue), original storage, input bytes and saved result.";
+  ok(validQueue(queue) && typeof localId === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(localId));
+  const { saved } = await import("./compare-saved.mjs");
+  const { binding, row } = saved(join(import.meta.dirname, queue), localId);
+  const layout = binding.state === "separate" ? { state: "separate", queue } : {};
+  ok(same(binding, { spec: "./src/report.ts#buildReport", sha256: sha(source("report.ts")), ...layout }));
+  ok(typeof row.result === "string" && sha(row.result) === row.sha256);
   ok(typeof row.input === "string");
   const bytes = Buffer.from(row.input);
-  const local = boundRequest(localId, bytes);
+  const local = boundRequest(localId, bytes, queue, binding.state);
   ok(JSON.stringify(local.expected) === row.result);
   if (action !== "read") ok(bytes.equals(await inputBytes()));
   return local;
@@ -170,7 +167,8 @@ function checkReceipt(receipt, plan) {
 async function start() {
   step = "This directory already has a request. Keep run/ and check the saved receipt.";
   ok(!existsSync(join(dir, "run")));
-  const plan = { ...deployment(), ...await localRequest(id) };
+  const queue = label === undefined ? "first-job" : "first-job-" + label;
+  const plan = { ...deployment(), ...await localRequest(id, queue) };
   const reviewSha256 = digest(plan);
   step = "The approved request changed. Review it again before submitting.";
   if (action === "submit") ok(approval === reviewSha256);
@@ -216,8 +214,8 @@ async function readResult() {
   const deploy = deployment();
   step = "Provide the original input bytes and approved digest for this exact run.";
   const local = portable
-    ? boundRequest(request.plan.localId, await inputBytes())
-    : await localRequest(request.plan.localId);
+    ? boundRequest(request.plan.localId, await inputBytes(), request.plan.queue, request.plan.state)
+    : await localRequest(request.plan.localId, request.plan.queue);
   const plan = { ...deploy, ...local };
   step = "The saved request or receipt differs from the reviewed plan.";
   ok(same(plan, request.plan) && digest(plan) === request.reviewSha256);

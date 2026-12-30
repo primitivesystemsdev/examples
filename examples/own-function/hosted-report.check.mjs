@@ -29,7 +29,7 @@ function fixture(t) {
   const sources = ["report.ts", "latency.ts", "latency.json"];
   function copyApp() {
     mkdirSync(join(app, "src"), { recursive: true });
-    for (const name of ["hosted-report.mjs", "latency-fixture.mjs", "review-upload.mjs",
+    for (const name of ["hosted-report.mjs", "compare-saved.mjs", "latency-fixture.mjs", "review-upload.mjs",
       "../check-job-input.mjs", ...sources.map(s => "src/" + s)]) {
       copyFileSync(join(import.meta.dirname, name), join(app, name));
     }
@@ -69,12 +69,13 @@ function fixture(t) {
   writeFileSync(join(service, "activation.json"), JSON.stringify(read("deployed.json")), { mode: 0o600 });
 
   let approval;
-  function command(action, scenario = "", exit = 0, input = sample, name = "chosen", approved) {
+  function command(action, scenario = "", exit = 0, input = sample, name = "chosen", approved, label) {
     const args = ["--import", join(app, "latency-fixture.mjs"), join(app, "hosted-report.mjs"), action, dir];
     if (action !== "read") args.push(name);
     if (action === "submit" && scenario !== "unapproved") args.push("--use-credit", approval ?? "0".repeat(64));
     if (action === "read" && name !== "chosen") args.push(name);
     if (action === "read" && approved) args.push("--reviewed", approved);
+    if (label !== undefined) args.push("--name", label);
     const child = spawnSync(process.execPath, args, {
       cwd: dir, input, encoding: "utf8", timeout: 8000, env: { ...env, SCENARIO: scenario, FIXTURE_SERVICE: service },
     });
@@ -87,7 +88,7 @@ function fixture(t) {
     return result;
   }
   const calls = () => existsSync(join(service, "calls")) ? readFileSync(join(service, "calls"), "utf8").trim().split("\n") : [];
-  return { dir, command, calls, read, save, restart, service, queue: join(app, "first-job/requests.sqlite") };
+  return { dir, command, calls, read, save, restart, service, app, local, queue: join(app, "first-job/requests.sqlite") };
 }
 
 test("review and submit once, then read only the saved run after a restart", t => {
@@ -118,6 +119,51 @@ test("review and submit once, then read only the saved run after a restart", t =
   assert.equal(calls().length, count);
   assert.equal(calls().filter(route => route === create).length, 1);
   assert.deepEqual(readFileSync(queue), before);
+});
+
+test("bind approval and both reads to the queue that passed the local comparison", t => {
+  const { app, local, command, calls, read, queue, restart } = fixture(t);
+  // Same ID, input, code and result. The original approval must not transfer.
+  local(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from",
+    "./src/report.ts#buildReport", "--name", "v2", "--separate-state");
+  const worker = "first-job-v2/worker.mjs";
+  local(worker, "prepare-state");
+  local(worker, "request", "chosen");
+  local(worker, "work-checked", "chosen");
+  local("compare-saved.mjs", "chosen", "latency", "--name", "v2");
+  const selected = join(app, "first-job-v2/state/requests.sqlite");
+  const bytes = () => [readFileSync(queue), readFileSync(selected)];
+  const before = bytes();
+  const named = (action, exit = 0, label = "v2") =>
+    command(action, "", exit, sample, "chosen", undefined, label);
+  const original = command("review");
+  assert.equal(original.queue, undefined);
+  assert.equal(original.state, undefined);
+  const review = named("review");
+  assert.equal(review.queue, "first-job-v2");
+  assert.equal(review.state, "separate");
+  assert.notEqual(review.reviewSha256, original.reviewSha256);
+  const reviewed = calls();
+  named("review", 1, "../v2");
+  named("review", 1, "v3");
+  command("submit", "", 1); // Missing label would select the other completed request.
+  assert.deepEqual(calls(), reviewed);
+
+  const { runId } = named("submit");
+  assert.equal(read("run/request.json").plan.queue, review.queue);
+  const accepted = calls();
+  const shadow = join(app, "first-job-v2/requests.sqlite");
+  copyFileSync(queue, shadow);
+  command("read", "", 1);
+  rmSync(shadow);
+  assert.deepEqual(calls(), accepted);
+  const result = command("read", "read-only");
+  assert.equal(result.p95Ms, 260);
+  assert.deepEqual(bytes(), before);
+  restart();
+  assert.deepEqual(command("read", "read-only", 0, sample, runId, review.reviewSha256), result);
+  assert.ok(calls().slice(accepted.length).every(route => route.startsWith("GET ")));
+  assert.equal(calls().filter(route => route === create).length, 1);
 });
 
 test("no run without exact local bytes, explicit approval, matching deployment, identity and quote", t => {

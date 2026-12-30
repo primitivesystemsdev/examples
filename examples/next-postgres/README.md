@@ -16,15 +16,37 @@ Use an existing Next.js 16 TypeScript app with `app/` or `src/app/` and the Node
 
 In a workspace, the app root is the package containing Next.js, such as `apps/web`. Run the steps there. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
 
-**Which imports fit this app?** For a new report, run the [read-only planner](plan-route.mjs) from the Next.js package. Point Node at your local examples checkout.
+**New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+```
+
+The planner lists names without loading app code or writing files. Expect `PLAN_REPORTS` or, for an existing reports page, `PLAN_API_REPORTS`. Review configuration, middleware and ownership yourself. On `REFUSED_*` (exit 2), stop and inspect the conflict. The printed imports already include the path adjustments below.
+
+The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total, and stops at grouped `reports` or `api` folders and groups under `api`.
+
+For a new worker, fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app
+```
+
+Stop on refusal or error. Review the files, then test the handler offline.
+
+```sh
+node --test postgres-worker/server/route.test.mjs
+```
+
+Expect two tests with simulated storage. **Skip manual placement below.** [Connect report access](#connect-report-access) first. Copy the three reviewed templates to the printed destinations only if free. Leave the imports and `reportPath` as generated.
+
+### Manual template placement
+
+Use these steps only for unfitted templates, shadcn or the ZIP. Stop after any refusal. With a local examples checkout you can use the [standalone planner](plan-route.mjs) in place of the npm plan command.
 
 ```sh
 node "/absolute/path/to/examples/next-postgres/plan-route.mjs"
 ```
-
-It lists names without loading app code. Expect `PLAN_REPORTS` or, for an existing reports page, `PLAN_API_REPORTS`. Review configuration, middleware and ownership yourself. On `REFUSED_*` (exit 2), stop and inspect the conflict. The printed imports already include the path adjustments below.
-
-The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total, and stops at grouped `reports` or `api` folders and groups under `api`.
 
 **Using `src/app/`?** Keep `postgres-worker/` at the app root. Put every `app/` and `lib/` file below under `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root. Next.js would use it instead of your existing pages.
 
@@ -85,7 +107,11 @@ Stop on any error or mismatch. From the printed folder, use `route.ts`, `client.
    | `reports/[[...path]]/route.ts` | `../../../../postgres-worker/server/route.mjs` |
    | `api/reports/[[...path]]/route.ts` | `../../../../../postgres-worker/server/route.mjs` |
 
-3. Connect your existing database and [authorization checks](https://nextjs.org/docs/app/guides/authentication#route-handlers) in `lib/report-access.ts`. Adapt the two module names to your app.
+### Connect report access
+
+Keep `postgres-worker/` at the package root. For `--fit-app`, use the printed access path, such as `src/lib/report-access.ts`. The app needs `pg` and `@types/pg`.
+
+Connect your existing database and [authorization checks](https://nextjs.org/docs/app/guides/authentication#route-handlers) in the access file (`lib/report-access.ts` for a root `app/`). Adapt the two module names to your app.
 
 ```ts
 import "server-only";
@@ -102,11 +128,13 @@ Check existing Proxy or middleware rules for all three paths. Preserve the URL a
 
 ## Lose the reply on purpose
 
+For `/api/reports`, replace the `/reports` prefix throughout this exercise, including confirmation and status reads.
+
 Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server` through `demo-orders.sql` only. It loads ten synthetic orders, five for `demo-alice` in November. **Stop after loading the orders.** Skip the standalone `submit`, `confirm` and `status` commands. They use the ID `november`. If you submit both, the worker can finish `november` while the app still shows `next-november` as pending. Save and check in the app.
 
 Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
 
-For npm, use the two remaining templates from the table above. Otherwise copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
+For `--fit-app`, keep the files at the destinations printed by setup. For manual npm setup, use the two remaining templates from the table above. For shadcn or the ZIP, copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
 
 Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside `/reports`. Get `viewKey` from your app’s live access state. Use a non-secret string that changes with the session, account or membership. Pass `null` while checking access, on sign-out or when permission is lost. The key only resets the UI. The route authorizes every request.
 

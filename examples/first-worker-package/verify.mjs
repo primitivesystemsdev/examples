@@ -235,12 +235,40 @@ try {
     mkdirSync(page, { recursive: true });
     writeFileSync(join(app, "package.json"), '{"private":true}');
     writeFileSync(join(page, "page.tsx"), "throw new Error('page loaded');");
-    const output = execFileSync(bin, ["--plan-next-report"], { cwd: app, env, encoding: "utf8", timeout: 10000 });
+    const options = { cwd: app, env, encoding: "utf8", timeout: 10000, stdio: "pipe" };
+    const snapshot = () => readdirSync(app, { recursive: true, withFileTypes: true }).map(entry => {
+      const path = join(entry.parentPath, entry.name);
+      assert(entry.isDirectory() || entry.isFile(), path);
+      return [path, entry.isFile() ? readFileSync(path) : null];
+    }).sort(([a], [b]) => a.localeCompare(b));
+    const original = snapshot();
+    const output = execFileSync(bin, ["--plan-next-report"], options);
     assert.ok(output.startsWith("PLAN_API_REPORTS\n"));
     assert.ok(output.includes("src/app/api/reports/[[...path]]/route.ts"));
     assert.ok(output.includes("../../../../../postgres-worker/server/route.mjs"));
-    assert.deepEqual(readdirSync(app).sort(), ["package.json", "src"]);
-    assert.deepEqual(readdirSync(join(app, "src/app")), ["reports"]);
+    assert.deepEqual(snapshot(), original);
+
+    const fit = ["--init", "--postgres", "--nextjs", "--fit-app"];
+    const readme = readFileSync(join(installedRoot, "README.md"), "utf8");
+    const command = `npx --workspaces=false --ignore-scripts --yes ${pkg.name}@${pkg.version}`;
+    assert(readme.includes(`\n${command} ${fit.join(" ")}\n`), "Missing fitted setup in the installed README");
+    const init = () => execFileSync(bin, fit, options);
+    const worker = join(app, "postgres-worker");
+    assert(init().includes("route.ts.template -> src/app/api/reports/[[...path]]/route.ts"));
+    assert.deepEqual(snapshot().filter(([path]) => path !== worker && !path.startsWith(worker + "/")), original);
+    const template = name => join(worker, "nextjs", name + ".template");
+    const route = readFileSync(template("route.ts"), "utf8");
+    assert(route.includes('from "../../../../lib/report-access"'));
+    assert(route.includes('from "../../../../../postgres-worker/server/route.mjs"'));
+    assert(route.includes('import { reportPath } from "../../../../lib/order-report"'));
+    assert(route.includes("return handleReportRequest(request, owner, pool, reportPath);"));
+    assert.match(readFileSync(template("client.ts"), "utf8"), /^export const reportPath[^=]*= "\/api\/reports";$/m);
+    assert(readFileSync(template("NovemberReport.tsx"), "utf8").includes('from "../lib/order-report"'));
+
+    writeFileSync(template("route.ts"), "// Local edit\n");
+    const edited = snapshot();
+    assert.throws(init, error => error.status === 2 && error.stderr.toString().startsWith("REFUSED_WORKER_EXISTS\n"));
+    assert.deepEqual(snapshot(), edited);
   }
   const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
   assert.equal(placementDemo.path, "local_worker");
@@ -648,7 +676,9 @@ try {
   // Only dispatch is checked here. Real CLI previews need a separate build.
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
     "VALIDATE_JSON is missing or unreadable.");
-  assert.match(local(bin, ["--help"]).toString(), /--trial-settings SCRATCH RECORDS INPUT_FILE/);
+  const help = local(bin, ["--help"]).toString();
+  assert.match(help, /--trial-settings SCRATCH RECORDS INPUT_FILE/);
+  assert.match(help, /^ +--init --postgres --nextjs --fit-app$/m);
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,
     "VALIDATE_JSON must be a regular file");
   const longer = ["--timeout-seconds", "120"];

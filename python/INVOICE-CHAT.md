@@ -59,6 +59,46 @@ This queues nothing, so `read` would report `missing` and exit with an error. A 
 
 If the app loses a reply, the job may still be saved. After `unconfirmed`, check with `read` on the original database. A `missing` result is local to one owner and ID. Check both and the database path before considering another request. A `conflict` means the saved job differs from this one. Keep the original input and worker.
 
+## What if the agent repeats the call?
+
+The chat closed just as your app tried to save an invoice search. On
+resume, the agent calls the same tool again. Can it tell which side of
+the save it reached?
+
+From a checkout’s `python/` directory, run [this check](check_agent_replay.py)
+with Python 3.11 to 3.14. It uses two temporary databases, closes a child
+process at each interruption and leaves your existing queue alone.
+
+```sh
+python3 -EBS check_agent_replay.py
+```
+
+```text
+before unknown
+after pending
+succeeded {'minimumInvoices': 2}
+```
+
+- **Before the save**, the replay finds no receipt. Only the app can
+  reconcile the original approval and decide what happens next.
+- **After the save**, the replay finds the pending request. The worker
+  matches 50 and 75 cents to the payment. The app reads the answer.
+  The tool gets only the state.
+
+If you already installed the dependencies [above](#try-it), run the
+same interruptions through Pydantic AI’s `TestModel` with live model
+requests disabled. Expect the same three lines.
+
+```sh
+.venv/bin/python -EsB check_agent_replay.py --pydantic
+```
+
+In an app, keep the owner, ID, calculation revision and approved input
+together. Save that decision before dispatch. The demo uses a fixed
+approval and grants one process permission to save. On a replay, check
+access again and bind the tool to reads on the original database.
+A new tool call ID is no reason to start another job.
+
 ## Connect your app
 
 The demo uses a fixed owner and an in-process test client. In a signed-in app, mount [the same routes](first_worker/app_jobs/routes.py) with your own authentication and approval checks.

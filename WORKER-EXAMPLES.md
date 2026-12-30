@@ -8,6 +8,8 @@ In Spec Kit, [check where the report belongs](https://github.com/primitivesystem
 
 ## Node.js
 
+**Fastify and Permit.** [Check who can still open a finished stock report](examples/permit-fastify/README.md). A new request needs approval. A GET after a lost reply checks the saved report against the current role.
+
 ### GitHub CLI and editor setup
 
 For a 90-second report, [compare live orders with a saved snapshot](examples/worker-planner/README.md#does-the-worker-need-the-database). In OpenCode V2, [connect the local planner](examples/worker-planner/README.md#connect-a-coding-agent) first. Ask before downloading files or starting a server.

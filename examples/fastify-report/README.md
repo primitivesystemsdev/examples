@@ -395,6 +395,10 @@ its original disk.
 Copy it beside `first-job/` if your report returns the same shape.
 Register it inside your authenticated Fastify scope.
 
+Using Permit? [Change a reader’s role while Fastify prepares the answer](../permit-fastify/README.md).
+The example uses the Permit SDK with local decisions. Getting permission to start
+the report doesn't guarantee permission to read it later.
+
 To check the mount separately, use a fresh copy of the Fastify trial. Stop
 after generating `first-job/`, before the first save. Put
 [mount-check.mts](mount-check.mts) next to `mount.mts` and run

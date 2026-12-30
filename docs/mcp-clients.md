@@ -106,24 +106,29 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?
 
-Open the global **MCP Center**. From an agent's panel choose **Open MCP settings**. On a fresh install the [MCP switch starts off](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/mcp/settings.ts#L496). Turn it on only if you want global MCP access. Agents without a restricted server list can inherit enabled servers. Search for `primitive-worker-planner` or `worker_planner` before adding anything.
+[Try the same three exports in the browser](https://primitivesystemsdev.github.io/examples/#three-exports) without setting up MCP. With two slots, change the deadline from 24 seconds to 23.999. The third export misses by one millisecond.
 
-- **Already listed?** Review its command and skip adding a duplicate. [DeepChat merged the preset](https://github.com/ThinkInAIXYZ/deepchat/pull/2895) on the development branch. It starts disabled and uses the same [npx arguments](../examples/worker-planner/deepchat.json) as the npm option below. An existing entry may have different settings.
-- **Need to add it?** [DeepChat 1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0) needs manual setup. Pick one configuration below. Choose **Add**, paste the single server into **JSON Configuration** and choose **Parse & Continue**. Review the command and arguments before **Submit**.
+In DeepChat, open **MCP Center** (or **Open MCP settings** from an agent’s panel). Search for `primitive-worker-planner` and `worker_planner`. Keep existing settings. If a reviewed planner already works, skip to the direct test. The [global MCP switch starts off](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L759). Turn it on only if you want global MCP access. Agents without a restricted list can inherit enabled servers. Enable only one planner.
 
-Check **Settings → Toolchains**. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even for an absolute path. Changing it affects other tools.
+[DeepChat 1.2.1 includes the npm preset](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L562-L578), initially off. Check **Settings → Toolchains** before enabling it. Changing the selected Node affects other tools.
 
-- **Bundled Node 24.22.1** — on Windows, expand the setup below. On macOS or Linux, [verify and unpack Worker Planner 1.3.1](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
-- **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — use [deepchat.json](../examples/worker-planner/deepchat.json). Enabling this connection can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this command.
+- **Bundled Node 24.22.1** — leave the npm preset off. Its engine check requires a newer Node. Use the standalone setup below with DeepChat’s own Node.
+- **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — review the preset against [deepchat.json](../examples/worker-planner/deepchat.json). If absent, as in [1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), use **Add → JSON Configuration** with that file, then **Parse & Continue** and review before **Submit**. Enabling it can download and run First Worker 0.66.1 without asking.
 
 <details>
-<summary>Windows with DeepChat’s bundled Node</summary>
+<summary>Use DeepChat’s bundled Node on macOS, Linux or Windows</summary>
 
-Leave the npm preset off. [DeepChat can run `node` from its selected toolchain](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts#L544-L553). You can set this up without a separate Node installation.
+[DeepChat resolves `node` from the selected toolchain](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/toolchains/service.ts#L544-L553). The [standalone planner](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/manifest.json#L19-L28) needs Node 22.24.0 or newer. You don’t need Node in your terminal.
 
-1. Save the [unsigned 1.3.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb) in a new private folder. Follow your organization’s installation rules. In PowerShell in that folder, run `(Get-FileHash -Algorithm SHA256 -LiteralPath .\primitive-worker-planner-1.3.1.mcpb).Hash`. Stop unless it matches `CA12B1036FDCE684508AC03591BABD10D9F851ACC74055618B71BC3BDB99F8B1`.
-2. Show file extensions in File Explorer, change `.mcpb` to `.zip` and choose **Extract All** into an empty folder. Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) before enabling it. Keep `server.mjs` and `comparison.html` together.
-3. Replace the example path below with the full path to the extracted `server.mjs`. Use forward slashes. Keep the entire path in one argument, including spaces. Paste the whole object into **JSON Configuration**.
+Save the [unsigned 1.3.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb) in a new private folder if your policy permits. Check its SHA-256 in that folder.
+
+- macOS — `shasum -a 256 primitive-worker-planner-1.3.1.mcpb`
+- Linux — `sha256sum primitive-worker-planner-1.3.1.mcpb`
+- Windows PowerShell — `(Get-FileHash -Algorithm SHA256 -LiteralPath .\primitive-worker-planner-1.3.1.mcpb).Hash`
+
+Stop unless the digest matches `CA12B1036FDCE684508AC03591BABD10D9F851ACC74055618B71BC3BDB99F8B1` ignoring case. Show file extensions, rename `.mcpb` to `.zip` and extract into an empty folder. Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) and keep `server.mjs` and `comparison.html` together.
+
+If `worker_planner` is unused, choose **Add → JSON Configuration**. Paste this object and replace the Windows example with the absolute path to your extracted `server.mjs`. On macOS and Linux it begins with `/`. Use forward slashes and keep spaces inside the single argument.
 
 ```json
 {
@@ -141,7 +146,7 @@ After **Parse & Continue**, check that the command is `node` and there’s one a
 
 </details>
 
-**Test without sending a chat message.** Enable the reviewed server. Keep approval prompts on. Wait for **Running**, then select the [wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) on that server. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
+**Test without sending a chat message.** Enable the reviewed server. Keep approval prompts on. Wait for **Running**, then select the [wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) on that server. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
 
 ```json
 {"source":"timings","deadlineMs":24000,"maxWorkers":3,"jobs":[{"arrivalMs":0,"runMs":18000},{"arrivalMs":6000,"runMs":18000},{"arrivalMs":12000,"runMs":18000}]}

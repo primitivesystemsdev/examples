@@ -40,7 +40,7 @@ function setGlobal(t, name, descriptor) {
   Object.defineProperty(globalThis, name, { ...descriptor, configurable: true });
 }
 
-async function openPage(t, makeAnchor) {
+async function openPage(t, makeAnchor, hash = "") {
   const elements = new Map();
   for (const [tag, id] of markup.matchAll(/<[a-z][^>]*\sid="([^"]+)"[^>]*>/g)) {
     elements.set(id, Object.assign(new StubElement(), { hidden: /\shidden[\s>]/.test(tag) }));
@@ -52,6 +52,8 @@ async function openPage(t, makeAnchor) {
   for (const name of OFF_LIMITS) {
     setGlobal(t, name, { get() { touched.push(name); return undefined; } });
   }
+  let hashReads = 0;
+  setGlobal(t, "location", { value: Object.freeze({ get hash() { hashReads += 1; return hash; } }) });
   // A new comment gives each load its own copy of the module.
   loads += 1;
   await import(`data:text/javascript;base64,${Buffer.from(`${script}\n// ${loads}`).toString("base64")}`);
@@ -59,7 +61,8 @@ async function openPage(t, makeAnchor) {
   const page = {
     element,
     touched,
-    plan: () => element("plan-text").textContent,
+    hashReads: () => hashReads,
+    plan:() => element("plan-text").textContent,
     // Everything the script wrote, apart from the user's own draft.
     output: () => JSON.stringify([...elements].filter(([id]) => id !== "timings")),
     click: id => element(id).dispatchEvent(new Event("click")),
@@ -438,6 +441,83 @@ test("the sample, plain CSV and uncommitted edits clear the log summary", async 
     page.type("slots", "3");
     expectNoLog(page);
   }
+});
+
+function expectExports(page) {
+  expectNoPlan(page);
+  assert.equal(page.element("agent").hidden, true);
+  assert.equal(page.element("agent-prompt").textContent, "");
+  assert.equal(page.element("intro").hidden, true);
+  assert.equal(page.element("data-name").textContent, "Three exports");
+  assert.equal(page.element("slots").value, "2");
+  assert.equal(page.element("seconds").value, "24");
+  assert.equal(page.element("schedule").children.length, 3);
+  assert.equal(page.element("verdict").textContent, "All 3 on time");
+  assert.equal(page.element("explain").textContent, "Job 3 took 24 s. It waited 6 s, ran for 18 s and met the deadline.");
+}
+
+test("the three-exports link opens the exact boundary and resets to six reports", async t => {
+  const page = await openPage(t, undefined, "#three-exports");
+  expectExports(page);
+  page.type("seconds", "23.999");
+  assert.equal(page.element("verdict").textContent, "1 of 3 late");
+  assert.match(page.element("explain").textContent, /^Job 3 .* missed the deadline by 0\.001 s\.$/);
+  page.type("seconds", "24");
+  expectExports(page);
+
+  page.click("use-sample");
+  expectDemo(page);
+  assert.equal(page.element("data-name").textContent, "Six example reports");
+  assert.equal(page.element("intro").hidden, false);
+  assert.equal(page.element("slots").value, "2");
+  assert.equal(page.element("seconds").value, "60");
+  assert.equal(page.element("verdict").textContent, "1 of 6 late");
+  assert.equal(page.hashReads(), 1);
+  assert.deepEqual(page.touched, []);
+});
+
+test("every other fragment leaves the default page unchanged", async t => {
+  let expected;
+  for (const hash of ["", "#limits", "#THREE-EXPORTS", "#three%2Dexports", "#three-exports&slots=9", "#0,1000"]) {
+    await t.test(hash || "no fragment", async t => {
+      const page = await openPage(t, undefined, hash);
+      expectDemo(page);
+      assert.equal(page.element("seconds").value, "60");
+      assert.equal(page.element("timings").value, "");
+      expected ??= page.output();
+      assert.equal(page.output(), expected);
+      assert.deepEqual(page.touched, []);
+    });
+  }
+});
+
+test("the three-exports button keeps drafts and custom rows separate", async t => {
+  assert.match(markup, /<button type="button" id="use-exports" aria-describedby="exports-note">/);
+  assert.match(markup, /<span id="exports-note">[^<]*23\.999 s/);
+  const { page, saves } = await openLogPage(t);
+  page.replay(LOG);
+  page.type("slots", "5");
+  page.click("use-exports");
+  expectExports(page);
+  expectNoLog(page);
+  assert.equal(page.element("timings").value, LOG);
+  page.click("save-csv");
+  const csv = await saves[0].text();
+  assert.equal(csv.trim().split("\n").length, 4);
+  assert.match(csv, /3,1,12000,18000,36000,36000,6000,18000,24000,0,on_time\n$/);
+
+  page.type("timings", DISTINCT);
+  expectExports(page);
+  page.click("use-custom");
+  page.type("seconds", "60");
+  assert.equal(page.element("data-name").textContent, "Your timings");
+  expectPlan(page, { jobs: 6, late: 1, slots: 2, deadline: 60, finding: SMALLEST });
+  page.click("use-exports");
+  expectExports(page);
+  assert.equal(page.element("timings").value, DISTINCT);
+  page.click("use-sample");
+  expectDemo(page);
+  assert.deepEqual(page.touched, []);
 });
 
 test("browsers without a download action keep the chart and terminal guide", async t => {

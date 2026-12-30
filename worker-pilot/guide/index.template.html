@@ -44,7 +44,7 @@
         </div>
         <div class="selection">
           <strong id="data-name">Six example reports</strong>
-          <button type="button" id="use-sample">Reset example</button>
+          <button type="button" id="use-sample">Reset to six reports</button>
         </div>
       </section>
       <p id="error" role="alert" hidden></p>
@@ -71,6 +71,8 @@
         </details>
         <p id="save-unavailable" hidden>CSV download is unavailable in this browser. <a href="https://github.com/primitivesystemsdev/examples/blob/main/worker-pilot/README.md#when-does-each-export-start">Save the schedule from a terminal</a>.</p>
       </section>
+      <p><button type="button" id="use-exports" aria-describedby="exports-note">Show three exports</button>
+        <span id="exports-note">With two slots, the third export waits 6 s and runs for 18 s. Change the deadline from 24 to 23.999 s to see it miss by 1 ms.</span></p>
       <details id="editor">
         <summary>Use your own timings</summary>
         <div>

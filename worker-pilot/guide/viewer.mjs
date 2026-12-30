@@ -7,6 +7,7 @@ const SLOT_LIMIT = 64;
 const DEADLINE_LIMIT_MS = 86_400_000;
 const VISIBLE_JOBS = 10;
 const REVOKE_DELAY_MS = 40_000;
+const threeExports = [[0, 18_000], [6000, 18_000], [12_000, 18_000]];
 
 const byId = (id) => document.getElementById(id);
 const [slotsInput, secondsInput, timingsInput] = ['slots', 'seconds', 'timings'].map(byId);
@@ -180,7 +181,8 @@ function refresh() {
   byId('save-csv').textContent = ready
     ? `Save ${usingCustom ? 'your' : 'the example'} schedule (${plural(activeRows.length, 'job')})`
     : 'Save worker-schedule.csv';
-  const sample = ready && !usingCustom;
+  // The agent command replays the six reports.
+  const sample = ready && !usingCustom && activeRows !== threeExports;
   byId('agent').hidden = !sample;
   // Once each job can start immediately, more slots cannot improve the example.
   byId('agent-prompt').textContent = sample
@@ -197,11 +199,13 @@ function setTrace(rows, custom, message = '', observed = null) {
   byId('trial').value = '';
   activeRows = rows;
   usingCustom = custom;
+  const fromExports = rows === threeExports;
   observedLog = observed;
   cachedFit = null;
-  byId('data-name').textContent = custom ? 'Your timings' : 'Six example reports';
+  const example = fromExports ? 'Three exports' : 'Six example reports';
+  byId('data-name').textContent = custom ? 'Your timings' : example;
   timingsInput.setAttribute('aria-invalid', String(custom && !rows && message !== pending));
-  byId('intro').hidden = custom;
+  byId('intro').hidden = custom || fromExports;
   showMessage('trace-error', message);
   refresh();
 }
@@ -210,6 +214,13 @@ function useSample() {
   slotsInput.value = '2';
   secondsInput.value = '60';
   setTrace(parseTrace(demoTrace), false);
+}
+
+// Leaves any draft in the timings box, as useSample does.
+function useThreeExports() {
+  slotsInput.value = '2';
+  secondsInput.value = '24';
+  setTrace(threeExports, false);
 }
 
 function useCustom() {
@@ -278,8 +289,14 @@ fitButton.addEventListener('click', () => {
   byId('verdict').focus();
 });
 byId('use-sample').addEventListener('click', useSample);
+byId('use-exports').addEventListener('click', () => {
+  useThreeExports();
+  byId('verdict').focus();
+});
 byId('use-custom').addEventListener('click', useCustom);
 timingsInput.addEventListener('input', () => usingCustom && setTrace(null, true, pending));
 
-useSample();
+// Compared once at load. The fragment is never parsed, stored or shown.
+if (location.hash === '#three-exports') useThreeExports();
+else useSample();
 byId('interactive').hidden = false;

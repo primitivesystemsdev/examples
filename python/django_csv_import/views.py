@@ -4,8 +4,10 @@ import re
 from hashlib import sha256
 
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from .jobs import REVISION
 from .models import Upload
@@ -15,6 +17,15 @@ MAX_BYTES = 65_536
 
 def reply(data, status=200):
     return JsonResponse(data, status=status, headers={"Cache-Control": "no-store"})
+
+
+@require_GET
+@never_cache
+@csrf_protect
+def import_page(request):
+    if not request.user.is_authenticated or not request.user.is_active:
+        return reply({}, 404)
+    return render(request, "django_csv_import/upload.html")
 
 
 @require_http_methods(["GET", "POST"])

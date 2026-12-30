@@ -10,6 +10,10 @@ that can cover each payment exactly and commits the lines and receipt
 together. Stop the worker before commit and the database rolls back both
 writes. The original upload is still pending.
 
+**Already sent the file?** [Check the original request](#check-the-original-request).
+If you saved the two lines from the [upload page](#upload-five-invoices),
+paste them on that page and use **Check receipt**. Keep the original file.
+
 ## Try a restart
 
 Use a clean virtual environment with Python 3.14 and SQLite. From the
@@ -60,7 +64,36 @@ from django.urls import include, path
 urlpatterns += [path("imports/", include("django_csv_import.urls"))]
 ```
 
-Save a fresh request ID **before** submitting. This example uses `daily-1`.
+## Upload five invoices
+
+Keep the route at `/imports/`. Use a development project with Django
+templates, `APP_DIRS=True`, `django.contrib.staticfiles` and a same-origin
+`STATIC_URL` such as `/static/`. Serve the [form](static/django_csv_import/form.mjs)
+and [upload client](static/django_csv_import/upload-client.mjs) as JavaScript. Use HTTPS or localhost. Sign in to a test account before
+opening `/imports/`.
+
+1. Under **Start a new import**, download [five sample invoices](static/django_csv_import/invoices.csv).
+   Choose that file and click **Prepare locally**. No upload has happened.
+2. Save both lines outside this tab. The first is a new request ID. The
+   second is the SHA-256 of those exact bytes. Confirm you kept both and
+   choose **Upload once**. Close the tab.
+3. Open `/imports/` again as the same user. Paste both lines into
+   **Request ID** and choose **Check receipt**. Expect `pending` on an
+   empty development queue with no worker running. Checking never uploads.
+4. With approval to process that queue, run
+   `python manage.py import_invoice_csv` once beside `manage.py`. It takes
+   the oldest compatible upload across users. Check the receipt again.
+   For the sample, expect five rows with two invoices each for March and
+   April. The fifth invoice isn’t needed for either payment.
+
+If the reply went missing, follow step 3. A different file, an unavailable
+receipt or a changed account is a reason to stop and check the saved pair.
+Keep real customer data out of this development example.
+
+## Use an existing upload page
+
+Skip this step if you already sent a file. To connect your own page,
+save a fresh request ID **before** submitting. This example uses `daily-1`.
 On HTTPS or localhost, from a signed-in page with Django’s `{% csrf_token %}`, send the CSV as the
 request body. Keep the file and its exact bytes until you check the receipt.
 
@@ -94,8 +127,11 @@ writer and keep the database on a persistent local disk.
 
 ## Check the original request
 
-If the tab closes or the reply disappears, restore the original URL and
-digest, sign in as the same user and run only this read.
+Using the [sample page](#upload-five-invoices)? Return to `/imports/`
+with the same account and the two saved lines. Use **Check receipt**.
+
+For your own page, restore the original URL and digest, sign in as the same
+user and run only this read.
 
 ```js
 const check = await fetch(url, { cache: "no-store", mode: "same-origin", redirect: "error" })

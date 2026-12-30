@@ -1,5 +1,6 @@
 """Exercise the actual URL, session, CSRF check and management command together."""
 
+import re
 from hashlib import sha256
 from io import BytesIO, StringIO
 
@@ -58,6 +59,29 @@ class RouteTests(TransactionTestCase):
         self.assertEqual(self.post(body + b"\n").status_code, 409)
         self.assertEqual(call_command("import_invoice_csv", stdout=StringIO()), "idle")
         self.assertEqual(InvoiceLine.objects.count(), 500)
+
+    @override_settings(
+        STATIC_URL="/static/",
+        TEMPLATES=[{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}],
+    )
+    def test_signed_in_page_supplies_the_token_and_never_starts_an_import(self):
+        self.assertEqual(Client().get("/imports/").status_code, 404)
+        page = self.client.get("/imports/")
+        self.assertContains(page, "/static/django_csv_import/form.mjs")
+        self.assertIn("no-store", page["Cache-Control"])
+        self.assertFalse(Upload.objects.exists())
+        token = re.search(rb'name="csrfmiddlewaretoken" value="([a-zA-Z0-9]{64})"', page.content)
+        self.assertIsNotNone(token)
+        self.token = token.group(1).decode("ascii")
+        body = b"reference,invoice,cents,target\nmarch,A,50,125\nmarch,B,75,125\n"
+        self.assertEqual(self.post(body).status_code, 202)
+        self.assertEqual(self.client.get("/imports/").status_code, 200)
+        self.assertEqual(self.client.get(self.url).json()["state"], "pending")
+        self.assertEqual(Upload.objects.count(), 1)
+        self.assertEqual(call_command("import_invoice_csv", stdout=StringIO()), "ready")
+        saved = self.client.get(self.url).json()
+        self.assertEqual(saved["digest"], sha256(body).hexdigest())
+        self.assertEqual(saved["summary"], {"march": 2})
 
     def test_incomplete_and_oversize_bodies_are_not_saved(self):
         # A short WSGI stream can end before the advertised body length.

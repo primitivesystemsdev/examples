@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-T0uFvKPenMs8l2soRguKGV8UC8luHSXI9H1EHwciNpU='; script-src 'sha256-sL49RYeqqzfnLTvnR4Q53jme0U/tv9mAsKKYe1d7qCE='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-T0uFvKPenMs8l2soRguKGV8UC8luHSXI9H1EHwciNpU='; script-src 'sha256-kuK5L+m0WsnA27qvpwju6xEMpdbQzhyaB7r10p5zKgY='">
   <title>Can FastAPI BackgroundTasks survive a restart? | Primitive Systems</title>
   <meta name="description" content="Stop a simulated FastAPI server after HTTP 202. Compare a BackgroundTasks callback with a request saved in SQLite, then finish the pending job.">
   <style>* { box-sizing: border-box }
@@ -180,8 +180,11 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         with the original server approval. Leave older runners in place. Checking a pending report starts no work.</p>
       <p><strong>Used the FastAPI starter?</strong> Restore the original <code>REPORT_DB</code> in that project and
         <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#finish-one-approved-report">check the original approval</a>.
-        Stop after the check. Running a pending job needs separate approval. For the sample,
-        <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#check-the-original-receipt">check the March receipt</a>. Don’t approve again. Once the 125-cent sample succeeds,
+        For the built-in March sample, read the receipt from the original project root.</p>
+      <code class="command">uv run --locked --group demo python -B demo.py receipt march</code>
+      <p>If you lost the reply, stop here. Don’t approve again. Running a pending job needs separate permission.
+        A queue-wide worker could finish another customer’s report first.</p>
+      <p>Once the 125-cent sample succeeds,
         <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match">save its full GET response</a> in the private queue directory.</p>
       <code class="command">uv run --locked --group demo python -B demo.py receipt march --save-receipt "$REPORT_DB.march.json"</code>
       <p>This starts no work and won’t overwrite a file. In the
@@ -209,6 +212,13 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
           <p id="invoice-download"></p>
         </div>
       </fieldset>
+      <p id="keep-invoice" hidden><strong>Want a CSV to keep?</strong> The replay saved no file.
+        For a new sample, review the <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/tree/26df39d960cf45cfb4b4f40d73cc0a781d9571cf">FastAPI starter</a>.
+        Follow <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/26df39d960cf45cfb4b4f40d73cc0a781d9571cf/README.md#try-a-restart">Keep your first CSV</a>
+        to run <code>try_march.py</code> once with uv in a fresh checkout. Open the CSV and look for <code>125,yes,2</code>.
+        Already started? Keep the original folder.
+        <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/26df39d960cf45cfb4b4f40d73cc0a781d9571cf/README.md#check-the-original-receipt">Check the receipt</a>.
+        If the save reply went missing, use <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/26df39d960cf45cfb4b4f40d73cc0a781d9571cf/README.md#download-a-saved-match-as-csv"><code>--check-csv</code> on the original file</a>. Don’t submit or save again.</p>
       <p>For your app, <a href="https://github.com/primitivesystemsdev/examples/blob/6754e4e0a2fd63b92d023860db865d6b48b541d0/python/first_worker/README.md#download-a-saved-invoice-csv">copy the real signed-in CSV route</a>.
         It needs the original owner and a finished receipt that matches the trusted snapshot.</p>
       <details class="trial" id="receipt-csv">
@@ -452,6 +462,7 @@ function showInvoice(choice) {
       ? "Owner 2 was first in line. Limiting a worker to one job still leaves owner 1 waiting."
       : "Owner 1 matched the payment with two invoices. Owner 2’s request is untouched.";
   // Replace the whole simulated response so an earlier 200 or CSV row can't linger.
+  get("keep-invoice").hidden = receipt.after !== "succeeded";
   get("invoice-download").textContent = receipt.after === "succeeded"
     ? `200 OK with CSV row 125,yes,${receipt.minimumInvoices} from owner 1’s finished receipt. Don’t resubmit.`
     : choice === "next"

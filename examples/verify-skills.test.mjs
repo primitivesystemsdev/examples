@@ -39,6 +39,8 @@ const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
 const ref134 = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref152 = "34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8";
+const ref153 = "815a9e4f5939ffeb3825eea5676e4802809ea7ad";
+const guide153 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide152 = name => ["first-fastapi-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.52.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -467,7 +469,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref152));
+    assert.ok(docs.includes(mode + " " + ref153));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -535,7 +537,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref152);
+  assert.equal(pkg.skills[0].ref, ref153);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -1705,6 +1707,10 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     name === "first-postgres-worker" ? "1f7903b7dcf774cf15b96cacfdf9f607c0e74acb" : tree151;
   checkPickerGuide(name, tree152, "1.52.0", ref152, ref151, guide152(name));
   checkRepoId(name, tree152, ref152, "skills-v1.52.0", guide152);
+  const tree153 = name === "first-fastapi-worker" ? "885167b47e9755e7a4aec9e00453632a95933e56" :
+    name === "first-postgres-worker" ? "89d25ccd059911cd03e063d916c8fa3edbc0306a" : tree152;
+  checkPickerGuide(name, tree153, "1.53.0", ref153, ref152, guide153(name));
+  checkRepoId(name, tree153, ref153, "skills-v1.53.0", guide153);
 
   if (frozen137.includes(name)) {
     test("verify the archived 1.37.0 source independently of the current " + name, t => {
@@ -1731,9 +1737,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref152 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref153 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref152 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref153 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -1752,6 +1758,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref149));
     assert.ok(guide.includes(ref150));
     assert.ok(guide.includes(ref151));
+    assert.ok(guide.includes(ref152));
+    assert.ok(guide.includes(name + "@skills-v1.53.0"));
     assert.ok(guide.includes(name + "@skills-v1.52.0"));
     assert.ok(guide.includes(name + "@skills-v1.51.0"));
     assert.ok(guide.includes(name + "@skills-v1.50.0"));
@@ -1963,6 +1971,10 @@ test("verify the 1.51.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.52.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref152, guide152, guide151, "a7ce4fb90d9f2d744fc217a3be48a4060144e1aa2a62860217a69c013adedb6c");
+});
+
+test("verify the 1.53.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref153, guide153, guide151, "a7ce4fb90d9f2d744fc217a3be48a4060144e1aa2a62860217a69c013adedb6c");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

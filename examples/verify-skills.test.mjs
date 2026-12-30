@@ -42,13 +42,15 @@ const ref152 = "34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8";
 const ref153 = "815a9e4f5939ffeb3825eea5676e4802809ea7ad";
 const ref154 = "8967ff467900ed97158f72746c2a035e652755b9";
 const ref155 = "2844f9a65b415b469fcde20057f1b53e01878ded";
-const guide155 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide155 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/" + name + "-1.55.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide154 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.54.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide155(name);
 const guide153 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.53.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide155(name);
 const guide152 = name => ["first-fastapi-worker", "first-postgres-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.52.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -1054,6 +1056,8 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
 
   const file = join(project, ".claude", "skills", name, "SKILL.md");
   const changed = readFileSync(file);
+  cpSync(guide155(name), file);
+  assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide152(name), file);
   assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide151(name), file);
@@ -2060,6 +2064,10 @@ test("check a custom PostgreSQL request before generating another worker", () =>
   assert.doesNotMatch(recovery, /--init|npx |node .*service\.mjs|node .*demo\.mjs (?:submit|work)/);
   const setup = guide.split("## Run your own TypeScript query\n")[1].split("\n## ")[0];
   assert.match(setup, /Verify ZIP SHA-256 \x60[a-f0-9]{64}\x60/);
+  const trial = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --init --postgres --bills";
+  assert.ok(setup.includes("\n" + trial + "\n"));
+  assert.ok(setup.indexOf(trial) < setup.indexOf("--report "));
+  assert.match(setup.slice(setup.indexOf(trial), setup.indexOf("--report ")), /server\/query\.mts.*Prepare a disposable database.*due-1.*"overdue":2/s);
   assert.ok(setup.includes("test ! -e postgres-worker && test ! -L postgres-worker"));
   assert.ok(setup.includes("first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'"));
   assert.match(setup, /server\/report\.mjs[\s\S]*server\/job\.json[\s\S]*Stop on mismatch/);

@@ -6,7 +6,14 @@ arrives after the worker finishes. Can she still see the original count?
 Use Node 24.24.0 or 26.15.1 and npm 11. [PGlite](https://pglite.dev/docs/api)
 runs PostgreSQL in memory. You can run it without Docker, a database server or credentials.
 
-From the examples repository root, review [the check](check.mjs) and
+**Without a checkout**, [download the saved report ZIP and SHA256SUMS](https://github.com/primitivesystemsdev/examples/releases/tag/pglite-saved-report-6f9f4c5e).
+Follow the release steps to verify the ZIP and run the basic check from
+`pglite-saved-report/postgres-report/pglite`. The ZIP omits the Next.js helpers.
+
+**With the full checkout**, [try the Next.js app helpers](next.md) to recover
+a lost Start reply without running a Next.js server.
+
+For the basic check, start at the repository root. Review [the script](check.mjs) and
 [the lockfile](package-lock.json). The install downloads PGlite. The check itself runs offline.
 
 ```sh

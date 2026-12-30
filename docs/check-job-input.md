@@ -47,7 +47,9 @@ Already using the GitHub extension? From [v1.28.1](https://github.com/primitives
 
 ## Choose a worker in OpenCode
 
-A report takes 90 seconds. The request times out after 10. Can a second process pick up the work on the same machine?
+**Already requested a Next.js report or lost the reply?** Skip setup. [Check the saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with the original account, user, ID and month. In the November demo, leave the box unchecked and choose **Check report**. Don’t submit again.
+
+**New Next.js 16 monthly orders report?** If your app and worker can share a PostgreSQL primary, [ask for a route plan](#plan-a-nextjs-report) after checking the plugin version below.
 
 **Might have submitted a hosted job?** Skip setup. [Check the original attempt](#check-a-hosted-attempt).
 
@@ -55,21 +57,25 @@ If your queue already finishes the report on time, keep it. Still choosing? The 
 
 **Already using [OpenDock](https://www.opendock.net/market)?** Run `/market background worker` in the OpenCode V2 terminal. Select `@primitivesystemsdev/first-worker` and press Enter once. If missing, refresh with `Ctrl+R` or try `/market @primitivesystemsdev/first-worker`.
 
-On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker). For an exact version, dismiss the URL, choose **Back** and use the config below. **Install in this project only** and the listing’s `opencode plugin add @primitivesystemsdev/first-worker` both leave the version open. Already installed? Skip the JSON. The catalog version can differ from the plugin OpenCode loaded.
+On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker), dismiss it and choose **Back**. The menu and listing install commands leave the version open.
+
+In `opencode-opendock` 0.2.0, the `opendock_install` agent tool also drops an explicit version. For a project install, check `plugins` in `.opencode/opencode.jsonc` or `.opencode/opencode.json`. Replace a bare entry with the pin below instead of adding another copy. For global installs, check the same filenames under `$XDG_CONFIG_HOME/opencode` (default `~/.config/opencode`).
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.61.6) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.72.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.61.6"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.72.0"]
 }
 ```
 
 OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.61.6`. An early check can show `No plugins found`. If the list stays empty or shows dashes for the ID and version, check the project config for duplicate sources or try a [local copy](#check-a-sample-in-opencode).
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.72.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
+
+Updating your app’s lockfile leaves the OpenCode pin unchanged. To use the version installed in your app, [resolve its directory](#check-a-sample-in-opencode) and replace the entry.
 
 Try this prompt with a synthetic report.
 
@@ -100,6 +106,29 @@ Change just one answer at a time in the original prompt.
 For a small, non-sensitive TypeScript calculation that needs no files or network, [try the stock forecast](#try-a-stock-forecast). For your own report, [check the seven answers](first-worker.md#where-should-a-90-second-report-run) first. If your 90-second job gets `compare_hosted`, [compare the saved answer with a 120-second limit](first-worker.md#try-your-90-second-report-on-primitive). The plugin grants no permission to upload or run code.
 
 See [what each answer changes](../examples/worker-planner/README.md#choose-where-a-job-runs). To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
+
+### Plan a Next.js report
+
+For a new report, try this synthetic prompt with plugin 0.72.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
+
+```text
+I need a monthly orders report in Next.js 16. Call primitive_choose_worker once.
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "other", "jobSize": "unknown", "data": "sensitive",
+  "exampleFor": "nextjs_monthly"
+}
+Show the returned JSON and stop. Don't read files, run commands or start a job.
+```
+
+For `database_queue` with `example.plan`, ask before downloading or running the CLI. In the trusted TypeScript App Router package, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The plan checks names only and writes no project files. It pins CLI 0.71.0.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+```
+
+Stop on errors, `REFUSED_*` or unfamiliar output. If the Worker line says `found`, keep that worker and skip setup. For `missing` with `PLAN_REPORTS` (`/reports`) or `PLAN_API_REPORTS` (`/api/reports`), check rewrites, middleware and existing callers. Ask separately before running `example.missing.setup` once. Review the inactive templates and fitted paths before approving `example.missing.test`. It simulates storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before use. Skip the standalone setups below.
 
 ### Try a stock forecast
 
@@ -132,14 +161,14 @@ Nothing was uploaded. [Rehearse a lost reply offline](../examples/bring-a-job/RE
 
 ### Check a hosted attempt
 
-Never relaunch to check. Keep records and IDs out of chat. The trial tool in plugin 0.61.6 returns instructions only. Its CLI commands use 0.61.5. With plugin 0.55.0 or 0.57.0, skip this prompt and use the links directly.
+Never relaunch to check. Keep records and IDs out of chat. The trial tool returns instructions only. Plugin 0.61.6 uses CLI 0.61.5. With plugin 0.55.0 or 0.57.0, skip this prompt and use the links directly.
 
 ```text
 Call primitive_trial_guide with {"step":"unsure"}. Show the reply and stop. Don't read files or run commands.
 ```
 
 - [Preset CSV](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) (`check_csv`) — Return to the original tab or check the original CLI receipt.
-- [TypeScript terminal helper](../examples/bring-a-job/TERMINAL.md#read-the-original-records) (`inspect_terminal`) — Read the original records offline. A saved run ID leaves the hosted result unverified.
+- [TypeScript terminal helper](../examples/bring-a-job/TERMINAL.md#read-the-original-records) (`inspect_terminal`) — Plugin 0.61.6 suggests a folder-only check. To match an approval, follow the linked `--expect-review` check with the digest from your original notes. Plugins 0.71.0 and 0.72.0 include that check. A saved run ID leaves the hosted result unverified.
 
 **No prior attempt?** [Check the retry locally](hosted-export.md#try-the-export-without-cloning-the-repo) (`fresh_csv`). The separate hosted preset uses 200 synthetic rows and never runs your forecast. Get separate approval for one launch and for saving a file.
 
@@ -216,17 +245,24 @@ Before wiring a first worker into your app, try a synthetic request with a large
 node --test opencode/job-input/index.test.js
 ```
 
-If `primitive-job-input` is loaded, skip to the sample. To use a local copy on macOS or Linux, choose one source below. In a trusted project’s [`opencode.json`](https://opencode.ai/docs/plugins/), add it to `plugins` or replace the existing First Worker entry. Keep other settings.
+If the expected version of `primitive-job-input` is loaded, skip to the sample. To use a local copy on macOS or Linux, choose one source below. In a trusted project’s [`opencode.json`](https://opencode.ai/docs/plugins/), add it to `plugins` or replace the existing First Worker entry. Keep other settings.
 
-**Installed package.** OpenCode’s npm source uses its own cache. To use a reviewed install offline, run this from the app that depends on First Worker. In a workspace, Node can find a shared copy above the app or a different version inside it.
+**Installed package.** OpenCode’s npm source uses its own cache. From the app package, check the local copy without loading it. Replace `0.72.0` with the exact version you reviewed for this app in the lockfile. Repeat after upgrades. A workspace may resolve a different copy at its root.
 
 ```sh
 node --no-global-search-paths -e '
-  const file = require.resolve("@primitivesystemsdev/first-worker/package.json")
+  const pkg = "@primitivesystemsdev/first-worker"
+  const { dirname, join } = require("node:path")
+  const file = require.resolve(pkg + "/package.json")
   const { name, version } = JSON.parse(require("node:fs").readFileSync(file, "utf8"))
+  const dir = dirname(file)
+  if (name !== pkg || version !== process.argv[1] ||
+      require.resolve(pkg + "/server") !== join(dir, "opencode/job-input/index.js")) {
+    throw new Error("Stop and check the installed package, version and server entry")
+  }
   console.error(name + "@" + version)
-  console.log(JSON.stringify(require("node:path").dirname(file)))
-'
+  console.log(JSON.stringify(dir))
+' 0.72.0
 ```
 
 Check the name, version and path against the install you reviewed. If they match, use only the quoted path as the plugin entry. Leave this machine-specific path out of commits.
@@ -239,7 +275,7 @@ Check the name, version and path against the install you reviewed. If they match
 }
 ```
 
-Reopen the project and run `opencode plugin list` from its directory. OpenCode 2.6.7 shows `primitive-job-input`, `local` and the directory for a loaded local copy.
+Reopen the project and run `opencode plugin list` from its directory. For a local copy, check `primitive-job-input`, `local` and the exact directory in OpenCode 2.6.7. The ID alone can match an older copy. Stop on a mismatch.
 
 To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. For the [reviewed example](https://github.com/primitivesystemsdev/examples/tree/a0e4069a3819079f9fa28e6d6d75e8b6c142ba21), use `github:primitivesystemsdev/examples#a0e4069a3819079f9fa28e6d6d75e8b6c142ba21` as the plugin entry. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker and chooser.
 
@@ -290,7 +326,7 @@ pwd
 
 Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). Step 4 runs that code with your permissions.
 
-**2. Check the sample in OpenCode.** In the printed directory, add `opencode.json`. With a checkout, use the absolute plugin path above. Without a checkout, review the [npm package above](#choose-a-worker-in-opencode) and use this file.
+**2. Check the sample in OpenCode.** In the printed directory, add `opencode.json`. With a checkout, use the absolute plugin path above. Without a checkout, review [the sample’s pinned package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.41.0) and use this file.
 
 ```json
 {

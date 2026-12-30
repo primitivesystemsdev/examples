@@ -27,11 +27,13 @@ Connecting is optional. Choose one setup and review each call. Your model provid
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
 - [Manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
-[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) lists the npm package and desktop bundle separately. Check the version of the one you use.
+[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) 1.4.0 offers First Worker 0.72.0 over npm and the unsigned Worker Planner 1.4.0 desktop bundle. Choose one. Existing connections keep their own pins.
 
 ## Connect Worker Planner 1.4.0
 
-For a monthly Next.js report, use the [unsigned 1.4.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.4.0)
+Using npm? [Connect First Worker 0.72.0 with `--mcp`](../first-worker-package/README.md#choose-a-worker-with-mcp), then [try the monthly call](#plan-a-monthly-report-in-nextjs). Skip the download below.
+
+Otherwise use the [unsigned 1.4.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.4.0)
 or [build from source](#build-from-source). Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/server.mjs)
 and [helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/connect.mjs)
 first. Follow your installation policy. Start in a private directory on the
@@ -79,7 +81,7 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 ## Connect a coding agent
 
-Already using Node and npm? A client with `mcpServers` can [start Worker Planner with First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) using `--mcp`. Review the download first. Choose one connection method.
+Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) with `--mcp`? It runs Planner 1.3.1. Keep it for placement and sizing. For monthly Next.js guidance, [connect one 1.4.0 server](#connect-worker-planner-140).
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
@@ -396,7 +398,7 @@ Send the labels only. Keep your code and data out of the conversation. [Check cu
 
 Already tried saving? Keep the original database and [check the report in your app](../next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Skip setup. If your queue meets the deadline, keep using it.
 
-For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. Use the [1.4.0 download](#connect-worker-planner-140) or [build from source](#build-from-source) for this option. Ask for one call with these facts. Omit `includeExample`.
+For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. With [1.4.0](#connect-worker-planner-140) and that field available, ask for one call with these facts. Omit `includeExample`.
 
 ```json
 {

@@ -108,22 +108,23 @@ assert.deepEqual(registry.packages[1], {
   fileSha256: "d12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6",
   transport: { type: "stdio" },
 });
-// The Claude plugin and its manual download checks remain on 1.3.1.
+// Keep the older manual setup and JetBrains download checks pinned separately.
 const bundleVersion = "1.3.1";
 const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
+const plannerVersion = "1.4.0";
 assert.deepEqual(planner, {
   name: "worker-planner",
-  version: bundleVersion,
+  version: plannerVersion,
   description: planner.description,
   author: { name: "Primitive Systems", url: "https://primitivesystems.dev" },
   homepage: registry.websiteUrl,
   repository: registry.repository.url,
   license: "MIT",
   network: { hosts: ["github.com", "release-assets.githubusercontent.com"] },
-  mcpServers: bundle.identifier,
+  mcpServers: plannerDownload(plannerVersion),
 });
 assert.deepEqual(c.plugins[3], {
   name: planner.name,
@@ -132,7 +133,9 @@ assert.deepEqual(c.plugins[3], {
   version: planner.version,
 });
 assert.deepEqual((await readdir(plannerRoot, { recursive: true })).map(path => path.split(sep).join("/")).sort(),
-  [".claude-plugin", ".claude-plugin/plugin.json", "LICENSE", "README.md"]);
+  [".claude-plugin", ".claude-plugin/icon.png", ".claude-plugin/plugin.json", "LICENSE", "README.md"]);
+assert.deepEqual(await readFile(new URL(".claude-plugin/icon.png", plannerRoot)),
+  await readFile(new URL(".claude-plugin/icon.png", root)));
 assert.deepEqual(await readFile(new URL("LICENSE", plannerRoot)), await readFile(new URL("LICENSE", repo)));
 const plannerGuide = await readFile(new URL("README.md", plannerRoot), "utf8");
 assert.ok(plannerGuide.includes("claude plugin install --scope local " + planner.name + "@" + c.name));
@@ -151,8 +154,18 @@ assert.equal(plannerLock.version, sourceVersion);
 assert.equal(plannerLock.packages[""].version, sourceVersion);
 assert.deepEqual(plannerManifest.tools.map(tool => tool.name), ["compare_worker_counts", "choose_worker_placement"]);
 assert.ok(plannerGuide.includes("**unsigned**"));
+assert.ok(plannerGuide.includes(planner.mcpServers));
+assert.equal(planner.mcpServers, registry.packages[1].identifier);
+assert.ok(plannerGuide.includes(registry.packages[1].fileSha256));
+assert.ok(plannerGuide.includes(`**installed** version \`${planner.version}\``));
+const monthlyPrompt = plannerGuide.match(/^\{.*"exampleFor".*\}$/m);
+assert.ok(monthlyPrompt);
+assert.deepEqual(JSON.parse(monthlyPrompt[0]), {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+  sharedPrivateDisk: false, calculation: "other", jobSize: "unknown", data: "sensitive",
+  exampleFor: "nextjs_monthly",
+});
 const filename = bundle.identifier.split("/").at(-1);
-assert.ok(plannerGuide.includes(filename));
 const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8");
 // Both download guides use the tagged helper. Check the checkout helper separately.
 // https://github.com/primitivesystemsdev/examples/blob/0d83501aa1efb54b003da192a4af6bd976ea7340/examples/worker-planner/connect.mjs

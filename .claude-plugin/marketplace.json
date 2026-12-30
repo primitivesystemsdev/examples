@@ -34,8 +34,8 @@
     {
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
-      "description": "Choose where a background job should run, ask for a local example or compare worker counts against a deadline. Starts no jobs.",
-      "version": "1.3.1"
+      "description": "Choose where a background job runs, plan a monthly Next.js report or estimate workers for a deadline. Starts no jobs.",
+      "version": "1.4.0"
     }
   ],
   "metadata": {

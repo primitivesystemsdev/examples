@@ -35,7 +35,7 @@ Start in a trusted project where [Tuff](https://tuffcli.dev/primitives/mcp-serve
 tuff mcp search worker-planner --json
 ```
 
-Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) 1.3.2 with `installable: true`. Tuff 0.21.1 installs the latest entry. Its `npx -y` command can download and run code without prompting. For an offline launch after a preview, use the [manual setup](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor).
+Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) with `installable: true`. Tuff 0.21.1 resolves the latest registry entry when you add it. Check the version before continuing. Its `npx -y` command can download and run code without prompting. For an offline launch after a preview, use the [manual setup](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor).
 
 Close Cursor and run these commands from the project root.
 
@@ -44,9 +44,14 @@ tuff add mcp io.github.primitivesystemsdev/worker-planner -a cursor
 tuff check --json
 ```
 
-Expect `worker-planner` with status `ok`. That checks local files only. Before reopening Cursor, check that `.cursor/mcp.json` runs exactly `npx -y @primitivesystemsdev/first-worker@0.66.0 --mcp`. Tuff also updates `tuff.lock`, the server record and the project skills index.
+Expect `worker-planner` with status `ok`. This checks local files only. Tuff updates `tuff.lock`, the server record and the project skills index. Before reopening Cursor, match the registry version in `tuff.lock` to the command in `.cursor/mcp.json`. Stop if the version changed since your search or the command differs.
 
-Once Cursor lists `choose_worker_placement`, try the [report above](#where-should-my-slow-report-run) with `worker-planner` in place of `worker_planner`. The server reports 1.3.1. To remove this connection, run `tuff delete worker-planner -a cursor`.
+| Registry | Cursor command | Planner |
+| --- | --- | --- |
+| 1.4.0 | `npx -y @primitivesystemsdev/first-worker@0.72.0 --mcp` | 1.4.0 |
+| 1.3.2 | `npx -y @primitivesystemsdev/first-worker@0.66.0 --mcp` | 1.3.1 |
+
+Once Cursor lists `choose_worker_placement`, try the [report above](#where-should-my-slow-report-run) with `worker-planner` in place of `worker_planner`. For a [monthly Next.js report](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs), use `exampleFor` only if the tool lists it. To remove this connection, run `tuff delete worker-planner -a cursor`.
 
 ## Look up limits and examples over HTTP
 

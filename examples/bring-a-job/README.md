@@ -326,7 +326,7 @@ Use the folder you compared. The npm CLI invoice and forecast both use `demo-1`.
 (
   set -o pipefail
   unset JOBS_API_KEY
-  check="$HOME/hosted-trial-tools-55f3ed59/hosted-trial/examples/bring-a-job/check-answer.mjs"
+  check="$HOME/hosted-trial-tools-49893afe/hosted-trial/examples/bring-a-job/check-answer.mjs"
   worker=first-job/worker.mjs
   local_id=demo-1
   input_file=sample.json

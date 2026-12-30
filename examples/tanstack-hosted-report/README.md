@@ -11,9 +11,10 @@ If the calculation needs live orders, API calls or native tools, [run your own w
 Use a trusted, deterministic TypeScript function with small, non-sensitive JSON. No account or upload needed for this step.
 
 - **No function yet?** [Run the stock forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app). The sample counts 623 stockouts in 10,000 simulated months. It runs quickly.
-- **Have a report?** [Save one local result](../first-worker-package/README.md#run-a-function-from-your-app). For work under 30 seconds, [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). For a [45-second report](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) use the longer example from the start. Keep its 120-second timeout throughout.
+- **Have a report?** [Save and finish one request](../first-worker-package/README.md#create-the-worker) with the version in the linked commands. The `--try-function` preview removes its temporary queue. Use the saved ID (`report-1` in the example) and unchanged `sample.json`.
+  For a 45-second report, [stage and compare the saved request](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with the same 120-second limit throughout. For work under 30 seconds, [use the shorter example](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app).
 
-Use first-worker 0.45.0. Look for `"matchesSavedResult":true` in the comparison. Stop on an error or `hostedTrialIssue`, even on exit 0. This trial accepts a non-null inline answer up to 64 KiB without a file reference. Keep the worker, original input bytes, request ID and comparison.
+Look for `"matchesSavedResult":true` in the comparison. Stop on an error or `hostedTrialIssue`, even on exit 0. This trial accepts a non-null inline answer up to 64 KiB without a file reference. Keep the worker, original input bytes, request ID and comparison.
 
 ## What if the approval reply never comes back?
 
@@ -82,7 +83,7 @@ Copy only the files below into the app, by name. Leave every `node_modules` fold
 node --test examples/tanstack-hosted-report/trials.server.test.mjs
 ```
 
-Expect two passing tests. Now adapt the two imports in `src/lib/report-trials.server.ts`.
+Expect two passing tests. Now adapt the database and permission imports in `src/lib/report-trials.server.ts`.
 
 - `./db.server` exports `pool`. Commit every statement before returning. Never wrap approval in a transaction that could roll back after a paid submission.
 - `./permissions.server` exports `authorizedReportOwner(request)`. Recheck the session, membership and report permission on every call, including repeated calls during one request. Return the same stable, account-and-user-specific owner key used at preparation, or `null`. Never accept it from the browser.
@@ -126,6 +127,20 @@ Choose **Check report**. This reads the existing request. Only a verified match 
 Only offer this on the first, private operator view, before any attempt. Verify the saved input and answer hashes, project, version, bundle, timeout and credit estimate. At the saved `usage-usd-1` rate, the 120-second job reserves 180 seconds, or USD 0.018. Rates and the active version may change after the checks. Stop if you need a guaranteed ceiling.
 
 1. Have the administrator use the commented grant in [approval.sql](approval.sql) with the exact operator, ID and review digest. Expect one updated row. A grant alone starts nothing.
-2. Pass the matching review returned by `prepareReport` as `<TrialPanel id={id} viewKey={viewKey} review={review} />` on that initial view. Keep the owner key, stored receipt, input and credentials on the server. Gate the view on fresh operator access. Never reconstruct the review from URL parameters.
+2. [Load the saved terms](#show-the-first-review) for the signed-in operator. Stop if they are unavailable.
 3. Review the terms, tick the box and choose **Approve one paid run**. The server checks permission again. PostgreSQL consumes the grant as the request is claimed, before submission. The administrator can withdraw an unused grant. Withdrawal after a committed claim cannot cancel a run.
 4. After any attempt, timeout or refresh, render the [check-only view](#check-after-a-lost-reply). A check also closes approval in the current panel. Never infer permission to retry from the state of a button.
+
+### Show the first review
+
+Only before any possible approval, set `REVIEW_ID` to the original `local_id` and `TEST_REVIEW_SHA256` to the `reviewSha256` you recorded at preparation. Use private server settings. Keep the original files with the operator. Never take the ID or digest from the browser.
+
+On the first private, uncached operator view call `const offer = await loadFirstReview(request)` from protected server code using the current request and [your access adapter](report-trials.server.ts). It checks the operator and grant, compares the saved plan, input and answer to the review, then checks access again. It makes no Primitive call and leaves the grant intact.
+
+If `offer` is null, stop and check access, the grant and the original records. Otherwise pass only the returned ID and terms to the panel with your [current view key](#check-after-a-lost-reply).
+
+```tsx
+<TrialPanel id={offer.id} viewKey={viewKey} review={offer.review} />
+```
+
+Keep the owner, receipt and keys on the server. Don’t cache the offer. A grant can still exist while an approval is in progress. After a refresh or any uncertainty, skip the loader and [check the original report](#check-after-a-lost-reply).

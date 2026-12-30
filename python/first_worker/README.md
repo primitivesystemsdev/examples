@@ -48,7 +48,8 @@ Keep quick calculations in the request. If an existing worker meets your
 needs, reuse it. For a slow, repeatable calculation on one machine, try
 this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
-counts after a restart. [Test two owners’ CSV downloads from one wheel](#download-a-saved-invoice-csv).
+counts after a restart. [Check an invoice CSV upload](#check-an-invoice-upload-before-queuing-it)
+or [test CSV downloads for two owners](#download-a-saved-invoice-csv).
 
 **Full Stack FastAPI Template on one machine?** [Move a sales total out of BackgroundTasks](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks).
 The 0.0.9 wheel generates `sales_jobs/`. Copy [sales_report.py](sales_report.py)
@@ -333,6 +334,67 @@ If a report needs to finish while your machine is offline,
 [compare the Python worker with a TypeScript job](../../examples/fastapi-match/README.md).
 Run the same payment through both, then check the credit needed for a
 hosted run before uploading anything.
+
+### Check an invoice upload before queuing it
+
+A customer approves two invoices for a payment of 125 cents. The connection
+drops just before the last line. These first three lines still make a valid CSV,
+but the worker would find no match.
+
+```csv
+kind,cents
+payment,125
+invoice,50
+invoice,75
+```
+
+**Did you send the file already?** In the same app, check
+`GET /invoice-uploads/march` as the same owner, using your original ID in
+place of `march`. A 404 can mean you’re in the wrong account or looking at
+the wrong queue. Keep the original file and database. Don’t POST again to
+check.
+
+For a fresh example, review the [upload router](invoice_upload.py) and
+[wheel release](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-94b13c8f).
+Save [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-94b13c8f/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl)
+in an empty private folder. Use Bash or Zsh with Python 3.11+ and SQLite.
+From that folder, check the download and create a new `invoice-import/`.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl
+printf '%s  %s\n' 'c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' invoice-import --invoice-upload
+```
+
+Stop on errors. Review the files. In an environment with FastAPI,
+Pydantic 2 and HTTPX, run the offline tests.
+
+```sh
+cd invoice-import &&
+  python3 -EsB -m unittest -v check_invoice_upload report_jobs.test_jobs
+```
+
+Look for `OK`. [The tests](check_invoice_upload.py) interrupt a partial
+upload, send a complete request and lose its reply. The saved report
+returns `{"minimumInvoices":2}` after FastAPI stops and a worker finishes.
+It never initiates a payment.
+
+For your app, mount `invoice_uploads(database, current_owner, approved)`
+under your existing sign-in and CSRF protection. Keep the
+[worker and database](app_jobs/README.md#connect-your-existing-app) on
+the same private persistent disk.
+
+- **Before upload**, the approver reviews the full file. Store the owner,
+  request ID, calculation revision and SHA-256 of those exact bytes in a
+  trusted server record. The client can’t provide the trusted digest.
+- **On POST**, send raw UTF-8 `text/csv` up to 4,096 bytes. Return
+  `True` from `approved(owner, key, revision, file_sha256)` only if the
+  signed-in user still has access and the record matches all four fields.
+  A valid shorter file fails this check. A 202 means the batch is saved.
+- **On GET**, check the current owner again. The receipt’s `inputSha256`
+  covers the parsed batch. Changing line endings changes the file digest
+  even when the batch stays the same. Keep the file approval separately.
 
 ### Download a saved invoice CSV
 

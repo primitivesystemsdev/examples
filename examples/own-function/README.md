@@ -43,6 +43,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 | What you need | How to run it |
 | --- | --- |
+| Keep one worker running after the app restarts | [Read a saved report and check permission again](CONTINUOUS.md). [Check one job from a task runner](CONTINUOUS.md#check-a-task-without-printing-the-report) without printing report data. |
 | Keep a calculation beside a Next.js route | [Run a report in `(dashboard)/reports/[id]`](#keep-a-report-in-a-nextjs-route-folder) with a local worker. |
 | Move your own calculation off a serverless route | [Build a job from a completed request](../bring-a-job/README.md) and check it locally before uploading code. |
 | Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |

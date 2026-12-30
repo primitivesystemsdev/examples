@@ -128,6 +128,53 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(Path("settlement_jobs/__init__.py").read_bytes(), files["__init__.py"])
         self.assertEqual(Path("report_jobs.py").read_bytes(), b"original")
 
+    def test_invoice_csv_keeps_the_router_and_download_together(self):
+        import tomllib
+        from . import scaffold
+
+        root = Path(__file__).resolve().parents[1]
+        build = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["tool"]["hatch"]["build"]
+        resources = build["targets"]["wheel"]["force-include"]
+        scripts = ("invoice_csv.py", "check_invoice_csv.py")
+        for name in scripts:
+            source = "first_worker/" + name
+            self.assertIn(source, build["only-include"])
+            self.assertEqual(resources[source], source + ".txt")
+        source_for = {target: source for source, target in resources.items()}
+        package = self.enterContext(patch.object(scaffold, "distribution")).return_value
+        package.locate_file.side_effect = lambda name: root / source_for.get(name, name)
+        package.read_text.return_value = (root / "LICENSE").read_text("utf-8")
+        plain = scaffold.app_files()
+        self.assertEqual(len(plain), 8)
+        expected = {"report_jobs/" + name: data for name, data in plain.items()}
+        expected.update({name: (root / "first_worker" / name).read_bytes() for name in scripts})
+
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(chdir(folder))
+        Path("report_jobs").mkdir()
+        Path("report_jobs/jobs.py").write_bytes(b"original")
+        Path("invoice_csv.py").write_bytes(b"existing")
+        output = StringIO()
+        with patch.object(sys, "argv", ["init", "demo", "--invoice-csv"]), redirect_stdout(output):
+            scaffold.main()
+        self.assertIn("python3 -EsB -m unittest -v check_invoice_csv", output.getvalue())
+
+        demo = Path("demo")
+        self.assertEqual({p.relative_to(demo).as_posix(): p.read_bytes()
+                          for p in demo.rglob("*") if p.is_file()}, expected)
+        (demo / "invoice_csv.py").write_bytes(b"edited")
+        for args in (["demo", "--invoice-csv"], ["other", "--invoice-csv", "--app-jobs"],
+                     ["nested/demo", "--invoice-csv"]):
+            with self.subTest(args=args):
+                with (patch.object(sys, "argv", ["init", *args]), redirect_stderr(StringIO()),
+                      self.assertRaises(SystemExit) as stopped):
+                    scaffold.main()
+                self.assertEqual(stopped.exception.code, 2)
+        self.assertEqual(set(os.listdir()), {"demo", "report_jobs", "invoice_csv.py"})
+        self.assertEqual(Path("report_jobs/jobs.py").read_bytes(), b"original")
+        self.assertEqual(Path("invoice_csv.py").read_bytes(), b"existing")
+        self.assertEqual(Path("demo/invoice_csv.py").read_bytes(), b"edited")
+
     def test_pdf_is_opt_in_and_keeps_the_same_app_dependencies(self):
         from . import scaffold
 

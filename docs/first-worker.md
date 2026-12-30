@@ -1,24 +1,30 @@
 # How do I add a first background worker to a web app?
 
-A customer asks for an export and closes the tab. Save the request with its owner and a stable ID before returning HTTP 202. Let a worker build the file. When the customer returns, check the owner before showing the result.
+A customer closes the tab before your slow export finishes. Save the request with its owner and a stable ID, then return HTTP 202. Let a worker build the file. Check the owner before showing the result.
 
-**Already sent a request?** Skip setup. [Check the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a scheduled or hosted job, [check node-cron](#did-my-node-cron-task-save-the-request) or [read the hosted trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records). [Recover an older CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
+**Already sent a request, or not sure?** Skip setup and check the original request. [Find the original ID and file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
 
-**How does the page know a job is done?** If the customer comes back later, GET the saved URL with their current session. For an open tab, [try server-sent events in Node](../examples/invoice-http/EVENTS.md) or [compare polling, SSE and WebSockets in FastAPI](../python/forecast_events/README.md). If a Node-RED flow restarted, [check the original export](../node-red/README.md#which-export-needs-attention-after-a-restart) before starting another one.
+- **Scheduled work.** Check [node-cron](#did-my-node-cron-task-save-the-request) or [Node-RED after a restart](../node-red/README.md#which-export-needs-attention-after-a-restart).
+- **Hosted trial.** [Check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply), [read its records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) or [verify the downloaded CSV](hosted-export.md#check-a-browser-download-after-expiry).
+- **Older starter.** [Recover the CSV](#save-a-csv-from-an-older-starter) from the worker that made it.
 
-**No setup yet?** [Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/). This simulates a crash after the write. Compare one record with the same ID against two with a new ID.
+**Starting fresh?**
 
-**Want a real run?** With approval for one free hosted job, [export 200 synthetic rows](hosted-export.md#run-one-hosted-export-in-your-browser). If you already tried it, [check the original trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [verify the downloaded CSV](hosted-export.md#check-a-browser-download-after-expiry).
+- **Browser simulation.** [Compare both retries after a crash](https://primitivesystemsdev.github.io/examples/retry/). The same ID leaves one record and a new ID leaves two.
+- **Local SQLite worker.** [Test that crash on your machine](../examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) with one npm command.
+- **Your own function.** [Run a TypeScript report in your app](#start-a-report-inside-your-app-without-cloning). No function yet? [Start with an invoice worker](#start-without-a-function) or [try Python](#try-a-python-worker).
+- **CSV worker.** [Queue two exports and finish just November](#keep-a-worker-you-can-edit) on one machine with private, persistent storage.
+- **Result page.** Read the saved status URL with the customer’s current session. [Download the CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker). For an open tab, [use server-sent events in Node](../examples/invoice-http/EVENTS.md) or [compare polling, SSE and WebSockets in FastAPI](../python/forecast_events/README.md).
 
-**Building a Node API?** [Queue two CSV exports and finish just November](#keep-a-worker-you-can-edit) on one machine with private, persistent storage. You can also [download a finished CSV in React](https://github.com/primitivesystemsdev/vite-react-csv-worker) or [run a TypeScript report in your own app](#start-a-report-inside-your-app-without-cloning).
+**Optional hosted trial.** This starts a real job on shared capacity. If synthetic data is enough and you have approval, [export 200 rows](hosted-export.md#run-one-hosted-export-in-your-browser) in one free job.
 
-**Have the examples checkout?** From its root, try two customers who both request `november`. This [invoice example](../examples/invoice-job/README.md) needs only Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+**Have the examples checkout?** From its root, run the [invoice example](../examples/invoice-job/README.md) locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
 node examples/invoice-job/first-report.mjs
 ```
 
-Bob loses the reply and checks the same request. He gets 7 cents, Alice gets 250 and changing Bob’s input gets HTTP 409. The example uses synthetic owners and deletes its temporary queues. [Keep an invoice worker without cloning this repo](#start-without-a-function) or [try a Python worker](#try-a-python-worker).
+Alice and Bob both request `november`. Bob loses the reply and checks the same request. He gets 7 cents, Alice gets 250 and changing Bob’s input gets HTTP 409. The example uses synthetic owners and deletes its temporary queues.
 
 ## Try the report in your app
 

@@ -9,14 +9,20 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare import MARCH, encode, write_stage  # noqa: E402
+from compare import INVOICE, MARCH, encode, write_stage  # noqa: E402
 
 
 class TrialTest(unittest.TestCase):
     def test_match_input_and_budget_before_saving(self):
+        self.check_batch(MARCH, "march", "invoice-receipt")
+
+    def test_csv_receipt_has_its_own_input(self):
+        self.check_batch(INVOICE, "invoice-receipt", "march")
+
+    def check_batch(self, batch, sample, other):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         stage, records = root / "stage", root / "private records"
-        write_stage(stage, encode(MARCH).encode())
+        write_stage(stage, encode(batch).encode())
         files = [{"file": "jobs/" + p.name, "bytes": p.stat().st_size,
                   "digest": sha256(p.read_bytes()).hexdigest()} for p in (stage / "jobs").iterdir()]
         for name, operation in [("validate", "validate"), ("preview", "deploy")]:
@@ -28,12 +34,17 @@ class TrialTest(unittest.TestCase):
                 "files": files, "bytes": 1, "digest": "a" * 64, "bodyHash": "b" * 64,
             }))
 
-        def run(case="march", limit="9000"):
+        def run(case=sample, limit="9000"):
             return subprocess.run([
                 sys.executable, "-ISB", Path(__file__).with_name("prepare_trial.py"),
                 case, stage, records, "--max-credit-micro-usd", limit,
             ], capture_output=True, text=True, timeout=30)
 
+        # Both March receipts share the ID and result. Only the input hash differs.
+        mismatch = run(other)
+        self.assertNotEqual(mismatch.returncode, 0)
+        self.assertIn("Stage differs", mismatch.stderr)
+        self.assertFalse(records.exists())
         self.assertNotEqual(run("november").returncode, 0)  # Same answer, different batch.
         self.assertNotEqual(run(limit="8999").returncode, 0)
         preview = root / "preview.json"

@@ -63,16 +63,16 @@ If it must save input sent by the caller, [bind `requests.mts` to your own queue
 One install adds both handlers, the worker and the result reader.
 
 From the root of an existing TypeScript app with `tsconfig.json`, review the
-[16 files](https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/da72f365e7be55f7d764feab7013d4a404f91666/examples/own-function/INSTALL.md) first.
+[16 files](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/examples/own-function/INSTALL.md) first.
 Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#da72f365e7be55f7d764feab7013d4a404f91666 --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#cf0499f7c2e067898f875935002293c8a769c9b1 --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
-the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.5.3
+the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.11.1
 installs the same files. If the directory exists or setup stops partway
 through, inspect it before continuing. Do not overwrite app files or saved requests.
 
@@ -108,7 +108,7 @@ The queue lives inside `report-worker/`. You can close the terminal between step
 node report-worker/report-demo.mjs request
 ```
 
-Lost the reply? Skip `request`. In 1.2.0 through 1.5.3, run this from the same app with
+Lost the reply? Skip `request`. In 1.2.0 through 1.11.1, run this from the same app with
 the original `sample.json` bytes. It checks the saved job without submitting one.
 
 ```sh
@@ -368,7 +368,7 @@ confirm the input.
   missing or unreadable. Check the original queue and owner before trying again.
 
 The [direct GitHub install](#install-the-report-in-an-existing-app) and
-registry releases 1.1.0 through 1.5.3 include this HTTP route. The 1.0.0
+registry releases 1.1.0 through 1.11.1 include this HTTP route. The 1.0.0
 registry item lacks it and can return 404.
 The current handler needs `readJobStatusChecked` (worker 0.11.0+) to
 confirm. Keep older queues intact. Repeating the original submission can

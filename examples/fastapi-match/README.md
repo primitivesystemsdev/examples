@@ -120,7 +120,9 @@ python3 -IB "$trial" check "$demo" "$report"
 
 Expect `saved`, then `verified` on a later check. Open
 `$report/invoice-match.csv` and look for `125,yes,2`. Keep both databases,
-the request record and the completed `receipt.json` together.
+the request record and the completed `receipt.json` together. If the existing
+worker meets your needs, stop here. To check a TypeScript port locally,
+[compare this receipt](#compare-the-three-invoice-receipt) without running the Python worker again.
 
 ### Connect an existing SQLite app
 
@@ -307,13 +309,14 @@ For one operator on a private persistent disk, keep the checkout, Node 24,
 verified `cli`, `scratch` and `stage` from the matching replay and previews.
 If the starter linked you to an older checkout, use this checkout for the
 check and keep the original March files. Leave the Python queue in place.
-Set `invoice` below to match the original request. All four samples return
-two invoices, so the answer alone can't identify which one you ran.
+Replace `invoice=measure` below with the choice for your stage. Both March
+samples return two invoices. Choose by the original invoice amounts.
 
 | Saved request | `invoice` |
 | --- | --- |
 | [100-invoice calculation](WORKER.md#time-one-larger-calculation) | `measure` |
-| March receipt | `march` |
+| March (50 and 75 cents) | `march` |
+| [March CSV receipt](#compare-the-three-invoice-receipt) (50, 75 and 100 cents) | `invoice-receipt` |
 | November receipt | `november` |
 | 12,000-cent demo | `equal-invoices` |
 

@@ -353,13 +353,17 @@ Pydantic 2 and HTTPX in the active environment.
     env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS \
       -c 'from first_worker.scaffold import main; main()' invoice-demo --invoice-csv &&
     cd invoice-demo &&
-    python3 -EsB -m unittest -v check_invoice_csv
+    python3 -EsB -m unittest -v check_invoice_csv &&
+    pwd -P
 )
 ```
 
 Stop on any error. The test uses synthetic approvals and removes its
-temporary queue. Keep the new `invoice-demo/` folder and
-[continue with the download](#connect-the-csv-download).
+temporary queue. Keep the printed `invoice-demo` path. To save a real file
+before changing your app, use that path as `demo` in the checkout’s
+[local restart example](../../examples/fastapi-match/README.md#keep-the-csv-after-a-lost-reply).
+It saves `invoice-match.csv` and the original JSON receipt in a separate
+folder. To use the wheel alone, [connect the download](#connect-the-csv-download).
 
 **Already using the default [0.0.9 router](#generate-the-router-from-a-wheel)?**
 Keep your queue and worker. That wheel omits the CSV files. Use the two

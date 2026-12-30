@@ -4,6 +4,8 @@
 
 Start over. This time, revoke access after the interruption and try resuming. No save link should appear.
 
+**Have Docker?** [Run the Compose example](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) with FastAPI and a temporary PostgreSQL database. This is a separate export. Drop the save reply, restart the API and start a worker. It should still build all 1,001 rows. If you already tried a save, [check that request](../../../python/postgres_reports/readings/compose/README.md) in the same project first.
+
 The page uses the [FastAPI download control](../../../python/postgres_reports/readings/download.mjs) and [CSV reader](../../../python/postgres_reports/readings/read-csv.mjs) with [synthetic responses](../export-demo.mjs). The page generates the sample in memory. There’s no database on this page. To run a worker against a disposable PostgreSQL database, [get the source ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16).
 
 ## Build the page

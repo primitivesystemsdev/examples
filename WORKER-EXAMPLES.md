@@ -74,6 +74,7 @@ Require `succeeded` and the expected answer. `calculationMs` measures one call i
 
 ## Python and FastAPI
 
+- **First CSV worker, no database yet.** [Try the Docker Compose project](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) or [read the steps](python/postgres_reports/readings/compose/README.md). The API restarts before pickup. For a lost response in the original demo, check the saved request before doing anything else.
 - **Lost 202.** [Run the two interruptions with SQLite alone](examples/openspec-job-receipt/README.md#try-the-two-failures-offline) or [test the FastAPI route](python/first_worker/README.md#test-a-lost-202). The two workers calculate twice and store one answer.
 - **Hosted forecasts.** Test [Python and FastAPI callers](python/README.md) offline via `python3 -B python/test_forecasts.py`. Python calls TypeScript. Keep target, stock revision and request key on retry. Never automatically retry an unconfirmed POST or create a revision for recovery.
 - **Nushell.** Already using `primitive` from `nu_scripts`? [Find a forecast missing from one export](python/nushell_receipts/README.md#from-nu_scripts) with the Python ZIP. Keep the current shell open.

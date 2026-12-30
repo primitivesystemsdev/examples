@@ -47,6 +47,8 @@ Already using the GitHub extension? From [v1.28.1](https://github.com/primitives
 
 ## Choose a worker in OpenCode
 
+**FastAPI or NiceGUI?** [Check a saved request first](#plan-a-fastapi-csv-or-nicegui-invoice-match) if a reply went missing.
+
 **Already requested a Next.js report or lost the reply?** Skip setup. [Check the saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with the original account, user, ID and month. In the November demo, leave the box unchecked and choose **Check report**. Don’t submit again.
 
 **New Next.js 16 monthly orders report?** If your app and worker can share a PostgreSQL primary, [ask for a route plan](#plan-a-nextjs-report) after checking the plugin version below.
@@ -63,21 +65,21 @@ In `opencode-opendock` 0.2.0, the `opendock_install` agent tool also drops an ex
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [First Worker 0.74.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.74.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/ecdf51699d420fabe5c2bed006c7df29b2bfe7b4/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [First Worker 0.79.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.79.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/759591d0b6a80b7b4809361d7c5ad06033f4d1dd/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.74.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.79.0"]
 }
 ```
 
 OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.74.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.79.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
 
 Updating your app’s lockfile leaves the OpenCode pin unchanged. To use the version installed in your app, [resolve its directory](#check-a-sample-in-opencode) and replace the entry.
 
-Try this prompt with a synthetic report.
+For Python, skip to the [FastAPI or NiceGUI prompts](#plan-a-fastapi-csv-or-nicegui-invoice-match). Otherwise try this synthetic report.
 
 ```text
 My report takes 90 seconds. The request times out after 10.
@@ -107,9 +109,50 @@ For a small, non-sensitive TypeScript calculation that needs no files or network
 
 See [what each answer changes](../examples/worker-planner/README.md#choose-where-a-job-runs). To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
 
+### Plan a FastAPI CSV or NiceGUI invoice match
+
+**Already tried to save?** Skip setup. Keep IDs, data and credentials out of chat.
+
+- For **FastAPI readings**, use `GET /exports/{key}` as the original owner on the original app and database. A 404 can mean lost access or a missing record. Don’t POST again to check.
+- In the **NiceGUI sample**, reopen the same account with the original `matches.db` and choose **Check again**. Stop if the database or request is missing. Don’t initialize another queue.
+
+For a new job, choose one synthetic prompt. Omit `includeExample`, even if false. If the loaded plugin lacks the `exampleFor` value, use the linked guide directly.
+
+**FastAPI and PostgreSQL.** The CSV exceeds 64 KiB and needs to finish after the tab closes.
+
+```text
+Call primitive_choose_worker once. Show example.existingJob first, then the JSON. Stop. Don't read files or run commands.
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "other", "jobSize": "large", "data": "sensitive",
+  "exampleFor": "fastapi_csv"
+}
+```
+
+Expect `database_queue`. The [service test](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/RAILWAY.md#check-pickup-locally) in `example.test` needs a disposable PostgreSQL database. Look for `test_build_expire_and_stop` to pass without a skip. It checks 1,001 rows and keeps the receipt after expiry.
+
+Prefer Docker? [Try a separate Compose demo](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) with temporary PostgreSQL. The API restarts before the worker picks up the request. If the save reply goes missing, [check for the original request](../python/postgres_reports/readings/compose/README.md) in the same project.
+
+**NiceGUI and SQLite.** The app and worker share a private, persistent directory on one machine.
+
+```text
+Call primitive_choose_worker once. Show example.existingJob first, then the JSON. Stop. Don't read files or run commands.
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": true,
+  "calculation": "other", "jobSize": "small", "data": "non_sensitive",
+  "exampleFor": "nicegui_invoice"
+}
+```
+
+Expect `local_worker`. In the [invoice trial](https://github.com/primitivesystemsdev/examples/releases/tag/nicegui-invoice-69663cf1), North reopens a match of two invoices after a restart. South should initially see **No saved request** for the same ID. Keep the demo on loopback.
+
+If `example` is absent, show `nextCheck` and stop. Get separate approval for downloads, setup and running a worker.
+
 ### Plan a Next.js report
 
-For a new report, try this synthetic prompt with plugin 0.74.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
+For a new report, try this synthetic prompt with the pinned plugin. It also works with 0.74.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
 
 ```text
 I need a monthly orders report in Next.js 16. Call primitive_choose_worker once.
@@ -124,7 +167,7 @@ Show the returned JSON and stop. Don't read files, run commands or start a job.
 
 For `database_queue`, choose one check in the trusted TypeScript App Router package serving the signed-in page. Two apps can both return valid plans. Ask before downloading or running the CLI. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Both checks read names only and write no project files.
 
-**JSON for the agent.** Plugin 0.74.0 returns `example.planJson.run` with CLI 0.73.0. Check the exit code and one JSON object on stdout against `example.planJson`. Require `stop: true` and `setupAuthorized: false` even for a successful plan. Keep any existing worker. For a missing worker, show the paths and review checks. Stop in all cases, including refusals and mismatches. Never run `example.missing.setup` from this result.
+**JSON for the agent.** Plugins 0.74.0 and 0.79.0 return `example.planJson.run` with CLI 0.73.0. Check the exit code and one JSON object on stdout against `example.planJson`. Require `stop: true` and `setupAuthorized: false` even for a successful plan. Keep any existing worker. For a missing worker, show the paths and review checks. Stop in all cases, including refusals and mismatches. Never run `example.missing.setup` from this result.
 
 **Text plan.** Use `example.plan` below. If you have plugin 0.72.0 or 0.73.0, this works without an upgrade. Those versions omit `example.planJson`.
 
@@ -251,7 +294,7 @@ node --test opencode/job-input/index.test.js
 
 If the expected version of `primitive-job-input` is loaded, skip to the sample. To use a local copy on macOS or Linux, choose one source below. In a trusted project’s [`opencode.json`](https://opencode.ai/docs/plugins/), add it to `plugins` or replace the existing First Worker entry. Keep other settings.
 
-**Installed package.** OpenCode’s npm source uses its own cache. From the app package, check the local copy without loading it. Replace `0.74.0` with the exact version you reviewed for this app in the lockfile. Repeat after upgrades. A workspace may resolve a different copy at its root.
+**Installed package.** OpenCode’s npm source uses its own cache. From the app package, check the local copy without loading it. Replace `0.79.0` with the exact version you reviewed for this app in the lockfile. Repeat after upgrades. A workspace may resolve a different copy at its root.
 
 ```sh
 node --no-global-search-paths -e '
@@ -266,7 +309,7 @@ node --no-global-search-paths -e '
   }
   console.error(name + "@" + version)
   console.log(JSON.stringify(dir))
-' 0.74.0
+' 0.79.0
 ```
 
 Check the name, version and path against the install you reviewed. If they match, use only the quoted path as the plugin entry. Leave this machine-specific path out of commits.

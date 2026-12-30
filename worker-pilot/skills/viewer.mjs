@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "07dcf8139bfa14a3fd50f174980e72bed6ba1d0b",
-  tag: "skills-v1.56.0",
-  version: "1.56.0",
+  commit: "47d9889ee033aaef69d38627491bc24dd8dd6709",
+  tag: "skills-v1.57.0",
+  version: "1.57.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,23 +16,23 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "9d05d66664b51f5893ad8d8785d641206ecb61de3a45123ca1241b86c6cd1259",
-    withRepoId: "a8bddb107d0c4a94cf237c03bae8e9e192c8ba98682129d008df2c150ded34ba",
-    pinned: "54150b019592a8a743dd4da0fe89d74490bd58f6cbc0f3a0ebfe37bcf81048c6" }],
+    withRepoId: "263ebf6b546aacca807649492f3ee90f91c54eb33725f73c55b2c40b36cc6283",
+    pinned: "343a17d30122e907392ff1478f7ed3048657dcdf1b76b1b8d758eb64113fac47" }],
   ["first-postgres-worker", { ...examplesZip, sha: "31626bd62f69e439535911d370cda448c86b1e72a15acc54244574ff0aadce9d",
-    withRepoId: "b5414c41621ed87270c8e9a106165aa84a3603ab587d134ddb10fcb54358c018",
-    pinned: "3cdc3c40578b5e0110cf99da7495c0546e445ed56f0c6db60532918c77989d80" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "fc066e3fbb024e4ca68dcc77ddd80c3aef1e6a3d21ec017a4ebbde03ef4edf0e",
-    withRepoId: "1642b19f7f97327727e3a3f7f8062a98c331968ac560194daa10e3464cf5464a",
-    pinned: "57e2afe717feaa4de31641e1d4af94b4cb02b3aaf1988c6dcb7247815de5ff34" }],
-  ["first-django-worker", { ...examplesZip, sha: "e8e37cb0775ddb7c909736b1481dd9c8a2ac0046a382045c398ba303e75275a1",
-    withRepoId: "e153fbeb8b4583834b0d5aff7b83cd28c5534f8b6895aac03b3c6e4185c9255e",
-    pinned: "edfaa0db974b9942fe2f837da3190b0b54d0d65b198131aa07ccc65a1b5dcbcc" }],
+    withRepoId: "6ae71c8a52b523de68509a25c1320d1bbf1687efe4bc74cb089a8344784b736c",
+    pinned: "a75cbda268bf95eb35cd5483288d4ac77a0a4bf055a1315dd1e14c8edec772f2" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "defa3352cbc8cfb712f5f5c716df617aa85ad562000346e22f237778b3e9a5a6",
+    withRepoId: "48f97c5e003cb16d075a224bc95fc6acb68581a982247056c632b0e588e2feb1",
+    pinned: "4f0125878a4f410bd8805a80446034b17b665405d49c164643db97b36d0971a3" }],
+  ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
+    withRepoId: "a5e13c22ba50057c6e180235f6e05ebe8b4718de77b1d3602f029ce6051b34e1",
+    pinned: "40daa3a1192a486636f51ee2d113586571f4bbaa06e1a7c93e0bccf21e174e45" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "d0579038e0bcd886c982bb05f8b370f915fa1ef732c222a9086b24956fe669a8",
-    pinned: "a03fe60be590696f6cbc4f827c085d7bfb7e5c0ab2c552a64433c3738645379d" }],
+    withRepoId: "9e9948abe27d6b2bd4ef64a8d05773bdc2ca0198c2880853336c5d2bf8d79ed5",
+    pinned: "5f4f60391f4c9db9b4324f502041de3b8a5ceec375f17ef2fbb153465e9d9e3c" }],
   ["approved-job-receipt", { ...examplesZip, sha: "18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b",
-    withRepoId: "95315d864d7ff0d514e6c54c833187d131aa4159247d519b864088a9405d3349",
-    pinned: "251195efe561b16f94cbeaec7084c5f7de3f79f91ce766b28ff09cb0bfe5b145",
+    withRepoId: "81c250a1b45bfc0622588d572a34029fafef8300341839ef41b02e81480839bc",
+    pinned: "97027974f70b80d8bb31d6720a086a9c89a94608b7cb8a22457d48def4d6de2d",
     acceptance: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -68,7 +68,7 @@ const examples = {
     },
   },
   "first-fastapi-worker": {
-    summary: "Decide whether a FastAPI callback is enough. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
+    summary: "To resume a daily CSV export, choose the PostgreSQL example under “Run the sample”. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
     question: "My FastAPI route returns 202. If the app stops, can we afford to lose the BackgroundTasks callback? If we need a worker on another machine, how can we save approved invoice amounts in PostgreSQL and check a lost reply without submitting twice? Review our setup before making changes.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
@@ -83,7 +83,7 @@ const examples = {
     },
   },
   "first-django-worker": {
-    summary: "Find out why enqueue() still blocks your view. If the invoice demo might already have saved March, check that request first.",
+    summary: "For an atomic invoice import, open “Import a CSV”. Lost a reply? Check the original ID before uploading again. For March, check the saved invoice request.",
     question: "My Django view calls enqueue() but still waits. Can you check the backend and when the work starts before we change the app?",
     text: "Follow a Django task through a commit",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",

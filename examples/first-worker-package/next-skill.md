@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.70.0'
+  library_version: '0.71.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -36,7 +36,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.70.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.71.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -50,7 +50,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.70.0)" &&
+' 0.71.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -73,7 +73,7 @@ Use Next.js 16 with TypeScript and a Node.js server. Work in the app package, su
 Ask before running this check in the app package. npm may download the tool. The planner reads names only.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.70.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
 ```
 
 On `REFUSED_*` (exit 2), stop and inspect the conflict. If a worker exists, skip setup. Reserve the suggested path and its children. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the existing page and uses `/api/reports`. Check pages, routes, route groups, rewrites and proxies. Stop on any collision, including existing destination files or symlinks. With permission, run at the app root.
@@ -91,29 +91,27 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.70.0)" &&
+' 0.71.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
-"$cli" --init --postgres --nextjs
+"$cli" --init --postgres --nextjs --fit-app
 ```
 
-**Using `src/app/`?** Keep `postgres-worker/` at the app root. Prefix every `app/` and `lib/` destination below with `src/`, including `src/lib/report-access.ts`. Never create a second `app/` at the root.
+Setup checks the layout again and creates only `postgres-worker/`. Stop on any error or if the printed destinations differ from the plan. Keep the worker at the package root. No route is active yet.
 
-Copy from `postgres-worker/nextjs/` without overwriting. Quote the route path in a shell.
+The templates in `postgres-worker/nextjs/` already have the fitted imports and `reportPath`. Skip manual path edits. An app with `src/app/reports/page.tsx` gets these destinations.
 
-- `route.ts.template` to `app/reports/[[...path]]/route.ts`
-- `client.ts.template` to `lib/order-report.ts`
-- `NovemberReport.tsx.template` to `app/NovemberReport.tsx` (demo)
+- `route.ts.template` to `src/app/api/reports/[[...path]]/route.ts`
+- `client.ts.template` to `src/lib/order-report.ts`
+- `NovemberReport.tsx.template` to `src/app/NovemberReport.tsx` (demo)
 
-For `/api/reports`, follow **Keep an existing reports page** in `postgres-worker/server/route.md` before copying. Put the route at `app/api/reports/[[...path]]/route.ts` instead, adjust both imports, set the client’s `reportPath` to `"/api/reports"` and pass it to the handler.
-
-Use the printed imports as shown. If adjusting the original template for `src/app/` instead, apply any `/api/reports` edits first. Then add one more `../` **only to the worker import**. [Check the final paths](https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route). Skip that guide’s setup commands.
-
-Write a server-only `lib/report-access.ts` with three exports.
+Use the printed paths for your app. Never create a second `app/` at the root. With permission, write the server-only access file first (`src/lib/report-access.ts` in this example) with three exports.
 
 - `authorizedReportOwner()` checks session and report permission on every call. Return a stable account and user key matching the order rows, or `null` for 401. Never accept an owner from the browser. Let session outages throw.
 - `reportOrigin` is the exact public origin without a trailing slash from trusted server settings. Never use the Host header. Keep the Origin check on both POSTs.
 - `pool` is an autocommit `pg.Pool` on the worker's primary with default parsers. Ask before adding `pg` and `@types/pg` to the app.
+
+Review the templates and copy them only to free destinations with permission. Quote the route path in a shell.
 
 Keep the Node.js runtime, unread request body and `no-store` responses. Don't redirect, rewrite or cache these paths. Before `saveOnce()`, store the approved ID and month for that owner on the server. Each ID is unique per owner. A new handle forgets earlier clicks. On return offer only `confirm()`. Never submit in a render or effect.
 

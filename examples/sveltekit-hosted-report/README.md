@@ -7,8 +7,11 @@ in PostgreSQL and checks the run with Primitive. It can’t start a job.
 
 This example checks the [latency report](../own-function/src/report.ts).
 Its 20 sample timings are small enough to process inline. Use a worker
-for the slow version that can run on a small JSON snapshot. If it needs
-a live database or native tools, keep it on a [worker you run](../own-function/sv/README.md).
+for the slow version that can run on a small JSON snapshot.
+
+**Need live orders?** [Queue the report in PostgreSQL](../sveltekit-postgres/README.md).
+Your app and a Node worker you run can share the database without sharing
+a disk. For native tools, use a [local worker](../own-function/sv/README.md).
 
 **Already submitted or unsure?** [Check the original request](#read-the-reply).
 Skip setup and approval. If you used the terminal to submit, [check those

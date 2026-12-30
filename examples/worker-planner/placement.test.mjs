@@ -92,6 +92,19 @@ test("live queries get a conditional next step before the sample orders preview"
   assert.match(preview, /skip setup.*sample orders.*--init --postgres/s);
 });
 
+test("the database guide separates recovery from a trial without a query file", () => {
+  const doc = readFileSync(new URL("../../docs/first-worker.md", import.meta.url), "utf8");
+  const { guide } = choose({ ...HOSTED, calculation: "other" });
+  const section = doc.split("\n## ").find(part =>
+    guide === GUIDE + part.split("\n")[0].toLowerCase().replaceAll(" ", "-").replaceAll("?", ""));
+  assert.ok(section);
+  assert.match(section, /postgres-report\/README\.md#check-the-request.*postgres-worker\/route\.md.*#preview-a-live-query/s);
+  const trial = doc.split("### Preview a live query\n")[1].split("\n## ")[0];
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0";
+  assert.ok(trial.includes(cli + " --where --demo query\n"));
+  assert.ok(trial.includes(cli + " --init --postgres --bills\n"));
+});
+
 test("rejects missing, unknown and mistyped facts without echoing values", () => {
   const bad = [undefined, null, true, "private-value", [], {}, Object.create(HOSTED)];
   bad.push({ ...HOSTED, extra: "private-value" }, { ...HOSTED, [Symbol("private-value")]: true });

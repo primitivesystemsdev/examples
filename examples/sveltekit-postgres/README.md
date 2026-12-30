@@ -201,15 +201,28 @@ console.log(await (await fetch("/reports/first-report")).json());
 ```
 
 Expect `succeeded` with `result.ordersChecked` of 5, two exceptions,
-`overpaidCents` of 2599 and `underpaidCents` of 2500. If still pending,
-check again. A stopped worker’s claim can last five minutes. Another worker
-pass after expiry can recover it.
+`overpaidCents` of 2599 and `underpaidCents` of 2500.
 
-If the worker says `idle` while the app keeps reporting `pending`, compare the
-host, port and database used by both processes. A matching database name on
-two servers can hide two different queues. Keep the database that accepted
-the save and confirm there using the original app before changing its
-settings. Never submit again to restart a worker.
+If `first-report` stays `pending` even when the worker says `idle`, compare
+the app and worker host, port and database. In `psql` on the original
+disposable `primitive_worker_demo` only, check the confirmed test request.
+Never use real customer data, edit the row or submit again.
+
+```sql
+SELECT status, attempts, lease_until, clock_timestamp() AS db_now
+FROM primitive_reports.jobs
+WHERE owner = 'demo-alice' AND id = 'first-report';
+```
+
+No row or a different status? [Confirm in the original app](#confirm-the-original-request)
+as the same test user. Keep the database that accepted the save.
+
+For a `pending` row, zero attempts means no worker has claimed it.
+If `lease_until` is later than `db_now`, wait and check again. The lease
+can last five minutes even if the worker stopped. After expiry, a worker
+can reclaim the report or mark an expired third attempt `failed`.
+If `attempts` is positive but the lease is empty, a pass failed.
+Check the calculation before another worker pass.
 
 **Optional screen.** After finishing this trial on `/reports`, try the
 [November page](client-view.md). It saves a separate request named

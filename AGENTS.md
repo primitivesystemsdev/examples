@@ -158,7 +158,7 @@ For new workers, use [first-worker 0.71.0](examples/first-worker-package/README.
 
 [Find the setup and recovery steps](WORKER-EXAMPLES.md#frameworks-and-tools) for SvelteKit, Expo Router, Nuxt, Astro, Next.js, Netlify, Mastra and shadcn MCP.
 
-For a SvelteKit report on a host without persistent storage, [try a lost reply](examples/sveltekit-hosted-report/README.md#try-a-lost-reply) with simulated responses. A signed-in user can check an existing request without run access. Keep the approval task separate. For a prior attempt [check the original ID](examples/sveltekit-hosted-report/README.md#read-the-reply).
+SvelteKit without a shared disk? [Query live orders in PostgreSQL](examples/sveltekit-postgres/README.md) from your own worker. For a small JSON snapshot, [simulate a lost hosted reply](examples/sveltekit-hosted-report/README.md#try-a-lost-reply). Separate approval from [checking the original ID](examples/sveltekit-hosted-report/README.md#read-the-reply).
 
 ## Compare before hosting
 

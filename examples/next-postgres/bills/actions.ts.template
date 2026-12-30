@@ -1,0 +1,20 @@
+"use server";
+
+import { pool, verifiedBillingAccess, findApprovedStatement } from "../../lib/billing";
+import { overdueBills } from "./overdue";
+
+async function authorize(id: string, action: "start" | "check") {
+  const viewer = await verifiedBillingAccess();
+  if (!viewer?.canReadOverdue || (action === "start" && !viewer.canStartOverdue)) return null;
+  const saved = await findApprovedStatement(viewer, id);
+  if (!saved || saved.owner !== viewer.owner) return null;
+  return { id: saved.id, owner: viewer.owner, before: saved.before };
+}
+
+export async function startBills(id: string) {
+  return overdueBills(pool, authorize, "start", id);
+}
+
+export async function checkBills(id: string) {
+  return overdueBills(pool, authorize, "check", id);
+}

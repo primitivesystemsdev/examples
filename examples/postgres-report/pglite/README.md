@@ -4,7 +4,12 @@ Alice requests an overdue bills report and misses the reply. A payment
 arrives after the worker finishes. Can she still see the original count?
 
 Use Node 24.24.0 or 26.15.1 and npm 11. [PGlite](https://pglite.dev/docs/api)
-runs PostgreSQL in memory. You can run it without Docker, a database server or credentials.
+runs PostgreSQL in memory for the basic check. You can run it without Docker, a database server or credentials.
+
+**Want to close the terminal before the worker starts?**
+[Run the installed CLI and keep the request on disk](installed/README.md).
+Start in one process, confirm in another and compare the saved answer
+with a new query after a payment.
 
 **Without a checkout**, [download the saved report ZIP and SHA256SUMS](https://github.com/primitivesystemsdev/examples/releases/tag/pglite-saved-report-6f9f4c5e).
 Follow the release steps to verify the ZIP and run the basic check from

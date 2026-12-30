@@ -4,11 +4,38 @@ A buyer asks for a forecast in chat. They approve the calculation, close the pag
 
 Use this for a first job on one machine with a private, persistent disk. A quick tool can finish in the original request. Keep an existing queue if it already runs your jobs.
 
+**Lost the reply or closed the chat?** Keep the original database and
+revision. [Read the saved state without a chat SDK](#read-the-saved-state-without-a-chat-sdk)
+from a checkout. For a new [OpenAI Agents Python worker](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast),
+skip the Pydantic AI setup.
+
 ## Download the example
 
 [Get the 21 KB ZIP and checksums](https://github.com/primitivesystemsdev/examples/releases/tag/pydantic-chat-3120bf31). Download `pydantic-ai-forecast.zip` and `SHA256SUMS` into the same directory. Run `shasum -a 256 -c SHA256SUMS` and compare the archive digest with `48cdf0420f6f8336f362b164904ab4ca1fb567c60e7d15291d81573727533aa0`. Open the extracted README for the same steps. You can also run them from a checkout.
 
 Working with a coding agent? [Review the Pydantic AI worker skill](../skills/first-pydantic-ai-worker/SKILL.md) before adding it to a project. [Copy one guide from a checkout](../docs/plugins.md) or [install the Claude Code plugin](../docs/plugins.md#build-a-worker-in-claude-code).
+
+## Read the saved state without a chat SDK
+
+For your own synthetic shop only, use a checkout containing
+[the read tool](openai_forecast.py). The older ZIP lacks this command.
+Restore `DB` to the original absolute path and `REV` to the revision you
+saved. From the checkout's `python/` directory, run in Bash or Zsh.
+
+```sh
+python3 -EBS local_chat.py read "${DB:?}" "${REV:?}" --saved-only
+```
+
+This calls the Python forecast reader without starting a chat or a worker.
+It checks the demo calculation, owner 1 and the original 300-unit stock
+revision. It never refreshes the receipt or shares counts. `pending` is
+the last observation, even if the worker has since finished. On error or
+`unconfirmed`, stop and reconcile the original request. Never approve
+again to get an answer.
+
+This terminal demo has no sign-in. For a real app, bind the [Python
+tools](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast)
+to your authenticated session and recheck access on every call.
 
 ## Try one approved forecast
 

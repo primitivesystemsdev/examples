@@ -9,7 +9,8 @@ When the report can take longer than the chat request, save the approved job and
 | React chat where your server records the decision | [AI SDK Chat route](../examples/ai-sdk-chat/route/README.md) |
 | Server code resuming an approved tool with `generateText` | [AI SDK continuation](../examples/own-function/ai-sdk/README.md) |
 | Mastra agent calling a native tool | [Mastra tool](../examples/own-function/mastra/README.md) |
-| OpenAI Agents SDK approval pause | [OpenAI Agents forecast](../examples/openai-agents-forecast/README.md) |
+| OpenAI Agents SDK approval pause in TypeScript | [OpenAI Agents forecast](../examples/openai-agents-forecast/README.md) |
+| Python 3.11+ callbacks or OpenAI Agents SDK 0.30.0 `FunctionTool` | [Offline Python forecast trial](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast) |
 | LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
 | AgentOS tool that needs a first worker | [AgentOS stock forecast](#try-a-first-worker-with-agentos) |
 
@@ -40,7 +41,8 @@ Use the original app, storage, job ID and exact input. Check the owner's current
 - **Chat** uses GET to read the saved message. `queued` means the approval was saved. `done` has the result.
 - **AI SDK** lets you call `await report.read()` without a model.
 - **Mastra** can submit on the first call. Check the original dispatch record before calling the tool again with that revision. If the record is missing or uncertain, stop and reconcile it first.
-- **OpenAI Agents** can [check the original job](../examples/openai-agents-forecast/README.md#check-the-original-job) with a fresh agent. `not_found` can also mean access was denied.
+- **OpenAI Agents in TypeScript** can [check the original job](../examples/openai-agents-forecast/README.md#check-the-original-job) with a fresh agent. `not_found` can also mean access was denied.
+- **Python** exposes only `forecast_status` by default. [Read the original selection](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast) once. Your app supplies the original SQLite database, shop and stock revision and rechecks session permission. Don't set up, approve or start again. `unconfirmed` means stop and check the operator record.
 - **LangGraph.js** calls `readJobStatusChecked` with the [original ID and bytes](../examples/own-function/langgraph/README.md#when-a-check-stops). Rerun the demo only if `latency-1.input.json` remains.
 - **AgentOS** forecast users can run `node forecast.mts check` in the original folder. `unknown` can also mean the queue is missing or unreadable.
 

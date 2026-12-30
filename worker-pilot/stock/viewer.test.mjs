@@ -4,7 +4,11 @@ import test from "node:test";
 
 test("the restart command follows the displayed forecast through selection and reset", async t => {
   const html = readFileSync(new URL("./index.template.html", import.meta.url), "utf8");
-  assert.match(html, /\/stock-restart-v2\/restock-worker-v2\.zip"/);
+  assert.match(html, /\/stock-restart-v3\/restock-worker-v3\.zip"/);
+  assert.match(html, /\/releases\/tag\/stock-restart-v3"/);
+  const keep = html.match(/<code>([^<]*)<span id="keep-stock">(\d+)<\/span>([^<]*)<\/code>/);
+  assert.ok(keep, "missing quantity in the saved forecast command");
+  assert.equal(keep[2], "300");
   const restart = html.match(/<code>([^<]*)<span id="restart-stock">(\d+)<\/span>([^<]*)<\/code>/);
   assert.ok(restart, "missing quantity in the restart command");
   const [, prefix, initial, suffix] = restart;
@@ -36,11 +40,16 @@ test("the restart command follows the displayed forecast through selection and r
     assert.equal(byId("amount").textContent, `${stock} units`);
     assert.equal(prefix + byId("restart-stock").textContent + suffix,
       `node --experimental-strip-types tests/mocks/check-restart.mjs --stock ${stock}`);
+    assert.equal(keep[1] + byId("keep-stock").textContent + keep[3],
+      `node tests/mocks/keep-forecast.mjs ${stock} "$HOME/epic-forecast"`);
     assert.ok(byId("command").textContent.includes(`forecast({stock:${stock}})`));
     assert.deepEqual(JSON.parse(byId("result").textContent), { trials: 100_000, stockouts, totalShortfall });
   }
 
   check(300, 49_415, 1_319_085);
+  byId("stock").value = "320";
+  byId("stock").dispatchEvent(new Event("input"));
+  check(320, 26_785, 553_509);
   byId("stock").value = "0";
   byId("stock").dispatchEvent(new Event("input"));
   check(0, 100_000, 29_997_163);

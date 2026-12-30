@@ -77,10 +77,11 @@
     <section id="download" aria-labelledby="run">
       <p class="eyebrow">TypeScript example</p>
       <h2 id="run">Run the same forecast locally</h2>
-      <p>Verify the v2 download, extract it into an empty folder and open a terminal in <code>restock-worker</code>. With Node.js 22.24.0 or 24.24.0, run the command below. You don’t need npm, credentials or an account.</p>
+      <p>Already tried to queue <code>monday</code>? <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1da18863b9ea0fe1b330d096558f187676b37a7d/README.md#what-if-the-terminal-closed-before-i-got-the-answer">Check the original folder</a> before setup. If you only saved a trial, read <code>stock.json</code> and <code>trial.json</code> there.</p>
+      <p>For a new trial, verify the v3 download, extract it into an empty folder and open <code>restock-worker</code>. Run the calculation offline with Node.js 22.24.0, 24.24.0 or 26.15.1. No npm or sign-in needed.</p>
       <div class="actions">
-        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/stock-restart-v2/restock-worker-v2.zip">Download .zip <span>15 KB</span></a>
-        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/stock-restart-v2">Check the download</a>
+        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/stock-restart-v3/restock-worker-v3.zip">Download .zip <span>19 KB</span></a>
+        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/stock-restart-v3">Check the download</a>
       </div>
       <pre tabindex="0" aria-label="Shell command for the selected stock"><code id="command">node --experimental-strip-types --input-type=module -e 'import {forecast} from "./jobs/inventory.ts"; console.log(JSON.stringify(forecast({stock:300})))'</code></pre>
       <p class="expected">Expected result for <span id="amount">300 units</span></p>
@@ -89,12 +90,15 @@
     <section id="worker" aria-labelledby="next">
       <h2 id="next">When would you use a worker?</h2>
       <p>For this small sample, running in the tab is enough. If a larger forecast has to finish after the tab closes, save the request first. A separate process can finish the job and let the customer come back for the answer.</p>
-      <p>Already saved <code>monday</code>? Expand the queue instructions below and confirm the original request. For a new trial, use the v2 download to lose the reply for the selected quantity. The old ZIP always checks 300 units.</p>
+      <p><strong>Keep the selected forecast.</strong> On macOS or Linux with Node 24.24.0 or 26.15.1, review the v3 helper and choose a new private folder. It refuses an existing folder.</p>
+      <pre tabindex="0" aria-label="Save a new trial for the selected stock"><code>node tests/mocks/keep-forecast.mjs <span id="keep-stock">300</span> "$HOME/epic-forecast"</code></pre>
+      <p>Keep the printed path. Reopen that folder to see your quantity in <code>stock.json</code> and the finished answer in <code>trial.json</code>. The temporary queue is gone.</p>
+      <p><strong>Just test a lost reply?</strong> This separate check works with v3 or v2, including Node 22.24.0. The original <code>restock-worker-1f20cf6b.zip</code> always checks 300 units.</p>
       <pre tabindex="0" aria-label="Recover a new forecast for the selected stock"><code>node --experimental-strip-types tests/mocks/check-restart.mjs --stock <span id="restart-stock">300</span></code></pre>
       <p>A new process finds the request without submitting again. The worker finishes it and the check removes its temporary queue. Check <code>stock</code> and compare the three totals with the result above.</p>
       <details id="queue">
         <summary>Queue <span id="selected">300 units</span> with a local Primitive worker</summary>
-        <p>Use a new trial on one private machine with persistent disk. This downloads <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0">first-worker 0.27.0</a> from npm and creates a separate queue. No Primitive account is needed.</p>
+        <p>Already requested <code>monday</code> here? Skip to the confirmation command in your original directory. For a new queue, use one private machine with persistent disk. This downloads <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0">first-worker 0.27.0</a> from npm and creates a separate queue. No Primitive account is needed.</p>
         <p>On macOS or Linux, use Bash or Zsh with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the unzipped folder, review <code>jobs/inventory.ts</code>. Run this once and keep the printed path.</p>
         <pre tabindex="0" aria-label="Prepare a worker in a new directory"><code id="prepare">demo=$(mktemp -d "$HOME/epic-forecast.XXXXXXXX") &amp;&amp;
   cp jobs/inventory.ts "$demo/inventory.mts" &amp;&amp;

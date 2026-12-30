@@ -193,7 +193,7 @@ Ask to download and write in an empty private folder outside the app.
 
 Setup only writes files. Stop on failure. Show them and skip setup in [the local steps](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Expect 623 stockouts in 10,000 months and `matchesSavedResult: true` after comparison. Preserve app and queues. Check function, input and ownership before adapting.
 
-For Epic Stack or inventory simulation [try the 13 KB download](worker-pilot/stock/README.md) with permission. Compare the 100,000-month local job to the chart. The CLI sample differs.
+For Epic Stack or inventory simulation [try the 19 KB download](worker-pilot/stock/README.md) with permission. If `monday` may exist, check the original folder before setup. Compare the 100,000-month local job to the chart. The CLI sample differs.
 
 ### Try one hosted export
 

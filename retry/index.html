@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-XLjet06JMg5k3M5/dWCI0zjJUJUG0RT4Oq+8zl+F05Y='; script-src 'sha256-V7nSj1BSpb28ZMN0As7Dpdo8X1kI7MkUD1Heb+3HbG8='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-XLjet06JMg5k3M5/dWCI0zjJUJUG0RT4Oq+8zl+F05Y='; script-src 'sha256-PsZO/GALoTZtqO844iCAvsiZIO9phR5BhD98kqXJSec='">
   <title>Will a worker retry save a duplicate CSV? · Primitive Systems examples</title>
   <meta name="description" content="Replay a worker crash between a CSV write and its acknowledgement. Compare the saved records when a retry keeps the request ID or generates a new one.">
   <style>* { box-sizing: border-box }
@@ -129,7 +129,7 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
           </div>
         </section>
       </div>
-      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise.</p>
+      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise. <a href="#sample">Try a separate 200-row TypeScript example offline</a>.</p>
     </div>
     <section class="explain">
       <h2>Why the file hash misses a duplicate</h2>
@@ -150,11 +150,12 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
       <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
     </section>
     <section class="explain" id="sample">
-      <h2>Try the 200 totals in a TypeScript report</h2>
-      <p>Use only the original <code>report.csv</code> from a 200-row browser trial. The 100,000-row example above uses different data.</p>
-      <p>Your file stays on this device. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
+      <h2>Run a TypeScript report on 200 totals</h2>
+      <p>Use a separate set of 200 synthetic totals, from 10 to 2,000 in steps of 10. You don’t need the 100,000-row CSV, a hosted trial or an account.</p>
       <p id="sample-help">This browser can’t prepare the files. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline">Use the terminal check</a>.</p>
       <div id="sample-picker" hidden>
+        <button id="sample-demo" type="button">Use synthetic totals</button>
+        <p>Already have <code>report.csv</code> from a 200-row trial? You can check it on this device instead. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
         <label for="sample-file">Check the 200-row CSV</label>
         <input id="sample-file" type="file" accept=".csv" autocomplete="off">
         <p id="sample-status" role="status"></p>
@@ -291,7 +292,7 @@ if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === 
 }
 
 // The hosted export has a different schema and size from the two local retries.
-// Compare raw bytes, then offer only fixed synthetic values and reviewed code.
+// Both paths offer the same fixed values and reviewed code. Only a selected CSV is checked.
 const picker = get("sample-file");
 const sampleStatus = get("sample-status");
 const files = get("sample-files");
@@ -302,7 +303,19 @@ const report = `export function summarize(totals: number[]) {
 `;
 const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
 const expected = "id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join("");
+function offerFiles() {
+  get("totals").href = "data:application/json," + encodeURIComponent(JSON.stringify(totals) + "\n");
+  get("report").href = "data:application/octet-stream," + encodeURIComponent(report);
+  get("report-source").textContent = report;
+  files.hidden = false;
+}
+
 let selection = 0;
+get("sample-demo").addEventListener("click", () => {
+  ++selection; // Ignore any pending file check.
+  offerFiles();
+  sampleStatus.textContent = "Synthetic totals ready. This step didn’t check a CSV or start a trial.";
+});
 
 picker.addEventListener("change", async () => {
   const current = ++selection;
@@ -326,10 +339,7 @@ picker.addEventListener("change", async () => {
       sampleStatus.textContent = mismatch;
       return;
     }
-    get("totals").href = "data:application/json," + encodeURIComponent(JSON.stringify(totals) + "\n");
-    get("report").href = "data:application/octet-stream," + encodeURIComponent(report);
-    get("report-source").textContent = report;
-    files.hidden = false;
+    offerFiles();
     sampleStatus.textContent = "All 200 rows match, including the final newline. Both files are ready.";
   } catch {
     if (current === selection) sampleStatus.textContent = "Couldn’t check the file here. Keep the original download.";

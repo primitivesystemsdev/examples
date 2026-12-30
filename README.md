@@ -15,6 +15,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.72.0
 
 **Look at `records`.** Reusing the request ID leaves one record. A new ID leaves two, even though the CSVs match. The worker exits with 42 after saving and 0 on retry.
 
+**The retry demo is temporary.** If your app and worker share a private, persistent disk on one machine, [save a request for your own TypeScript function](examples/first-worker-package/README.md#create-the-worker) or [try the report ZIP without npm](examples/own-function/quick-report.md). Close the terminal and finish the same request in a new one.
+
 [Add a first worker to your app](docs/first-worker.md) · [Try a monthly report in Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Try Python and FastAPI](AGENTS.md#python-and-fastapi)
 
 <details>
@@ -252,7 +254,6 @@ For a longer example, [run a stock forecast locally](examples/first-worker-packa
 - **GitHub CLI.** [Start a worker before the first request](docs/first-worker.md#start-a-worker-before-the-first-request), [recover a lost reply](docs/first-worker.md#recover-a-lost-reply-with-github-cli) or [try your TypeScript function](docs/first-worker.md#try-your-function-before-setup) with the [project skill](docs/plugins.md#try-a-typescript-function-with-github-cli).
 - **Longer calculations.** [Set a deadline for one pickup](docs/first-worker.md#run-a-15-minute-calculation).
 - **Your editor.** Use [VS Code or Neovim](examples/own-function/editor/README.md), [Zed](examples/own-function/zed/README.md) or [IntelliJ IDEA](examples/own-function/jetbrains/README.md).
-- **Node.js without npm.** [Save a report from a ZIP](examples/own-function/quick-report.md) and read it from a new terminal.
 - **TanStack Intent.** [Choose a comparison or a Fetch route](examples/workspace-forecast/README.md#choose-one-guide). In a workspace, a hoisted CLI can run while Intent misses the guides. Declare First Worker in your app, as in [this `apps/web` manifest](examples/workspace-forecast/apps/web/package.json).
 - **Browser only.** [Crash a worker after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/) and count the records after each retry.
 

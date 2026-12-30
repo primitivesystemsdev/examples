@@ -69,6 +69,10 @@ Older clients may print less detail. If a check is missing, leave it unconfirmed
 
 **Already tried the export?** [Check that attempt first](#keep-the-csv-or-recover-a-lost-reply). To test only the SQLite retry, stop after the first command.
 
+**Trying your own report?** The CLI’s free sample uses 200 synthetic rows.
+It can’t run your code or pick up the local November export. [Check your
+function locally](#check-your-report-without-a-hosted-job) and skip the trial.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start in an empty private folder.
 
 **Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.67.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.67.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
@@ -98,6 +102,8 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
 Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.67.0.
+
+If the JSON includes `"backend": "fixture"`, report a simulation only. A fixture can also return all the fields below.
 
 A hosted success needs these fields in the JSON. Without `--save-csv`, it also needs exit code 0.
 
@@ -300,6 +306,28 @@ run_totals_worker --compare-job review < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This [comparison](../examples/bring-a-job/README.md) checks one input locally. It uploads nothing and starts no trial.
+
+## Check your report without a hosted job
+
+Already saved a request? Check the original [November export](../examples/first-export/README.md#lost-a-reply)
+or [function request](../examples/first-worker-package/README.md#did-my-request-save).
+Keep the original folder, ID and input. A new test can’t recover either one.
+
+For a new calculation, run this from your app package with Node 24.24+ on
+24.x or 26.15.1+ on 26.x and npm 11. Substitute your relative file and
+export name. Put a small synthetic JSON input for that function in `sample.json`.
+If npm doesn’t have First Worker 0.73.0 cached, remove `--offline` only
+with permission to download it.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --try-function './src/report.ts#buildReport' < sample.json
+```
+
+Expect `"mode":"review"`, the file digest and input size. This checks the path
+and JSON without importing the app, creating a queue or sending a job.
+It doesn’t verify the named export. Review the function and its imports before
+[trying it in a temporary worker](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue).
+Keep your existing worker if it meets the deadline.
 
 ## What the client checks
 

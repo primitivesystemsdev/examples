@@ -38,6 +38,8 @@ The edit changes a total to `99.99`. It takes up the same space. Comparing the c
 
 For a [first local worker](first-worker.md), decide which moment the report represents. This example reads the version visible at the first query in the transaction. If the report needs to reflect the moment the user clicked Export, save a stable source version with the request. Keep database reads in your app or on a worker with database access. Finish the transaction before uploading the file.
 
+For a paginated table, keep the filters and sort order but leave out the page size and offset. [Try the five-row grid export](https://github.com/primitivesystemsdev/examples/releases/tag/react-admin-export-be95466f) without a checkout. It checks all 1,001 matching rows against a fixed sample. For live data, use the snapshot you saved for that request.
+
 ## Check a download before publishing it
 
 1. Get an independent source CSV from an approved, stable snapshot. Use the same tenant, filters, column order, text formatting and unique sort order as the requested report. If you only have the download, you cannot establish which rows were supposed to be there.

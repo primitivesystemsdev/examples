@@ -42,6 +42,24 @@ Use [PostActions](README.md#wire-it-into-an-app) unchanged. Request a new report
 
 The sample generates 1,001 synthetic published posts. It supports October and November 2026 ordered by ID. Use the React-admin worker for a confirmed pending report. The monthly worker and the Vite starter's fixed November download use different queues.
 
+## Try recovery over local HTTP
+
+The optional [Express check](express.check.mjs) covers the provider used by both the React-admin and MUI examples. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Run it from your app or a throwaway checkout where Express 5 is already installed. Replace the path with your copy of this repository.
+
+```sh
+node /path/to/repository/examples/react-admin-export/express.check.mjs
+```
+
+Expected output
+
+```text
+Express 5: 1 POST, 4 GETs. Recovered 1,001 rows after losing both replies.
+```
+
+The check mounts `postReports` in a real Express app on a random `127.0.0.1` port. It discards the POST reply and the automatic GET reply, then switches accounts. The second account cannot find the report. Returning to the original account with a new `reportView` finds it using only GET. A real worker completes that report, leaves another account's report pending, and the check compares every CSV row.
+
+All data and sessions are synthetic. The check does not load your app or test its sign-in, permissions, CSRF protection, rate limits or rendered UI. It closes the listener and removes its own temporary queue on success or failure. Stopping it with Ctrl-C can leave a `posts-express-*` folder in your system's temporary directory.
+
 ## Check a 100,000-row monthly CSV
 
 The posts example returns the CSV in JSON. The [monthly Express worker](../express-export/README.md#find-an-export-from-another-device) keeps 2,377,880 bytes in SQLite for November 2026 and returns a small receipt. Use this separate example when the result exceeds the posts worker’s 256 KiB limit. This sample uses synthetic monthly totals. Keep existing posts requests in their original queue.

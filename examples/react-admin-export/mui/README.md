@@ -12,7 +12,12 @@ the full data set into the grid or replaces a page with the CSV.
 
 ## Try the worker without installing a UI
 
-From the repository root with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
+Already saved in the ZIP demo? Run `node demo.mjs read` in its original folder.
+For a fresh trial, [download the example and checksums](https://github.com/primitivesystemsdev/examples/releases/tag/react-admin-export-be95466f).
+Verify the ZIP and follow its README to save once, reopen the terminal,
+run the worker and check all 1,001 rows. The ZIP includes the grid source.
+
+From a **checkout**, run this at the repository root with Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
 node examples/react-admin-export/check.mjs

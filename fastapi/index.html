@@ -270,6 +270,8 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         For a repeatable calculation on one persistent disk, try the
         <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
         If you already have a queue that meets your retry needs, keep it.</p>
+      <p>What if the worker finished but you lost the last row?
+        <a href="https://primitivesystemsdev.github.io/examples/fastapi/resume/">Resume a CSV after 1,000 readings</a> and check which version you get after a correction.</p>
       <details class="trial" id="postgres">
         <summary>Run the worker on another machine with PostgreSQL</summary>
         <p>If both processes share a PostgreSQL primary, FastAPI can save approved invoices before it returns 202.

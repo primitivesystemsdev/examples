@@ -9,7 +9,7 @@ const html = execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", 
 const [, markup, script] = html.match(/^([\s\S]*?)<script type="module">([\s\S]*?)<\/script>/);
 const outputs = {
   point: ["callback-state", "callback-count", "disk-state", "disk-count", "outcome"],
-  invoice: ["invoice-states", "invoice-summary"],
+  invoice: ["invoice-states", "invoice-summary", "invoice-download"],
   reuse: ["reuse-facts", "reuse-advice"],
 };
 
@@ -101,6 +101,42 @@ test("each invoice choice replays from the lost reply", () => {
     assert.deepEqual(page.checked("invoice"), [choice]);
     assert.match(page.text("invoice-states"), new RegExp(`Owner 1\\W+${first}\\W+Owner 2\\W+${second}`, "i"));
   }
+});
+
+test("the simulated CSV response follows owner 1's receipt with no stale success", () => {
+  const expected = {
+    check: /^409\b.*Owner 1’s receipt is still pending.*Recheck.*Don’t resubmit/,
+    next: /^409\b.*owner 2’s report finished.*Owner 1’s receipt is still pending.*Recheck.*Don’t resubmit/,
+    recover: /^200\b.*125,yes,2 from owner 1’s finished receipt.*Don’t resubmit/,
+  };
+  const page = openPage();
+  const check = choice => {
+    assert.deepEqual(page.checked("invoice"), [choice]);
+    assert.match(page.text("invoice-download"), expected[choice]);
+    assert.doesNotMatch(page.text("invoice-download"), choice === "recover" ? /409|pending/ : /200|125,yes/);
+  };
+  check("check");
+  for (const previous of Object.keys(expected)) for (const choice of Object.keys(expected)) {
+    page.pick("invoice", previous);
+    check(previous);
+    page.pick("invoice", choice);
+    check(choice);
+  }
+});
+
+test("the CSV simulation is announced as one update and links to the real route outside the replay", () => {
+  const replay = markup.split('id="invoice-replay"')[1].split("</fieldset>")[0];
+  const [, status] = replay.match(/<div role="status" aria-atomic="true">([\s\S]*?)<\/div>/);
+  for (const id of outputs.invoice) assert.ok(status.includes(`id="${id}"`), id);
+  assert.match(status, /Simulated <code>GET \/api\/reports\/march\/download\.csv<\/code> as owner 1, the original owner, with a matching trusted snapshot/);
+  assert.doesNotMatch(replay, /<(?:a|button)\b/);
+  assert.doesNotMatch(markup, /href="[^"]*\/api\/reports|<a\b[^>]*\sdownload\b/);
+  assert.doesNotMatch(script, /\bfetch\b|XMLHttpRequest/);
+
+  // The link must stay visible without the replay or an opened disclosure.
+  const section = markup.split('id="lost-202">')[1].split("</section>")[0];
+  const visible = section.replace(/<(fieldset|details|noscript)\b[\s\S]*?<\/\1>/g, "");
+  assert.ok(visible.includes('href="https://github.com/primitivesystemsdev/examples/blob/6754e4e0a2fd63b92d023860db865d6b48b541d0/python/first_worker/README.md#download-a-saved-invoice-csv"'));
 });
 
 test("the CSV exercise links to the checkout and runs separately from the replay", () => {

@@ -71,12 +71,19 @@ After a lost reply, call `readJobStatusChecked(id, bytes)` with the saved row. N
 
 If you saved the `first=…` line above, restore it and skip this block.
 
-**Started with the installed `primitive-period-report` guide?** Run this in the trusted app where you installed First Worker 0.49.0. The report directory can be outside the workspace, so it may not find the package. Stop if the version check fails.
+**Started with the installed `primitive-period-report` guide?** Return to the trusted app where you loaded the guide. The report folder can be outside that workspace. Keep the same installation. This check supports First Worker 0.73.0 and the earlier 0.49.0. Stop if it fails. Don't reinstall to recover a request.
 
 ```sh
 unset first
-manifest="$(node --no-global-search-paths -p 'require.resolve("@primitivesystemsdev/first-worker/package.json")')" &&
-test "$(node -p 'require(process.argv[1]).version' "$manifest")" = 0.49.0 &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const file = require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  if (name !== pkg || !["0.49.0", "0.73.0"].includes(version)) {
+    console.error("Stop. Check the original app and installed guide version.")
+    process.exitCode = 1
+  } else console.log(file)
+')" &&
 test -x "${manifest%/*}/examples/first-worker.mjs" &&
 first="${manifest%/*}/examples/first-worker.mjs"
 ```

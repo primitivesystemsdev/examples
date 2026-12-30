@@ -1530,7 +1530,7 @@ project’s `intent.skills` list and the `load` command. Choose one guide.
 | --- | --- |
 | [Compare a stock forecast locally before choosing a serverless host](#forecast-stock-for-a-serverless-app) | `@primitivesystemsdev/first-worker#primitive-compare-forecast` |
 | [Your own live PostgreSQL query](#bring-your-own-postgresql-query) | `@primitivesystemsdev/first-worker#primitive-postgres-report` |
-| Compare approved orders across two months on one disk | `@primitivesystemsdev/first-worker#primitive-period-report` |
+| [Compare approved orders across two months on one disk](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/ORDERS.md#check-the-original) | `@primitivesystemsdev/first-worker#primitive-period-report` |
 | [Next.js App Router](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) | `@primitivesystemsdev/first-worker#primitive-nextjs-postgres` |
 | [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) | `@primitivesystemsdev/first-worker#primitive-tanstack-postgres` |
 

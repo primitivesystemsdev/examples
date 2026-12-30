@@ -7,20 +7,20 @@ description: Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js
 
 ## Recover a lost reply first
 
-**Interrupted `--report` deploy?** Pause writes, pickup and restarts. Before running any file, [compare the stopped worker with the approved original](https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy). On mismatch, restore the complete approved copy. Check the pool and primary separately. Review affected results even on `succeeded`.
+**Interrupted `--report` or `--bills` deploy?** Pause writes, pickup and restarts. Before running files, [compare with the original](https://github.com/primitivesystemsdev/examples/blob/19976c40ca19ed0f3ee6639505dc94ee412204ae/examples/postgres-report/README.md#check-a-worker-after-an-interrupted-deploy). On mismatch restore the complete approved copy. Check pool and primary separately. Review results even on `succeeded`.
 
-Lost reply? Verify access, primary, ID and input with permission. Skip setup, migrations, saves and pickup.
+Lost reply? With permission verify access, primary, ID and input. Skip setup, migrations, saves and pickup.
 
-**Your query (`--report`)** From the clean original worker and schema, use `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and JSON. In [Next.js][bills] use **Check overdue bills** (`checkBills(id)`).
+**Query worker (`--report` or `--bills`)** Use the clean original worker and schema. Call `confirm(pool, { owner, id, input })` from `server/queue.mjs` with the signed-in owner, saved ID and JSON. In [Next.js][bills] use **Check overdue bills** (`checkBills(id)`).
 
-[Local bills trial][query] only. Restore its connection settings. From the original parent, verify `sample.json` contains `{"before":"2026-12-01"}`.
+[Local bills trial][query] only. Restore connection settings. In the original parent verify `sample.json` contains `{"before":"2026-12-01"}`.
 
 ```sh
 test "$PGDATABASE" = primitive_worker_demo && test -n "$PGHOST" &&
 node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json
 ```
 
-On `succeeded`, read the result. On `pending`, check the original service and confirm later. Otherwise stop and verify the request. Never resubmit or use monthly commands to check.
+Read `succeeded` results. For `pending`, check the service and confirm later. Otherwise stop and investigate. Never resubmit or use monthly commands.
 
 For **approval and a report in one transaction**, check the original draft through the same integration. Keep its queue separate from the generic HTTP routes below. Never approve again to check.
 
@@ -28,13 +28,13 @@ For **approval and a report in one transaction**, check the original draft throu
 - For [node-postgres][approve], run `node examples/approve-report/trial.mjs check` in that trial. For [Prisma 8][prisma], use the app’s `check` action.
 - For [Drizzle and pg-boss][boss], read the app receipt by account and request UUID. The demo uses `node trial.mts check first` for the first request. A receipt confirms acceptance. Track completion separately.
 
-For the **disposable monthly CLI sample only**, run `node demo.mjs confirm` in the original `postgres-worker/server/` with the same database settings. It bypasses app authentication and checks only `demo-alice`, `november`, `2026-11`.
+**Monthly CLI demo only.** Run `node demo.mjs confirm` in the original `postgres-worker/server/` with unchanged database settings. It bypasses app auth and checks only `demo-alice`, `november`, `2026-11`.
 
-A save can commit before a lost reply or 503. Append `/requests/confirm` to the original path (`/reports` or `/api/reports`). As the same user, POST the original JSON there with `Content-Type: application/json`. This only reads. Never save or change IDs to check.
+A lost reply or 503 may hide a save. Append `/requests/confirm` to the original path (`/reports` or `/api/reports`). As the same user, POST the original JSON there with `Content-Type: application/json`. This only reads. Never save or change IDs to check.
 
-In **Next.js** or **TanStack Start**, call `await orderReport(id, month).confirm()` with the saved values. In the November demos, return as the same user and leave the box unchecked. Use **Check report** in [Next.js][next-check] or **Check** in [TanStack Start][tanstack-check]. Never click Start to recover. A GET by ID alone cannot verify the month.
+For monthly orders call `await orderReport(id, month).confirm()` with the saved values. In November demos leave the box unchecked as the same user. Use **Check report** in [Next.js][next-check] or **Check** in [TanStack Start][tanstack-check]. Never click Start to recover. A GET by ID alone cannot verify the month.
 
-For the local trial below, use this synthetic body. Never substitute it for a saved request.
+New local trial only. Never replace a saved request.
 
 ```json
 {"id":"first-report","input":{"month":"2026-11"}}
@@ -42,19 +42,19 @@ For the local trial below, use this synthetic body. Never substitute it for a sa
 
 | Confirm reply | What it means | Next step |
 | --- | --- | --- |
-| 202 `pending` | The original request is saved | Wait at least `Retry-After` seconds, then GET the `Location` path |
-| 200 `succeeded` or `failed` | The job has finished | Stop polling and show that outcome |
-| 409 `conflict` | This ID holds different input | Stop and find the original body |
-| 404 `missing` | No match is visible to this owner | The write may be in flight, so confirm again |
-| 503 `unknown` | The outcome is still unknown | Confirm again later with the same body |
+| 202 `pending` | Saved | Wait at least `Retry-After` seconds, then GET the `Location` path |
+| 200 `succeeded` or `failed` | Finished | Stop polling and show that outcome |
+| 409 `conflict` | Different input | Stop and find the original body |
+| 404 `missing` | No visible match | The write may be in flight, so confirm again |
+| 503 `unknown` | Uncertain | Confirm again later with the same body |
 
-If the request stays missing, keep the ID and body. Never resubmit to check. A new save attempt needs explicit approval. A 400, 401 or 403 says nothing about whether the first save worked.
+Keep the ID and body even on `missing`. Never resubmit to check. A new save needs explicit approval. A 400, 401 or 403 cannot rule out a save.
 
 ## Check the fit
 
 Keep short work inline and queues that meet the deadline. On one host with private persistent storage, [consider SQLite][fit].
 
-Use PostgreSQL if the worker and app can reach the same primary. Check limits first. Pick one path.
+App and worker need the same primary. Check limits. Pick one path.
 
 - Atomic approval? [Use one transaction](#when-approval-and-the-job-must-commit-together). Skip generic routes.
 - TypeScript over live rows? [Use its own queue](#run-your-own-typescript-query).
@@ -78,22 +78,32 @@ Choose something else in these cases.
 - A closed-month pass cannot finish and save well within 30 minutes.
 - Nothing can keep a Node process running or call one on a schedule.
 - The result exceeds 64 KiB of JSON.
-- The report must show orders as they were at request time and the app has no saved version or snapshot to reference.
+- Request-time results require a snapshot the app lacks.
 
 ## Run your own TypeScript query
 
-[Adapt the query][query] for a 90-second report. Bind `job.owner` in every parameterized `SELECT`. Keep it read-only. Retries may see newer rows. Limits are 120 seconds per statement, 150 per transaction and 64 KiB of JSON output.
+For a 90-second [query][query], bind `job.owner` in every parameterized `SELECT`. Read only. Retries may see newer rows. Keep within 120 seconds per statement, 150 per transaction and 64 KiB JSON output.
 
-Ask before downloads, edits or commands. For Docker only, review the [demo][bills-demo]. Verify ZIP SHA-256 `cb228f675068a88697cc7395d32cd8db7f78abfc4dd63db19179aca4e0891125`. With local Docker Compose, run `sh run.sh` in `overdue-bills/`. Expect `due-1`, Alice 2 and Bob 1. Stop there.
+Ask before downloads, edits or commands. For Docker only, review the [Compose demo][bills-demo]. Verify ZIP SHA-256 `cb228f675068a88697cc7395d32cd8db7f78abfc4dd63db19179aca4e0891125`. Run `sh run.sh` in `overdue-bills/`. Expect `due-1`, Alice 2 and Bob 1. Stop there.
 
-New workers only. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a trusted self-contained `.mts` file (256 KiB max) with a named export. From the app root, run once.
+Stop if `postgres-worker/` exists. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Choose one.
+
+**No query file?** Run once in an empty private folder. Setup needs no database.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --init --postgres --bills
+```
+
+Stop on error. Review `postgres-worker/server/query.mts`. With approval follow **Prepare a disposable database** in `postgres-worker/README.md`. Confirm `due-1` as Alice. Expect `{"overdue":2}` after pickup. Stop here.
+
+**Own query?** From the app root substitute your trusted self-contained `.mts` file (≤256 KiB) and named export.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.57.0 --init --postgres --report './bills.mts#buildReport'
 ```
 
-Changed bytes or exports select another queue. Review the copy. With permission, run `node postgres-worker/server/report.mjs`. It loads your code. Expect `loaded` and the schema in `server/job.json`. Stop on mismatch. The 0.57.0 queue check leaves existing workers unchanged.
+Changed bytes or exports select another queue. Review the copy. With permission run `node postgres-worker/server/report.mjs`. It runs top-level code. Expect `loaded` and the schema in `server/job.json`. Stop on mismatch.
 
 Follow `postgres-worker/README.md` for `pg` and the dedicated pool. Run `node postgres-worker/server/service.mjs` separately. Skip monthly routes and closed-month mode.
 
@@ -346,7 +356,7 @@ If the worker's reply is lost, confirm the original ID and body before running a
 - Orders are read when the worker runs. A retry can see newer rows. Three unsuccessful attempts exhaust a job.
 - The published checks used synthetic data and local PostgreSQL 17. They do not cover this app's sign-in, origin, TLS or hosting. Verify those here.
 
-[query]: https://github.com/primitivesystemsdev/examples/blob/85e38840bd8394b1715c454681bde6f91a7f6b3e/examples/postgres-report/README.md
+[query]: https://github.com/primitivesystemsdev/examples/blob/19976c40ca19ed0f3ee6639505dc94ee412204ae/examples/postgres-report/README.md
 [bills]: https://github.com/primitivesystemsdev/examples/blob/2e5bc1ac6f277d4f7b2f4aa63c8741778927cd04/examples/next-postgres/bills/README.md#check-from-another-tab-or-device
 [bills-demo]: https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c
 [fit]: https://github.com/primitivesystemsdev/examples/blob/e99e579b31a8bcc7beb64af2033e3482ff24c919/docs/first-worker.md#where-will-the-worker-run

@@ -161,22 +161,28 @@ Skip the other setup methods and [test the generated router](#test-the-generated
 
 #### Generate the router from a wheel
 
-Use Bash or Zsh, `shasum` and CPython 3.11+ with SQLite.
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/d1a486ff4c4e955f81c1fcbdf9e9263d24f50a3a/python)
-and download [the 0.0.8 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-d1a486ff/primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl)
-into an empty private directory outside your app. Check the digest against
-a trusted copy. In that directory, verify the wheel with `shasum` and
-create `report_jobs/` using only the standard library. To list the options
-without creating any files, replace `report_jobs --app-jobs` with `--help` below.
+With 0.0.9, a worker can finish one approved report while earlier requests wait.
+For an existing request, keep the original worker and
+[check its receipt](app_jobs/README.md#check-a-saved-report-after-a-500).
+
+For a fresh trial, review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-dda84d39/python)
+and download [the 0.0.9 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-dda84d39/primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl)
+into an empty private directory outside your app. Compare the digest with
+a trusted copy. In that directory, use Bash or Zsh, `shasum` and
+CPython 3.11+ with SQLite. This creates
+`report_jobs/` using only the standard library. For help without writing
+files, replace `report_jobs --app-jobs` with `--help`.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl
-printf '%s  %s\n' 'fc087366bebf9ab1f2aa4a84e2b3598abc494686d749ad2c0325388b59efc5b0' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl
+printf '%s  %s\n' 'ef20c40d1915a79ab63ad71df936b08eede47fc42442bbebcb63c66ddafc4e33' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
 Next, [test the generated router](#test-the-generated-router).
+The [0.0.8 recipe](https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/python/first_worker/README.md#generate-the-router-from-a-wheel)
+supports custom inputs but lacks `work_approved`.
 
 #### Copy the router from a checkout
 
@@ -206,11 +212,13 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests with 0.0.8 or this checkout before editing
+Expect six passing tests with 0.0.9 or this checkout before editing
 `calculation.py`. In `test_handoff`, two owners reuse `march` and get
-different invoice counts after a restart. In `test_custom_report`, the app
-saves `{"amounts":[17,23]}`. A separate worker runs the calculation and a
-fresh app reads `{"total":40}`.
+different invoice counts after a restart. In `test_custom_report`, both
+owners submit `{"amounts":[17,23]}` for `may`. A separate worker uses the
+original server-side approval to [finish just owner 7's report](app_jobs/README.md#finish-just-this-owners-report).
+A fresh app reads `{"total":40}` for owner 7. Owner 8's earlier request
+stays pending until the ordinary `work` command runs.
 
 The GitHub CLI example above and wheels through 0.0.7 lack `batch_model`.
 Keep those projects and queues intact. Try the new model in a separate
@@ -250,7 +258,7 @@ with the same absolute `REPORT_DB`. Never reinitialize or resubmit to recover.
 Only `calculation.py` is hashed. Keep its original helpers and dependencies
 even when the hashes match.
 
-When only work for other revisions is pending, workers 0.0.4 through 0.0.8
+When only work for other revisions is pending, workers 0.0.4 through 0.0.9
 [exit with status 1](app_jobs/README.md#recover-work-left-by-an-upgrade).
 The 0.0.3 worker can exit successfully in that situation. Check the original
 receipt before treating the queue as empty.

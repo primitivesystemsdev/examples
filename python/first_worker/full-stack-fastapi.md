@@ -15,6 +15,9 @@ in the template’s PostgreSQL database](../postgres_reports/full_stack/README.m
 That version takes its inputs from an operator-approved row. Choose one
 router. Both register the same paths.
 
+**Already using BackgroundTasks for sales?** [Save a custom May total](#move-a-sales-total-out-of-backgroundtasks)
+with the existing sign-in. Skip the March setup below.
+
 ## Generate the worker
 
 Start with the template’s [local backend](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/README.md#local-development)
@@ -82,9 +85,10 @@ contact services, disable them before testing.
 uv run --offline --no-sync python -IB check_full_stack.py
 ```
 
-The test uses a temporary SQLite file, two fictional users and the real
-app router. It supplies synthetic settings in a clean process, away from
-the template's `../.env`, and blocks SQLAlchemy connections. It ignores
+The test calls the app router through HTTPX in memory. An anonymous
+request gets 401. Then it uses a temporary SQLite file and two fictional
+users. It supplies synthetic settings in a clean process away from the
+template's `../.env`, and blocks SQLAlchemy connections. It ignores
 any existing `REPORT_DB`. The queue disappears when the test exits.
 
 Expect 403 for 126 cents and for the wrong user, then 202 for the approved
@@ -125,3 +129,99 @@ python3 -EBS -m report_jobs work "$REPORT_DB"
 This picks the oldest pending request for the current revision. Keep the
 same private file and release across restarts. Follow the [router guide](app_jobs/README.md#connect-your-existing-app)
 for recovery and adapting the calculation.
+
+## Move a sales total out of BackgroundTasks
+
+Use this path instead of the March setup for a **new** report in the same
+[template backend](https://github.com/fastapi/full-stack-fastapi-template/tree/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend).
+The signed-in user sends amounts in cents. The router commits the approved
+batch before returning 202. Remove the old callback for this calculation
+so the API doesn't also run it. Keep short, best-effort callbacks where they are.
+
+Already submitted? GET the original URL as the original owner and stop.
+Keep that queue, app and worker together.
+
+### Add the sales route
+
+In a clean development `backend/` with its synced Python 3.14 environment,
+check that `sales_jobs`, `sales_report.py` and the route below are unused.
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/dda84d396db470d98535420c7660cadd59888095/python/first_worker)
+and save the [0.0.9 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-dda84d39/primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl)
+there. The March wheel lacks custom request models. This Bash or Zsh block
+replaces the calculation only if it just generated a new package.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.9-py3-none-any.whl
+printf '%s  %s\n' 'ef20c40d1915a79ab63ad71df936b08eede47fc42442bbebcb63c66ddafc4e33' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' sales_jobs --app-jobs &&
+  printf '%s\n' 'def calculate(batch):' '    return {"total": sum(batch["amounts"])}' > sales_jobs/calculation.py &&
+  printf '%s  %s\n' '575d6c9fd885599685bbe7efe7bebcf8c9b0d0a22a2883c8273059e418ecd26c' sales_jobs/calculation.py |
+    shasum -a 256 -c -
+```
+
+After both checks pass, keep the generated license and save
+[sales_report.py](sales_report.py) beside `app/`. Append this at file scope to
+`app/api/main.py` after the private routes. The adapter uses the template's
+`CurrentUser` on POST and GET.
+
+```python
+if settings.FASTAPI_ENV == "development":
+    import os
+
+    if sales_db := os.environ.get("SALES_DB"):
+        from sales_report import sales_router
+
+        api_router.include_router(sales_router(sales_db), prefix="/sales", tags=["sales"])
+```
+
+Review and save [check_full_stack.py](check_full_stack.py) beside `app/`.
+Use the pinned backend without any external startup hooks.
+
+```sh
+uv run --offline --no-sync python -IB check_full_stack.py --sales
+```
+
+This uses a temporary queue. It checks that an anonymous GET needs sign-in,
+then supplies synthetic users in place of login. The API rejects a client
+owner field, numeric strings, reordered amounts and the wrong user. Expect
+202, a new process reading `pending`, then `succeeded` with `{"total":40}`.
+A second user gets 404 before and after pickup. No real accounts or running
+PostgreSQL instance are needed for this check.
+
+### Try it with your own development sign-in
+
+Use the configured local backend and one disposable account. Remove the
+check script. Initialize once outside the checkout. Stop if `SALES_DB`
+already points to a queue or any command fails.
+
+```sh
+test -z "${SALES_DB:-}" &&
+  state=$(mktemp -d "$HOME/may-sales.XXXXXX") &&
+  export SALES_DB="$state/jobs.sqlite" &&
+  printf '%s\n' "$SALES_DB" &&
+  python3 -EBS -m sales_jobs init "$SALES_DB"
+```
+
+1. Save the absolute path. After reviewing the exact calculation and the
+   batch below, record the UUID from `GET /api/v1/users/me` on the server.
+   Set `SALES_APPROVED_OWNER` to this UUID in the development API environment
+   and start the API with the saved `SALES_DB`.
+2. In the authenticated client POST `{"amounts":[17,23]}` once to
+   `/api/v1/sales/reports/may`. GET the same URL. Match `id` to `may`,
+   `revision` to the calculation digest above and `inputSha256` to
+   `174bb6d1d8ea040a0b679f4934d3286c48c206b60be8b1c753068c97385d5cd1`.
+   If the reply was lost, stop after the read. Never POST again to check.
+3. Only for a matching pending receipt, with separate permission, stop
+   other workers. In the operator's shell use the original `SALES_DB` and
+   set `SALES_ORIGINAL_OWNER` from the saved approval, never from the client.
+   Run `python3 -EBS sales_report.py --finish-approved` from `backend/`.
+4. Restart the API with the same database and no new grant. GET the same
+   URL as the same owner. Expect a saved total of 40 cents. On any mismatch,
+   preserve the original files and investigate.
+
+The example accepts one designated owner, key, calculation revision and ordered batch.
+For your own function use a fresh queue and a server-side approval record
+for the [validated input and reviewed release](app_jobs/README.md#adapt-the-calculation).
+Only `calculation.py` is hashed. Keep imported helpers and the environment
+fixed too. A worker interrupted before saving can repeat the calculation.

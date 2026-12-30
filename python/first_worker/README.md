@@ -25,7 +25,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite. Or [try your existing function with its packages](#try-an-existing-function-with-its-python-packages).
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
-- **Using the Full Stack FastAPI Template?** Keep its sign-in. [Try a report with SQLite](full-stack-fastapi.md) on one disk or [use the template’s PostgreSQL database](../postgres_reports/full_stack/README.md) across machines. Verify that a second user cannot read the report.
+- **Using the Full Stack FastAPI Template?** Keep `CurrentUser`. On one machine with persistent disk, use SQLite for [a sales total](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks) or [an invoice match](full-stack-fastapi.md). Across machines, [queue the invoice match in PostgreSQL](../postgres_reports/full_stack/README.md).
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
@@ -49,6 +49,12 @@ needs, reuse it. For a slow, repeatable calculation on one machine, try
 this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
+
+**Full Stack FastAPI Template on one machine?** [Move a sales total out of BackgroundTasks](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks).
+The 0.0.9 wheel generates `sales_jobs/`. Copy [sales_report.py](sales_report.py)
+and [check_full_stack.py](check_full_stack.py) separately from this checkout.
+The offline check uses two synthetic users. After a restart, the owner
+gets 40 cents and the other user gets 404.
 
 Have your own calculation? [Generate the router from a wheel](#generate-the-router-from-a-wheel)
 or use this checkout to try a different request model. For one fixed batch,

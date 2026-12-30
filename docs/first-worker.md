@@ -112,10 +112,18 @@ A customer closes the tab after ten seconds. The report takes ninety and needs c
 For a new report, use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. With permission, try this sample. npm can download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --where --demo query
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --where --demo query
 ```
 
-Look for `database_queue`. The preview uses the sample facts above. It doesn't inspect your application, write a worker or open a database. If a queue you already run can meet the deadline, keep it. Otherwise [use your own PostgreSQL tables](../examples/postgres-report/README.md#try-a-query) to see the request saved before pickup.
+Look for `database_queue`. The preview uses sample facts. It doesn't inspect your app, create a worker or open a database. Keep any queue that meets the deadline.
+
+**No query file yet?** Keep any existing `postgres-worker/` and skip setup. For a new trial, ask before creating files. Run this once in an empty private folder.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --init --postgres --bills
+```
+
+Stop on error. Review `postgres-worker/server/query.mts`. With approval, follow **Prepare a disposable database** in `postgres-worker/README.md`. Alice’s saved count should be two. For an existing query, [use your own file](../examples/postgres-report/README.md#use-a-local-file) instead.
 
 ## Start without a function
 
@@ -1399,9 +1407,9 @@ If keeping the app responsive is enough, a thread may solve the problem. If you 
 
 ## Will the job finish if the customer never retries?
 
-**Already sent the report request?** Use the [confirmation route](../examples/postgres-worker/route.md) with the original account, ID and month. It checks the saved request without submitting another one.
+**Already sent a request or lost the reply?** Skip setup and submission. Keep the original worker, database and account. For a query, [confirm the same ID and input](../examples/postgres-report/README.md#check-the-request). For the monthly orders sample, [confirm the ID and month](../examples/postgres-worker/route.md).
 
-**Already have a slow query?** If the app and worker share a PostgreSQL primary, [run your query in a separate process](../examples/postgres-report/README.md#use-your-own-tables). Lost a reply? Keep the same worker folder and [check the original request](../examples/postgres-report/README.md#check-the-request) before changing anything.
+**New slow query on a shared PostgreSQL primary?** [Try the overdue bills worker without a query file](#preview-a-live-query) or [run your query in a separate process](../examples/postgres-report/README.md#use-your-own-tables).
 
 **Trying the sample orders?** If the app and worker can reach the same database, [create a month-end report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker). The two route tests run before you install the driver. Then [try the report in a disposable database](../examples/postgres-worker/README.md). Stop the app before running the worker. Look for two exceptions in November’s five orders.
 

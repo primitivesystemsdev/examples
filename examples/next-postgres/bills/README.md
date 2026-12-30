@@ -12,6 +12,22 @@ To check the module and export without running the query, [check the sample file
 
 This assumes a Next.js 16 App Router page on the Node.js runtime. Your app needs a saved, immutable statement ID and cutoff **before** the first click. Use one ID per approved report. It must be unique within its owner and match `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Keep the original date as a `YYYY-MM-DD` string. Never recompute it from today's date.
 
+### Install the actions from a checkout
+
+To rehearse the installed actions first, complete the [PGlite install](../../postgres-report/pglite/next.md). From `examples/postgres-report/pglite`, run `node actions.mjs`. It creates a disposable project and calls the installed action bodies with a synthetic session. One save loses its reply. One explicit worker pass finishes the job. Revoking access during a read hides the count. Expect the last line to be `{"inserts":1,"saved":2,"revoked":"denied"}`. This runs locally without a Next.js server.
+
+For a new integration, start in your Next.js package with the [bundled bills worker](../../postgres-report/README.md#try-a-query) already generated there. Supply your own server-only `lib/billing.ts` or `src/lib/billing.ts` as described below. Set `examples` to the absolute path of your reviewed examples checkout. Preview without writing files.
+
+```sh
+node "${examples:?}/examples/next-postgres/bills/install-actions.mjs"
+```
+
+Review the [action template](actions.ts.template). With approval, repeat the command with the exact suffix printed, either `--write app/_bills` or `--write src/app/_bills`. Use a quiet working tree. The installer creates four files in one new directory. It leaves your page and adapter alone. On any error, stop and inspect the files. Never regenerate a worker to recover a request.
+
+Typecheck before connecting the page. From `app/bills/page.tsx` or `src/app/bills/page.tsx`, import from `../_bills/SavedBills` and `../_bills/actions` instead of the same-directory paths below. Skip the manual copies. Keep the worker separate.
+
+### Copy by hand
+
 Copy [overdue.ts](overdue.ts) to `app/bills/overdue.ts`. Replace its first line so the app uses the queue generated for this query at your app root.
 
 ```ts
@@ -48,6 +64,20 @@ export async function checkBills(id: string) {
 - `verifiedBillingAccess()` checks the current session and account membership on every call. Return `{ owner: string, canReadOverdue: boolean, canStartOverdue: boolean }` or `null`. Reading requires permission to see the count for **all** bills belonging to that owner. Starting also requires permission to run the report. Never derive the owner from a URL or client argument.
 - `findApprovedStatement(viewer, id)` returns `{ id: string, owner: string, before: string }` only for an approved statement this viewer may access. Otherwise return `null`. Treat the ID as untrusted. Keep your Server Action origin checks and rate limits.
 - Export `pool` as the app's existing `pg.Pool` with autocommit and default parsers against the same primary as the [worker service](../../postgres-report/README.md#use-your-own-tables). Keep the local demo pool out of the app.
+
+### Reuse a Drizzle pool
+
+If your server already uses [Drizzle with node-postgres](https://orm.drizzle.team/docs/get-started-postgresql#node-postgres) and a primary `pg.Pool`, keep the actions and permission checks above. Copy [pool.ts](drizzle/pool.ts) beside `lib/billing.ts`. In that server module, use the existing Drizzle instance to supply the pool.
+
+```ts
+import { billingPool } from "./pool";
+
+export const pool = billingPool(db);
+```
+
+This reuses the pool passed to `drizzle({ client: pool })`. Check the database, role and default parsers yourself. Raw queries bypass Drizzle hooks and run independently of any Drizzle transaction. Use only after approval commits. Skip this path for a replica, transaction client, postgres.js or HTTP driver. Leave pool shutdown to the app.
+
+To [rehearse a lost reply](drizzle/reuse.test.mjs) offline in a checkout with `drizzle-orm@0.45.4` and `pg@8.23.1` available, run `node --test examples/next-postgres/bills/drizzle/reuse.test.mjs`. The test scripts the pool replies. A single save followed by two checks recovers Alice’s count.
 
 ## Check from another tab or device
 

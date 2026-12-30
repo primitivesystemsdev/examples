@@ -125,6 +125,7 @@ footer { border-top: 1px solid var(--line) }
     <p class="note">This simulation runs in memory. It uses synthetic data and the same download code as the FastAPI example. Only <strong>Save CSV</strong> asks your browser to save a file.</p>
     <section id="worker">
       <h2>Try it with PostgreSQL</h2>
+      <p>Have Docker? <strong><a href="https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811">Try the worker with Docker Compose</a></strong>. Start a fresh export with a temporary database, drop the save reply and restart FastAPI before pickup. The demo publishes no ports. If you already tried a save, check that request in the same project first.</p>
       <p>The worker reads one snapshot and saves the CSV in two parts. A new query would pick up the correction. A resumed download asks for the missing part of the original export.</p>
       <p><a href="https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16">Download the example</a> and run it against a disposable database.
         To add it to your app, <a href="https://github.com/primitivesystemsdev/examples/blob/169bbb162d76673ab488c92543919031ace59ef7/python/postgres_reports/readings/README.md#download-in-the-browser">mount the download button</a> after checking the signed-in user’s receipt.</p>

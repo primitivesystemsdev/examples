@@ -156,6 +156,7 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         <p id="outcome" role="status" aria-atomic="true"></p>
       </div>
       <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.
+        <a href="#receipt-csv">Try a callback crash with two customers</a>.
         <a href="#lost-202">What if the 202 never reached you?</a></p>
     </section>
 
@@ -206,6 +207,20 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
           <p id="invoice-summary"></p>
         </div>
       </fieldset>
+      <details class="trial" id="receipt-csv">
+        <summary>Recover one CSV after a callback crash</summary>
+        <p>In this separate FastAPI test, two customers request <code>march</code>.
+          FastAPI sends both 202 replies. The callback for the second request stops after calculating a match, before saving it.</p>
+        <p>Review and unpack a fresh copy of
+          <a href="https://github.com/primitivesystemsdev/examples/tree/dda84d396db470d98535420c7660cadd59888095">the examples at this commit</a>.
+          From its root, use Python 3.11+ with SQLite, FastAPI, Pydantic 2 and HTTPX installed.</p>
+        <code class="command">(cd python &amp;&amp; python3 -EsB -m first_worker.check_receipt)</code>
+        <p>Expect a CSV ending in <code>125,yes,2</code>. No output means stop and check the version.
+          The test checks both pending receipts. A separate worker uses the original approval to finish only that request.
+          A fresh app verifies that the first stayed pending. The CSV alone can’t identify the customer.</p>
+        <p>It uses synthetic data and deletes its temporary SQLite queue. No port opens.
+          <a href="https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#finish-just-this-owners-report">See how the worker selects the approved report</a>.</p>
+      </details>
       <p>Different invoices can give the same answer. Check the report, amounts and worker revision
         before you reuse a saved result.</p>
       <fieldset id="reuse-check" class="trial" hidden>

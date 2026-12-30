@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-uO5lpqNy36u53xd3BiMv97WyywvB29WCoU/Xboml7lE='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-otzWffQAKK5SP2WFK1HViAnNS8V7dsH5vlgFABXmX1o='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
@@ -188,9 +188,18 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <h3>Try this first</h3>
             <p id="check"></p>
           </div>
+          <details id="entry-check" hidden>
+            <summary>Check your TypeScript file without running it</summary>
+            <p>Lost a reply? Check the <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#did-my-request-save">original local request</a> with the same worker, ID and input. For a hosted attempt, check the terminal receipt below. Never submit again to check.</p>
+            <p>From your app package, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.71.0">First Worker 0.71.0</a> and get approval for the npm download and local file read. No account, key or upload.</p>
+            <p>Replace the quoted path and export locally. Use one <code>.ts</code> or <code>.mts</code> file.</p>
+            <pre id="entry-command" tabindex="0"></pre>
+            <p>Already have <code>first-job/</code>? Omit the quoted argument to check the saved source digest instead. For <code>first-job-v2/</code>, replace it with <code>--name v2</code>. Neither check opens the queue or verifies a result.</p>
+            <p>Look for <code>Static ESM link passed</code>. Stop on error. If the file needs runtime imports, keep the worker local or isolate the calculation in a separate file. A pass cannot show that the export is callable. Review dynamic imports, <code>require()</code> and side effects.</p>
+            <p>Have private persistent disk and no <code>first-job/</code>? After review and approval, <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#create-the-worker">save one local result with synthetic input</a>. Use the same path and export. Check the answer before comparing.</p>
+          </details>
           <details id="compare-local" hidden>
             <summary>Compare your saved report locally</summary>
-            <p>No saved answer? <a href="https://github.com/primitivesystemsdev/examples/blob/65ad843e3a363a602cd9cf9d3a0475c681d9f293/examples/first-worker-package/README.md#run-a-function-from-your-app">Run a standalone .ts or .mts function</a> with synthetic data.</p>
             <p>In your trusted app root, use the exact synthetic <code>sample.json</code> and replace <code>report-1</code> with the completed ID from <code>first-job/</code>. Keep the job name <code>measure</code>. For <code>first-job-v2/</code>, add <code>--name v2</code> before <code>--timeout-seconds</code> in each staging and check command. Leave the comparison command alone.</p>
             <p>Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.59.0">Review the CLI</a> before npm downloads it.</p>
             <label for="report-limit">How long does the report take?</label>
@@ -250,6 +259,60 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <p>To retry one batch, keep the exact range you approved, such as <code>april:0:500</code>. Running <code>work --once</code> again could start invoice 501. Each new range needs its own approval.</p>
             <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#import-an-invoice-csv">Check progress in SvelteKit</a>. The local page never starts a batch. Keep it private because it has no sign-in.</p>
           </details>
+          <details id="postgres-setup" hidden>
+            <summary>Try a worker with PostgreSQL</summary>
+            <p><strong>Already submitted or unsure?</strong> Skip setup. Use the same account, owner, worker and database. Confirm the original ID and input. In Next.js, keep the month, leave the box unchecked and choose <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#check-an-existing-report-in-your-app">Check report</a>. Use only the original read-only endpoint, <code>POST /reports/requests/confirm</code> or <code>POST /api/reports/requests/confirm</code>. Stop on 409. On 404 or 503, check access and the database. Never resubmit to check.</p>
+            <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
+            <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
+            <p><label for="orders-start">Sample orders report</label>
+              <select id="orders-start" autocomplete="off">
+                <option value="check" selected>Existing worker or unsure · check only</option>
+                <option value="next">New worker in Next.js 16</option>
+                <option value="tanstack">New worker in TanStack Start</option>
+                <option value="node">New worker outside an app</option>
+              </select>
+            </p>
+            <div id="orders-new" hidden>
+              <p>Never run two installers in the same directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. For a framework, work from the app root, such as <code>apps/web</code>. Stop if <code>postgres-worker/</code> exists. Review the CLI and get approval before npm downloads it.</p>
+              <div id="orders-next" hidden>
+                <p>In your <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#add-one-app-router-route">TypeScript App Router package</a>, <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.71.0">First Worker 0.71.0</a> checks names only. The plan loads no app code and writes no project files.</p>
+                <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report</pre>
+                <p>Stop on <code>REFUSED_*</code>, any error or a worker marked <code>found</code>. Check base paths, rewrites, trailing slashes and middleware. For an existing reports page, expect <code>PLAN_API_REPORTS</code> to keep it.</p>
+                <p><label for="orders-plan">Which plan and Route did you get with the worker missing?</label>
+                  <select id="orders-plan" autocomplete="off">
+                    <option value="stop" selected>Not checked, stopped or unsure</option>
+                    <option value="app/reports">PLAN_REPORTS · app/reports</option>
+                    <option value="src/app/reports">PLAN_REPORTS · src/app/reports</option>
+                    <option value="app/api/reports">PLAN_API_REPORTS · app/api/reports</option>
+                    <option value="src/app/api/reports">PLAN_API_REPORTS · src/app/api/reports</option>
+                  </select>
+                </p>
+                <div id="orders-fit" hidden>
+                  <p>Continue only if the printed Route is <code id="orders-route"></code>. With approval, run this in the same package. It checks again and creates only <code>postgres-worker/</code>. The templates stay inactive.</p>
+                  <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app</pre>
+                  <p>Stop on refusal, error or changed paths. Keep the fitted imports and <code>reportPath</code> as generated.</p>
+                </div>
+              </div>
+              <div id="orders-manual" hidden>
+                <p>Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0">First Worker 0.49.0</a>. With approval, create <code>postgres-worker/</code>.</p>
+                <div id="orders-tanstack" hidden>
+                  <p><a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/tanstack-postgres/README.md#add-one-server-route">TanStack Start</a> with React uses <code>src/routes/</code> and Node 24.24+ on 24.x. If the app declares First Worker 0.49.0, use the guide’s installed CLI instead. Reserve <code>/reports</code> and its children or <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/postgres-worker/route.md#keep-an-existing-reports-page">keep your page with /api/reports</a> if that subtree is free. Check for base paths, rewrites and trailing slashes before copying the inactive templates.</p>
+                  <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --tanstack</pre>
+                </div>
+                <div id="orders-node" hidden>
+                  <p>Start in a new private directory with the <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/first-worker-package/README.md#start-a-postgresql-worker">Node.js PostgreSQL worker</a>.</p>
+                  <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres</pre>
+                </div>
+              </div>
+              <div id="orders-test" hidden>
+                <p>After successful setup, review the files and run both route tests before adding a driver.</p>
+                <pre tabindex="0">node --test postgres-worker/server/route.test.mjs</pre>
+                <p>Expect two passes with simulated storage. The tests open no database and need no credentials.</p>
+                <p id="orders-access" hidden>Before copying, <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#connect-report-access">connect report access</a>. Check the signed-in owner and permissions on every request. Keep the origin checks. Copy the three templates only to the printed destinations if free. For the demo, load the sample orders and save only from the app. Expect <strong>5 checked, 2 to review</strong> after the separate worker runs.</p>
+                <p id="orders-driver" hidden>For TanStack, connect the route with the framework guide. Outside an app, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
+              </div>
+            </div>
+          </details>
           <p class="next">
             <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
             <a href="https://primitivesystemsdev.github.io/examples/accepted/">Check a request after a lost 202</a>
@@ -263,25 +326,6 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
           </p>
         </section>
-
-        <details id="postgres-setup" hidden>
-          <summary>Try a worker with PostgreSQL</summary>
-          <p><strong>Already submitted or unsure?</strong> Skip setup. Keep the original worker, path and database. Confirm the original ID and input as the same user. For sample orders, confirm the ID and month on the default path with <code>POST /reports/requests/confirm</code>. This only reads. Stop on 409. On 404 or 503, check access and the database. Never resubmit to find out whether it saved.</p>
-          <p><strong>Must an approval be saved with the request?</strong> Save both in one transaction with <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/approve-report/README.md">node-postgres</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/prisma-report/README.md">Prisma 8</a>. If the reply is lost, check the original draft first. Never repeat an approval to learn its status.</p>
-          <p><strong>Could the report take over five minutes?</strong> Stop unless that month’s orders, payments and refunds are frozen for every account. If they are, use a <a href="https://github.com/primitivesystemsdev/examples/blob/8ace752c2ad971720db350738067d478d43f908a/examples/next-postgres/README.md#run-a-15-minute-report-from-nextjs">separate closed-month queue</a>. Each attempt has up to 30 minutes, including the save.</p>
-          <p><strong>Trying the sample orders report?</strong> Choose one installer below. Never run two in the same directory. Each creates <code>postgres-worker/</code>. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.49.0">Review the CLI</a> before npm downloads it.</p>
-          <p><strong>Already have a Next.js or TanStack Start app?</strong> Work from the app root, such as <code>apps/web</code>. If the app already declares First Worker 0.49.0, use the installed CLI steps in its framework guide instead of downloading it again. Check that <code>postgres-worker/</code> is free. The default route needs <code>/reports</code> and its children. The templates stay inactive until you copy them into your app.</p>
-          <p><strong>Does a page already use <code>/reports</code>?</strong> For a new setup, you can use <code>/api/reports</code> if it and its children are free. Run the installer, then <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/postgres-worker/route.md#keep-an-existing-reports-page">follow these steps to keep your page</a> before copying any templates. They assume no base path, rewrites or trailing slash.</p>
-          <p><a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/next-postgres/README.md#add-one-app-router-route">Next.js 16</a> with TypeScript. Use the existing <code>app/</code> or <code>src/app/</code>. Stop if both exist. The CLI prints paths for a root <code>app/</code>. For <code>src/app/</code>, never create a second <code>app/</code>. Keep <code>postgres-worker/</code> at the app root and follow the linked guide for the extra <code>../</code> on the worker import.</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --nextjs</pre>
-          <p><a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/tanstack-postgres/README.md#add-one-server-route">TanStack Start</a> with React, file routes in <code>src/routes/</code> and Node 24.24+ on 24.x</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres --tanstack</pre>
-          <p><strong>Trying it outside an app?</strong> Start in a new private directory with the <a href="https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/first-worker-package/README.md#start-a-postgresql-worker">Node.js PostgreSQL worker</a>.</p>
-          <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0 --init --postgres</pre>
-          <p>Review the generated files. From the directory where you ran the installer, run both route tests before adding a driver. They work offline with simulated storage.</p>
-          <pre>node --test postgres-worker/server/route.test.mjs</pre>
-          <p>These commands open no database and need no credentials. In an app, keep the generated worker and follow the framework guide to connect the route. If you chose <code>/api/reports</code>, use it wherever the guide says <code>/reports</code>. In a new directory, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
-        </details>
 
         <details id="drizzle-worker" hidden>
           <summary>Using Drizzle with no worker yet?</summary>
@@ -614,7 +658,7 @@ const plans = {
     proof: "Show how to read this one request by its original ID after the app restarts. Its owner must see the expected result. A second test account must be refused.",
   },
   compare_hosted: {
-    steps: "Plan a comparison that stays on this machine. Name the function, JSON input and standalone script. Explain how each option keeps the owner and request ID after restart.",
+    steps: "Show a comparison that stays on this machine. Use example names and synthetic JSON. Explain how each option keeps the owner and request ID after restart.",
     recovery: lostReply,
     proof: "Show how to time both versions. Their outputs must match the same known answer.",
   },
@@ -635,6 +679,9 @@ let copying = false;
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 // The local comparison pins a later release for --check-stage.
 const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
+
+// Use the same literal example on screen and in the optional agent prompt.
+const entryCommand = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './src/report.mts#buildReport'";
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
@@ -666,13 +713,22 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
   const { steps, recovery, proof } = plans[path];
   const query = element("postgres-query");
   return [
-    "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
+    path === "compare_hosted"
+      ? "Give at most five steps. Do not run commands, read project files or ask for source code."
+      : "Plan one job for this project in at most five steps. Start by reading the relevant code and naming the files involved.",
     JSON.stringify(facts, null, 2),
     `The first-worker chooser suggests ${path}. ${reason}`,
     "If available, cross-check with either primitive_choose_worker in OpenCode or choose_worker_placement in Worker Planner. Flag any disagreement before proceeding.",
     steps,
     recovery,
-    `Propose this local check without running it.\n${nextCheck}`,
+    path === "compare_hosted" && !nextCheck.includes("--check-entry") && [
+      "First, show this command. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Ask before any npm download or file read.",
+      "The developer substitutes the path and export in their app package. For a saved first-job/ omit the quoted argument. For first-job-v2/ replace it with --name v2.",
+      entryCommand,
+      "Stop unless Static ESM link passed. This links the file without running it. The developer must still review the function.",
+    ].join("\n"),
+    path === "compare_hosted" ? `Then describe this test for the developer to run after approval.\n${nextCheck}`
+      : `Propose this local check without running it.\n${nextCheck}`,
     proof,
     `Guide\n${guide}`,
     path === "compare_hosted" && `If you need a sample, propose the offline stock comparison in the linked workspace. For a lost reply there, use the original apps/web. Check demo-1 with node demo.mjs read compare. Only route-demo-1 uses GET. Stop if unsure.\n${element("workspace-guide").href}`,
@@ -708,6 +764,28 @@ async function copyPrompt() {
   }
 }
 
+// A plan belongs to one app. Never restore it from the URL or reuse it for another setup.
+const ordersStart = element("orders-start");
+const ordersPlan = element("orders-plan");
+function showOrders() {
+  const setup = ordersStart.value;
+  const next = setup === "next";
+  const manual = setup === "tanstack" || setup === "node";
+  if (!next) ordersPlan.value = "stop";
+  const route = ordersPlan.value;
+  const fit = next && /^(src\/)?app\/(api\/)?reports$/.test(route);
+  element("orders-new").hidden = !next && !manual;
+  element("orders-next").hidden = !next;
+  element("orders-fit").hidden = !fit;
+  element("orders-route").textContent = fit ? `${route}/[[...path]]/route.ts` : "";
+  element("orders-manual").hidden = !manual;
+  element("orders-tanstack").hidden = setup !== "tanstack";
+  element("orders-node").hidden = setup !== "node";
+  element("orders-test").hidden = !manual && !fit;
+  element("orders-access").hidden = !fit;
+  element("orders-driver").hidden = !manual;
+}
+
 function refresh() {
   const facts = Object.fromEntries(fields.map(key => {
     const value = element(key).value;
@@ -718,10 +796,21 @@ function refresh() {
   const [title, label] = choices[path];
   element("verdict").textContent = title;
   element("reason").textContent = reason;
-  element("check").textContent = nextCheck;
+  const compare = path === "compare_hosted";
+  const query = path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
+  let first = nextCheck;
+  if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
+  if (path === "database_queue") {
+    const start = query
+      ? "For live rows, use your own read-only query on the same primary. Retries can see changes. Keep results within 64 KiB."
+      : "For a new worker, try sample orders in a disposable database. Check that only the owner can read the result.";
+    first = `Confirm any uncertain save with the original owner, ID and input before setup. ${start}`;
+  }
+  element("check").textContent = first;
   element("guide").textContent = label;
   element("guide").href = guide;
-  const compare = path === "compare_hosted";
+  element("entry-check").hidden = !compare;
+  element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;
@@ -736,10 +825,11 @@ function refresh() {
   element("workspace-title").textContent = compare ? "Compare a stock forecast offline" : "Try a Fetch route in a workspace";
   element("workspace-compare").hidden = !compare;
   element("workspace-route").hidden = !localTypeScript;
-  element("postgres-query").hidden =
-    path !== "database_queue" || facts.calculation !== "other" || facts.jobSize === "large";
+  element("postgres-query").hidden = !query;
   element("postgres").hidden = path !== "database_queue";
   element("postgres-setup").hidden = path !== "database_queue";
+  ordersStart.value = "check";
+  showOrders();
   element("drizzle-worker").hidden = path !== "database_queue";
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
   element("cherry-disk").hidden = path !== "database_queue";
@@ -776,6 +866,8 @@ function linkPreset(key) {
 }
 
 element("copy-prompt").addEventListener("click", copyPrompt);
+ordersStart.addEventListener("change", showOrders);
+ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);
 showComparison();
 example.addEventListener("change", () => {

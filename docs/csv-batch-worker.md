@@ -1,8 +1,27 @@
 # Try the CSV worker without a frontend
 
-Try importing 5,001 invoices, including a duplicate in the last row. Use a fresh folder outside an existing app or npm workspace. You need Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private, persistent local disk that supports hard links on macOS or Linux. If an import already started, keep its original folder and [check the saved request](https://github.com/primitivesystemsdev/examples/blob/registry-v1.10.0/examples/csv-import-worker/stream/INSTALL.md#verify-the-file).
+Recover a lost reply with 501 invoices or [find a duplicate in 5,001 invoices](#install-a-worker-to-keep). Use a fresh folder outside an existing app or npm workspace. You need Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a private, persistent local disk that supports hard links on macOS or Linux. If an import already started, keep its original folder and [check the saved request](https://github.com/primitivesystemsdev/examples/blob/registry-v1.10.0/examples/csv-import-worker/stream/INSTALL.md#verify-the-file).
 
-Create a minimal shadcn project. These settings let the CLI place the files. There is no frontend build.
+## Will retrying the first batch import invoice 501?
+
+Try a lost reply before adding anything to your app. In a fresh private folder, put these three files together. If you have the trial bundle, use the files in it.
+
+- [try-approval.mjs](../examples/csv-import-worker/stream/try-approval.mjs) runs the synthetic import.
+- [registry-trial.mjs](../examples/csv-import-worker/stream/registry-trial.mjs) checks the release digest and copies the 15 worker files into a temporary folder.
+- [csv-batch-worker.json](https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.10.0/csv-batch-worker.json) contains the [1.10.0 worker](https://github.com/primitivesystemsdev/examples/tree/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/examples/csv-import-worker/stream).
+
+Review the files first. From that folder, install just the parser and run the trial.
+
+```sh
+npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false csv-parse@7.0.3 &&
+  node try-approval.mjs --registry
+```
+
+The first 500 invoices total 125,250 cents. The trial discards the reply, reviews the upload and repeats `demo:0:500`. Billing stays unchanged. Only `demo:500:501` adds the last 501 cents, bringing the total to 125,751 cents. The trial removes its temporary databases and keeps the parser for another run. It accepts no real invoice file.
+
+## Install a worker to keep
+
+Use a separate fresh folder. Create a minimal shadcn project. These settings let the CLI place the files. There is no frontend build.
 
 ```sh
 mkdir -m 700 invoice-trial &&

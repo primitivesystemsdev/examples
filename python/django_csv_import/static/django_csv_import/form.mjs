@@ -1,3 +1,4 @@
+import { bindRecent } from "./recent.mjs";
 import { prepareUpload, checkUpload } from "./upload-client.mjs";
 
 const byId = id => document.getElementById(id);
@@ -16,6 +17,22 @@ const notice = byId("notice");
 const token = document.querySelector('[name="csrfmiddlewaretoken"]');
 let prepared = null;
 let checkOnly = false;
+
+const resetRecent = bindRecent(prepareUpload, (id, hash) => {
+  checkOnly = true;
+  discardPreparation();
+  csv.value = "";
+  prepare.disabled = true;
+  notice.textContent = "";
+  request.value = id;
+  digest.value = hash;
+  editLookup();
+});
+
+function lockLookup(busy) {
+  lookup.disabled = busy;
+  resetRecent(busy);
+}
 
 function clearReceipt() {
   result.textContent = "";
@@ -68,7 +85,7 @@ async function requestReceipt(upload = null) {
 
   checkOnly = true;
   fresh.disabled = true;
-  lookup.disabled = true;
+  lockLookup(true);
   discardPreparation();
   csv.value = "";
   notice.textContent = "This page is now for checking only. Keep the original file and saved pair.";
@@ -87,12 +104,13 @@ async function requestReceipt(upload = null) {
     result.textContent = (upload ? "Upload unconfirmed. " : "Receipt unavailable. ") +
       "Check your sign-in, access, request ID and SHA-256. An upload may still be in progress. Check again without uploading.";
   } finally {
-    lookup.disabled = false;
+    lockLookup(false);
   }
 }
 
 function editLookup() {
   clearReceipt();
+  byId("check").disabled = !request.value.trim() || !digest.value.trim();
   fresh.disabled = checkOnly || Boolean(request.value || digest.value || !token?.value);
   if (fresh.disabled) {
     saved.checked = false;
@@ -100,16 +118,20 @@ function editLookup() {
   }
 }
 
-lookup.addEventListener("input", editLookup);
+lookup.addEventListener("input", () => {
+  resetRecent();
+  editLookup();
+});
 request.addEventListener("paste", event => {
   const lines = event.clipboardData?.getData("text/plain").trim().split(/\r?\n/);
   if (lines?.length !== 2) return;
   event.preventDefault();
+  resetRecent();
   [request.value, digest.value] = lines;
   editLookup();
 });
 byId("check").addEventListener("click", () => {
-  if (!lookup.disabled) requestReceipt();
+  if (!lookup.disabled) return requestReceipt();
 });
 
 csv.addEventListener("change", () => {
@@ -124,7 +146,7 @@ prepare.addEventListener("click", async () => {
   discardPreparation();
   prepare.disabled = true;
   csv.disabled = true;
-  lookup.disabled = true;
+  lockLookup(true);
   notice.textContent = "Calculating SHA-256 locally…";
   try {
     prepared = await prepareUpload(file, crypto.randomUUID());
@@ -138,7 +160,7 @@ prepare.addEventListener("click", async () => {
     prepare.disabled = false;
   } finally {
     csv.disabled = false;
-    lookup.disabled = false;
+    lockLookup(false);
   }
 });
 
@@ -163,6 +185,7 @@ submit.addEventListener("click", () => {
   if (!prepared || !saved.checked || fresh.disabled || submit.disabled) return;
   request.value = prepared.requestId;
   digest.value = prepared.digest;
+  byId("check").disabled = false;
   requestReceipt(prepared);
 });
 
@@ -170,7 +193,7 @@ discardPreparation();
 if (location.pathname !== "/imports/") {
   notice.textContent = "Mount this example at /imports/ before using the page.";
 } else {
-  lookup.disabled = false;
+  lockLookup(false);
   editLookup();
 }
 if (!token?.value) notice.textContent = "Sign in and reload before preparing a new upload.";

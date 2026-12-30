@@ -440,7 +440,7 @@ export async function invoices(request) {
 }
 ```
 
-For TypeScript, annotate `request: Request`, keep `route.d.mts` beside `route.mjs` and check the built server can resolve the `.mjs` import. Use a stable, nonempty string `user.id` from the session. Never trust an owner in a header, query or body. Pass a Web `Request` with its body unread. For Node, [adapt node:http](https://github.com/primitivesystemsdev/examples/blob/main/examples/invoice-http/README.md#use-it-in-an-existing-node-server). Protect both POST routes against CSRF and add rate limits before real traffic.
+For TypeScript, annotate `request: Request`, keep `route.d.mts` beside `route.mjs` and check the built server can resolve the `.mjs` import. Use a stable, nonempty string `user.id` from the session. Never trust an owner in a header, query or body. Pass a Web `Request` with its body unread. For Node, [adapt node:http](https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/invoice-http/README.md#use-it-in-an-existing-node-server). Protect both POST routes against CSRF and add rate limits before real traffic.
 
 | Send to this function | Reply |
 | --- | --- |
@@ -727,7 +727,7 @@ For a new report, decide whether the callback can be lost when the app exits. If
 | --- | --- |
 | Full Stack FastAPI Template with its PostgreSQL and sign-in | [Template-only ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-template-reports-691756d6). It uses the template's `CurrentUser` and takes amounts only from a server-side approval. The POST has no body. |
 | Other FastAPI app with PostgreSQL and no shared disk | [Python worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25). It calculates from approved input and lacks the template adapter. |
-| One machine with a persistent disk | [SQLite restart test](https://github.com/primitivesystemsdev/examples/blob/main/skills/first-fastapi-worker/SKILL.md#start-an-editable-app). [View the FastAPI replay](https://primitivesystemsdev.github.io/examples/fastapi/). |
+| One machine with a persistent disk | [SQLite restart test](https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/skills/first-fastapi-worker/SKILL.md#start-an-editable-app). [View the FastAPI replay](https://primitivesystemsdev.github.io/examples/fastapi/). |
 
 For the template ZIP, ask before downloading. Continue only if its SHA-256 matches.
 
@@ -741,4 +741,4 @@ Ask before running the README's check, and only against a **disposable developme
 
 The check discards the reply, finds the pending receipt after the approval is revoked, then reads the completed result of two invoices. Another user gets 404. It uses synthetic users and starts no web server. The user's own deployment, redeploy and data are untested. Ask again before applying migrations or mounting the adapter in a development app.
 
-For Django, check the configured task backend. `ImmediateBackend` runs the task in the caller. For a report that must wait for a successful commit, [test the handoff](https://github.com/primitivesystemsdev/examples/blob/main/skills/first-django-worker/SKILL.md).
+For Django, check the configured task backend. `ImmediateBackend` runs the task in the caller. For a report that must wait for a successful commit, [test the handoff](https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/skills/first-django-worker/SKILL.md).

@@ -1,4 +1,4 @@
-// Compare the two saved response bodies. This runs after the API stops.
+// Check the November receipt before downloading or verify both saved bodies offline.
 import { hash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 
@@ -9,10 +9,12 @@ const sample = {
   sha256: "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e",
 };
 
-function check([receiptPath, csvPath, ...extra]) {
-  if (!receiptPath || !csvPath || extra.length) {
-    return "Usage: node postman/verify.mjs RECEIPT.json EXPORT.csv";
+function check(args) {
+  if (args.length !== 2 || !args.every(Boolean)) {
+    return "Usage: node postman/verify.mjs RECEIPT.json EXPORT.csv\n       node postman/verify.mjs --receipt-only RECEIPT.json";
   }
+  const receiptOnly = args[0] === "--receipt-only";
+  const [receiptPath, csvPath] = receiptOnly ? args.slice(1) : args;
 
   const meta = lstatSync(receiptPath);
   if (!meta.isFile() || meta.size > 4096) return "Save only the JSON response body.";
@@ -24,6 +26,7 @@ function check([receiptPath, csvPath, ...extra]) {
     return "The receipt doesn't match the November demo. Check the original export.";
   }
 
+  if (receiptOnly) return; // Only the byte check below can print a match.
   const file = lstatSync(csvPath);
   if (!file.isFile() || file.size !== receipt.bytes) return "The CSV size differs from the receipt.";
   const body = readFileSync(csvPath);

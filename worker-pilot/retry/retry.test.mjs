@@ -125,7 +125,7 @@ test("the Python download has the exact source bytes and digest", () => {
   assert.doesNotMatch(html, /PYTHON_(BASE64|SHA256)|--run-free-sample/);
 });
 
-test("only an exact 200-row browser export offers the guide's two local files", async () => {
+test("synthetic totals and a checked export offer the same files with distinct evidence", async () => {
   const build = fileURLToPath(new URL("./build.mjs", import.meta.url));
   const html = execFileSync(process.execPath, [build], { encoding: "utf8", timeout: 15_000 });
   const script = html.match(/<script>(.*?)<\/script>/s)[1];
@@ -160,17 +160,31 @@ test("only an exact 200-row browser export offers the guide's two local files", 
   const csv = "id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join("");
   assert.equal(createHash("sha256").update(csv).digest("hex"),
     "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179");
-  await choose(new File([csv], "report (1).csv"));
+  get("sample-demo").click();
   assert.equal(get("sample-files").hidden, false);
+  assert.match(get("sample-status").textContent, /Synthetic totals ready/);
   const decoded = id => decodeURIComponent(get(id).href.split(",")[1]);
   assert.equal(decoded("totals"), JSON.stringify(totals) + "\n");
   const guide = readFileSync(new URL("../../docs/hosted-export.md", import.meta.url), "utf8");
   assert.equal(decoded("report"), get("report-source").textContent);
   assert.ok(guide.includes("```ts\n" + decoded("report") + "```"));
 
+  const sample = [decoded("totals"), decoded("report")];
+  await choose(new File([csv], "report (1).csv"));
+  assert.equal(get("sample-files").hidden, false);
+  assert.match(get("sample-status").textContent, /All 200 rows match/);
+  assert.deepEqual([decoded("totals"), decoded("report")], sample);
+
   await choose(new Blob([csv.replace("200,2000", "200,2001")]));
   unavailable();
   assert.match(get("sample-status").textContent, /differs/);
+  const earlier = Promise.withResolvers();
+  const checking = choose({ size: csv.length, arrayBuffer: () => earlier.promise });
+  get("sample-demo").click();
+  earlier.resolve(new TextEncoder().encode(csv).buffer);
+  await checking;
+  assert.match(get("sample-status").textContent, /didn’t check a CSV or start a trial/);
+  assert.deepEqual([decoded("totals"), decoded("report")], sample);
   const slow = Promise.withResolvers();
   const pending = choose({ size: csv.length, arrayBuffer: () => slow.promise });
   await choose(new Blob([csv.trimEnd()]));

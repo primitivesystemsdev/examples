@@ -104,19 +104,22 @@ With one fresh request, the read-only counts change from `{"pending":1,"complete
 
 ### Read the saved export
 
-Start `node server.mjs` in the original folder if the API is stopped. Paste the current `export URL=...` line in the second terminal because the port can change. Read the saved request without another PUT. If you use Bruno, [check the same key from the collection](bruno/README.md).
+Confirm `first-export/first-export.sqlite` is still in the original folder before restarting `node server.mjs` there. In a second terminal in `examples/express-export`, paste the current `export URL=...` line. The port can change. With [Bruno](bruno/README.md) or curl, check the original account, key and queue before downloading.
+
+The first GET saves the receipt. The [offline check](postman/verify.mjs) stops before the file GET unless the receipt matches the completed November sample. Each attempt uses a new private directory.
 
 ```sh
-curl -fsS "$URL"
+download=$(mktemp -d ./first-export/november.XXXXXXXX) &&
+printf 'Download folder: %s\n' "$download" &&
+curl -fsS "$URL" -o "$download/receipt.json" &&
+node postman/verify.mjs --receipt-only "$download/receipt.json" &&
+curl -fsS "$URL/file" -o "$download/november.csv" &&
+node postman/verify.mjs "$download/receipt.json" "$download/november.csv"
 ```
 
-Only download a completed November export. Check that the response says `succeeded` and `2026-11`. For anything else, use the [recovery table](CONTRACT.md#recover-after-a-lost-reply).
+Expect `{"month":"2026-11","rows":100000,"bytes":2377880,"matches":true}` only after the saved CSV matches the receipt’s size and SHA-256. Identical sample bytes can belong to different requests.
 
-```sh
-curl -fsS "$URL/file" | wc -c
-```
-
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Stop the server again. Repeating `npm run finish-november` reads the same saved result. The CSV stays in `first-export/first-export.sqlite`. Keep the folder private.
+Keep the printed folder private. After Express stops, repeat the last command with `download` set to that folder. If either file is incomplete, leave it in place and [check the original request](CONTRACT.md#recover-after-a-lost-reply). For a completed export, repeat the download block. No new PUT or worker pickup is needed.
 
 ## Resume from a browser tab
 

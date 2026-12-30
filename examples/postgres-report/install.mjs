@@ -28,7 +28,15 @@ function readModule(spec) {
 }
 
 export function installReport(spec) {
-  const { source, exportName } = readModule(spec);
+  install(readModule(spec));
+}
+
+export function installBills() {
+  install({ source: asset("compose/bills.mts"), exportName: "buildReport" });
+  console.log('For the sample, start at "Prepare a disposable database" in postgres-worker/README.md. Expect two overdue bills for Alice.');
+}
+
+function install({ source, exportName }) {
   const sha256 = hash("sha256", source);
   // Existing month-end workers must never claim these jobs. A changed module
   // or export also needs its own queue. Save this snapshot to recover old IDs.

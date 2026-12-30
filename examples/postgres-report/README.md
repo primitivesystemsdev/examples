@@ -12,7 +12,21 @@ A customer asks for overdue bills. The answer needs current rows and takes 90 se
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. You don't need PostgreSQL 17 until you [prepare the database](#prepare-a-disposable-database). Only use trusted, self-contained TypeScript and synthetic data for this trial. Don't put credentials in the module. The worker runs your code with its own permissions.
 
-If you already have a generated `postgres-worker/`, skip setup. Otherwise start in an empty private folder. Save this as `bills.mts`. Alice has two overdue bills. A paid bill and one due exactly on the cutoff don't count.
+**Already have `postgres-worker/`?** Skip setup. Keep the folder intact and follow the recovery steps above if needed.
+
+**New sample trial.** With permission, run this once in an empty private folder. `npx` downloads the CLI if needed and runs it with your permissions.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --init --postgres --bills
+```
+
+This copies the bundled query below to `postgres-worker/server/query.mts`. It ignores any local `bills.mts` and opens no database. Stop if setup fails. Otherwise review the copy and go straight to [Prepare a disposable database](#prepare-a-disposable-database). Alice should have two overdue bills.
+
+**Your own query?** Skip the sample and [use `--report`](#use-a-local-file) with your reviewed file and named export. Follow [Use your own tables](#use-your-own-tables) with your own fixtures.
+
+### Manual sample
+
+For a manual trial with an earlier CLI, save this as `bills.mts` in an empty private folder. Never overwrite an existing file. A paid bill and one due exactly on the cutoff don't count.
 
 ```ts
 type DB = {
@@ -36,7 +50,7 @@ export async function buildReport(db: DB, job: { owner: string, input: unknown }
 }
 ```
 
-For a new trial, check the file from the same folder before setup. If you may run npm packages on this machine, `npx` downloads the CLI if needed and runs it with your permissions. Use this command only on the snippet above.
+For the manual sample only, check the file from the same folder before setup with permission to run `npx`.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './bills.mts#buildReport'
@@ -46,7 +60,9 @@ Expect `Static ESM link passed` and the file's SHA-256. This proves Node can par
 
 If it fails, stop before setup. Follow the message, check your Node version and compare `bills.mts` with the snippet. Then run the check again. If npm couldn't download the CLI, the file hasn't been checked.
 
-After it passes, run the First Worker CLI from your local installation with the following arguments. The `npx` check doesn't install that command. You can also use `node /absolute/path/to/examples/first-worker.mjs` from the examples repository in place of `primitive-first-worker`.
+### Use a local file
+
+After checking the sample or reviewing your own module, run the First Worker CLI from your local installation with the relative path and export for your file. The `npx` check doesn't install that command. You can also use `node /absolute/path/to/examples/first-worker.mjs` from the examples repository in place of `primitive-first-worker`.
 
 ```sh
 primitive-first-worker --init --postgres --report './bills.mts#buildReport'
@@ -128,7 +144,7 @@ node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json
 
 For `succeeded`, read the result. For `conflict` (exit 3), `missing` (exit 4), `failed` or an error, stop and check the original request. Never infer approval for a new request from a missing reply.
 
-For `pending` with no worker running, start one pass. It takes the oldest eligible request in this report's queue. Check your own request again even if the process reported success.
+For `pending`, check for an active worker first. Start one pass only with approval and no worker running. It takes the oldest eligible request in this report's queue. Check your own request again even if the process reported success.
 
 ```sh
 node postgres-worker/server/service.mjs --once

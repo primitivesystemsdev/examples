@@ -276,7 +276,7 @@ const trialSteps = {
     before: `Only for the TypeScript terminal helper. Wait for the writer to stop. On macOS or Linux use the same machine and user. Set records locally to the original private directory without links or backups. ${trialRuntime}`,
     approval: "Ask the operator to run this locally outside chat in a trusted directory with the cached CLI. Disable tracing and unset JOBS_API_KEY. Keep paths, IDs, digests and records private.",
     review: "Set reviewSha256 locally to the 64 lowercase hex characters saved in the original approval notes. Never copy it from the folder being checked. If missing, stop and follow the guide’s lost digest steps. A folder alone cannot confirm the review.",
-    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.75.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
+    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
     expect: "Only exit 0 and recordedStatus accepted recover a local runId for that review. hostedResult remains unverified. On mismatch, error, prepared or unknown, stop. Never submit again to check.",
     next: "Never drop --expect-review after a mismatch. Only for accepted, get separate approval for the guide’s read step on the same run.",
     guide: trialDocs + "examples/bring-a-job/TERMINAL.md#read-the-original-records",

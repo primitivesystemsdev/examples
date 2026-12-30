@@ -16,19 +16,19 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.75.0 installed. Choose the file and named export before setup.
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.76.0 installed. Choose one path before setup.
 
-- **Fresh trial.** Save [the sample query](../../examples/postgres-report/README.md#try-a-query) as `bills.mts` in the root of a private trial app. Stop if that file already exists. The command below uses `./bills.mts#buildReport`.
-- **Existing report.** Use your reviewed module in place. Replace the last argument with its path and export, for example `./src/bills.mts#buildReport`. Don't copy the sample over it.
+- **Fresh trial.** Use a separate private app and run the block below as written. `--bills` copies the package's reviewed [overdue bills query](../../examples/postgres-report/README.md#try-a-query). You don't need to create `bills.mts`.
+- **Existing report.** Change the block's last line to `node "$cli" --init --postgres --report './src/bills.mts#buildReport'` with your own path and export. Your source file stays in place.
 
-Review the module. It needs one self-contained file, a named export, only parameterized `SELECT`s and `job.owner` bound in every query.
+Review your own module before setup. It needs one self-contained `.mts` file, a named export, only parameterized `SELECT`s and `job.owner` bound in every query.
 
 With default `pg` parsers, `count(*)` returns a string and a `date` returns a JavaScript `Date`, which fails the JSON check.
 
 - For a numeric count up to 2,147,483,647, select `count(*)::int AS overdue`. For larger counts, keep the string.
 - For a calendar date, select `to_char(min(opened_on), 'YYYY-MM-DD') AS oldest`.
 
-Keep an existing `postgres-worker/`. Otherwise, ask before writing files. This copies the module offline without loading it.
+Keep an existing `postgres-worker/`. Otherwise, ask before writing files. Both options work offline without loading the module, connecting to PostgreSQL or running the report.
 
 ```sh
 cd '/absolute/app' &&
@@ -39,27 +39,31 @@ cli="$(node --no-global-search-paths -e '
   const file = require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.75.0" || found !== script) {
-    console.error(`Need ${pkg}@0.75.0. Check ${file}.`)
+  if (name !== pkg || version !== "0.76.0" || found !== script) {
+    console.error(`Need ${pkg}@0.76.0. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
 ')" &&
-node "$cli" --init --postgres --report './bills.mts#buildReport'
+node "$cli" --init --postgres --bills
 ```
 
-Review the generated code and check that `postgres-worker/server/query.mts` matches the file you chose. Ask before this loads the module.
+Review the generated code. For a trial, compare `postgres-worker/server/query.mts` with **Try a query** in `postgres-worker/README.md`. For your own report, it must match your source file. Ask before this loads the module.
 
 ```sh
 cd '/absolute/app' && node postgres-worker/server/report.mjs
 ```
 
+Expect `loaded`. You haven't needed a database or driver so far. Stop here if you only wanted to inspect the worker or check that the module loads. The SQL is still untested and no request is saved.
+
 ## Try, then connect
 
-Use the README's sample query and synthetic rows in a fresh disposable database for the trial. An app-specific query needs its own fixtures. Ask before installing the driver or creating the database. Record the folder, database, owner, ID and input file, then submit once with approval.
+To run the trial, you need PostgreSQL 17 and a fresh disposable database. Open the generated `postgres-worker/README.md` and start at **Prepare a disposable database**. It has the table SQL, synthetic rows, input and submit command.
 
-For app integration, follow **Use your own tables**. Verify access on every call. Bind the owner from the signed-in session, validate input and send 202 only after a confirmed pending save. Use the app’s normal migration and deployment process.
+Ask before installing the driver, which needs npm's registry or cache, and before creating the database. Record the folder, database, owner, ID and input file, then submit once with approval. Stop at `pending` and use the [local trial check](#check-the-original) below.
 
-`--report` creates `postgres-worker/server/queue.mjs` without `server/route.mjs`. Import `submit` and `confirm` from `queue.mjs` in server code. Connect the closest [app example](#check-the-original). Don't use `--nextjs` or `--tanstack` here. They set up the monthly sample orders.
+Your own query needs its own tables, synthetic rows and input. For app integration, follow **Use your own tables** in the same README. Verify access on every call. Bind the owner from the signed-in session, validate input and send 202 only after a confirmed pending save. Use the app’s normal migration and deployment process.
+
+`--bills` and `--report` both create `postgres-worker/server/queue.mjs` without `server/route.mjs`. Import `submit` and `confirm` from `queue.mjs` in server code. Connect the closest [app example](#check-the-original). Don't use `--nextjs` or `--tanstack` here. They set up the monthly sample orders.
 
 ## Check the original
 
@@ -81,7 +85,7 @@ test "$PGDATABASE" = primitive_worker_demo && test -n "$PGHOST" &&
 node postgres-worker/server/demo.mjs confirm due-1 alice < sample.json
 ```
 
-- For `succeeded`, use the saved result.
+- For `succeeded`, use the saved result. The sample returns `{"overdue":2}` and the trial is complete.
 - For `pending`, wait for any running worker, then check again.
 - On `conflict`, `missing`, `failed` or an error, stop and verify the original values. Never resubmit or change the ID.
 

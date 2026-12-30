@@ -28,7 +28,7 @@ const postgres = [
   "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "schema.sql",
 ];
 const service = ["service.mjs", "SERVICE.md"];
-const appReport = ["README.md", "demo.mjs", "install.mjs", "pool.mjs", "read.mjs", "report.mjs"];
+const appReport = ["README.md", "compose/bills.mts", "demo.mjs", "install.mjs", "pool.mjs", "read.mjs", "report.mjs"];
 const queryGuide = "skills/primitive-postgres-report/SKILL.md";
 const postgresPackage = {
   name: "primitive-postgres-worker",
@@ -333,10 +333,11 @@ try {
   assert.equal(queryDemo.path, "database_queue");
   assert.deepEqual(Object.keys(queryDemo).sort(), Object.keys(placementDemo).sort());
   assert.equal(queryDemo.guide, "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/postgres-report/README.md");
-  const querySetup = "--init --postgres --report './bills.mts#buildReport'";
+  const querySetup = "--init --postgres --bills";
   assert(queryDemo.nextCheck.includes(querySetup));
   const querySkill = readFileSync(join(dir, "node_modules", pkg.name, queryGuide), "utf8");
   assert(querySkill.includes(`node "$cli" ${querySetup}`), "Intent should set up the same sample as --demo query");
+  assert(querySkill.includes(`node "$cli" --init --postgres --report './src/bills.mts#buildReport'`));
   const placement = (data) => JSON.parse(execFileSync(bin, ["--where"], {
     cwd: dir, env, timeout: 10000, input: JSON.stringify({
       existingQueueMeetsDeadline: false, mayRunInRequest: false, mayRunInBrowser: false,
@@ -998,6 +999,22 @@ try {
     writeFileSync(path(edited), expected.get(edited));
     assert.throws(init, error => error.status === 1);
     check();
+  }
+  // Follow the query demo using only the installed package, before installing pg.
+  {
+    const project = join(dir, "sample bills");
+    mkdirSync(project, { mode: 0o700 });
+    const printed = runIn(project, bin, ...querySetup.split(" ")).toString();
+    assert.match(printed, /Prepare a disposable database.*postgres-worker\/README[.]md/);
+    assert.deepEqual(readdirSync(project), ["postgres-worker"]);
+    const worker = join(project, "postgres-worker");
+    const query = readFileSync(join(worker, "server/query.mts"));
+    assert.deepEqual(query, readFileSync(join(installedRoot, "examples/postgres-report/compose/bills.mts")));
+    assert(readFileSync(join(worker, "README.md"), "utf8").includes("\n```ts\n" + query + "```\n"));
+    const job = JSON.parse(readFileSync(join(worker, "server/job.json")));
+    assert.equal(job.exportName, "buildReport");
+    assert.equal(job.sha256, hash("sha256", query));
+    assert.deepEqual(JSON.parse(runIn(project, join(worker, "server/report.mjs"))), { status: "loaded", schema: job.schema });
   }
   // The copy is a new queue, independent of the built-in orders query.
   {

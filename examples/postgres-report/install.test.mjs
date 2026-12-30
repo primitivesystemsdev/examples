@@ -73,6 +73,30 @@ test("setup copies the report without importing it, and the offline loader check
   assert.equal(read(server, "events"), "loaded");
 });
 
+test("the bundled bills trial uses the same queue as the guide without reading the caller's module", t => {
+  const args = [...init.slice(0, -1), "--bills"];
+  const root = project(t);
+  writeFileSync(join(root, "bills.mts"), source);
+  for (const extra of [["--report", entry], ["--nextjs"], ["--separate-state"]]) {
+    run(root, 2, ...args, ...extra);
+  }
+  assert.deepEqual(names(root), ["bills.mts", "src"]);
+
+  const sample = readFileSync(new URL("./compose/bills.mts", import.meta.url), "utf8");
+  const manual = project(t, sample);
+  run(manual, 0, ...init, entry);
+  run(root, 0, ...args);
+  assert.equal(read(root, "bills.mts"), source);
+  for (const name of ["query.mts", "job.json", "schema.sql", "queue.mjs"]) {
+    const file = "postgres-worker/server/" + name;
+    assert.equal(read(root, file), read(manual, file));
+  }
+  const file = "postgres-worker/server/query.mts";
+  writeFileSync(join(root, file), "// local edit");
+  run(root, 1, ...args);
+  assert.equal(read(root, file), "// local edit");
+});
+
 test("the SQL and queue share a schema specific to both source and export", t => {
   function installSchema(code, spec) {
     const root = project(t, code);

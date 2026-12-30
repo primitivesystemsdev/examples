@@ -10,6 +10,11 @@ This optional example targets the [Full Stack FastAPI Template](https://github.c
 in local development on one persistent disk. Keep the template’s own
 sign-in and PostgreSQL database. SQLite holds just the job queue.
 
+Already using SQLite for the app itself? [Keep a one-use invoice approval
+and check a lost reply](../../examples/fastapi-match/README.md#connect-an-existing-sqlite-app)
+with the three-invoice demo. It gives the same March count as this
+template’s two-invoice result. Keep the original input and queue.
+
 If the API and worker run on different machines, [queue the same report
 in the template’s PostgreSQL database](../postgres_reports/full_stack/README.md).
 That version takes its inputs from an operator-approved row. Choose one
@@ -219,6 +224,19 @@ test -z "${SALES_DB:-}" &&
 4. Restart the API with the same database and no new grant. GET the same
    URL as the same owner. Expect a saved total of 40 cents. On any mismatch,
    preserve the original files and investigate.
+
+**API stopped before the response arrived?** An operator with the original
+approval can check the queue from `backend/` without picking up the job.
+Export `SALES_DB` to the saved absolute path and `SALES_ORIGINAL_OWNER` to
+the UUID in that approval. Run this only with the matching sales adapter.
+
+```sh
+python3 -EBS sales_report.py --check-approved
+```
+
+`pending` leaves the job waiting. Pickup still needs separate permission.
+For `succeeded`, read the answer through the signed-in GET when the API
+returns. On any error, stop and check the original files. Never POST to check.
 
 The example accepts one designated owner, key, calculation revision and ordered batch.
 For your own function use a fresh queue and a server-side approval record

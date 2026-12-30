@@ -94,6 +94,60 @@ class CompareTest(unittest.TestCase):
         self.parent.chmod(0o755)
         self.assertNotEqual(run("march", self.parent / "other", body=body).returncode, 0)
 
+    def test_invoice_receipt_and_march_reject_each_other(self):
+        model = SCRIPT.parents[2] / "python/first_worker/app_jobs/calculation.py"
+        samples = {"march": b'{"invoices":[50,75],"payment":125}',
+                   "invoice-receipt": b'{"invoices":[50,75,100],"payment":125}'}
+        # Both jobs share an id, revision and answer. Only the input hash differs.
+        receipts = {step: {"id": "march", "state": "succeeded", "result": {"minimumInvoices": 2},
+                           "revision": sha256(model.read_bytes()).hexdigest(),
+                           "inputSha256": sha256(sample).hexdigest()}
+                    for step, sample in samples.items()}
+        bodies = {step: json.dumps(receipt) for step, receipt in receipts.items()}
+        invoice = bodies["invoice-receipt"]
+        csv = "125,yes,2\n"
+        refused = {
+            "march": [invoice, csv],
+            "invoice-receipt": [
+                bodies["march"], csv, "march," + csv, json.dumps(csv),
+                invoice.replace(receipts["march"]["revision"], "old"),
+                invoice.replace('"march"', '"other"'),
+                invoice.replace("succeeded", "pending"), invoice.replace(": 2", ": 2.0"),
+                invoice.replace(": 2", ": 3"), '{"id":"other",' + invoice[1:],
+                json.dumps(receipts["invoice-receipt"] | {"extra": "private"}),
+                "", "{", "{}", " " * 4097 + invoice,
+            ],
+        }
+        labels = {"march": "March", "invoice-receipt": "invoice"}
+        for step, invalid_bodies in refused.items():
+            for invalid in invalid_bodies:
+                with self.subTest(step=step, receipt=invalid[:100]):
+                    result = run(step, self.parent / "stage", body=invalid)
+                    self.assertEqual((result.returncode, result.stdout), (1, ""))
+                    self.assertEqual(
+                        result.stderr,
+                        f"Expected the completed 125-cent {labels[step]} receipt. "
+                        "Check the original account, queue, input and revision.\n")
+                    self.assertEqual(list(self.parent.iterdir()), [])
+
+        for step, sample in samples.items():
+            with self.subTest(accepted=step):
+                stage = self.parent / step
+                result = run(step, stage, body=bodies[step])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), receipts[step])
+                self.assertEqual((stage / "input.json").read_bytes(), sample)
+                self.assertEqual((stage / "result.json").read_bytes(), b'{"minimumInvoices":2}')
+                proof = json.loads((stage / "comparison.json").read_bytes())
+                self.assertEqual(proof["inputSha256"], receipts[step]["inputSha256"])
+                self.assertNotEqual(run(step, stage, body=bodies[step]).returncode, 0)
+
+        self.assertNotEqual(run("invoice-receipt", "relative", body=invoice).returncode, 0)
+        self.parent.chmod(0o755)
+        self.assertNotEqual(
+            run("invoice-receipt", self.parent / "other", body=invoice).returncode, 0)
+        self.assertFalse((self.parent / "other").exists())
+
     def test_fresh_march_replays_and_refuses_to_replace_the_queue(self):
         trial = run("try-march", self.parent)
         self.assertEqual(trial.returncode, 0, trial.stderr)

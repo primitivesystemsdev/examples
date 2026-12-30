@@ -56,7 +56,7 @@ and [check_full_stack.py](check_full_stack.py) separately from this checkout.
 The offline check uses two synthetic users. After a restart, the owner
 gets 40 cents and the other user gets 404.
 
-Have your own calculation? [Generate the router from a wheel](#generate-the-router-from-a-wheel)
+Have your own calculation? [Check it with a known answer](#check-your-own-calculation-from-a-wheel)
 or use this checkout to try a different request model. For one fixed batch,
 use the [separate `--calculation` project](#run-your-own-function).
 
@@ -165,6 +165,33 @@ indefinitely for new work.
 
 Skip the other setup methods and [test the generated router](#test-the-generated-router).
 
+#### Check your own calculation from a wheel
+
+**Already saved a report?** Keep the original app, calculation and queue.
+[Check the receipt](app_jobs/README.md#check-a-saved-report-after-a-500) before doing anything else.
+
+For a new trial, review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-6113f6e8/python)
+and save the [0.0.11 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-6113f6e8/primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl)
+in an empty private directory outside your app. From there, check it against
+a trusted digest and generate `report_jobs/`. Use Bash or Zsh, `shasum`
+and CPython 3.11+ with SQLite.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl
+printf '%s  %s\n' '026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37ed2' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
+```
+
+Stop on any error. [Run the six tests](#test-the-generated-router) before
+editing. They use their own sample calculation. To test yours, follow
+**Adapt the calculation** in the generated `report_jobs/README.md` with
+FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
+a synthetic request and an answer you worked out independently. The sales
+example checks that owner 7 gets a total of 40 and owner 8 gets 404.
+The isolated uv test below does not install these packages in your app.
+Wheels through 0.0.10 lack this `check_calculation` test helper.
+
 #### Generate the router from a wheel
 
 With 0.0.9, a worker can finish one approved report while earlier requests wait.
@@ -218,7 +245,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests with 0.0.9 or this checkout before editing
+Expect six passing tests with 0.0.9 through 0.0.11 or this checkout before editing
 `calculation.py`. In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both
 owners submit `{"amounts":[17,23]}` for `may`. A separate worker uses the

@@ -17,16 +17,17 @@ Reuse a suitable worker. Retry only pure calculations. SQLite needs shared persi
 
 ## Run the sample
 
-Choose one. Ask before downloads, installs, edits or runs. Use fresh private folders outside uv workspaces, Python 3.11+, SQLite and uv where needed. Wheels require Bash or Zsh and `shasum` on macOS/Linux. Stop on errors.
+Choose one. Ask before downloads, builds, installs, edits or runs. Use fresh private folders outside uv workspaces. Python 3.11+, SQLite and uv as needed. Wheels require Bash or Zsh and `shasum` on macOS/Linux. Stop on errors.
 
 - [Invoice CSV after restart](#download-an-invoice-csv)
 - [Editable starter](#start-an-editable-app)
-- [Full Stack FastAPI Template](#use-the-full-stack-fastapi-template) requires its own adapter.
-- [Test your sales calculation](#generate-the-router-from-a-wheel) with wheel 0.0.11.
+- [Full Stack FastAPI Template](#use-the-full-stack-fastapi-template) (own adapter).
+- [Test sales](#generate-the-router-from-a-wheel) with wheel 0.0.11.
 - [Invoice worker with app approval](#add-a-worker-to-an-existing-fastapi-app). Queue stored invoices after commit. [Finish one owner's report](#finish-one-approved-report).
 - [Verify the standalone PostgreSQL ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-postgres-worker-e0ca0c25). Expect `{"minimumInvoices":2}`. [Mount routes](https://github.com/primitivesystemsdev/examples/blob/6cdbca399261ebd15e180f1d6adec24918782b22/python/postgres_reports/README.md#mount-the-routes). Save approved inputs before 202. Ask before schema changes or starting the worker for all owners.
-- [NiceGUI 4.2.0](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) checkout only. Reopen an invoice with two simulated owners sharing a key.
-- [Streamlit weekly CSV](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit). Ask before reading files or serving locally. Compare dates without a queue. If work must outlive the app, review the worker and ask first.
+- Large CSV export across machines? Use PostgreSQL. Try [Docker Compose](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) locally on synthetic data. Save before returning 202. Lost the reply? GET the original receipt. Never re-POST. Resume at the first missing part.
+- [NiceGUI 4.2.0](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/nicegui_match) checkout. [Invoice ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/nicegui-invoice-69663cf1) needs no checkout.
+- [Streamlit weekly CSV](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit). Ask before reading files or serving locally. For durable work, review the worker and ask first.
 - [Batch without installs](#try-one-batch-without-http) or [HTTP function](#run-your-own-function).
 - [Stock forecast and PDF](#run-the-stock-forecast) or [BackgroundTasks](#test-backgroundtasks).
 
@@ -195,7 +196,7 @@ Expect exit 0 for 40 and a 404 for owner 8. Change only the expected total to 41
 
 In the app’s synchronous handlers, keep CSRF checks. Load the immutable revision and ordered, approved batch from the authenticated owner’s stored payment request. Finish the app transaction before calling `reports.submit(owner, key, row.revision, row.batch)`. Even `return reports.submit(...)` inside `with db:` runs before the commit. Use a separate private SQLite file for the queue.
 
-To check a lost POST reply, call `reports.receipt(owner, key, row.revision, row.batch)` with the original input and no fresh grant. Stop if the receipt is missing, mismatched or unavailable. A committed payment alone does not prove the request was queued. [test_payment_commit.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/test_payment_commit.py) covers a failed commit and a missing queue after commit.
+Lost POST reply? Call `reports.receipt(owner, key, row.revision, row.batch)` with the original input and no fresh grant. Stop on missing, mismatched or unavailable receipts. A committed payment alone cannot prove queuing. [test_payment_commit.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/8f8b6b38da1ecfeb0f85db525a946b983bfd946f/test_payment_commit.py) covers a failed commit and a missing queue after commit.
 
 **Need a new route instead?** Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#connect-your-existing-app) for `report_jobs`. Get the owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
 
@@ -226,7 +227,7 @@ python3 -EB -m unittest -v report_jobs.test_jobs.ReportsTest.test_custom_report 
 
 Older files without `work_approved`? Follow the original release's procedure. Never install a new worker over the queue. A zero exit alone cannot prove a report finished.
 
-**Only work for another revision is pending?** Stop. Keep the file and journal. Do not initialize, edit rows or approve again. [Restore the reviewed release](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of `report_jobs/calculation.py` must match `revision` on the original receipt. Even a line-ending change alters it. Stop if they differ. Use `work` only with permission to pick up any owner’s pending job for that revision.
+**Only work for another revision is pending?** Stop. Keep the file and journal. Do not initialize, edit rows or approve again. [Restore the reviewed release](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of `report_jobs/calculation.py` must match `revision` on the original receipt. Stop on any difference, including line endings. Use `work` only with permission to pick up any owner’s pending job for that revision.
 
 ### Build an invoice PDF
 
@@ -238,7 +239,7 @@ uv run --locked --group demo --with reportlab==5.2.0 --with pypdf==7.4.2 python 
 
 For a synthetic March payment of 125 cents across two invoices, a fresh app returns `pending`, `awaiting_pdf`, then the identical saved PDF, even if the build reply is lost.
 
-For your own route, authorize the payment on every GET and pass the original snapshot to `report_pdf`. It only reads. On the worker, confirm operator approval for that exact snapshot. After the calculation, call `build_report_pdf` to save the file in the same queue database. If the reply is lost, read the original key before considering another build.
+Authorize the payment on every GET and pass the original snapshot to `report_pdf`. It only reads. The worker must confirm operator approval for that snapshot, calculate, then call `build_report_pdf` to save the file in the same queue database. Lost reply? Read the original key before any rebuild.
 
 ### Run your own function
 
@@ -253,7 +254,7 @@ printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2
 
 In the new `my-worker` project, read “Use a different calculation” in the README. Put one reviewed `INPUT` and a pure `calculate(batch)` in `first_worker/model.py`. Return a dictionary of 1–24 named integer totals. Keep `calculation.sqlite` private.
 
-With permission, follow the README’s API setup and handoff in that directory. Run the commands from `my-worker`. The `primitive-forecast` CLI runs the stock demo. Save the ready `/calculations/{revision}` path. Submit once, only after the developer approves that batch and function. Check the receipt before pickup. For installed packages use the README’s `.venv` command. Verify `succeeded` and the expected totals at the saved path after restart. Stop the API and skip the forecast steps.
+With permission, follow the README’s API setup and handoff from `my-worker`. `primitive-forecast` runs the stock demo. Save the ready `/calculations/{revision}` path. Submit once after developer approval of that batch and function. Check the receipt before pickup. For installed packages use the README’s `.venv` command. Verify `succeeded` and the expected totals at the saved path after restart. Stop the API and skip the forecast steps.
 
 ### Try one batch without HTTP
 
@@ -305,7 +306,7 @@ Recheck `status` in a fresh process. Expect `succeeded` and, for the sample, `du
 
 ### Run the stock forecast
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). Download [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) into a fresh directory. From there, check it against this trusted guide. For a PDF, put `--with-pdf` before `my-worker`.
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). Download [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) into a fresh folder and verify it against this guide. For a PDF, put `--with-pdf` before `my-worker`.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
@@ -314,16 +315,16 @@ printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f62
   env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init my-worker
 ```
 
-After setup succeeds, open `my-worker` in both terminals. Keep `first-worker.sqlite` private. It holds both local grants. For Python without a server, follow “Run the worker without HTTP” in the generated README and stop here. Use a fresh project for each path.
+After setup succeeds, open `my-worker` in both terminals. Keep `first-worker.sqlite` private. It holds both local grants. Without HTTP, follow “Run the worker without HTTP” in the README and stop. Use a fresh project for each path.
 
-For FastAPI, install once in the new project. Use `.venv/bin/python` throughout this walkthrough, even if the generator suggests `uv run`.
+For FastAPI, install once in the new project. Use `.venv/bin/python` throughout, even if the generator suggests `uv run`.
 
 ```sh
 uv venv .venv &&
   uv pip install --python .venv/bin/python --only-binary :all: -r pyproject.toml
 ```
 
-With permission to start the local API, run this in terminal 1. For the [BackgroundTasks test](#test-backgroundtasks), use that section’s server command instead.
+With permission, start the local API in terminal 1. For the [BackgroundTasks test](#test-backgroundtasks), use that section’s server command instead.
 
 ```sh
 .venv/bin/python -E -m first_worker serve
@@ -335,13 +336,13 @@ In terminal 2, wait for startup and check the stock.
 .venv/bin/python -E -m first_worker status
 ```
 
-Require `ready` with 300 units. Save the GET path and its last segment, the revision, **before approval**. For a worker that starts first, follow [Wait for one approval](#wait-for-one-approval) instead. Otherwise run the next command once, only with the developer’s approval for this calculation.
+Require `ready` with 300 units. Save the GET path and its last segment, the revision, **before approval**. To start the worker first, see [Wait for one approval](#wait-for-one-approval) instead. Otherwise run once with developer approval for this calculation.
 
 ```sh
 .venv/bin/python -E -m first_worker approve-local
 ```
 
-Expect HTTP 202 with the same path in `Location`. For a lost or uncertain reply, switch to [recovery](#recover-without-a-second-request). Wait for `Retry-After` (five seconds), then repeat `status`. For manual pickup, require HTTP 200 with `pending`. Stop the API with Ctrl+C and run this in terminal 2.
+Expect HTTP 202 with the same path in `Location`. Lost or uncertain reply? Use [recovery](#recover-without-a-second-request). After `Retry-After` (five seconds), repeat `status`. For manual pickup, require HTTP 200 with `pending`. Stop the API with Ctrl+C. In terminal 2 run
 
 ```sh
 .venv/bin/python -E -m first_worker work
@@ -357,11 +358,11 @@ After saving the ready revision, leave the API running without `--background-tas
 .venv/bin/python -E -m first_worker work --wait-for-approval 60
 ```
 
-Only after the developer approves, run `.venv/bin/python -E -m first_worker approve-local` once in a third terminal in the project. Check the 202 path. If the reply is lost, follow [recovery](#recover-without-a-second-request). Worker exit 3 means pickup timed out. Check status before starting another worker. Never approve twice to restart pickup. Verify the same result as above.
+Only after the developer approves, run `.venv/bin/python -E -m first_worker approve-local` once in a third terminal here. Check the 202 path. Lost reply? See [recovery](#recover-without-a-second-request). Worker exit 3 means pickup timeout. Check status before starting another worker. Never approve twice to restart pickup. Verify the same result as above.
 
 ## Save an optional PDF
 
-For the original stock example with `--with-pdf`, wait for success and the worker to exit. The build can finish pending work if you run it early. Stop the API. With permission to install the PDF dependencies and write a file, run `uv run --script forecast_pdf.py build`, then `python3 forecast_pdf.py save`. Compare the SHA-256 values. If the build response was lost, try `save` first. For `shop.py`, follow the generated README and pass the saved revision to both commands.
+For stock with `--with-pdf`, wait for success and the worker to exit. An early build can finish pending work. Stop the API. With permission to install the PDF dependencies and write a file, run `uv run --script forecast_pdf.py build`, then `python3 forecast_pdf.py save`. Compare the SHA-256 values. Lost build reply? Try `save` first. For `shop.py`, follow the generated README and pass the saved revision to both commands.
 
 ## Wait from a script
 
@@ -371,7 +372,7 @@ With the API and a worker running, honor the last `Retry-After`, then run
 .venv/bin/python -E -m first_worker status --wait 60
 ```
 
-This only sends GETs. Exit 0 prints the result JSON. Exit 3 means the deadline passed. Exit 1 needs review. Never put approval in the polling script.
+GET only. Exit 0 prints JSON, 3 means timeout, 1 needs review. Keep approval out of polling.
 
 ## Recover without a second request
 
@@ -383,16 +384,16 @@ Check `.venv/bin/python -E -m first_worker --help`. If `receipt` is missing, res
 .venv/bin/python -E -m first_worker receipt
 ```
 
-This reads the saved state without refreshing it. Require the revision saved before approval. Stop if it differs, approval is uncertain or any command fails.
+This reads without refreshing. Match the revision saved before approval. Stop if it differs, approval is uncertain or any command fails.
 
 - For `succeeded`, stop pickup. Restart the API and use `status` to read the result.
 - For `pending`, skip recovery. With the worker stopped, run `.venv/bin/python -E -m first_worker work` once, then restart the API and check `status`.
-- Only for `unconfirmed` with verified approval and unchanged files, replace `REVISION` with that exact revision and run `.venv/bin/python -E -m first_worker receipt --recover REVISION`. This links an existing acceptance. Exit 0 can mean it was already linked. Follow the returned state above. If recovery fails, stop.
+- Only for `unconfirmed` with verified approval and unchanged files, replace `REVISION` with that exact revision and run `.venv/bin/python -E -m first_worker receipt --recover REVISION`. This links an existing acceptance. Exit 0 may mean already linked. Follow the returned state. Stop on failure.
 - For `ready` after an uncertain approval or any other state, stop and review.
 
 ## Test BackgroundTasks
 
-In a fresh project with the same setup, run `.venv/bin/python -E -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds, then run `status` or `status --wait`. Expect success without manual `work`. Stop the server.
+In a fresh project with the same setup, run `.venv/bin/python -E -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds before `status` or `status --wait`. Expect success without manual `work`. Stop the server.
 
 A crash interrupts the callback. Restarting the API won't resume it. Only if the callback stopped and the saved request is pending, run `work`. Ctrl+C may wait for completion. Keep sustained CPU work outside the API.
 
@@ -406,7 +407,7 @@ For unversioned jobs, require the original reviewed setup or leave them pending.
 
 This test changes the stock forecast. For a different input or result, [run your own function](#run-your-own-function).
 
-Before starting the API in a new project, open `first_worker/local.py`. Use `-B` when trying a known input to avoid writing a Python cache between edits.
+In a new project, before starting the API open `first_worker/local.py`. Use `-B` with known input to avoid Python caching between edits.
 
 ```sh
 .venv/bin/python -E -B -c '
@@ -414,7 +415,7 @@ from first_worker.local import calculate
 print(calculate(300))'
 ```
 
-Expect 100,000 trials, 49,415 stockouts and 1,319,085 units of unmet demand. Change `seed * 21` to `seed * 20` inside `calculate` to lower the daily maximum by one. Run it again. Require 31,002 stockouts and 645,685 units of unmet demand. Repeat the stop and restart test with this project. Check the saved result against that second answer.
+Expect 100,000 trials, 49,415 stockouts and 1,319,085 units of unmet demand. Change `seed * 21` to `seed * 20` in `calculate` to lower the daily maximum by one. Rerun. Require 31,002 stockouts and 645,685 units of unmet demand. Repeat the restart test here. Compare the saved result with the second answer.
 
 ## Adapt it to the app
 

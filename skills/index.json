@@ -9,14 +9,14 @@
     },
     {
       "name": "first-fastapi-worker",
-      "version": "287ab814147255e9b4e6febaf593dc76331212017c8e518cc6a0c9f5d49fce4d",
+      "version": "e4ce54b9fcb737fb926d63ce982a5ca79caa1e13478a45b84a88d9c2ee76e74e",
       "files": [
         "SKILL.md"
       ]
     },
     {
       "name": "first-django-worker",
-      "version": "fe70a0185217f73034f6be8f7ef91296d97782abdb772a2f6801b1fa083382bd",
+      "version": "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25",
       "files": [
         "SKILL.md"
       ]

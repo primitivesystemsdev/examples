@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-XLjet06JMg5k3M5/dWCI0zjJUJUG0RT4Oq+8zl+F05Y='; script-src 'sha256-PsZO/GALoTZtqO844iCAvsiZIO9phR5BhD98kqXJSec='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-yKrhUqKaTVuJHsslUn3dFZgPXl2KkTv1Q1oDBnST91c='; script-src 'sha256-2Rp80j+JD0BD1vtaOYOeHNnVipoqP3+ZV5vqS/GwA0I='">
   <title>Will a worker retry save a duplicate CSV? · Primitive Systems examples</title>
   <meta name="description" content="Replay a worker crash between a CSV write and its acknowledgement. Compare the saved records when a retry keeps the request ID or generates a new one.">
   <style>* { box-sizing: border-box }
@@ -79,6 +79,16 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
 @media (forced-colors: active) {
   button { border: 1px solid ButtonText }
 }
+#grid select {
+  display: block; max-width: 100%; min-height: 2.9rem; margin-top: .3rem; padding: .5rem;
+  font: inherit; color: var(--ink); background: white; border: 1px solid var(--muted); border-radius: .38rem;
+}
+#grid .action { align-items: end; margin: 1rem 0 }
+#grid .action label { max-width: 100% }
+@media (max-width: 42rem) {
+  #grid .action { align-items: stretch }
+  #grid select { width: 100% }
+}
 </style>
 </head>
 <body>
@@ -90,6 +100,7 @@ footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(
       </svg>Primitive Systems
     </a>
     <nav aria-label="More examples">
+      <a href="#grid">Export all rows</a>
       <a href="#import">Import a CSV</a>
       <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
       <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
@@ -171,6 +182,39 @@ console.log(JSON.stringify(summarize(totals)))'</code></pre>
         <p>Expect <code>{"count":100,"total":150500}</code>. Keep this small calculation inline. To see how a slower report could finish after the caller exits, <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#how-many-totals-exceed-1000">use these files in a local worker</a>.</p>
       </div>
     </section>
+    <section class="explain" id="grid" aria-labelledby="grid-title">
+      <h2 id="grid-title">Five rows on screen. How many in the CSV?</h2>
+      <p>Open a sample export, then change pages. Each sample ID picks a month and sort order for all 1,001 published posts. This page builds both files locally from synthetic data. It never looks up your account.</p>
+      <div id="grid-controls" hidden>
+        <div class="action">
+          <label>Sample export ID
+            <select id="grid-id">
+              <option>posts-2026-11-DESC</option>
+              <option>posts-2026-10-ASC</option>
+            </select>
+          </label>
+          <button type="button" id="grid-open">Open sample export</button>
+        </div>
+        <div id="grid-result" hidden>
+          <label>View a page
+            <select id="grid-page">
+              <option value="1">First page</option>
+              <option value="2">Second page</option>
+              <option value="201">Last page</option>
+            </select>
+          </label>
+          <p role="status" aria-atomic="true" id="grid-count"></p>
+          <pre><code id="grid-rows"></code></pre>
+          <div class="action">
+            <a id="grid-part" download>Download this page</a>
+            <a id="grid-all" download>Download all 1,001 rows</a>
+          </div>
+        </div>
+      </div>
+      <p><strong>Already requested a file in the MUI example?</strong> Sign back into the same app and account, paste the original ID into <strong>Saved export ID</strong> and choose <strong>Check export</strong>. That reads the original receipt without submitting again.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/react-admin-export/mui/README.md">Try the MUI Community grid and worker</a>. From an examples checkout, this command drops the save reply, opens a fresh client and verifies the entire CSV.</p>
+      <pre><code>node examples/react-admin-export/check.mjs</code></pre>
+    </section>
     <section class="explain" id="import">
       <h2>Did the CSV import commit?</h2>
       <p><strong>Kept batch <code>apr</code> from <code>START.md</code>?</strong> Stay in the original <code>examples/csv-import-worker/</code> folder. If your kit supports <code>check</code>, run <code>node app.mjs check apr &lt; invoices.csv</code> with the original CSV. The earlier kit’s <code>node app.mjs status apr</code> checks by ID alone. Stop on any error, if you can’t identify the original files or if the batch is <code>imported</code>.</p>
@@ -224,6 +268,15 @@ function exportCsv() {
   const csv = ["account,month,row,total_cents"];
   for (let i = 0; i < 100_000; i++) csv.push(`alice,2026-11,${i},${(17 * i) % 997}`);
   return csv.join("\n") + "\n";
+}
+
+// The synthetic dataset is frozen. A real report needs an authorized snapshot.
+function exportPosts({ month, order }) {
+  const rows = Array.from({ length: 1001 }, (_, index) => {
+    const id = order === "ASC" ? index + 1 : 1001 - index;
+    return `${id},Post ${id},${month}`;
+  });
+  return ["id,title,month", ...rows].join("\r\n");
 }
 
 
@@ -350,6 +403,47 @@ if (typeof Blob === "function" && typeof Blob.prototype.arrayBuffer === "functio
   get("sample-help").hidden = true;
   get("sample-picker").hidden = false;
 }
+
+// Recreate two fixed examples here. A real saved export is read in the signed-in app.
+const sampleId = get("grid-id");
+const page = get("grid-page");
+const grid = get("grid-result");
+let lines;
+
+function showPage() {
+  if (!lines) return;
+  const first = (Number(page.value) - 1) * 5 + 1;
+  const visible = lines.slice(first, first + 5);
+  const csv = [lines[0], ...visible].join("\r\n");
+  const range = visible.length === 1 ? "Row 1,001" : `Rows ${first}–${first + visible.length - 1}`;
+  get("grid-count").textContent = `${range} of 1,001. The full export still uses ${sampleId.value}.`;
+  get("grid-rows").textContent = csv;
+  get("grid-part").download = `${sampleId.value}-page-${page.value}.csv`;
+  get("grid-part").href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+}
+
+sampleId.addEventListener("change", () => {
+  lines = undefined;
+  grid.hidden = true;
+  get("grid-count").textContent = "";
+  get("grid-rows").textContent = "";
+  get("grid-all").removeAttribute("href");
+  get("grid-part").removeAttribute("href");
+});
+get("grid-open").addEventListener("click", () => {
+  const id = sampleId.value;
+  if (id !== "posts-2026-11-DESC" && id !== "posts-2026-10-ASC") return;
+  const [, year, month, order] = id.split("-");
+  const csv = exportPosts({ month: year + "-" + month, order });
+  lines = csv.split("\r\n");
+  page.value = "1";
+  get("grid-all").download = id + ".csv";
+  get("grid-all").href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  grid.hidden = false;
+  showPage();
+});
+page.addEventListener("change", showPage);
+get("grid-controls").hidden = false;
 </script>
 </body>
 </html>

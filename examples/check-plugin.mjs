@@ -90,13 +90,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.4.0");
+assert.equal(registry.version, "1.5.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.72.0",
+  version: "0.75.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -105,7 +105,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "d12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6",
+  fileSha256: "b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -114,7 +114,7 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.4.0";
+const plannerVersion = "1.5.0";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -158,12 +158,19 @@ assert.ok(plannerGuide.includes(planner.mcpServers));
 assert.equal(planner.mcpServers, registry.packages[1].identifier);
 assert.ok(plannerGuide.includes(registry.packages[1].fileSha256));
 assert.ok(plannerGuide.includes(`**installed** version \`${planner.version}\``));
-const monthlyPrompt = plannerGuide.match(/^\{.*"exampleFor".*\}$/m);
+const monthlyPrompt = plannerGuide.match(/^\{.*"exampleFor":"nextjs_monthly".*\}$/m);
 assert.ok(monthlyPrompt);
 assert.deepEqual(JSON.parse(monthlyPrompt[0]), {
   mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
   sharedPrivateDisk: false, calculation: "other", jobSize: "unknown", data: "sensitive",
   exampleFor: "nextjs_monthly",
+});
+const sveltePrompt = plannerGuide.match(/^\{.*"exampleFor":"sveltekit_latency".*\}$/m);
+assert.ok(sveltePrompt);
+assert.deepEqual(JSON.parse(sveltePrompt[0]), {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+  sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small",
+  data: "non_sensitive", exampleFor: "sveltekit_latency",
 });
 const filename = bundle.identifier.split("/").at(-1);
 const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8");
@@ -179,6 +186,17 @@ for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker
   assert.ok(setup.includes(`${bundle.fileSha256}  ${filename}`));
   assert.ok(setup.includes(`${publishedHelperSha}  connect.mjs`));
 }
+// The current manual setup must carry its own URLs and hashes in one section.
+const connectTitle = `## Connect Worker Planner ${plannerVersion}`;
+const connectParts = plannerSetup.split(`\n${connectTitle}\n`);
+assert.equal(connectParts.length, 2, `Worker Planner README needs one "${connectTitle}" section`);
+const connectSetup = connectParts[1].split("\n## ")[0];
+for (const pin of [
+  `https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${plannerVersion}/examples/worker-planner/connect.mjs`,
+  plannerDownload(plannerVersion),
+  "d8e6d2b4e50666b51253ac842ce7f85c79ecc547399ccfc7c66d016abe93733c  connect.mjs",
+  `b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b  primitive-worker-planner-${plannerVersion}.mcpb`,
+]) assert.ok(connectSetup.includes(pin), `${connectTitle} is missing ${pin}`);
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
 assert.ok(publishPlanner.includes(`${hash("sha256", registryBytes)}  server.json`));

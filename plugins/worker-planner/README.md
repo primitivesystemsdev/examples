@@ -6,7 +6,7 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.4.0/examples/worker-planner/server.mjs). The [1.4.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.4.0/primitive-worker-planner-1.4.0.mcpb) has SHA-256 `d12e12fa263d80ceadf59ac4a8506b3b8490244bb42d6979eb392a898a02ecf6`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/59108107fe8eff59243ef6dc05358e12154e813e/examples/worker-planner/README.md#connect-worker-planner-140) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.5.0/examples/worker-planner/server.mjs). The [1.5.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.5.0/primitive-worker-planner-1.5.0.mcpb) has SHA-256 `b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-150) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
@@ -20,13 +20,13 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.4.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.5.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-Check `claude plugin list --json` for **installed** version `1.4.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+Check `claude plugin list --json` for **installed** version `1.5.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
 
@@ -42,6 +42,26 @@ Call only choose_worker_placement once. Show path, nextReport.recovery and then 
 ```
 
 Expect `database_queue` and a First Worker 0.71.0 `--plan-next-report` command. The tool leaves your app untouched. Keep any existing `postgres-worker/`. For a new worker, [review the command and runtime requirements](https://github.com/primitivesystemsdev/examples/blob/59108107fe8eff59243ef6dc05358e12154e813e/examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs) before approving a download. The plan checks names only. Stop on refusal or error. Setup needs separate approval.
+
+## Try a SvelteKit latency report
+
+Already submitted or unsure? [Check the original request](https://github.com/primitivesystemsdev/examples/blob/70ac6178e03faa60281c02fd7af18e0cfcf28d26/examples/sveltekit-hosted-report/README.md#read-the-reply) in the same account. Don’t submit the job again.
+
+A 45-second calculation needs to survive a ten-second request limit and a closed tab. It can use a small public snapshot. Check the connected server’s MCP `tools/list` response for `choose_worker_placement`. Only send this prompt if `inputSchema.properties.exampleFor.enum` includes `sveltekit_latency`. Version 1.4.0 already has `exampleFor` but accepts only `nextjs_monthly`. If unsure, skip the prompt and go straight to the rehearsal.
+
+```text
+Call only choose_worker_placement once. Show the path and how to rehearse a lost reply. Don't read files or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"sveltekit_latency"}
+```
+
+Expect `compare_hosted`. In a fresh examples checkout, [review the demo](https://github.com/primitivesystemsdev/examples/blob/70ac6178e03faa60281c02fd7af18e0cfcf28d26/examples/sveltekit-hosted-report/README.md#try-a-lost-reply). With approval, run from the checkout root using npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Only the SDK install needs a connection.
+
+```sh
+npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund --prefix examples/bring-a-job @primitivesystemsdev/sdk@0.2.4 &&
+node --no-global-search-paths examples/sveltekit-hosted-report/rehearse.mjs
+```
+
+The demo uses synthetic replies and needs no API key. Expect `pending`, then 20 requests, p95 260 ms and two over budget. A paid run needs separate approval.
 
 ## Choose where a report runs
 

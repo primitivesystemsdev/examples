@@ -114,6 +114,8 @@ def local_receipt(recover=None, *, shop_units=None):
     with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN" if recover is None else "BEGIN IMMEDIATE")
+        if CALCULATION:
+            CALCULATION.check_queue(db)
         stock = db.execute(
             "SELECT revision FROM stock WHERE owner=1 AND item=1"
         ).fetchone()

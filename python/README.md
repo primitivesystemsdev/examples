@@ -426,7 +426,9 @@ app.register_blueprint(forecast_exports(
    check CSRF, the exact revision and spending approval. POST to
    `/exports/<revision>`. A 202 means the request was saved locally. If the
    reply is lost, the owner can GET `/exports/<revision>.csv` to check it
-   without resubmitting.
+   without resubmitting. A 503 means the export could not be checked.
+   Verify the original database path and mount, then GET the same URL.
+   Don’t initialize a new queue or repeat the POST.
 
    If the worker restarts without the ID, a trusted operator can run
    `flask --app shop exports pending` on the same machine. Flask imports your

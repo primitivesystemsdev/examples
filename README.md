@@ -71,6 +71,7 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 - For the browser trial, [check the original request](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [check the files you downloaded](docs/hosted-export.md#check-a-browser-download-after-expiry).
 - For the Vite starter, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover).
 - [Reopen the November export](#reopen-the-november-export) and check the month.
+- Lost the Python batch revision after `prepare`? Once the command stops, run `python3 -EBS -m first_worker receipt` in the original `first-python-batch/` folder. [Follow the saved state](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
 - Confirm [your own PostgreSQL query](examples/postgres-report/README.md#check-the-request) or [the Next.js orders report](docs/nextjs.md)
 - [Check the saved report in Next.js](examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) or [read the original trial records](examples/bring-a-job/TERMINAL.md#read-the-original-records)

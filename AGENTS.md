@@ -93,6 +93,8 @@ After a timeout or lost reply, confirm again before any retry. For `succeeded`, 
 
 ## Recover a request
 
+**Python batch.** If the revision is missing, wait for `prepare` to stop and [read the original receipt](#python-and-fastapi). It returns the revision and state without writing. Never repeat `prepare` to find the revision.
+
 Verify the authenticated owner and original revision. Status checks must never save or run work. HTTP 202 means accepted. Wait for success. Verify ownership on each download, then length and SHA-256 before serving. Check [write evidence](docs/retry-report.md) for duplicates.
 
 ### Missing HTTP or tool reply

@@ -190,7 +190,7 @@ For a FastAPI report that must use the approved invoice amounts even if the rows
 
 ## Try a worker in VS Code or replay your timings
 
-First Worker 1.0.23 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
+First Worker 1.0.24 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
 
 > Can I start a TypeScript worker before the first request arrives? Show me one invoice. Leave my project alone and ask before installing or running anything.
 
@@ -223,7 +223,7 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.23`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
+Look for `first-worker@primitive-tools` version `1.0.24`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
 
 The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
@@ -232,7 +232,7 @@ codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.23.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.24.
 
 Codex CLI 0.144.4 can show `local` after installation. In Bash or Zsh, set `installed` to the absolute path printed after `Installed plugin root` by the add command. From the root of the reviewed checkout, compare the three source files with the cached copies.
 
@@ -264,7 +264,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/4f57122d8956830b431c1f3e9243c513699458c4/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/2a31b60ffd67077d88af9f272cb635de1cdec978/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -272,9 +272,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=4f57122d8956830b431c1f3e9243c513699458c4 &&
+  rev=2a31b60ffd67077d88af9f272cb635de1cdec978 &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 9123a136ea3100fa4a774d709ac7d2af9f9827ad533bacef4fef36aabe408321 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' 53e1bdd3eed44567637ffefb3345ea6efb2cbb1df0185a2bce9e9585bcd3be1a | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )
@@ -346,7 +346,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.23. Your existing app and worker keep their files.
+Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.24. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -1269,7 +1269,30 @@ A report takes 90 seconds and the request times out after 10. [Check where it co
 
 ## Build a worker in Claude Code
 
-Choose one plugin. `worker-quickstart` has the [single restart and recovery skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) used by Codex and Copilot CLI. In Claude Code, `first-worker` is the [worker guides](#use-the-worker-guides).
+**Tried saving `demo-1` or lost the reply?** Skip setup. In the original trial folder, check the unchanged sample without repeating `request`.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
+```
+
+Read the JSON. Stop on errors, conflict or an unknown result. For `succeeded`, use only `result-checked`. For `pending`, check that no worker is running before finishing just that ID.
+
+Check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it. Otherwise choose one catalog. Claude Code’s `first-worker` contains [six different guides](#use-the-worker-guides).
+
+### Use Build with Claude
+
+[Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.15`. With permission, run these in Claude Code. Skip the first line if the marketplace is present.
+
+```text
+/plugin marketplace add davepoon/buildwithclaude
+/plugin install worker-quickstart@buildwithclaude
+```
+
+Check the installed name and version again. Follow the [pinned Node restart exercise](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) with first-worker 0.47.0. Expect three invoices totaling 250 cents. Skip the other installation below.
+
+### Use the Primitive Tools catalog
+
+For a project-local install, choose `worker-quickstart@primitive-tools` version `1.0.24` instead. Its [restart guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) also ships with Codex and Copilot CLI.
 
 Review the [catalog](../.claude-plugin/marketplace.json). With permission to download it and change local settings, run this in a trusted project. If you already use this catalog, replace the first command with `claude plugin marketplace update primitive-tools`.
 
@@ -1294,7 +1317,7 @@ Already installed it locally in this project? After refreshing the catalog above
 claude plugin update --scope local worker-quickstart@primitive-tools
 ```
 
-Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.23` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
+Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.24` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
 
 Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. Restart Claude Code after updating. In a new session, try
 

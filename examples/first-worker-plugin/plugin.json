@@ -1,14 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
   },
-  "homepage": "https://github.com/primitivesystemsdev/examples/blob/main/docs/plugins.md#try-a-first-worker-in-codex",
+  "homepage": "https://github.com/primitivesystemsdev/examples/blob/2a31b60ffd67077d88af9f272cb635de1cdec978/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node",
   "repository": "https://github.com/primitivesystemsdev/examples",
+  "license": "MIT",
   "keywords": [
     "background-jobs",
     "nodejs",

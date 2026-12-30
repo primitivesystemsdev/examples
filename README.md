@@ -1,16 +1,25 @@
 # Primitive Systems · Background workers for web apps
 
-Need a 90-second report to finish after the tab closes? Keep a queue that meets the deadline.
+A customer closes the tab during a 90-second report. When they return, can they get the original answer? If your queue already handles that, keep it.
 
 > [!IMPORTANT]
 > **Already sent a request?** [Check the original job](#already-sent-a-request) before running setup or trying again.
+
+**Try a worker without cloning this repo.** Choose one example. Both run locally with sample data after installation.
+
+| What changes? | Try it | Check the result |
+| --- | --- | --- |
+| A Fastify process exits after saving a request | [Download the build report](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) | A new process finds the request and returns 800 bytes of growth. |
+| A customer pays after a report is saved | [Download the bills example](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) or [create a TanStack Start app](examples/tanstack-postgres/add-on/README.md) | The saved count stays at two even though only one bill is overdue now. |
+
+**Starting with the CLI?**
 
 Choose one command in an empty private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Ask before downloading.
 
 **No queue yet?** [Try an in-memory browser demo](https://primitivesystemsdev.github.io/examples/retry/) or [simulate a crash](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) with temporary SQLite files.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --json
 ```
 
 Check `records` after retry. Reusing the ID leaves one record. A new ID leaves two. Private persistent disk on one machine? [Use your function](examples/first-worker-package/README.md#create-the-worker) or [try the ZIP](examples/own-function/quick-report.md).
@@ -18,7 +27,7 @@ Check `records` after retry. Reusing the ID leaves one record. A new ID leaves t
 **Shared PostgreSQL primary?** [Read live orders in a worker](examples/first-worker-package/README.md#start-a-postgresql-worker). Ask before creating `postgres-worker/`. Setup needs no database.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --init --postgres
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --init --postgres
 ```
 
 Review the files. Run `node --test postgres-worker/server/route.test.mjs` offline. The disposable PostgreSQL 17 trial flags two of five orders.
@@ -35,7 +44,7 @@ Save the ID, owner and input before returning HTTP 202 with a status URL. Check 
 [Change the sample answers](https://primitivesystemsdev.github.io/examples/where/#stateless) or run this check in the same empty folder. It reads no app code and starts no jobs.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.75.0 --where --demo forecast
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --where --demo forecast
 ```
 
 The sample returns `compare_hosted`. The app has no queue or shared disk. It can save a small snapshot and run a standalone TypeScript calculation without network or file access.

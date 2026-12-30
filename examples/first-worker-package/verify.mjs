@@ -108,7 +108,10 @@ try {
     npm_config_userconfig: join(dir, "user.npmrc"), npm_config_globalconfig: join(dir, "global.npmrc"),
   };
   const run = (cmd, ...args) => execFileSync(cmd, args, { cwd: dir, env, timeout: 90000 });
-  writeFileSync(join(dir, "package.json"), '{"name":"local-smoke","private":true}');
+  writeFileSync(join(dir, "package.json"), JSON.stringify({
+    name: "local-smoke", private: true,
+    scripts: { "export:next": "cd first-export && node worker.mjs work-next" },
+  }));
   assert.equal(run("npm", "--version").toString().trim(), "11.21.3");
   const archive = join(dir, `primitivesystemsdev-first-worker-${pkg.version}.tgz`);
   run(process.execPath, join(import.meta.dirname, "pack.mjs"));
@@ -493,6 +496,19 @@ try {
   assert.deepEqual(checked, { ...download, status: "verified" });
   kept.forEach((path, i) => assert(readFileSync(path).equals(keptBytes[i]), "Check changed " + path));
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 0, completed: 1 });
+  // Each simulated Nitro request exits before the scheduled pickup from the app root.
+  // The first request is newer by month, but was saved first.
+  {
+    const next = () => JSON.parse(run(process.execPath, "--run", "export:next"));
+    assert.deepEqual(nuxtReceipt('requestFirstExport("winter", "2026-12")'), { status: "pending" });
+    assert.deepEqual(nuxtReceipt('requestFirstExport("autumn", "2026-10")'), { status: "pending" });
+    assert.equal(next().id, "winter");
+    assert.deepEqual(nuxtReceipt('readFirstExport("winter", "2026-12")'), { status: "succeeded", rows: 100000 });
+    assert.deepEqual(nuxtReceipt('readFirstExport("autumn", "2026-10")'), { status: "pending" });
+    assert.equal(next().id, "autumn");
+    assert.deepEqual(nuxtReceipt('readFirstExport("autumn", "2026-10")'), { status: "succeeded", rows: 100000 });
+    assert.deepEqual(next(), { status: "idle" });
+  }
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");
   const job = "first-job/worker.mjs";

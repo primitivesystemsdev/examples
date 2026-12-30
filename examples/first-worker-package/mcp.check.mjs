@@ -1,6 +1,6 @@
 // Check --mcp in an installed package. Offline, with no dependencies or credentials.
 // node examples/first-worker-package/mcp.check.mjs /absolute/path/to/installed/examples/first-worker.mjs
-import { deepEqual, equal, match, ok } from "node:assert/strict";
+import { deepEqual, doesNotMatch, equal, match, ok } from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -38,10 +38,13 @@ async function request(method, params) {
   ok(reply.result, `${method} failed. ${JSON.stringify(reply.error)}`);
   return reply.result;
 }
-async function call(name, args) {
+async function callResult(name, args) {
   const result = await request("tools/call", { name, arguments: args });
   ok(!result.isError, `${name} failed. ${JSON.stringify(result.content)}`);
-  return result.structuredContent;
+  return result;
+}
+async function call(name, args) {
+  return (await callResult(name, args)).structuredContent;
 }
 
 try {
@@ -51,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.4.0");
+  equal(hello.serverInfo.version, "1.5.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -66,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  ok(chooser.inputSchema.properties.exampleFor);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency"]);
   const monthly = await call(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -74,9 +77,48 @@ try {
   });
   equal(monthly.path, "database_queue");
   equal(monthly.example, undefined);
+  equal(monthly.svelteReport, undefined);
   match(monthly.nextReport.recovery, /orderReport\(id,\s*month\)\.confirm\(\)/);
   equal(monthly.nextReport.plan, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report");
   ok(!JSON.stringify(monthly).includes("--init"));
+
+  // Inspect both the agent's fields and the instructions a person sees. Never run them.
+  const latency = {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+    calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive",
+  };
+  const worker = action => `node ../my-report/first-job/worker.mjs ${action} < ../my-report/sample.json`;
+  for (const sharedPrivateDisk of [true, false]) {
+    const facts = { ...latency, sharedPrivateDisk };
+    const input = { ...facts, exampleFor: "sveltekit_latency" };
+    const { structuredContent: choice, content } = await callResult(chooser.name, input);
+    const { svelteReport: report, nextCheck, reason, guide } = choice;
+    equal(choice.path, sharedPrivateDisk ? "local_worker" : "compare_hosted");
+    ok(!("example" in choice || "nextReport" in choice));
+    deepEqual(Object.keys(report), sharedPrivateDisk
+      ? ["existingJob", "confirm", "before", "guide", "save", "run", "check", "expected"]
+      : ["existingJob", "originalCheck", "before", "guide", "run", "expected"]);
+    match(nextCheck, /check the original request first and stop/i);
+    match(report.existingJob, sharedPrivateDisk ? /do not save again/i : /do not submit again/i);
+    match(report.before, /ask permission/i);
+    if (sharedPrivateDisk) {
+      equal(report.confirm, worker("confirm latency-1"));
+      equal(report.run, worker("work-checked latency-1 --timeout-ms 60000"));
+    } else {
+      match(report.originalCheck, /original user.*read-only/i);
+      equal(report.run, "node --no-global-search-paths examples/sveltekit-hosted-report/rehearse.mjs");
+    }
+    const text = [reason, nextCheck, guide, "", ...Object.values(report)].join("\n");
+    deepEqual(content, [{ type: "text", text }]);
+    doesNotMatch(text.slice(0, text.indexOf(report.before)), /\b(?:npm|npx)\s|--init|Save request|work-checked|rehearse\.mjs/i);
+
+    // A previous selection must not leak into a plain or ineligible decision.
+    for (const args of [facts, { ...input, data: "sensitive" }, { ...input, existingQueueMeetsDeadline: true }]) {
+      const reply = await callResult(chooser.name, args);
+      deepEqual(Object.keys(reply.structuredContent).sort(), ["guide", "nextCheck", "path", "reason"]);
+      doesNotMatch(JSON.stringify(reply.content), /latency-1|sveltekit-hosted-report|\/my-report|--init/);
+    }
+  }
 
   // One worker finishes the second job at 8000 ms. Two finish both on the deadline.
   const sizing = await call("compare_worker_counts", {

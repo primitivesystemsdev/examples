@@ -31,7 +31,8 @@ GENERATED = {
     "first-job/.gitignore", "first-job/LICENSE", "first-job/README.md",
     "first-job/_serve.mjs", "first-job/check-job-input.mjs",
     "first-job/client.d.mts", "first-job/client.mjs", "first-job/job.json",
-    "first-job/route.d.mts", "first-job/route.mjs", "first-job/worker.mjs",
+    "first-job/route.d.mts", "first-job/route.mjs",
+    "first-job/save-text.mjs", "first-job/worker.mjs",
 }
 
 

@@ -4,6 +4,9 @@ A run ID alone cannot tell you whether a hosted answer matched the forecast you 
 
 Using Hono on Node.js? [Check the same trial from a read-only Hono route](../hono-forecast/HOSTED.md). The local example below uses Next.js.
 
+For an A2A client, [read the local forecast as a task](../a2a-forecast/README.md).
+The owner can share the stockout percentage without exposing the input or worker key.
+
 Already finished `route-demo-1` in the package skill or local HTTP example?
 [Compare that result](README.md#compare-a-forecast-saved-through-http) and skip `demo-1`.
 

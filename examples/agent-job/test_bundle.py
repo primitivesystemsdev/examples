@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 import bundle
@@ -30,7 +31,11 @@ class TestBundle(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(data)) as files:
                 self.assertIsNone(files.testzip())
                 names = files.namelist()
-                self.assertEqual(len(names), 24)
+                self.assertEqual(len(names), 25)
+                self.assertEqual(
+                    files.read("agent-forecast/forecast-worker/first-job/save-text.mjs"),
+                    (bundle.ROOT / "examples/function-save-text.mjs").read_bytes(),
+                )
                 for name in names:
                     self.assertTrue(name.startswith("agent-forecast/"))
                     self.assertNotIn("..", name.split("/"))
@@ -49,6 +54,13 @@ class TestBundle(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
             self.assertEqual(target.read_bytes(), b"keep")
+
+    def test_refuse_unreviewed_generated_files(self):
+        # A new generator output must fail the build until explicitly included.
+        previous = bundle.GENERATED - {"first-job/save-text.mjs"}
+        with patch.object(bundle, "GENERATED", previous):
+            with self.assertRaisesRegex(ValueError, "generated worker's file list"):
+                bundle.generate(bundle.ROOT)
 
     def test_refuse_symlinked_source(self):
         with tempfile.TemporaryDirectory() as folder:

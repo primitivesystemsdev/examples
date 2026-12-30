@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios"
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import { ReportsService } from "@/client"
 
@@ -10,61 +11,163 @@ const revision =
 const inputSha256 =
   "db9a9e44052b8ed579e7166d357fa98fde984fea07fc7d48c1010d4ba6d49879"
 
-export default function MarchReport() {
-  const [phase, setPhase] = useState<"start" | "ready" | "busy" | "check">(
-    "start",
-  )
+type Props = { ownerId: string }
+type Phase = "start" | "busy" | "check" | { attemptKey: string }
+
+export default function MarchReport({ ownerId }: Props) {
+  const [sessionChanged, setSessionChanged] = useState(false)
+  useLayoutEffect(() => {
+    function onStorage({ key }: StorageEvent) {
+      if (key !== "access_token" && key !== null) return
+      // The template may still have the previous user cached.
+      flushSync(() => setSessionChanged(true))
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [])
+
+  if (!ownerId?.trim()) return null
+  if (sessionChanged) {
+    return (
+      <p role="status">
+        Sign-in changed. Reload and check the receipt under the original account.
+        A submission may have saved.
+      </p>
+    )
+  }
+  return <Trial key={ownerId} ownerId={ownerId} />
+}
+
+// The tab remembers only a flag per account for this demo. The server
+// still decides which requests this user can read and submit.
+async function availableKey(ownerId: string) {
+  try {
+    const bytes = new TextEncoder().encode(`sqlite:march:${ownerId}`)
+    const digest = await crypto.subtle.digest("SHA-256", bytes)
+    const tag = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    const key = `primitive:march:${tag}`
+    return window.sessionStorage.getItem(key) === null ? key : null
+  } catch {
+    return null
+  }
+}
+
+function Trial({ ownerId }: Props) {
+  const [phase, setPhase] = useState<Phase>("start")
   const [message, setMessage] = useState("Check for a saved report first.")
 
+  const active = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    return () => {
+      active.current?.abort()
+      active.current = null
+    }
+  }, [])
+
   async function run(action: "submit" | "read") {
-    let next: "ready" | "check" = "check"
+    if (active.current) return
+    if (action === "submit") {
+      if (typeof phase !== "object") return
+      try {
+        const { attemptKey } = phase
+        if (window.sessionStorage.getItem(attemptKey) !== null) {
+          setPhase("check")
+          setMessage("Check the original receipt. Do not submit again.")
+          return
+        }
+        window.sessionStorage.setItem(attemptKey, "1")
+      } catch {
+        setPhase("check")
+        setMessage("Could not save the attempt flag. No request was sent.")
+        return
+      }
+    }
+    const controller = new AbortController()
+    active.current = controller
     setPhase("busy")
     setMessage("Waiting for the API…")
-    try {
-      const { data } =
-        action === "submit"
-          ? await ReportsService.submit({ path, body })
-          : await ReportsService.read({ path })
 
-      if (
+    const firstRead = action === "read" && (phase === "start" || typeof phase === "object")
+    function finish(text: string, next: Phase = "check") {
+      clearTimeout(timeout)
+      if (active.current !== controller) return
+      active.current = null
+      setPhase(next)
+      setMessage(text)
+    }
+    function noReply() {
+      if (firstRead) {
+        finish("Could not read the report. Check the receipt again.", "start")
+      } else {
+        finish("Outcome unknown. Check the original receipt. Do not submit again.")
+      }
+    }
+
+    const timeout = setTimeout(() => {
+      noReply()
+      controller.abort() // Stops waiting. The server may already have committed.
+    }, 30_000)
+    controller.signal.addEventListener("abort", () => clearTimeout(timeout), {
+      once: true,
+    })
+
+    try {
+      const options = { path, signal: controller.signal }
+      const { data, headers, status } =
+        action === "submit"
+          ? await ReportsService.submit({ ...options, body })
+          : await ReportsService.read(options)
+
+      const expected = action === "submit" && data.state === "pending" ? 202 : 200
+      if (status !== expected || headers["cache-control"] !== "no-store") {
+        finish("Unexpected reply. Stop and check the API and original queue.")
+      } else if (
         data.id !== path.key ||
         data.revision !== revision ||
         data.inputSha256 !== inputSha256
       ) {
-        setMessage("Receipt mismatch. Stop and review the original request.")
-      } else if (data.state === "pending") {
-        setMessage("Pending. Check again after the worker runs.")
-      } else if (data.state === "succeeded" && data.result.minimumInvoices === 2) {
-        setMessage("Matched 125 cents with 2 invoices.")
+        finish("Receipt mismatch. Stop and review the original request.")
+      } else if (data.state === "pending" && !("result" in data)) {
+        finish("Pending. Check again after the worker runs.")
+      } else if (
+        data.state === "succeeded" &&
+        data.result?.minimumInvoices === 2 &&
+        Object.keys(data.result).length === 1
+      ) {
+        finish("Matched 125 cents with 2 invoices.")
       } else {
-        setMessage("Unexpected result. Stop and review the report.")
+        finish("Unexpected result. Stop and review the report.")
       }
     } catch (error) {
       const response = isAxiosError(error) ? error.response : undefined
       const status = response?.status
       if (
-        action === "read" &&
-        (phase === "start" || phase === "ready") &&
+        firstRead &&
         status === 404 &&
         response?.headers["cache-control"] === "no-store"
       ) {
-        next = "ready"
-        setMessage(
+        const attemptKey = await availableKey(ownerId)
+        if (!attemptKey) {
+          finish("Check the original account and queue. Do not submit again.")
+          return
+        }
+        finish(
           "No receipt for this user. Submit only for an approved first attempt. If a reply was lost, stop and check the user and queue.",
+          { attemptKey },
         )
-      } else if (status === 401 || status === 403) {
-        setMessage(
+      } else if (status === 400 || status === 401 || status === 403) {
+        finish(
           action === "read"
             ? "Check your sign-in and report access."
             : "Check your sign-in and the operator’s approval.",
         )
       } else if (status === 404 || status === 409) {
-        setMessage("Check the signed-in owner, original queue and request ID.")
+        finish("Check the signed-in owner, original queue and request ID.")
+      } else if (isAxiosError(error) && !response) {
+        noReply()
       } else {
-        setMessage("Outcome unknown. Check the receipt when the API is back.")
+        finish("Could not confirm the receipt. Check the API and original queue.")
       }
-    } finally {
-      setPhase(next)
     }
   }
 
@@ -83,7 +186,7 @@ export default function MarchReport() {
       <button
         type="button"
         className="underline disabled:opacity-50"
-        disabled={phase !== "ready"}
+        disabled={typeof phase !== "object"}
         onClick={() => run("submit")}
       >
         Submit approved report

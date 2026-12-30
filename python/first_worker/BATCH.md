@@ -7,6 +7,9 @@ SQLite. No web server, checkout or package install is required.
 The worker runs in the foreground. A saved request survives closing the
 terminal on the same persistent disk. Start the worker yourself when ready.
 
+**Already started?** [Check the receipt](#if-a-reply-is-lost-or-a-command-fails)
+in the original folder. Keep the code and `calculation.sqlite` together.
+
 ## Extract into a new private folder
 
 In the folder containing the verified download, unpack it and enter the new project.
@@ -69,11 +72,19 @@ Wait for the earlier process to stop. Read the receipt in the original folder.
 python3 -EBS -m first_worker receipt
 ```
 
-This only reads the saved request. If you lost the `prepare` output, it shows
-the revision. Otherwise, stop if the revision differs from yours.
-Use the saved state to decide what to do.
+This only reads the saved request. If `prepare` finished but you lost its
+output, set `revision=SAVED_REVISION` using the revision from the receipt.
+Stop if it differs from one you saved.
 
-- `ready` means there is no saved approval. Review the batch and decide whether to approve.
+If `prepare` stopped before creating the queue, this version refuses to
+show `ready`. Earlier versions could show `ready` even then. If setup is
+uncertain or the receipt fails, stop and check the original disk and folder.
+`--recover` cannot rebuild a queue. Only if you know you never attempted
+approval can you start over in a fresh folder as a separate batch.
+
+- For `ready`, check `python3 -EBS run_batch.py status "$revision"`.
+  If it still says `ready` and you've never tried to approve this revision,
+  [review and approve once](#approve-once). Otherwise, stop and check the receipt.
 - For `pending`, try `status` first. If still pending, run `work` once.
   If the worker saved the answer but stopped before updating the receipt,
   `work` or `status` returns that answer without running your model again.

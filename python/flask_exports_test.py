@@ -93,6 +93,35 @@ class Exports(unittest.TestCase):
         self.pending(code=1)
         self.assertFalse(self.db.exists())
 
+    def test_restart_with_missing_queue_does_not_replace_an_export(self):
+        self.assertEqual(self.app().test_client().post(self.path).status_code, 202)
+        self.assertEqual(self.step("--submit"), "pending")
+        calls = list(self.service.calls)
+        detached = self.db.with_suffix(".offline")
+        self.db.rename(detached)
+        client = self.app().test_client()
+        for method, path in [(client.get, self.csv), (client.post, self.path)]:
+            response = method(path)
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+            self.assertNotIn("Location", response.headers)
+            self.assertIn("Do not resubmit", response.json["error"])
+            self.assertFalse(self.db.exists())
+        for flags in [(), ("--submit",)]:
+            self.assertIn("Do not resubmit", self.step(*flags, code=1))
+            self.assertFalse(self.db.exists())
+        self.assertEqual(self.service.calls, calls)
+
+        detached.rename(self.db)
+        restored = self.app().test_client().get(self.csv)
+        self.assertEqual(restored.status_code, 202)
+        self.assertEqual(restored.json, {"state": "pending"})
+        self.assertEqual(self.step(), "succeeded")
+        download = self.app().test_client().get(self.csv)
+        self.assertEqual(download.status_code, 200)
+        self.assertIn(b"300,100000,49415,1319085", download.data)
+        self.assertEqual(len(self.service.requests), 1)
+
     def test_disconnected_browser_and_fresh_worker(self):
         client = self.app().test_client()
         self.assertEqual(client.get(self.csv).status_code, 404)

@@ -66,6 +66,30 @@ with closing(connect(DATABASE)) as db:
 print(revision)
 """)
 
+    def test_interrupted_prepare_cannot_offer_or_record_approval(self):
+        project = self.project()
+        # Stop after the revision commit but before local.init creates the queue.
+        revision = self.invoke(project, "-c", """
+from first_worker import local
+from first_worker.__main__ import DATABASE
+record = local.record_stock
+def interrupt(*args):
+    print(record(*args))
+    raise SystemExit(23)
+local.record_stock = interrupt
+local.init(DATABASE)
+""", code=23)
+        self.assertRegex(revision, r"^[0-9a-f]{32}$")
+        database = project / "calculation.sqlite"
+        before = database.read_bytes()
+        self.assertEqual(self.invoke(project, "-m", "first_worker", "receipt", code=1), "")
+        for action in ("status", "approve", "work"):
+            with self.subTest(action=action):
+                self.assertEqual(
+                    self.invoke(project, "run_batch.py", action, revision, code=1), ""
+                )
+                self.assertEqual(database.read_bytes(), before)
+
     def test_run_batch_without_a_server(self):
         project = self.project()
         script = "run_batch.py"

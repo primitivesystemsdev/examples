@@ -26,12 +26,24 @@ def _public(data, revision):
     return result
 
 
+def check_queue(db):
+    # A stopped prepare can leave the revision committed before this table exists.
+    require(
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='demo'"
+        ).fetchone() is not None,
+        "Incomplete batch queue. Keep the folder and check the original database.",
+    )
+
+
 def approve(db, job, owner, revision):
+    check_queue(db)
     data = start(db, job, owner, revision, retry_unconfirmed=False)
     return _public(data, revision)
 
 
 def status(db, job, owner, revision):
+    check_queue(db)
     return _public(refresh(db, job, owner, revision, validate=validate), revision)
 
 

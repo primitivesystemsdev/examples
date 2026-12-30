@@ -25,6 +25,15 @@ def initialize_exports(database):
         """)
 
 
+def _open_queue(database, *, writable=False):
+    # Only initialize_exports may create a database. A restart can lose a mount.
+    mode = "rw" if writable else "ro"
+    uri = Path(database).absolute().as_uri() + "?mode=" + mode
+    db = sqlite3.connect(uri, uri=True, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    return closing(db)
+
+
 def _state(data):
     # The inventory app calls a revision "ready" before it has a run.
     return "queued" if data["state"] == "ready" else data["state"]
@@ -50,10 +59,14 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
     def missing(error):
         return {"error": "Export not found"}, 404
 
+    @bp.errorhandler(sqlite3.Error)
+    def unavailable(error):
+        return {"error": "Check the original export database. Do not resubmit."}, 503
+
     @bp.post("/<revision>")
     def enqueue(revision):
         owner = approver(revision)
-        with closing(connect(database)) as db, db:
+        with _open_queue(database, writable=True) as db, db:
             db.execute("BEGIN IMMEDIATE")
             data = current(db, owner, revision)
             db.execute(
@@ -68,7 +81,7 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
     @bp.get("/<revision>.csv")
     def download(revision):
         owner = reader()
-        with closing(connect(database)) as db:
+        with _open_queue(database) as db:
             if not db.execute(
                 "SELECT 1 FROM flask_exports WHERE revision=? AND owner=?",
                 (revision, owner),
@@ -103,8 +116,7 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
             raise click.BadParameter("Expected a saved revision.", param_hint="--after")
         limit = 20
         try:
-            uri = Path(database).resolve().as_uri() + "?mode=ro"
-            with closing(sqlite3.connect(uri, uri=True)) as db:
+            with _open_queue(database) as db:
                 rows = db.execute(
                     """SELECT e.revision,
                               CASE WHEN f.sent IS NULL THEN 'queued'
@@ -129,7 +141,7 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
     def step(revision, submit):
         """Check one queued export. Without --submit, never launch a job."""
         try:
-            with closing(connect(database)) as db:
+            with _open_queue(database, writable=True) as db:
                 row = db.execute(
                     "SELECT owner FROM flask_exports WHERE revision=?", (revision,)
                 ).fetchone()
@@ -145,6 +157,10 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
                     )
                 elif not submit and _state(data) == "pending":
                     data = refresh(db, make_client(), owner, revision)
+        except sqlite3.Error:
+            raise click.ClickException(
+                "Check the original export database and Runs. Do not resubmit."
+            ) from None
         except MissingForecast:
             raise click.ClickException("Export not found.") from None
         except Stopped:

@@ -10,6 +10,8 @@ worker](README.md). It handles at most 50 selected reviews for one customer.
 The slow work is matching invoices. For a quick export, keep your current
 action. If you already run Celery, see [the existing integrations](https://django-import-export.readthedocs.io/en/latest/celery.html).
 
+For uploads, [import a CSV after Django returns 202](https://github.com/primitivesystemsdev/examples/tree/main/python/django_csv_import).
+
 ## Try it without a project
 
 Use Python 3.13 or 3.14 with SQLite in a fresh virtual environment.

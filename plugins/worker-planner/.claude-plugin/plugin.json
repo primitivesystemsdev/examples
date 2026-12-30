@@ -1,6 +1,6 @@
 {
   "name": "worker-planner",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Choose where a background job runs, plan a monthly Next.js report or estimate workers for a deadline. Starts no jobs.",
   "author": {
     "name": "Primitive Systems",
@@ -12,5 +12,5 @@
   "network": {
     "hosts": ["github.com", "release-assets.githubusercontent.com"]
   },
-  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.5.0/primitive-worker-planner-1.5.0.mcpb"
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.6.0/primitive-worker-planner-1.6.0.mcpb"
 }

@@ -21,15 +21,37 @@ Expect `database_queue`. The app and worker have separate disks. Keep the query 
 
 The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
 
-Connecting is optional. [Connect Worker Planner 1.5.0](#connect-worker-planner-150) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
+Connecting is optional. [Connect Worker Planner 1.6.0](#connect-worker-planner-160) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Earlier manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+- [Earlier manual setup for 1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.4.0) 1.4.0 offers First Worker 0.72.0 over npm and the unsigned Worker Planner 1.4.0 desktop bundle. Choose one. Existing connections keep their own pins.
+
+## Connect Worker Planner 1.6.0
+
+**Already tried saving?** Skip setup and check the original request in the same app and account. Never submit it again to check.
+
+For a first [Fastify build or overdue bills report](#try-a-saved-report), check whether your current planner offers that example first. If you need a connection and your policy permits unsigned bundles, review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.6.0/examples/worker-planner/server.mjs). Download [the bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.6.0/primitive-worker-planner-1.6.0.mcpb) and [connect.mjs](https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.6.0/examples/worker-planner/connect.mjs) into a new private folder outside your project.
+
+Review the helper. In that folder on macOS or Linux, use Bash or Zsh with Node 22.24.0 or newer and `unzip`. Stop on errors.
+
+```sh
+(
+  set -e
+  printf '%s\n' \
+    '5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e  primitive-worker-planner-1.6.0.mcpb' \
+    '7e338da0cd8a32d9eacb8d593f58751e97156c4c5f3e60b6bc2fb1b959363437  connect.mjs' |
+    if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi || exit 1
+  unzip -qn primitive-worker-planner-1.6.0.mcpb
+  node connect.mjs copilot
+)
+```
+
+The helper verifies the server and chart and prints JSON without starting the server. Review both absolute paths and keep them out of Git. [Try one Copilot CLI session](../../docs/mcp-clients.md#plan-a-saved-report-in-copilot-cli) or [print your client’s configuration](#print-one-configuration) from this folder.
 
 ## Connect Worker Planner 1.5.0
 
@@ -225,7 +247,7 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From your verified [1.5.0 folder](#connect-worker-planner-150) or the original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
+From your verified [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -462,8 +484,12 @@ Send the labels only. Keep your code and data out of the conversation. [Check cu
 
 For a new trial, check `choose_worker_placement` in `tools/list`. Only use a value listed in `inputSchema.properties.exampleFor.enum`. Omit `includeExample`. If the value is missing, the linked examples also work without the planner.
 
-- [Fastify build report](../fastify-report/README.md#save-an-approved-build-report). With the seven facts above, add `"exampleFor": "fastify_approved"`. Read `fastifyReport` to check an approved snapshot on one private disk. Expect an 800-byte increase.
-- [Overdue bills](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14). For a small, non-sensitive query with separate app and worker disks, change `sharedPrivateDisk` to `false` and `calculation` to `"other"`. Add `"exampleFor": "postgres_bills"`. The steps in `example` use a local PGlite trial. After a payment the saved count stays at two while a fresh count drops to one.
+- [Fastify build report](../fastify-report/README.md#save-an-approved-build-report). With the seven facts above, add `"exampleFor": "fastify_approved"`. Expect `local_worker`. Read `fastifyReport.existingJob` first. Running the separate demo shows an 800-byte increase.
+- [Overdue bills](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14). For a small, non-sensitive query with separate app and worker disks, change `sharedPrivateDisk` to `false` and `calculation` to `"other"`. Add `"exampleFor": "postgres_bills"`. Expect `database_queue`. The steps in `example` use a local PGlite trial. After a payment the saved count stays at two while a fresh count drops to one.
+
+For example, ask for a read-only recommendation before setting up a worker.
+
+> Call only `choose_worker_placement` once with `exampleFor` set to `fastify_approved`. A 90-second build report must outlive a 10-second request and the browser tab. There’s no queue. The app and worker share a private, persistent local disk. The calculation is small, standalone TypeScript on a non-sensitive snapshot. Recommend where it should run and show the recovery step. Stop before setup. Don’t read files or run commands.
 
 Use the actual facts for your app. If the requested steps are absent, follow `nextCheck`. The planner runs nothing. Ask before downloading, saving or starting work.
 

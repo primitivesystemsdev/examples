@@ -35,7 +35,7 @@
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
       "description": "Choose where a background job runs, plan a monthly Next.js report or estimate workers for a deadline. Starts no jobs.",
-      "version": "1.5.0"
+      "version": "1.6.0"
     }
   ],
   "metadata": {

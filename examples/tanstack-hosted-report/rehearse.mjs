@@ -65,7 +65,7 @@ if (!(version === "0.2.4" || (version === "0.2.3" && process.versions.node.start
     fromHelper.resolve("@primitivesystemsdev/sdk") !== join(sdk, "index.mjs")) {
   throw Error("Check the rehearsal SDK. Use SDK 0.2.4 under examples/bring-a-job, or the original kit on Node 24.");
 }
-const { handleTrial } = await import("./trials.server.mjs");
+const { handleTrial, initialReview } = await import("./trials.server.mjs");
 const { prepareReport } = await import("../next-hosted-report/report.mjs");
 
 function forecast(root) {
@@ -124,13 +124,43 @@ async function exercise(root) {
       return;
     }
     db.exec(readFileSync(join(here, "../next-hosted-report/schema.sql"), "utf8"));
-    const { reviewSha256 } = await prepareReport(query, forecast(root));
+    const review = await prepareReport(query, forecast(root));
+    const { reviewSha256 } = review;
+    // Model only the administrator's grant column here, not the PostgreSQL trigger.
+    db.exec("ALTER TABLE report_trials ADD COLUMN spend_review_sha256 TEXT");
+    const request = new Request(reportOrigin + "/operator");
+    const visitReview = (expected = reviewSha256, accounts = [owner, owner]) =>
+      initialReview(request, {
+        async authorize(req, key, operation) {
+          if (req !== request || key !== id || operation !== "approve") return null;
+          return { owner: accounts.shift(), apiKey: "mock-run" };
+        },
+        query(sql, args) {
+          assert.match(sql, /^SELECT /);
+          return query(sql, args);
+        },
+      }, id, expected);
+    assert.equal(await visitReview(), null); // No grant yet.
+    db.prepare("UPDATE report_trials SET spend_review_sha256=?").run(reviewSha256);
+    assert.deepEqual(await visitReview(), { id, review });
+    assert.equal(await visitReview(reviewSha256, ["other"]), null);
+    assert.equal(await visitReview(reviewSha256, [owner, "other"]), null);
+    assert.equal(await visitReview("0".repeat(64)), null);
+    db.exec("SAVEPOINT changed");
+    db.exec("UPDATE report_trials SET original=x'00'");
+    assert.equal(await visitReview(), null);
+    db.exec("ROLLBACK TO changed");
+    db.exec("UPDATE report_trials SET receipt=json_set(receipt, '$.plan.scope.timeoutSeconds', 30)");
+    assert.equal(await visitReview(), null);
+    db.exec("ROLLBACK TO changed; RELEASE changed");
+    assert.equal(sdkRequests, 0);
     if (changedAnswer) {
       const rows = () => db.prepare("SELECT original, answer, receipt FROM report_trials").all();
       const [before] = rows();
       const answer = JSON.parse(before.answer);
       const altered = JSON.stringify({ ...answer, stockouts: answer.stockouts + 1 });
       db.prepare("UPDATE report_trials SET answer=? WHERE owner_id=? AND request_id=?").run(altered, owner, id);
+      assert.equal(await visitReview(), null);
       console.log("Local forecast saved and compared. Saved answer changed before approving report-1.");
 
       const response = await visit(owner, { action: "approve", reviewSha256 });
@@ -148,6 +178,7 @@ async function exercise(root) {
     console.log("Local forecast saved and compared. Simulating one approval for report-1.");
     await visit(owner, { action: "approve", reviewSha256 }); // Deliberately discard the reply.
     assert.equal(submissions, 1);
+    assert.equal(await visitReview(), null);
     console.log("Approval reply dropped. One simulated submission. No retry.");
   } finally {
     db.close();

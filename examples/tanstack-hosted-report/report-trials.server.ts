@@ -4,6 +4,7 @@
 // returns the stable account + user key used at preparation, or null.
 import { pool } from "./db.server";
 import { authorizedReportOwner } from "./permissions.server";
+import { initialReview } from "../../examples/tanstack-hosted-report/trials.server.mjs";
 
 // Exact public app origin, e.g. https://orders.example. Never derive from Host.
 export const reportOrigin = process.env.REPORT_ORIGIN;
@@ -32,4 +33,9 @@ export async function authorize(request: Request, id: string, action: "check" | 
   if (!read || read === run) return null;
   const apiKey = action === "check" ? read : run;
   return apiKey ? { owner, apiKey } : null;
+}
+
+// Call only before any possible approval. Never read these settings from the request.
+export function loadFirstReview(request: Request) {
+  return initialReview(request, { authorize, query }, process.env.REVIEW_ID, process.env.TEST_REVIEW_SHA256);
 }

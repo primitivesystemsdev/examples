@@ -10,6 +10,8 @@ export const placementInput = z.strictObject({
   jobSize: z.enum(["small", "large", "unknown"])
     .describe("small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt."),
   data: z.enum(["non_sensitive", "sensitive", "unknown"]).describe("Sensitivity of the job's data. Send only this label, never the data."),
+  exampleFor: z.enum(["nextjs_monthly"]).optional()
+    .describe("Only when asked for a Next.js 16 monthly orders plan. Omit includeExample. Adds nextReport only for database_queue, calculation other and small or unknown jobSize."),
   includeExample: z.boolean().optional()
     .describe("Set true only when the user wants a synthetic walkthrough for local_worker, database_queue or compare_hosted. Returns fixed instructions and runs nothing. Omit for a decision alone."),
 });
@@ -32,4 +34,7 @@ export const placementResult = z.strictObject({
   nextCheck: z.string().min(1),
   guide: z.string().regex(/^https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/main\/docs\/first-worker\.md#[a-z0-9-]+$/),
   example: placementExample.optional(),
+  nextReport: z.strictObject({
+    recovery: text, before: text, plan: text, refused: text, found: text, missing: text,
+  }).optional(),
 });

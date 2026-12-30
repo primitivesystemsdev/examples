@@ -99,7 +99,7 @@ Open the global **MCP Center**. From an agent's panel choose **Open MCP settings
 
 Check **Settings → Toolchains**. DeepChat [uses its selected Node](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.0/src/main/toolchains/service.ts) even for an absolute path. Changing it affects other tools.
 
-- **Bundled Node 24.22.1** — on Windows, expand the setup below. On macOS or Linux, [verify and unpack Worker Planner 1.3.1](../examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
+- **Bundled Node 24.22.1** — on Windows, expand the setup below. On macOS or Linux, [verify and unpack Worker Planner 1.3.1](https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/worker-planner/README.md#get-the-files). In that folder, run `node connect.mjs claude` with Node 22.24+ in your terminal. It prints the `worker_planner` JSON. Keep the folder in place and leave the npm preset off.
 - **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — use [deepchat.json](../examples/worker-planner/deepchat.json). Enabling this connection can download and run First Worker 0.66.1 without asking. The bundled Node is too old for this command.
 
 <details>

@@ -10,6 +10,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0
 
 Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
+**First Next.js worker?** [Check where a monthly orders route fits](#plan-a-monthly-report-in-nextjs) before adding files.
+
 **Next, check your export.** If standalone TypeScript can use a [small, non-sensitive snapshot](#does-the-worker-need-the-database) instead, the answer can become `compare_hosted`. Running your own job on Primitive costs money. The comparison is local.
 
 - **Where should it run?** [Check your job](#choose-where-a-job-runs) with `choose_worker_placement`.
@@ -350,6 +352,31 @@ By default the structured reply includes `path`, `reason`, `nextCheck` and a lin
 Run `npm run demo` from your [source build](#build-from-source) to try it without a model. The last three calls start with the report above, then set `sharedPrivateDisk` to `false`, then also set `calculation` to `other` for live rows. Look for a local queue, a comparison with hosted execution, then a database queue.
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
+
+### Plan a monthly report in Next.js
+
+Already tried saving? Keep the original database and [check the report in your app](../next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Skip setup. If your queue meets the deadline, keep using it.
+
+For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. The [1.4.0 source build](#build-from-source) supports it. Ask for one call with these facts. Omit `includeExample`.
+
+```json
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "other", "jobSize": "unknown", "data": "sensitive",
+  "exampleFor": "nextjs_monthly"
+}
+```
+
+Expect `database_queue` and a command in `nextReport.plan`. The tool stops there. With an older planner, omit `exampleFor` and use the same command below if you get `database_queue`.
+
+In the app package, check for an existing `postgres-worker/` first. Keep it if present. For a new worker, get approval to download and run First Worker. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The `--yes` flag skips npm’s prompt.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+```
+
+The plan reads file names without loading app code or writing project files. With an existing `/reports` page, look for `PLAN_API_REPORTS` and review `/api/reports`. For `PLAN_REPORTS`, review `/reports`. Stop on a refusal, error or existing worker. Check your rewrites, middleware and ownership rules before [creating inactive templates and testing offline](../next-postgres/README.md#add-one-app-router-route). That step needs separate approval.
 
 ### Try one report before choosing a database
 

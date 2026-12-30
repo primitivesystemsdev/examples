@@ -79,7 +79,26 @@ to `true` and expect `existing_queue`.
 original ID and unchanged input. Keep the same schema and primary.
 Skip setup and submission while you check.
 
-**New report?** [Try the overdue bills query][bills] with `--report`.
+**First monthly orders worker in a Next.js 16 app?** Continue only if no
+report was submitted and no existing queue meets the deadline. If either
+is uncertain, or `postgres-worker/` exists, stop and keep what you have.
+Otherwise use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+In your own terminal, open the package containing Next.js.
+
+Approving the Cursor call doesn't cover this command. Get permission to
+download and run First Worker first. `--yes` skips npm's install prompt.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+```
+
+[The plan][next] checks the route layout and lists file names. It doesn't
+load app code or write files to your app. Stop on any error or `REFUSED_*`
+(exit 2). On `PLAN_REPORTS` or `PLAN_API_REPORTS`, stop and review the plan,
+configuration, middleware and ownership. Creating a worker is a separate
+decision that needs its own approval.
+
+**Other new report?** [Try the overdue bills query][bills] with `--report`.
 Skip the sample orders commands. Return a receipt once PostgreSQL saves
 the request and its owner. A separate worker reads current rows at pickup.
 
@@ -92,3 +111,4 @@ To disconnect, remove only the entry you added.
 [approval]: https://cursor.com/changelog/auto-review
 [query]: ../examples/postgres-report/README.md#use-your-own-tables
 [bills]: ../examples/postgres-report/README.md#try-a-query
+[next]: ../examples/next-postgres/README.md#add-one-app-router-route

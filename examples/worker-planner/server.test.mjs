@@ -264,3 +264,52 @@ test("only an explicit request adds a local walkthrough in both response formats
     });
   }
 });
+
+test("a monthly Next.js opt-in offers only the planner, after recovery, on a fitting database path", { timeout: 60_000 }, async () => {
+  const exampleFor = "nextjs_monthly";
+  const plan = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report";
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
+      const selector = inputSchema.properties.exampleFor;
+      assert.deepEqual(selector.enum ?? [selector.const], [exampleFor]);
+      assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
+      assert.ok(!outputSchema.required.includes("nextReport"));
+
+      const request = { ...facts, ...notHosted, exampleFor };
+      for (const includeExample of [false, true]) {
+        await expectRefused(client, { ...request, includeExample }, placementName);
+      }
+      for (const bad of ["other", true, null, { id: "demo" }]) {
+        await expectRefused(client, { ...request, exampleFor: bad }, placementName);
+      }
+      await expectRefused(client, { ...request, id: "demo" }, placementName);
+
+      for (const [change, path] of [...placements, [{ ...notHosted, jobSize: "large" }, "database_queue"]]) {
+        const input = { ...facts, ...change };
+        const plain = await expectPlacement(client, input, path);
+        const args = { ...input, exampleFor };
+        if (path !== "database_queue" || input.calculation !== "other" || input.jobSize === "large") {
+          assert.deepEqual(await expectPlacement(client, args, path), plain);
+          continue;
+        }
+        const reply = await client.callTool({ name: placementName, arguments: args });
+        assert.ok(!reply.isError);
+        const { nextReport, nextCheck, ...rest } = reply.structuredContent;
+        assert.deepEqual({ ...rest, nextCheck: plain.structuredContent.nextCheck }, plain.structuredContent);
+        assert.match(nextCheck, /recovery.*stop before setup/);
+        assert.match(nextReport.recovery, /same account.*orderReport\(id, month\)\.confirm\(\).*unchecked/);
+        assert.equal(nextReport.plan, plan);
+        assert.match(nextReport.refused, /REFUSED_.*stop/);
+        assert.match(nextReport.found, /skip setup/);
+        assert.match(nextReport.missing, /PLAN_REPORTS \(\/reports\).*PLAN_API_REPORTS \(\/api\/reports\)/);
+        const text = [rest.reason, nextCheck, rest.guide, "", ...Object.values(nextReport)].join("\n");
+        assert.deepEqual(reply.content, [{ type: "text", text }]);
+        assert.ok(text.indexOf(nextReport.recovery) < text.indexOf(plan));
+        assert.equal(text.split("npx ").length, 2);
+        assert.doesNotMatch(text, /--init|--submit|--deploy|--upload|DATABASE_URL|saveOnce/);
+      }
+    });
+  }
+});

@@ -13,6 +13,8 @@ When the report can take longer than the chat request, save the approved job and
 | Python 3.11+ callbacks or OpenAI Agents SDK 0.30.0 `FunctionTool` | [Offline Python forecast trial](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast) |
 | LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
 | AgentOS tool that needs a first worker | [AgentOS stock forecast](#try-a-first-worker-with-agentos) |
+| Coding agent checking status only through MCP | [Approved status check](../examples/agent-job/WALKTHROUGH.md#recover) |
+| A second agent reading the stockout percentage over A2A 1.0 | [A2A `GetTask`](../examples/a2a-forecast/README.md) |
 
 **Already sent a request or unsure?** [Check the original job](#did-the-lost-reply-save-work) before setup. For a new job, [check where it can run](first-worker.md#where-should-a-90-second-report-run). A local queue needs one private, persistent directory that the app and worker share on the same machine.
 
@@ -45,6 +47,8 @@ Use the original app, storage, job ID and exact input. Check the owner's current
 - **Python** exposes only `forecast_status` by default. [Read the original selection](../examples/openai-agents-forecast/README.md#python-tools-for-a-local-forecast) once. Your app supplies the original SQLite database, shop and stock revision and rechecks session permission. Don't set up, approve or start again. `unconfirmed` means stop and check the operator record.
 - **LangGraph.js** calls `readJobStatusChecked` with the [original ID and bytes](../examples/own-function/langgraph/README.md#when-a-check-stops). Rerun the demo only if `latency-1.input.json` remains.
 - **AgentOS** forecast users can run `node forecast.mts check` in the original folder. `unknown` can also mean the queue is missing or unreadable.
+- **MCP** returns no percentage, even for `succeeded`. [Repeat the check](../examples/agent-job/WALKTHROUGH.md#recover) only if already approved. Otherwise, the trusted owner reads the job directly.
+- **A2A 1.0** [`GetTask`](../examples/a2a-forecast/README.md) reads only the existing synthetic `route-demo-1` forecast. The reader checks the user and approved request again before replying. `TASK_STATE_SUBMITTED` has no result. The only figure in `TASK_STATE_COMPLETED` is `stockoutPercent`. This handler can't submit or run jobs.
 
 Outside Chat, `pending` means the job is saved. Let the worker finish and don't resubmit. `succeeded` has the result. Other statuses don't prove that nothing was saved. After a worker timeout, wait for it to stop, then check before rerunning.
 

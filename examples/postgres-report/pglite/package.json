@@ -1,0 +1,9 @@
+{
+  "name": "pglite-saved-report",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

@@ -8,6 +8,8 @@ A customer asks for overdue bills. The answer needs current rows and takes 90 se
 
 ## Try a query
 
+**No PostgreSQL server yet?** [Run the query in memory with PGlite](https://github.com/primitivesystemsdev/examples/tree/main/examples/postgres-report/pglite). A customer pays a bill after the worker finishes. Compare the saved answer with a new count. The database disappears when the command exits.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. You don't need PostgreSQL 17 until you [prepare the database](#prepare-a-disposable-database). Only use trusted, self-contained TypeScript and synthetic data for this trial. Don't put credentials in the module. The worker runs your code with its own permissions.
 
 If you already have a generated `postgres-worker/`, skip setup. Otherwise start in an empty private folder. Save this as `bills.mts`. Alice has two overdue bills. A paid bill and one due exactly on the cutoff don't count.

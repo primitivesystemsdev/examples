@@ -1,5 +1,7 @@
 # Recover an overdue bills report after losing the reply
 
+**No Docker?** [Check the saved count with PGlite](../pglite/README.md). It runs the same query in one process and discards the database on exit.
+
 With a local Docker engine, recent Docker Compose v2 or later and a POSIX shell, run one command from the folder containing `run.sh`. In the examples checkout, that’s `examples/postgres-report/compose/`.
 
 ```sh

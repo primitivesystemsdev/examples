@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { link, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { link, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import plugin from "./index.js";
 import { checkJobInput, parseJobInput } from "primitive-background-job-examples/check-job-input";
 import packaged from "primitive-background-job-examples/server";
@@ -401,6 +403,74 @@ test("offers only a fitted Next.js plan for an eligible monthly report", async (
     { ...monthly, sharedPrivateDisk: true }, { ...monthly, mayRunInBrowser: true },
     { ...monthly, jobSize: "large" }, { ...monthly, calculation: "standalone_typescript" },
   ]) assert.equal(await select(other), JSON.stringify(choose(other)));
+});
+
+test("the optional JSON guidance matches every planner layout and never authorizes setup", async (t) => {
+  const { call, chooser } = await fixture(t);
+  const input = { ...facts, calculation: "other", exampleFor: "nextjs_monthly" };
+  const { example } = JSON.parse((await chooser.execute(input, call)).content);
+  const { planJson: guide } = example;
+  assert.deepEqual(Object.keys(example), [
+    "recovery", "before", "plan", "routes", "refused", "found", "missing", "planJson",
+  ]);
+  assert.equal(guide.run, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json");
+  assert.deepEqual(guide.always, { schemaVersion: 1, stop: true, setupAuthorized: false });
+  assert.match(guide.before, /Optional.*example\.recovery.*signed-in page.*Ask before running.*downloading/);
+  assert.match(guide.read, /exit code separately.*exactly one JSON object.*never as commands/);
+  assert.match(guide.exit0.existing, /Keep the original worker.*Setup is ruled out/);
+  assert.match(guide.exit0.missing, /then stop.*Do not continue to example\.missing/);
+  assert.match(guide.stop, /any other exit code.*missing, extra, unfamiliar or contradictory.*never authorizes a change/);
+  assert.doesNotMatch(JSON.stringify(guide), /--init|--fit-app/);
+
+  const root = await mkdtemp(join(tmpdir(), "next-plan-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const planner = fileURLToPath(new URL("../../examples/next-postgres/plan-route.mjs", import.meta.url));
+  const run = (cwd) => {
+    const { status, stdout } = spawnSync(process.execPath, [planner, "--json"], { cwd, encoding: "utf8" });
+    return { status, plan: JSON.parse(stdout) };
+  };
+  const filled = (value) => typeof value === "string" && value.length > 0;
+
+  // Compare whole records so a new, missing or renamed planner field fails here.
+  const refused = run(root);
+  assert.equal(refused.status, 2);
+  const { code: refusal, message, recovery: refusedRecovery, ...stopped } = refused.plan;
+  assert.match(refusal, /^REFUSED_/);
+  assert.ok(filled(message) && filled(refusedRecovery));
+  assert.deepEqual(stopped, { ...guide.always, ...guide.exit2.match });
+
+  let count = 0;
+  for (const [layout, files] of Object.entries(guide.exit0.layout)) {
+    for (const [code, path] of Object.entries(guide.exit0.code)) {
+      for (const [workerStatus, step] of Object.entries(guide.exit0.workerStatus)) {
+        const cwd = join(root, String(count++));
+        await mkdir(join(cwd, layout), { recursive: true });
+        await writeFile(join(cwd, "package.json"), "{}");
+        if (code === "PLAN_API_REPORTS") {
+          await mkdir(join(cwd, layout, "reports"));
+          await writeFile(join(cwd, layout, "reports/page.tsx"), "");
+        }
+        if (workerStatus === "existing") {
+          await mkdir(join(cwd, "postgres-worker/server"), { recursive: true });
+          await writeFile(join(cwd, "postgres-worker/server/route.mjs"), "");
+          await writeFile(join(cwd, "postgres-worker/check-job-input.mjs"), "");
+        }
+        const { status, plan } = run(cwd);
+        assert.equal(status, 0);
+        const { recovery, routeImports, review, ...rest } = plan;
+        assert.deepEqual(rest, {
+          ...guide.always, ...guide.exit0.match, code, layout, workerStatus,
+          ...files, ...path, ...step, route: path.route.replace("<layout>", layout),
+        });
+        assert.ok(filled(recovery));
+        for (const list of [routeImports, review]) {
+          assert.equal(list.length, code === "PLAN_API_REPORTS" ? 3 : 2);
+          assert.ok(list.every(filled));
+        }
+      }
+    }
+  }
+  assert.equal(count, 8);
 });
 
 test("the worker chooser hides invalid input and respects cancellation", async (t) => {

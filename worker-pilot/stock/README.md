@@ -8,14 +8,13 @@ Stay in the browser for a sample this small. Use a worker when a larger forecast
 
 ## Run the job
 
-Download the [13,192-byte zip](https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/restock-worker-1f20cf6b/restock-worker-1f20cf6b.zip) and compare the SHA-256 below before unzipping. The [release notes](https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/restock-worker-1f20cf6b) also explain how to check the file on Linux.
+Download [restock-worker-v2.zip](https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/stock-restart-v2/restock-worker-v2.zip) into an empty folder. Run `shasum -a 256 restock-worker-v2.zip` on macOS or `sha256sum restock-worker-v2.zip` on Linux. Stop unless the SHA-256 matches.
 
-```sh
-shasum -a 256 restock-worker-1f20cf6b.zip
-# 2e223ad5d7618dbdf2f54f1e3c82cf6fbed18e86de9a9310dffa9e366b39f8aa
+```text
+3136a425fe3a7abdc6af41f668ea6cd98164e69173cbd25a588e76599caa3886
 ```
 
-Unzip it and open a terminal in `restock-worker`. With Node 22.24.0 or 24.24.0, everything runs offline without installing packages.
+Extract the ZIP and open a terminal in `restock-worker`. With Node 22.24.0 or 24.24.0, both checks run offline without installing packages.
 
 ```sh
 node --experimental-strip-types --input-type=module -e 'import {forecast} from "./jobs/inventory.ts"; console.log(JSON.stringify(forecast({stock:354})))'
@@ -45,14 +44,14 @@ totalShortfall(s) - totalShortfall(s + 1) = stockouts(s)
 
 ## Test a lost reply
 
-From `restock-worker`, run
+From the extracted `restock-worker` folder in the [v2 download](https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/stock-restart-v2), try the same quantity as above or choose a whole number from 0 to 600. The older `restock-worker-1f20cf6b.zip` ignores `--stock` and always checks 300 units.
 
 ```sh
-node --experimental-strip-types --test tests/mocks/inventory-job.test.mjs
-node --experimental-strip-types tests/mocks/check-restart.mjs
+node --experimental-strip-types --test tests/mocks/inventory-job.test.mjs &&
+  node --experimental-strip-types tests/mocks/check-restart.mjs --stock 354
 ```
 
-The first command runs 13 checks. In the second, the caller loses its first reply. A worker finishes the forecast for 300 units and the caller recovers that result. Its local mock uses a temporary SQLite database and cleans up afterwards.
+After the job tests pass, the caller loses its reply. A new process finds the original ID without submitting again. The worker finishes that forecast. For 354 units, look for `"stock":354`, `"stockouts":4965` and `"totalShortfall":71602`. This check removes its temporary SQLite queue. It can’t recover an earlier forecast.
 
 ## Rebuild the demo
 
@@ -70,4 +69,4 @@ Open the printed path in your browser. Change the starting stock and the target.
 ## Next steps
 
 - Set `stock`, `seed` and `trials` in the related [TypeScript job](../../jobs/inventory.ts), described in the [inventory guide](../../docs/inventory.md).
-- Run the calculation in a separate process with `first-worker` and the [Epic Stack guide](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#run-the-forecast-with-a-local-worker).
+- To reopen a saved forecast after signing back in, [run the Epic Stack app](https://github.com/primitivesystemsdev/epic-stack-with-primitive#try-it-locally) from a full checkout.

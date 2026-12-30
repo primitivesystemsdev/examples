@@ -273,7 +273,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum ?? [selector.const], [exampleFor]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -309,6 +309,71 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
         assert.ok(text.indexOf(nextReport.recovery) < text.indexOf(plan));
         assert.equal(text.split("npx ").length, 2);
         assert.doesNotMatch(text, /--init|--submit|--deploy|--upload|DATABASE_URL|saveOnce/);
+      }
+    });
+  }
+});
+
+test("a SvelteKit latency opt-in adds a recovery-first plan only when every fact fits", { timeout: 60_000 }, async () => {
+  const exampleFor = "sveltekit_latency";
+  const docs = "https://github.com/primitivesystemsdev/examples/blob/main/examples/";
+  const worker = action => `node ../my-report/first-job/worker.mjs ${action} < ../my-report/sample.json`;
+  const localMisfits = [{ calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }]
+    .map(change => [{ ...change, sharedPrivateDisk: true }, "local_worker"]);
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const { outputSchema } = tools.find(tool => tool.name === placementName);
+      assert.equal(outputSchema.properties.svelteReport.additionalProperties, false);
+      assert.ok(!outputSchema.required.includes("svelteReport"));
+
+      for (const includeExample of [false, true]) {
+        const refused = await client.callTool({ name: placementName, arguments: { ...facts, exampleFor, includeExample } });
+        assert.equal(refused.isError, true);
+        assert.equal(refused.structuredContent, undefined);
+        assert.equal(refused.content[0].text, "Provide either exampleFor or includeExample, never both.");
+      }
+      await expectRefused(client, { ...facts, exampleFor, id: "demo" }, placementName);
+
+      for (const [change, path] of [...placements, ...localMisfits]) {
+        const input = { ...facts, ...change };
+        const plain = await expectPlacement(client, input, path);
+        const args = { ...input, exampleFor };
+        const fits = ["local_worker", "compare_hosted"].includes(path) && input.calculation === "standalone_typescript" &&
+          input.jobSize === "small" && input.data === "non_sensitive";
+        if (!fits) {
+          assert.deepEqual(await expectPlacement(client, args, path), plain);
+          continue;
+        }
+        const reply = await client.callTool({ name: placementName, arguments: args });
+        assert.ok(!reply.isError);
+        const { svelteReport, nextCheck, ...decision } = reply.structuredContent;
+        assert.deepEqual(decision, { path, reason: plain.structuredContent.reason, guide: plain.structuredContent.guide });
+        assert.match(nextCheck, /Check the original request first and stop/);
+        assert.deepEqual(reply.content, [{
+          type: "text", text: [decision.reason, nextCheck, decision.guide, "", ...Object.values(svelteReport)].join("\n"),
+        }]);
+        assert.equal(Object.keys(svelteReport)[0], "existingJob");
+        assert.match(svelteReport.before, /ask permission/);
+        assert.doesNotMatch(reply.content[0].text, /npx |--submit|--deploy|--upload|API_KEY/);
+        if (path === "local_worker") {
+          assert.match(svelteReport.existingJob, /do not save again/);
+          assert.equal(svelteReport.confirm, worker("confirm latency-1"));
+          assert.match(svelteReport.before, /persistent local disk.*Do not put this SQLite queue on a serverless host/);
+          assert.equal(svelteReport.guide, docs + "own-function/sv/README.md#start-a-new-app-with-a-report-page");
+          assert.match(svelteReport.save, /Save request once.*stop Vite/);
+          assert.equal(svelteReport.run, worker("work-checked latency-1 --timeout-ms 60000"));
+          assert.match(svelteReport.check, /Check result/);
+          assert.match(svelteReport.expected, /20 requests.*260 ms.*2 over budget/);
+        } else {
+          assert.match(svelteReport.existingJob, /only to check the original request.*Do not submit again/);
+          assert.match(svelteReport.originalCheck, /original user.*read-only.*key on the server.*separate operator/);
+          assert.match(svelteReport.before, /no key and spend nothing/);
+          assert.equal(svelteReport.guide, docs + "sveltekit-hosted-report/README.md#try-a-lost-reply");
+          assert.equal(svelteReport.run, "node --no-global-search-paths examples/sveltekit-hosted-report/rehearse.mjs");
+          assert.match(svelteReport.expected, /lost reply/);
+          assert.doesNotMatch(Object.values(svelteReport).join("\n"), /SQLite|my-report/);
+        }
       }
     });
   }

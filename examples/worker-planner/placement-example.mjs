@@ -60,6 +60,40 @@ export const nextReport = {
     "https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/next-postgres/README.md#add-one-app-router-route",
 };
 
+const examplesRepo = "https://github.com/primitivesystemsdev/examples/blob/main/examples";
+const latencyWorker = action => `node ../my-report/first-job/worker.mjs ${action} < ../my-report/sample.json`;
+
+// First SvelteKit latency report. Recovery comes before setup in both plans.
+export const svelteReports = {
+  local_worker: {
+    existingJob: "Already tried saving latency-1? Skip setup and do not save again. Choose Check result in the original app, " +
+      "or run confirm below from app/ with unchanged files. If the original worker is report-worker/, use the guide's confirm command instead. " +
+      "If pending, check for an active worker before pickup. If succeeded, skip the worker. Stop on an error, missing ID or conflict.",
+    confirm: latencyWorker("confirm latency-1"),
+    before: "For a new report, ask permission to create files, download packages and run the generated code. " +
+      "Use synthetic data on one private machine with persistent local disk. Do not put this SQLite queue on a serverless host. " +
+      "Follow the guide below through worker setup. It also covers existing apps.",
+    guide: `${examplesRepo}/own-function/sv/README.md#start-a-new-app-with-a-report-page`,
+    save: "Start Vite, open /my-report and choose Save request once. If the reply is lost, choose Check result instead of saving again. " +
+      "After Saved appears, stop Vite. With no other worker running, run the next command once from app/.",
+    run: latencyWorker("work-checked latency-1 --timeout-ms 60000"),
+    check: "Restart Vite on the same host, open /my-report and choose Check result.",
+    expected: "Expect 20 requests, a p95 of 260 ms and 2 over budget.",
+  },
+  compare_hosted: {
+    existingJob: "Already tried to approve or submit a hosted report, or unsure? Skip the exercise. " +
+      "Reopen the report only to check the original request. Do not submit again or change its ID or input.",
+    originalCheck: "For a real check, sign in as the original user. Keep the app read-only and its key on the server. " +
+      "Leave approval and submission to a separate operator.",
+    before: "For a new synthetic exercise, ask permission to create a fresh examples checkout, install the SDK from the guide below and run one command. " +
+      "Use no key and spend nothing. This permission does not cover an upload or a real job.",
+    guide: `${examplesRepo}/sveltekit-hosted-report/README.md#try-a-lost-reply`,
+    run: "node --no-global-search-paths examples/sveltekit-hosted-report/rehearse.mjs",
+    expected: "Run it once from the checkout root. After the lost reply, expect pending, then 20 requests, p95 260 ms and 2 over budget. " +
+      "Stop if it differs. A pass does not test a real hosted job.",
+  },
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

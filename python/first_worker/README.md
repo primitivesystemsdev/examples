@@ -48,7 +48,7 @@ Keep quick calculations in the request. If an existing worker meets your
 needs, reuse it. For a slow, repeatable calculation on one machine, try
 this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
-counts after a restart.
+counts after a restart. [Test two owners’ CSV downloads from one wheel](#download-a-saved-invoice-csv).
 
 **Full Stack FastAPI Template on one machine?** [Move a sales total out of BackgroundTasks](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks).
 The 0.0.9 wheel generates `sales_jobs/`. Copy [sales_report.py](sales_report.py)
@@ -84,12 +84,11 @@ callback calculated the match but exited before saving it. A separate worker
 used the server's original approval to [finish only that request](app_jobs/README.md#finish-just-this-owners-report).
 A fresh app returned the saved match to the second owner and still showed
 the first owner's report as pending. The CSV alone cannot identify its owner.
-[Offer a CSV download to the signed-in owner](#download-a-saved-invoice-csv) with the generated invoice router.
 
 For work you can afford to lose, a callback alone may be enough. If the
 report has to finish, save the request before 202 and arrange a worker.
 The example starts a replacement for you and uses synthetic approvals.
-The wheel and generated app omit this example.
+The wheel and generated app omit this separate `check_receipt.py` example.
 
 To check the [five recovery cases](../../examples/openspec-job-receipt/openspec/changes/add-invoice-match/receipt.md#recovery-cases)
 alongside the CSV example, run both tests.
@@ -310,14 +309,39 @@ hosted run before uploading anything.
 
 ### Download a saved invoice CSV
 
-Already using the default invoice router from [0.0.9 `--app-jobs`](#generate-the-router-from-a-wheel)?
-Keep your queue and worker. Review [invoice_csv.py](invoice_csv.py) and
-[check_invoice_csv.py](check_invoice_csv.py) from this checkout. The wheel
-omits both files.
+**Lost a 202?** Skip setup and [check the original receipt](#check-the-original-invoice).
+Keep the same account, app, worker and queue.
 
-From the parent of your unmodified `report_jobs/`, set `src` to the checkout’s
-`python/first_worker` directory. Use Bash or Zsh with Python 3.11+, SQLite,
-FastAPI, Pydantic 2 and HTTPX. Start with both filenames free.
+**New demo without a checkout.** Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-27d71644/python)
+and save the [0.0.10 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-27d71644/primitive_fastapi_forecast_demo-0.0.10-py3-none-any.whl)
+in an empty private directory outside your app. In that directory use Bash
+or Zsh, `shasum` and CPython 3.11+ with SQLite. Check the digest against a
+trusted copy. Generation needs only Python. The offline test needs FastAPI,
+Pydantic 2 and HTTPX in the active environment.
+
+```sh
+(
+  wheel=primitive_fastapi_forecast_demo-0.0.10-py3-none-any.whl
+  printf '%s  %s\n' '341f5694b53f8664edc27644a947001ac5b091ca775d064b2d9c2d91952817e5' "$wheel" | shasum -a 256 -c - &&
+    env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS \
+      -c 'from first_worker.scaffold import main; main()' invoice-demo --invoice-csv &&
+    cd invoice-demo &&
+    python3 -EsB -m unittest -v check_invoice_csv
+)
+```
+
+Stop on any error. The test uses synthetic approvals and removes its
+temporary queue. Keep the new `invoice-demo/` folder and
+[continue with the download](#connect-the-csv-download).
+
+**Already using the default [0.0.9 router](#generate-the-router-from-a-wheel)?**
+Keep your queue and worker. That wheel omits the CSV files. Use the two
+scripts from the new demo or review [invoice_csv.py](invoice_csv.py) and
+[check_invoice_csv.py](check_invoice_csv.py) in this checkout.
+
+From the parent of your unmodified `report_jobs/`, set `src` to the absolute
+path of `invoice-demo/` or the checkout’s `python/first_worker/`. Start only
+if both filenames and import names are free. Use the same test environment.
 
 ```sh
 (
@@ -328,9 +352,18 @@ FastAPI, Pydantic 2 and HTTPX. Start with both filenames free.
 )
 ```
 
-Expect `test_same_id_after_restart` to pass. In a temporary queue, owner 7
-gets `125,yes,2` while owner 8’s earlier `march` is still pending. After
-pickup, owner 8 gets `126,no,`. Only `invoice_csv.py` is needed in your app.
+#### Connect the CSV download
+
+Expect `test_same_id_after_restart` to pass. It checks the response bytes
+without saving a CSV. Owner 7 gets `125,yes,2` while owner 8’s earlier
+`march` is pending. After pickup, owner 8 gets `126,no,`. Changing the
+saved input gives 409.
+
+For a new router, copy `invoice-demo/report_jobs/` with its license and
+`invoice-demo/invoice_csv.py` into your app’s import root only if both
+names are free. [Connect the default router](app_jobs/README.md#connect-your-existing-app)
+using your sign-in and approval policy. With an existing default router,
+only `invoice_csv.py` is needed at runtime. Keep existing modules and queues.
 
 Mount the download beside `reports` with the same prefix, absolute SQLite
 path and sign-in check. Supply a synchronous `saved_batch(owner, key)` that
@@ -348,10 +381,14 @@ app.include_router(
 )
 ```
 
-Lost a reply? As the original owner, GET `/api/reports/march` and match
-`id`, `revision` and `inputSha256` to the approval. Stop on any mismatch.
+#### Check the original invoice
 
-- **Succeeded** — GET `/api/reports/march/download.csv`. Skip pickup.
+If the POST reply went missing, GET the same URL as the original owner
+(`/api/reports/march` for this example). Match `id`, `revision` and
+`inputSha256` to the approval. Stop if missing or different.
+
+- **Succeeded** — GET the same path with `/download.csv` appended, for example
+  `/api/reports/march/download.csv`. Skip pickup.
 - **Pending** — if you need just this report, [finish the approved request](app_jobs/README.md#finish-just-this-owners-report)
   and check its receipt again. The usual queue worker takes the oldest job for
   this revision. “Saved a result.” can mean another owner's report finished.

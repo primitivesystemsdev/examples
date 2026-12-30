@@ -79,6 +79,19 @@ test("every result is safe text with a real guide heading", () => {
   }
 });
 
+test("default saved-job plans separate a lost reply from a fresh trial", () => {
+  const local = choose({ ...HOSTED, sharedPrivateDisk: true });
+  const database = choose({ ...HOSTED, data: "sensitive" });
+  for (const decision of [local, database]) {
+    assert.match(decision.nextCheck, /^If a save is uncertain, skip setup and do not resubmit.*owner, ID and input.*original store and stop.*For a new trial with approval/);
+    assert.doesNotMatch(decision.reason, /Save the request/);
+  }
+  assert.match(local.reason, /same machine.*persistent local disk/);
+  assert.match(local.nextCheck, /stop the app.*one result under the original ID/);
+  assert.equal(local.guide, GUIDE + "where-will-the-worker-run");
+  assert.match(database.nextCheck, /local test database.*only the owner/);
+});
+
 test("live queries get a conditional next step before the sample orders preview", () => {
   for (const facts of ALL) {
     const decision = choose(facts);

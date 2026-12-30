@@ -32,6 +32,24 @@ const comparison = {
   match: "Expect mode local, matchesSavedResult true and job measure. Stop here. Hosting or uploading needs separate approval.",
 };
 
+export const savedBills = {
+  existingJob: "Already tried saving? Skip setup and never repeat a save to check. Confirm the original owner, ID and input in the original app. " +
+    "For this trial only, keep saved-report-demo/ and run node installed.mjs confirm in the original saved-bills folder. Stop on errors.",
+  before: "For a new synthetic trial, ask permission to download, install and start one synthetic request in an empty private folder. Stop on errors. " +
+    "Use macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.",
+  review: "Download saved-bills.zip from https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14 " +
+    "and verify SHA-256 36649b7189defec49ca263d57c135687bb0d6d735d507f70f2ee0be7d8003d56 before extracting. " +
+    "Open saved-bills and review installed.mjs and package-lock.json. Only installation needs npm access.",
+  setup: "npm ci --workspaces=false --ignore-scripts --no-audit --no-fund",
+  save: "node installed.mjs start",
+  reopen: "Expect pending. Even if the reply is lost, reopen the same folder and check first.",
+  confirm: "node installed.mjs confirm",
+  pending: "Skip pickup if succeeded. Only for pending with now=2, review query.mts, schema.sql and queue.mjs under saved-report-demo/postgres-worker/server/. Get approval for one worker pass. Run one command at a time.",
+  run: "node installed.mjs work",
+  expected: "Run node installed.mjs confirm again. Expect succeeded with saved=2 and now=2. The README shows how a later payment changes only the fresh count.",
+  limits: "This single-user PGlite trial uses local disk. Keep customer data out. Your app and worker still need the same PostgreSQL primary.",
+};
+
 const databasePreview = {
   existingJob: "Check for an existing job first. If you already tried saving one, skip setup. " +
     "Confirm the original ID and input in the original worker's database under the original owner.",
@@ -62,6 +80,25 @@ export const nextReport = {
 
 const examplesRepo = "https://github.com/primitivesystemsdev/examples/blob/main/examples";
 const latencyWorker = action => `node ../my-report/first-job/worker.mjs ${action} < ../my-report/sample.json`;
+
+export const fastifyReport = {
+  existingJob: "If a save may have succeeded, skip setup and never save again to check. " +
+    "Use the original app, owner and approved snapshot. For this trial only, check build-1 in the original app directory with unchanged sizes.json.",
+  check: "node approved.mjs check",
+  before: "For a new synthetic trial, ask permission to create files, download packages and run local code. " +
+    "Follow the approved build setup below with @primitivesystemsdev/first-worker@0.77.0. " +
+    "The app imports @primitivesystemsdev/first-worker/fastify. Keep the app and worker on one private persistent disk.",
+  guide: `${examplesRepo}/fastify-report/README.md#save-an-approved-build-report`,
+  review: "No checkout? Get approved-build.zip and SHA256SUMS from https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce and verify the ZIP. " +
+    "Follow the extracted README through setup. Review approved.mjs and the generated worker. Save once with approval. " +
+    "The trial uses app.inject on /builds/report without opening a port. It ignores the POST reply and checks with GET.",
+  save: "node approved.mjs save",
+  pending: "Check first after any interruption. Stop on errors or uncertain status. Skip pickup if succeeded. " +
+    "Only if pending, with approval and no active worker, run once from the same app directory.",
+  run: "node first-job/worker.mjs work-checked build-1 < sizes.json",
+  expected: "Check again with node approved.mjs check. Expect succeeded, deltaBytes 800, other_viewer_denied and revoked_during_read_denied. " +
+    "The trial simulates sessions. A real app must verify ownership on every lookup and approval and CSRF on save.",
+};
 
 // First SvelteKit latency report. Recovery comes before setup in both plans.
 export const svelteReports = {

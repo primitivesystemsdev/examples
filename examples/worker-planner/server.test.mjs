@@ -168,6 +168,8 @@ test("placement uses only declared facts and is identical with and without UI su
       assert.doesNotMatch(JSON.stringify(tool._meta ?? {}), /ui/); // No view is attached.
       assert.equal(tool.inputSchema.additionalProperties, false);
       assert.deepEqual(tool.inputSchema.required.toSorted(), Object.keys(facts).toSorted());
+      assert.match(tool.description, /slow report or export.*request times out.*tab closes/);
+      assert.match(tool.description, /save may have succeeded.*stop and check the original request.*Do not send IDs or payloads/);
       const disk = tool.inputSchema.properties.sharedPrivateDisk.description;
       assert.match(disk, /private directory/);
       assert.match(disk, /both write/);
@@ -273,7 +275,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -309,6 +311,100 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
         assert.ok(text.indexOf(nextReport.recovery) < text.indexOf(plan));
         assert.equal(text.split("npx ").length, 2);
         assert.doesNotMatch(text, /--init|--submit|--deploy|--upload|DATABASE_URL|saveOnce/);
+      }
+    });
+  }
+});
+
+test("only an explicit, fitting PostgreSQL bills request gets the saved trial", { timeout: 60_000 }, async () => {
+  const exampleFor = "postgres_bills";
+  const input = { ...facts, calculation: "other" };
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const args = { ...input, exampleFor };
+      for (const extra of [{ includeExample: false }, { includeExample: true }, { owner: "alice" }]) {
+        await expectRefused(client, { ...args, ...extra }, placementName);
+      }
+      const reply = await client.callTool({ name: placementName, arguments: args });
+      assert.ok(!reply.isError);
+      const { example, path, reason, nextCheck, guide } = reply.structuredContent;
+      assert.equal(path, "database_queue");
+      assert.match(nextCheck, /check the original request and stop/);
+      assert.match(example.existingJob, /Skip setup.*node installed\.mjs confirm.*original saved-bills/);
+      assert.match(example.before, /ask permission.*empty private folder/);
+      assert.match(example.review, /saved-bills\.zip.*releases\/tag\/saved-bills-8430bb14 .*36649b7189defec49ca263d57c135687bb0d6d735d507f70f2ee0be7d8003d56/);
+      assert.equal(example.setup, "npm ci --workspaces=false --ignore-scripts --no-audit --no-fund");
+      assert.equal(example.save, "node installed.mjs start");
+      assert.equal(example.confirm, "node installed.mjs confirm");
+      assert.match(example.pending, /pending with now=2.*approval/);
+      assert.equal(example.run, "node installed.mjs work");
+      assert.match(example.limits, /single-user PGlite.*same PostgreSQL primary/);
+      const text = [reason, nextCheck, guide, "", ...Object.values(example)].join("\n");
+      assert.deepEqual(reply.content, [{ type: "text", text }]);
+      assert.ok(text.indexOf(example.confirm) < text.indexOf(example.setup));
+      assert.ok(text.indexOf(example.pending) < text.indexOf(example.run));
+
+      for (const [change, other] of [
+        [{ existingQueueMeetsDeadline: true }, "existing_queue"], [{ sharedPrivateDisk: true }, "local_worker"],
+        [{ mayRunInRequest: true }, "inline"], [{ mayRunInBrowser: true }, "browser"],
+        [{ calculation: "standalone_typescript" }, "compare_hosted"],
+        ...[{ data: "sensitive" }, { data: "unknown" }, { jobSize: "unknown" }, { jobSize: "large" }]
+          .map(change => [change, "database_queue"]),
+      ]) {
+        const outside = { ...input, ...change };
+        assert.deepEqual(await expectPlacement(client, { ...outside, exampleFor }, other),
+          await expectPlacement(client, outside, other));
+      }
+    });
+  }
+});
+
+test("Fastify approved reports require an explicit local fit and recover before saving", { timeout: 60_000 }, async () => {
+  const exampleFor = "fastify_approved";
+  const local = { ...facts, sharedPrivateDisk: true };
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const tool = tools.find(tool => tool.name === placementName);
+      assert.match(tool.description, /Fastify/);
+      assert.equal(tool.outputSchema.properties.fastifyReport.additionalProperties, false);
+      assert.ok(!tool.outputSchema.required.includes("fastifyReport"));
+      const args = { ...local, exampleFor };
+      for (const extra of [{ includeExample: false }, { includeExample: true }, { id: "build-1" }]) {
+        await expectRefused(client, { ...args, ...extra }, placementName);
+      }
+
+      const reply = await client.callTool({ name: placementName, arguments: args });
+      assert.ok(!reply.isError);
+      const { fastifyReport: report, reason, nextCheck, guide, path } = reply.structuredContent;
+      assert.equal(path, "local_worker");
+      assert.match(nextCheck, /check.*stop/i);
+      assert.equal(Object.keys(report)[0], "existingJob");
+      assert.match(report.existingJob, /skip setup.*never save again.*original app/);
+      assert.equal(report.check, "node approved.mjs check");
+      assert.ok(report.review.includes("https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce"));
+      assert.match(report.before, /ask permission.*first-worker@0\.77\.0.*first-worker\/fastify/);
+      assert.equal(report.guide, "https://github.com/primitivesystemsdev/examples/blob/main/examples/fastify-report/README.md#save-an-approved-build-report");
+      assert.equal(report.save, "node approved.mjs save");
+      assert.match(report.pending, /Skip pickup if succeeded.*pending.*approval.*no active worker/);
+      assert.equal(report.run, "node first-job/worker.mjs work-checked build-1 < sizes.json");
+      assert.match(report.expected, /deltaBytes 800.*other_viewer_denied.*revoked_during_read_denied/);
+      const text = [reason, nextCheck, guide, "", ...Object.values(report)].join("\n");
+      assert.deepEqual(reply.content, [{ type: "text", text }]);
+      assert.ok(text.indexOf(report.check) < text.indexOf(report.before) && text.indexOf(report.before) < text.indexOf(report.save));
+      assert.doesNotMatch(text, /--init|--deploy|--submit|--upload/);
+
+      for (const [change, other] of placements) {
+        if (other === "local_worker") continue;
+        const input = { ...facts, ...change };
+        assert.deepEqual(await expectPlacement(client, { ...input, exampleFor }, other),
+          await expectPlacement(client, input, other));
+      }
+      const plain = await expectPlacement(client, local, "local_worker");
+      assert.equal(guide, plain.structuredContent.guide);
+      for (const change of [{ calculation: "other" }, { data: "unknown" }, { data: "sensitive" },
+        { jobSize: "large" }, { jobSize: "unknown" }]) {
+        assert.deepEqual(await expectPlacement(client, { ...args, ...change }, "local_worker"), plain);
       }
     });
   }

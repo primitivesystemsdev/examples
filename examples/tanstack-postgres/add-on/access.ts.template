@@ -1,0 +1,14 @@
+import type { BillsAccess } from "./bills.server";
+
+// Supply all three from the server. See bills-check/README.md before enabling the routes.
+export const billsAccess: BillsAccess = {
+  origin: "https://configure.invalid",
+  pool: {
+    async query() {
+      throw new Error("Connect the app's PostgreSQL pool first.");
+    },
+  },
+  async authorize() {
+    return null;
+  },
+};

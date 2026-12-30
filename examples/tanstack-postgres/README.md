@@ -2,6 +2,8 @@
 
 Your React app needs a month-end report that outlives the request. Save the request in PostgreSQL, return 202 and let a separate Node process read the orders. The customer can close the tab. If an existing queue handles this job, keep it.
 
+**Starting from a blank app?** [Try the bills add-on](add-on/README.md). It includes two server routes, a check button and a local database exercise. Save once, miss the reply and check the count after a payment.
+
 **Using your own SQL?** [Check overdue bills after closing the tab](#check-overdue-bills-in-tanstack-start). Use the original query worker if a request might have saved.
 
 **Already sent the monthly report?** Keep its database and URL. As the original user, call `await orderReport(id, month).confirm()` with the saved values. This reads without submitting. Skip setup.
@@ -126,6 +128,8 @@ For live orders, adapt [the owner-filtered query](../postgres-worker/report.mts)
 ## Check overdue bills in TanStack Start
 
 **Already started the report?** Reopen the statement and choose **Check overdue bills**. Keep the original worker, schema and PostgreSQL primary. The monthly `--tanstack` example uses another queue.
+
+**Creating a blank React Start app?** [Generate the routes, button and worker together](add-on/README.md). Try a lost reply in memory before connecting PostgreSQL. Skip the manual setup below.
 
 For a new report, [save the overdue bills query](../postgres-report/README.md#try-a-query) as `bills.mts` in a fresh private folder. With npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x, run this there.
 

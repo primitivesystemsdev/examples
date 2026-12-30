@@ -10,6 +10,11 @@ npm 11. Use a private folder on a local disk. It only needs synthetic data.
 generates the query and queue code. [PGlite](https://pglite.dev/) keeps the
 request, bills and result on disk between commands.
 
+**No checkout?** [Download the five files together](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14).
+Verify the ZIP against the release checksum, extract it and open a terminal
+in `saved-bills/`. If you've already submitted a request, [check the
+original directory](#check-what-survived) before trying anything new.
+
 ## Save the request
 
 In this directory, review [the script](installed.mjs) and [the lockfile](package-lock.json).

@@ -5,6 +5,8 @@ If a download stops after the first 1,000 rows, finish it from the saved
 parts even if someone has corrected the readings since. Keep a simple
 query in the request when it already finishes in time.
 
+[Try the interruption in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) with synthetic data, or [download the worker and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) to run it on PostgreSQL.
+
 ## Try a lost response
 
 Use Python 3.11+ with SQLite support, `uv` and a **disposable PostgreSQL database**

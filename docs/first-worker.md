@@ -370,7 +370,7 @@ Using FastAPI BackgroundTasks? [Move the restart point in your browser](https://
 
 **Does your report start with an upload?** [Check a small invoice CSV in FastAPI](../python/first_worker/README.md#check-an-invoice-upload-before-queuing-it). A file can stop after a valid row and still omit an invoice.
 
-**Does the CSV come from PostgreSQL?** [Resume a FastAPI export](../python/postgres_reports/readings/README.md) after 1,000 rows. Change the readings, then recover the original last row. The worker uses your database.
+**Does the CSV come from PostgreSQL?** [Try a dropped download in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/). The live reading changes after 1,000 rows. Can you still get the original last row? [Run the FastAPI worker](../python/postgres_reports/readings/README.md) on a disposable database.
 
 **Need a download after the tab closes?** [Let the signed-in owner download a CSV](../python/first_worker/README.md#download-a-saved-invoice-csv) or [save an invoice PDF](../python/first_worker/README.md#download-a-saved-invoice-pdf) after FastAPI restarts. The sample payment of 125 cents takes at least two invoices to match.
 

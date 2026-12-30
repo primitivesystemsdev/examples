@@ -37,10 +37,10 @@ try {
     copy(url, path);
   }
 
-  // Stage the four files from Worker Planner 1.4.0 before packing (see examples.yml).
+  // Stage the four files from Worker Planner 1.5.0 before packing (see examples.yml).
   // Reject stale local builds. Never download or rebuild the server here.
   const planner = {
-    "server.mjs": "399a271c8bcb76d996a3432f3a8826d371fb24589d8f95abef02ba58ac5ccd5b",
+    "server.mjs": "97b0d73c750aa441f52a0a402338130a68605995fcb54561f3a3a42fcf15de03",
     "comparison.html": "8efa83a9b635672a7c528496cdf98aa5a51f3236d5cd867e41b2f34ebb115a00",
     "THIRD-PARTY-NOTICES.txt": "ab6ac8a43c3646a94dd56315cd76bbfb950a0b6a53201791eae5b626c80a6202",
     "LICENSE": "e50040d3e65743d8190ef804b93462ebbc8759d954a616d8d5dc54b27e5f6f7c"
@@ -48,7 +48,7 @@ try {
   for (const [name, digest] of Object.entries(planner)) {
     const path = join(stage, "examples/worker-planner/dist", name);
     if (hash("sha256", readFileSync(path)) !== digest) {
-      throw new Error("Expected Worker Planner 1.4.0 release bytes for " + name);
+      throw new Error("Expected Worker Planner 1.5.0 release bytes for " + name);
     }
   }
 

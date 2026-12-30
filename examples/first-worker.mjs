@@ -1235,7 +1235,14 @@ If you installed the npm package, reinstall it.`);
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    if (postgres && (appReport || bills)) {
+    // Reopening a generated sample in an editor makes it the new working directory.
+    const markers = example ? ["report.mts", "route.md", "openapi.json"] : ["forecast.ts", "route-demo.mjs"];
+    if ((example || forecast) &&
+        ["first-job", "sample.json", ...markers].every(name => lstatSync(name, { throwIfNoEntry: false }))) {
+      console.error("This looks like the sample app. A nested copy starts a separate queue. " +
+        "Do not resubmit. For a CLI save, use confirm on the original trusted worker with the same ID and input bytes.");
+      process.exitCode = 1;
+    } else if (postgres && (appReport || bills)) {
       const { installBills, installReport } = await import("./postgres-report/install.mjs");
       if (bills) installBills();
       else installReport(args[3]);

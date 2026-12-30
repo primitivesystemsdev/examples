@@ -14,6 +14,8 @@ const templates = Object.freeze(Object.fromEntries(
 ));
 
 const script = fileURLToPath(new URL("./plan-route.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
+const jsonArgs = ["--plan-next-report", "--json"];
 
 // A trailing slash makes a folder. Files are unreadable where the platform supports it.
 function fixture(t, paths, link) {
@@ -55,22 +57,43 @@ function fit(root, input = templates) {
   }
 }
 
-function launch(root, args = []) {
-  const result = spawnSync(process.execPath, [script, ...args], {
-    cwd: root, encoding: "utf8", env: {}, timeout: 10000,
+function launch(root, args = [], entry = script, env = {}) {
+  const result = spawnSync(process.execPath, [entry, ...args], {
+    cwd: root, encoding: "utf8", env, timeout: 10000,
   });
   assert.ifError(result.error);
-  for (const secret of [basename(root), dirname(script)]) {
+  for (const secret of [basename(root), dirname(entry)]) {
     assert.ok(!(result.stdout + result.stderr).includes(secret), "output contains a local path");
   }
   return result;
 }
 
-function run(root, args) {
+function run(root, args, entry, env) {
   const before = snapshot(root);
-  const result = launch(root, args);
+  const result = launch(root, args, entry, env);
   assert.deepEqual(snapshot(root), before);
   return result;
+}
+
+function readRecord(result, status) {
+  assert.equal(result.stderr, "");
+  assert.equal(result.status, status);
+  assert.match(result.stdout, /^[^\n]+\n$/);
+  return JSON.parse(result.stdout);
+}
+
+const held = {
+  stop: true,
+  setupAuthorized: false,
+  recovery: "Keep any original worker, database and report path. " +
+    "After a lost reply, confirm the saved request there and do not submit again.",
+};
+
+function refusedRecord(code, message) {
+  return {
+    schemaVersion: 1, ok: false, code: `REFUSED_${code}`, message,
+    layout: null, workerStatus: "unknown", nextStep: "REVIEW_BY_HAND", ...held,
+  };
 }
 
 function assertRefused(result, code) {
@@ -136,6 +159,41 @@ for (const expected of plans) {
     assert.match(result.stdout, /Names only/);
     assert.match(result.stdout, /Keep the original path and database/);
     assert.equal(run(root).stdout, result.stdout);
+  });
+
+  test(`prints one JSON record for ${expected.name}`, (t) => {
+    const root = fixture(t, ["package.json", ...expected.paths]);
+    const parent = posix.dirname(expected.route);
+    const toLib = posix.relative(parent, expected.lib);
+    const toWorker = posix.relative(parent, "postgres-worker");
+    const moved = expected.mount === "/api/reports";
+    const app = expected.lib === "lib" ? "app" : "src/app";
+    const result = run(root, jsonArgs, cli);
+    assert.deepEqual(readRecord(result, 0), {
+      schemaVersion: 1, ok: true, code: expected.code, layout: app,
+      workerStatus: "missing", nextStep: "REVIEW_BEFORE_SETUP",
+      route: expected.route, panel: `${app}/NovemberReport.tsx`, client: `${expected.lib}/order-report.ts`,
+      access: `${expected.lib}/report-access.ts`, reportPath: expected.mount,
+      routeImports: [
+        `import { authorizedReportOwner, pool, reportOrigin } from "${toLib}/report-access";`,
+        `import { handleReportRequest } from "${toWorker}/server/route.mjs";`,
+        ...(moved ? [`import { reportPath } from "${toLib}/order-report";`] : []),
+      ],
+      passReportPath: moved,
+      review: [
+        "The report app and worker must use the same PostgreSQL primary and access checks.",
+        "Check basePath, trailingSlash, pageExtensions, redirects, rewrites and middleware or proxy.",
+        ...(moved ? ["Stop if the client does not export reportPath."] : []),
+      ],
+      ...held,
+    });
+    assert.equal(run(root, ["--json"]).stdout, result.stdout);
+    assert.equal(run(root, jsonArgs, cli).stdout, result.stdout);
+
+    const text = run(root, ["--plan-next-report"], cli);
+    assert.equal(text.status, 0);
+    assert.equal(text.stderr, "");
+    assert.equal(text.stdout, run(root).stdout);
   });
 
   test(`fits inactive templates for ${expected.name}`, (t) => {
@@ -214,6 +272,11 @@ test("keeps an existing worker but refuses to fit a new one", (t) => {
   });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^Worker {2}postgres-worker\/ \(found, review and keep it\)$/m);
+  const record = readRecord(run(root, jsonArgs, cli), 0);
+  assert.equal(record.code, "PLAN_REPORTS");
+  assert.equal(record.workerStatus, "existing");
+  assert.equal(record.nextStep, "REVIEW_EXISTING_WORKER");
+  assert.equal(record.setupAuthorized, false);
 });
 
 test("ignores a catch-all under api when /reports is free", (t) => {
@@ -283,8 +346,47 @@ for (const [name, code, paths, link, packageRoot = true] of refusals) {
     assert.deepEqual(fit(root), { ok: false, message: result.stderr.split("\n").slice(0, 2).join("\n") });
     assertRefused(result, code);
     assert.ok(!result.stderr.includes("private-name"));
+    const json = run(root, jsonArgs, cli);
+    assert.deepEqual(readRecord(json, 2), refusedRecord(code, result.stderr.split("\n")[1]));
+    assert.ok(!json.stdout.includes("private-name"));
+    const text = run(root, ["--plan-next-report"], cli);
+    assertRefused(text, code);
+    assert.equal(text.stderr, result.stderr);
   });
 }
+
+test("refuses reversed, repeated and mixed plan flags before checking the layout", (t) => {
+  const root = fixture(t, []);
+  for (const args of [
+    ["--json", "--plan-next-report"],
+    ["--plan-next-report", "--plan-next-report"],
+    [...jsonArgs, "--json"],
+    [...jsonArgs, "--plan-next-report"],
+    ["--plan-next-report", "--separate-state"],
+    [...jsonArgs, "--separate-state"],
+    [...jsonArgs, "--separate-state", "--separate-state"],
+    ["--separate-state", ...jsonArgs],
+    ["--plan-next-report", "--separate-state", "--json"],
+    [...jsonArgs, "--fit-app"],
+    [...jsonArgs, "private-argument"],
+    ["--init", "--postgres", "--nextjs", "--fit-app", ...jsonArgs],
+    ["--try-function", "./report.ts#build", "--run-trusted", "--timing", ...jsonArgs],
+  ]) {
+    const result = run(root, args, cli);
+    assertRefused(result, "USAGE");
+    assert.equal(result.stderr, "REFUSED_USAGE\nRun --plan-next-report from your Next.js package root. Only --json may follow it.\n");
+  }
+  assertRefused(run(root, ["--json", "--json"]), "USAGE");
+});
+
+test("reports a changed npm directory in both plan modes", (t) => {
+  const root = fixture(t, ["package.json", "app/"]);
+  const env = { npm_lifecycle_event: "npx", INIT_CWD: tmpdir() };
+  assert.deepEqual(readRecord(run(root, jsonArgs, cli, env), 2), refusedRecord(
+    "WORKSPACE", "npm changed directories. Use the app package root with workspaces disabled.",
+  ));
+  assertRefused(run(root, ["--plan-next-report"], cli, env), "WORKSPACE");
+});
 
 test("refuses arguments without repeating them", (t) => {
   const result = run(fixture(t, ["package.json", "app/"]), ["private-argument"]);
@@ -302,6 +404,8 @@ test("does not name an unreadable route group", {
     const result = launch(root);
     assertRefused(result, "UNREADABLE");
     assert.ok(!result.stderr.includes("private-name"));
+    assert.deepEqual(readRecord(launch(root, jsonArgs, cli), 2),
+      refusedRecord("UNREADABLE", "Could not inspect a route group."));
   } finally {
     chmodSync(dir, 0o755);
   }
@@ -315,6 +419,8 @@ test("refuses an unreadable app folder", {
   chmodSync(app, 0);
   try {
     assertRefused(launch(root), "UNREADABLE");
+    assert.deepEqual(readRecord(launch(root, jsonArgs, cli), 2),
+      refusedRecord("UNREADABLE", "Could not list app."));
   } finally {
     chmodSync(app, 0o755);
   }

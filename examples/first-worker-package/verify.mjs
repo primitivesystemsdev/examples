@@ -256,15 +256,46 @@ try {
     assert.ok(output.includes("src/app/api/reports/[[...path]]/route.ts"));
     assert.ok(output.includes("../../../../../postgres-worker/server/route.mjs"));
     assert.deepEqual(snapshot(), original);
+    // Match the listed fields exactly, allow others and require an unchanged app.
+    const planJson = (status, expected) => {
+      const before = snapshot();
+      const planned = spawnSync(bin, ["--plan-next-report", "--json"], options);
+      assert.equal(planned.status, status, planned.stderr);
+      assert.equal(planned.stderr, "");
+      assert.match(planned.stdout, /^\{.*\}\n$/);
+      const record = JSON.parse(planned.stdout);
+      assert.deepEqual(record, {
+        ...record, ok: status === 0, schemaVersion: 1, stop: true, setupAuthorized: false, ...expected,
+      });
+      assert.deepEqual(snapshot(), before);
+      return { record, stdout: planned.stdout };
+    };
+    const names = {
+      code: "PLAN_API_REPORTS", layout: "src/app",
+      route: "src/app/api/reports/[[...path]]/route.ts", panel: "src/app/NovemberReport.tsx",
+      client: "src/lib/order-report.ts", access: "src/lib/report-access.ts",
+      reportPath: "/api/reports", passReportPath: true,
+      routeImports: [
+        'import { authorizedReportOwner, pool, reportOrigin } from "../../../../lib/report-access";',
+        'import { handleReportRequest } from "../../../../../postgres-worker/server/route.mjs";',
+        'import { reportPath } from "../../../../lib/order-report";',
+      ],
+    };
+    const planMissing = () => planJson(0, { ...names, workerStatus: "missing", nextStep: "REVIEW_BEFORE_SETUP" });
+    const firstPlan = planMissing();
+    assert(Array.isArray(firstPlan.record.review));
+    assert.equal(planMissing().stdout, firstPlan.stdout);
 
     const fit = ["--init", "--postgres", "--nextjs", "--fit-app"];
     const readme = readFileSync(join(installedRoot, "README.md"), "utf8");
     const command = `npx --workspaces=false --ignore-scripts --yes ${pkg.name}@${pkg.version}`;
     assert(readme.includes(`\n${command} ${fit.join(" ")}\n`), "Missing fitted setup in the installed README");
+    assert(readme.includes(`\n${command} --plan-next-report --json\n`), "Missing JSON route plan in the installed README");
     const init = () => execFileSync(bin, fit, options);
     const worker = join(app, "postgres-worker");
     assert(init().includes("route.ts.template -> src/app/api/reports/[[...path]]/route.ts"));
     assert.deepEqual(snapshot().filter(([path]) => path !== worker && !path.startsWith(worker + "/")), original);
+    planJson(0, { ...names, workerStatus: "existing", nextStep: "REVIEW_EXISTING_WORKER" });
     const template = name => join(worker, "nextjs", name + ".template");
     const route = readFileSync(template("route.ts"), "utf8");
     assert(route.includes('from "../../../../lib/report-access"'));
@@ -278,6 +309,12 @@ try {
     const edited = snapshot();
     assert.throws(init, error => error.status === 2 && error.stderr.toString().startsWith("REFUSED_WORKER_EXISTS\n"));
     assert.deepEqual(snapshot(), edited);
+
+    // An empty folder at the planned route is enough to refuse. Keep this last.
+    mkdirSync(join(app, "src/app/api/reports"), { recursive: true });
+    planJson(2, {
+      code: "REFUSED_OCCUPIED", layout: null, workerStatus: "unknown", nextStep: "REVIEW_BY_HAND",
+    });
   }
   const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
   assert.equal(placementDemo.path, "local_worker");

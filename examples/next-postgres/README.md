@@ -14,7 +14,7 @@ For a longer calculation over fixed rows, start with [the 15-minute report](#run
 
 Use an existing Next.js 16 TypeScript app with `app/` or `src/app/` and the Node.js runtime (24.24+ on 24.x or 26.15.1+ on 26.x). Reserve the whole `/reports` subtree by default. This [optional catch-all](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) assumes no base path, rewrites or trailing slash. Check for conflicts before copying anything.
 
-In a workspace, the app root is the package containing Next.js, such as `apps/web`. Run the steps there. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
+In a workspace, choose the package that serves the signed-in page where you’ll add the report button. For `apps/app/app/(authenticated)/page.tsx`, run `cd apps/app` from the workspace root. A separate `apps/api` package can pass the same route check. If both `app/` and `src/app/` exist, stop and check which pages Next.js uses before adding files.
 
 **New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup.
 

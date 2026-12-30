@@ -156,6 +156,8 @@ For new workers, use [first-worker 0.71.0](examples/first-worker-package/README.
 
 [Find the setup and recovery steps](WORKER-EXAMPLES.md#frameworks-and-tools) for SvelteKit, Expo Router, Nuxt, Astro, Next.js, Netlify, Mastra and shadcn MCP.
 
+For a SvelteKit report on a host without persistent storage, [try a lost reply](examples/sveltekit-hosted-report/README.md#try-a-lost-reply) with simulated responses. A signed-in user can check an existing request without run access. Keep the approval task separate. For a prior attempt [check the original ID](examples/sveltekit-hosted-report/README.md#read-the-reply).
+
 ## Compare before hosting
 
 A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) deploys separately. Python stays in the app. Next.js authenticates the user, reads data and stores the run ID with its owner. Limit input to 256 KiB of non-sensitive JSON and keep output private. Each attempt has up to an hour, pure JavaScript dependencies and no internet.

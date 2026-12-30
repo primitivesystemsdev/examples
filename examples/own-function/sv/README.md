@@ -5,6 +5,10 @@ or [add the page to an existing app](#use-your-own-report). Save one
 request at `/my-report`, stop the app and finish the job from the terminal.
 After a restart, check the result or [download a CSV](#download-a-saved-csv).
 
+**Deploying without a persistent disk?** Keep this local queue for development.
+[Check a hosted latency report](../../sveltekit-hosted-report/README.md)
+from a signed-in SvelteKit page using PostgreSQL and a read-only key.
+
 For a large invoice file, [save a CSV import](#import-an-invoice-csv) and
 check which batches committed after closing the app.
 

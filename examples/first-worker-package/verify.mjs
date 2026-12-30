@@ -213,6 +213,15 @@ try {
     assert.deepEqual(monthly, example);
     assert.equal(customQuery.setup, example.setup + " --report './bills.mts#buildReport'");
     assert.equal(customQuery.check, "node postgres-worker/server/report.mjs");
+    const next = await tools.get("primitive_choose_worker").execute({
+      ...facts, calculation: "other", jobSize: "unknown", exampleFor: "nextjs_monthly",
+    }, call);
+    const { example: report } = JSON.parse(next.content);
+    const prefix = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0";
+    assert.equal(report.plan, prefix + " --plan-next-report");
+    assert.equal(report.missing.setup, prefix + " --init --postgres --nextjs --fit-app");
+    assert.equal(report.missing.test, example.test);
+    assert.deepEqual(next.content.match(/--init/g), ["--init"]);
     await dispose();
     assert.equal(tools.size, 0);
   `);

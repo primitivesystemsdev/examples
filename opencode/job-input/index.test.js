@@ -245,7 +245,7 @@ const facts = {
   data: "non_sensitive",
 };
 
-test("the worker chooser requires seven facts and has one optional example flag", async (t) => {
+test("the worker chooser requires seven facts and offers two mutually exclusive example choices", async (t) => {
   const { chooser } = await fixture(t);
   const { properties, ...shape } = chooser.input;
   assert.deepEqual(chooser.options, { codemode: false });
@@ -265,6 +265,7 @@ test("the worker chooser requires seven facts and has one optional example flag"
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
+    exampleFor: { type: "string", enum: ["nextjs_monthly"] },
   });
 });
 
@@ -370,12 +371,45 @@ test("offers a separate custom query only for a database worker that could use o
   }
 });
 
+test("offers only a fitted Next.js plan for an eligible monthly report", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const monthly = { ...facts, calculation: "other", jobSize: "unknown", data: "sensitive" };
+  const select = async (input) =>
+    (await chooser.execute({ ...input, exampleFor: "nextjs_monthly" }, call)).content;
+  const content = await select(monthly);
+  const { path, nextCheck, example } = JSON.parse(content);
+  assert.equal(path, "database_queue");
+  assert.match(nextCheck, /recovery only.*stop before setup/);
+  assert.match(example.recovery, /original route and database.*confirm\(\).*Check report.*Never resubmit/);
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0";
+  assert.equal(example.plan, cli + " --plan-next-report");
+  assert.deepEqual(example.routes, { PLAN_REPORTS: "/reports", PLAN_API_REPORTS: "/api/reports" });
+  assert.match(example.refused, /REFUSED_.*exit 2.*stop/);
+  assert.match(example.found, /keep the existing worker and skip setup/);
+  assert.match(example.missing.before, /Worker line says missing.*Ask separately/);
+  assert.equal(example.missing.setup, cli + " --init --postgres --nextjs --fit-app");
+  assert.equal(example.missing.test, "node --test postgres-worker/server/route.test.mjs");
+  assert.deepEqual(content.match(/--init/g), ["--init"]);
+  assert.doesNotMatch(content, /customQuery|--report |0\.61\.5|--submit|input-check-/);
+  assert.equal(await select({ ...monthly, jobSize: "small" }), content);
+
+  for (const other of [
+    facts, { ...monthly, existingQueueMeetsDeadline: true }, { ...monthly, mayRunInRequest: true },
+    { ...monthly, sharedPrivateDisk: true }, { ...monthly, mayRunInBrowser: true },
+    { ...monthly, jobSize: "large" }, { ...monthly, calculation: "standalone_typescript" },
+  ]) assert.equal(await select(other), JSON.stringify(choose(other)));
+});
+
 test("the worker chooser hides invalid input and respects cancellation", async (t) => {
   const { call, chooser } = await fixture(t);
   const { content: invalid } = await chooser.execute({}, call);
   assert.match(invalid, /^Invalid input\./);
   assert.doesNotMatch(invalid, /private|hidden/);
   const { data, ...missing } = facts;
+  let selectorReads = 0;
   for (const input of [
     undefined, null, [], "hidden", missing,
     { ...facts, private: "hidden" },
@@ -383,10 +417,19 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...facts, mayRunInRequest: "true" },
     { ...missing, get data() { throw new Error("hidden"); } },
     { ...facts, includeExample: "true" },
+    { ...facts, exampleFor: "hidden" },
+    { ...facts, exampleFor: true },
+    { ...facts, exampleFor: "nextjs_monthly", includeExample: false },
+    { ...facts, exampleFor: "nextjs_monthly", includeExample: true },
+    { ...facts, exampleFor: "nextjs_monthly", private: "hidden" },
+    { ...missing, exampleFor: "nextjs_monthly" },
+    Object.defineProperty({ ...facts }, "exampleFor", { value: "nextjs_monthly" }),
+    { ...facts, get exampleFor() { selectorReads++; return "nextjs_monthly"; } },
     { ...facts, includeExample: true, private: "hidden" },
     { ...facts, get includeExample() { throw new Error("hidden"); } },
     { ...missing, includeExample: true, get data() { throw new Error("hidden"); } },
   ]) assert.equal((await chooser.execute(input, call)).content, invalid);
+  assert.equal(selectorReads, 0);
 
   const signal = AbortSignal.abort(new Error("stopped"));
   await assert.rejects(chooser.execute(facts, { ...call, signal }), /stopped/);
@@ -430,7 +473,7 @@ test("the trial guide needs only a step and shows a launch only for explicit rev
   });
   assert.equal(recovery.stderr, "Saved the verified CSV in the current directory.");
   const trial = await read("inspect_terminal");
-  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
+  assert.equal(trial.local, 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.72.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"');
   assert.match(trial.review, /original approval notes.*Never copy.*If missing, stop/);
   assert.match(trial.expect, /accepted.*unverified.*Never submit/);
   await dispose();

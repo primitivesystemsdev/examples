@@ -51,7 +51,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.3.1");
+  equal(hello.serverInfo.version, "1.4.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -63,6 +63,20 @@ try {
     calculation: "other", jobSize: "large", data: "sensitive",
   });
   equal(placement.path, "local_worker");
+
+  // The standalone OpenCode plugin has its own selector test in verify.mjs.
+  const chooser = tools.find(tool => tool.name === "choose_worker_placement");
+  ok(chooser.inputSchema.properties.exampleFor);
+  const monthly = await call(chooser.name, {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false,
+    mayRunInBrowser: false, sharedPrivateDisk: false,
+    calculation: "other", jobSize: "unknown", data: "sensitive", exampleFor: "nextjs_monthly",
+  });
+  equal(monthly.path, "database_queue");
+  equal(monthly.example, undefined);
+  match(monthly.nextReport.recovery, /orderReport\(id,\s*month\)\.confirm\(\)/);
+  equal(monthly.nextReport.plan, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report");
+  ok(!JSON.stringify(monthly).includes("--init"));
 
   // One worker finishes the second job at 8000 ms. Two finish both on the deadline.
   const sizing = await call("compare_worker_counts", {

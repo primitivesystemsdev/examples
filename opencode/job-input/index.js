@@ -118,31 +118,61 @@ const customQuery = {
   next: "With separate approval for a disposable database, continue at the driver install in postgres-worker/README.md. For your own tables, start separately with your trusted, self-contained .mts file and named export. Authorize each call to server/queue.mjs. This setup does not generate the monthly route.",
 };
 
+// Fixed instructions. Only a separately approved CLI run inspects the app.
+const nextCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0";
+const nextMonthly = {
+  nextCheck: "If a save is uncertain, follow example.recovery only. For a new Next.js 16 monthly orders report, review example.plan and stop before setup. The app and worker will need the same PostgreSQL primary.",
+  guide: "https://github.com/primitivesystemsdev/examples/blob/859ed10bb814b1071062d2d16b69900d30afd35f/examples/next-postgres/README.md#connect-report-access",
+  example: {
+    recovery: "Skip planning and setup. Keep the original route and database. Sign in as the original user in the same account. Use await orderReport(id, month).confirm() with the saved ID and month. In the November demo leave the box unchecked and choose Check report. Never resubmit or paste IDs here.",
+    before: "Use the trusted TypeScript App Router package, such as apps/web. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Ask before running the planner or downloading the CLI. It reads names only and writes no project files.",
+    plan: `${nextCli} --plan-next-report`,
+    routes: { PLAN_REPORTS: "/reports", PLAN_API_REPORTS: "/api/reports" },
+    refused: "On REFUSED_* (exit 2), an error or unfamiliar output, stop. Do not run setup.",
+    found: "If the Worker line says found, keep the existing worker and skip setup even with a route plan.",
+    missing: {
+      before: "Only for a listed plan when the Worker line says missing. Check rewrites, middleware and existing callers. Ask separately for setup and any download. It creates only postgres-worker/ in the same package.",
+      setup: `${nextCli} --init --postgres --nextjs --fit-app`,
+      review: "Stop on errors or changed destinations. Review the inactive templates. Keep the fitted imports and reportPath. Ask before running the test in the same package.",
+      test: postgresExample.test,
+      expected: "Two offline handler tests pass with simulated storage. No route is active and no job was saved. Review the guide before connecting access.",
+    },
+  },
+};
+
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
   try {
     const option = Object.getOwnPropertyDescriptor(input, "includeExample");
-    if (!option) return { input, includeExample: false };
-    if (option.enumerable && typeof option.value === "boolean") {
-      const fields = Object.getOwnPropertyDescriptors(input);
-      delete fields.includeExample;
-      return { input: Object.create(Object.getPrototypeOf(input), fields), includeExample: option.value };
-    }
+    const target = Object.getOwnPropertyDescriptor(input, "exampleFor");
+    if (!option && !target) return { input, includeExample: false };
+    if (option && target) return { input: null };
+    if (option && (!option.enumerable || typeof option.value !== "boolean")) return { input: null };
+    if (target && (!target.enumerable || target.value !== "nextjs_monthly")) return { input: null };
+    const fields = Object.getOwnPropertyDescriptors(input);
+    delete fields.includeExample;
+    delete fields.exampleFor;
+    return {
+      input: Object.create(Object.getPrototypeOf(input), fields),
+      includeExample: option?.value,
+      exampleFor: target?.value,
+    };
   } catch {
     // Let choose return its fixed invalid-input message below.
+    return { input: null };
   }
-  return { input: null };
 }
 
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Set includeExample for a local walkthrough when requested. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Set exampleFor to nextjs_monthly for a requested Next.js orders plan or use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
       ...facts,
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
+      exampleFor: label(["nextjs_monthly"], "Only when asked for a Next.js 16 App Router monthly orders plan. Omit includeExample. Returns instructions only for database_queue, calculation other and small or unknown jobSize. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
     additionalProperties: false,
@@ -155,11 +185,13 @@ const chooseWorker = {
       const result = choose(options.input);
       if (options.includeExample && ["local_worker", "compare_hosted"].includes(result.path))
         result.example = forecastExample(result.path);
-      if (options.includeExample && result.path === "database_queue") {
+      if (result.path === "database_queue" && (options.includeExample || options.exampleFor)) {
         const { calculation, jobSize } = options.input;
-        result.example = calculation === "other" && (jobSize === "small" || jobSize === "unknown")
-          ? { ...postgresExample, customQuery }
-          : postgresExample;
+        const fitsQuery = calculation === "other" && (jobSize === "small" || jobSize === "unknown");
+        if (options.includeExample)
+          result.example = fitsQuery ? { ...postgresExample, customQuery } : postgresExample;
+        else if (fitsQuery)
+          Object.assign(result, nextMonthly);
       }
       return { content: JSON.stringify(result) };
     } catch (error) {
@@ -210,7 +242,7 @@ const trialSteps = {
     before: `Only for the TypeScript terminal helper. Wait for the writer to stop. On macOS or Linux use the same machine and user. Set records locally to the original private directory without links or backups. ${trialRuntime}`,
     approval: "Ask the operator to run this locally outside chat in a trusted directory with the cached CLI. Disable tracing and unset JOBS_API_KEY. Keep paths, IDs, digests and records private.",
     review: "Set reviewSha256 locally to the 64 lowercase hex characters saved in the original approval notes. Never copy it from the folder being checked. If missing, stop and follow the guide’s lost digest steps. A folder alone cannot confirm the review.",
-    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
+    local: 'npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.72.0 --inspect-trial "${records:?}" --expect-review "${reviewSha256:?}"',
     expect: "Only exit 0 and recordedStatus accepted recover a local runId for that review. hostedResult remains unverified. On mismatch, error, prepared or unknown, stop. Never submit again to check.",
     next: "Never drop --expect-review after a mismatch. Only for accepted, get separate approval for the guide’s read step on the same run.",
     guide: trialDocs + "examples/bring-a-job/TERMINAL.md#read-the-original-records",

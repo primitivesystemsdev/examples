@@ -3,6 +3,39 @@
 Counting overdue bills takes 90 seconds. The request ends after ten.
 Can the customer close the tab if there's no queue or shared disk?
 
+## Choose a first monthly Next.js worker
+
+**Already clicked?** [Check the original report][original] with the same
+account, ID and month. Skip planning and setup. If an existing queue meets
+the deadline, keep using it.
+
+For a first 90-second orders report in Next.js 16, use Worker Planner 1.4.0.
+The app and worker will need the same PostgreSQL primary.
+
+1. Use the [unsigned 1.4.0 download][monthly] and its connection steps in
+   a private folder outside the project. If you can't review each MCP call in Cursor, use the offline
+   monthly check there and stop.
+2. Add the printed JSON using the [numbered Cursor steps](#ask-cursor-in-one-trusted-project).
+   Skip the 1.3.1 command and prompt in that section.
+3. Start a new session in that trusted project. Stop unless
+   `choose_worker_placement` lists `exampleFor`, then send this prompt.
+
+```text
+My first monthly orders report takes 90 seconds and needs live rows.
+Call worker_planner's choose_worker_placement once with these facts.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,
+ "mayRunInBrowser":false,"sharedPrivateDisk":false,
+ "calculation":"other","jobSize":"unknown","data":"sensitive",
+ "exampleFor":"nextjs_monthly"}
+Show path, nextReport.recovery, then nextReport.plan.
+Don't read files, run commands or start jobs.
+```
+
+Approve only that tool and those arguments. Expect `database_queue`. Read
+`nextReport.recovery` before `nextReport.plan`, then stop. The plan is a
+command that needs separate approval. Before running it, complete the checks
+under **First monthly orders worker in a Next.js 16 app?** below.
+
 ## Try it before connecting Cursor
 
 Already have 1.3.0? [Run its matching report check][older], then jump to
@@ -112,3 +145,5 @@ To disconnect, remove only the entry you added.
 [query]: ../examples/postgres-report/README.md#use-your-own-tables
 [bills]: ../examples/postgres-report/README.md#try-a-query
 [next]: ../examples/next-postgres/README.md#add-one-app-router-route
+[monthly]: ../examples/worker-planner/README.md#connect-worker-planner-140
+[original]: ../examples/next-postgres/README.md#check-an-existing-report-in-your-app

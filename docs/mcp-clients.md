@@ -600,7 +600,9 @@ In VS Code, open **Chat: Open Customizations**, then **MCP Servers** for the act
 
 ## Gemini CLI
 
-[Install Worker Planner 1.1.0 for a project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project) to choose where a job runs or compare worker counts. Check `/mcp` for both tools. Version 1.0.0 only compares worker counts. Neither version needs the documentation server.
+[Check where Gemini CLI enables Worker Planner 1.4.0](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) before starting a chat. Keep one copy. Run `gemini extensions list` in the project and in folders where it should stay off, including other drives. Check `/mcp` for both tools. The [1.1.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project) supports placement and sizing. Version 1.0.0 only sizes workers. Neither tool needs the documentation server.
+
+**Monthly Next.js orders report?** If you might have saved it, [check the original request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) as the same owner. Otherwise, when `choose_worker_placement` lists `exampleFor`, [try the synthetic monthly call](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#plan-a-monthly-nextjs-report) with `"exampleFor": "nextjs_monthly"` and omit `includeExample`. Expect `database_queue`. Stop at `nextReport.plan` and ask before running it in the app.
 
 To look up job limits and examples on the public documentation server, merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settings.json` for your user. Gemini CLI uses `httpUrl` for streaming HTTP and `url` for SSE. Leave tool approvals enabled.
 

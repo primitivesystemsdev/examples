@@ -24,7 +24,7 @@ Connecting is optional. Choose one setup and review each call. Your model provid
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
-- [Check where Gemini CLI enables the 1.3.1 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/a7d9565cd49f4403f5270513eb21754e3361e351/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [run the offline example](#try-a-90-second-report-before-connecting). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
+- [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
 - [Manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) lists the npm package and desktop bundle separately. Check the version of the one you use.
@@ -60,8 +60,11 @@ Stop on any error. The last command prints `mcpServers` JSON without starting
 a server or changing settings. If your client accepts this format, review the
 `worker-planner-1.4.0/server.mjs` path before configuring one entry. Keep any
 old folder intact. Start a new session and check for `exampleFor` before
-[trying the monthly call](#plan-a-monthly-report-in-nextjs). Use the smoke
-check below only with its matching 1.3.1 download.
+[trying the monthly call](#plan-a-monthly-report-in-nextjs). To print the plan
+without a model, [download and verify the 1.4.0 script](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#try-a-90-second-report-offline)
+beside `worker-planner-1.4.0/`. From the script directory, run
+`node smoke-1.4.0.mjs "$PWD/worker-planner-1.4.0" --monthly mcpb`. Keep the
+[1.3.1 checks](#try-a-90-second-report-before-connecting) with their original download.
 
 ## Use the desktop bundle
 

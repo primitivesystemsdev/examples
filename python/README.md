@@ -16,6 +16,8 @@ First background job in Python? [Run one batch from a ZIP](first_worker/README.m
 
 Already using PostgreSQL? [Resume a FastAPI CSV after the source data changes](postgres_reports/readings/README.md). A separate Python worker saves one day of readings. Each download checks access again.
 
+Starting with Docker? [Save a FastAPI export before starting the worker](postgres_reports/readings/compose/README.md). Restart the API, find the same pending request and verify the CSV. Compose supplies a temporary PostgreSQL database.
+
 With JsWeb, [try losing the reply after HTTP 202](jsweb_receipt/README.md). The callback never runs. A fresh app still finds the report. [Download just the JsWeb example](https://github.com/primitivesystemsdev/examples/releases/tag/jsweb-receipt-3099797e).
 
 Have a saved Node export? [Compare its total with your ledger in Python](../docs/first-worker.md#check-the-november-total-in-python). The read leaves other reports pending.

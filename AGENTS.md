@@ -242,6 +242,8 @@ Ask whether BackgroundTasks must survive process exit. With permission [run the 
 
 [Check a FastAPI request](WORKER-EXAMPLES.md#fastapi) after a lost response, or choose a starter for SQLite or PostgreSQL.
 
+No database yet? With approval, [restart FastAPI before the worker exists](python/postgres_reports/readings/compose/README.md) in a fresh Docker Compose project. A stopped database loses this demo’s receipts. If a save is uncertain, check the original project first.
+
 ## Choose a check
 
 [Match the behavior to a command](WORKER-EXAMPLES.md#choose-a-check). The table flags the two checks that call public endpoints and explains what each result proves.

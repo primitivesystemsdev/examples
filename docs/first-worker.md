@@ -374,6 +374,8 @@ Using FastAPI BackgroundTasks? [Move the restart point in your browser](https://
 
 **Does the CSV come from PostgreSQL?** [Try a dropped download in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/). The live reading changes after 1,000 rows. Can you still get the original last row? [Run the FastAPI worker](../python/postgres_reports/readings/README.md) on a disposable database.
 
+**No database yet?** [Run the FastAPI export with Docker Compose](../python/postgres_reports/readings/compose/README.md). Stop after saving the request, restart just the API, then bring up the worker. Check whether the other account can see either part.
+
 **Need a download after the tab closes?** [Let the signed-in owner download a CSV](../python/first_worker/README.md#download-a-saved-invoice-csv) or [save an invoice PDF](../python/first_worker/README.md#download-a-saved-invoice-pdf) after FastAPI restarts. The sample payment of 125 cents takes at least two invoices to match.
 
 How often does a shop with 300 units run out of stock? This [test](../python/test_async_stock.py) approves one synthetic forecast in a temporary directory. It runs offline without Node.js, a server, an account or an API key.

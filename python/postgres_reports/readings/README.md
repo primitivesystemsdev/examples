@@ -38,7 +38,7 @@ Check for skipped tests if the database setting is missing. With Node 24.24+
 on 24.x or 26.15.1+ on 26.x, run the reader tests from the same folder.
 
 ```sh
-node --test postgres_reports/readings/read-csv.test.mjs
+node --test postgres_reports/readings/read-csv.test.mjs postgres_reports/readings/download.test.mjs
 ```
 
 ## Connect your app
@@ -99,16 +99,38 @@ header-only part. Above 200,000 rows the request ends as `too_large` without a f
 
 ## Download in the browser
 
-Serve [read-csv.mjs](read-csv.mjs) as a same-origin module in a secure context.
-Keep one reader per signed-in owner and request. Start only when `ready`.
+Serve [download.mjs](download.mjs) and [read-csv.mjs](read-csv.mjs) side by
+side on the app’s origin in a secure context. Pass the JSON from the signed-in
+owner’s ready GET response and an empty element you control.
+
+```js
+import { mountDownload } from './download.mjs'
+
+const dispose = mountDownload(document.querySelector('#export'), receipt)
+```
+
+The first click downloads the parts. If the connection drops, **Resume
+download** starts with the first missing part. After verification, **Save
+CSV** offers the file for one minute. The link uses bytes already on this
+device. Expiry removes the link. Saving to disk still takes a click.
+
+Call `dispose()` before changing account, report or view and when access
+is revoked. It cancels outstanding requests and removes the controls and
+local link. Mounting on the same element replaces its previous download.
+The app must handle session changes. A receipt alone can’t identify the owner.
+
+For your own controls, use one reader per signed-in owner and request.
+Passing the selected receipt also checks that the file still matches
+the one shown to the user.
 
 ```js
 import { createReader } from './read-csv.mjs'
 
-const reader = createReader('daily-1', path =>
-  fetch(path, { mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+const reader = createReader(receipt.id, path =>
+  fetch(path, { mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }),
+  receipt
 )
-const csv = await reader.read() // Verified Blob for your download button
+const csv = await reader.read()
 ```
 
 The reader fetches `GET /exports/daily-1/parts/0` onward, checks each

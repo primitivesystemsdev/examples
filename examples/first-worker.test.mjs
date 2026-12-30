@@ -1643,6 +1643,29 @@ for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
   });
 }
 
+for (const [flag, folder] of [["--example", "invoice-worker"], ["--forecast", "forecast-worker"]]) {
+  test(`${flag} refuses a nested queue when the editor reopens the sample`, (t) => {
+    const parent = tempDir(t);
+    const app = join(parent, folder);
+    assert.equal(initIn(parent, ["--init", flag]).status, 0);
+    const worker = join(app, "first-job", "worker.mjs");
+    const args = ["editor-demo", "--input-file", "sample.json"];
+    assert.equal(initIn(app, ["request", ...args], worker).status, 0);
+    const before = contents(app);
+    for (const extra of [[], ["--separate-state"]]) {
+      const retry = initIn(app, ["--init", flag, ...extra]);
+      assert.equal(retry.status, 1);
+      assert.equal(retry.stdout, "");
+      assert.match(retry.stderr, /separate queue.*Do not resubmit.*confirm.*same ID and input bytes/);
+      assert.equal(existsSync(join(app, folder)), false);
+      assert.deepEqual(contents(app), before);
+    }
+    const saved = initIn(app, ["confirm", ...args], worker);
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.deepEqual(JSON.parse(saved.stdout), { id: "editor-demo", status: "pending" });
+  });
+}
+
 test("--init keeps a CSV retry in the original queue before and after submission", (t) => {
   const parent = tempDir(t);
   const starter = join(parent, "first-export");

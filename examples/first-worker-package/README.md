@@ -172,16 +172,25 @@ The locally installed package includes `skills/primitive-postgres-report/SKILL.m
 
 ## Run your first TypeScript job
 
-A new folder starts a separate queue. Saved from [VS Code](#use-a-file-in-an-editor-task)?
-Check the original task first. For a terminal save below, use `confirm`
-in the original folder. Keep `sample.json` unchanged, including its newline.
+**Reopened `invoice-worker/` or `forecast-worker/`?** Skip setup. A nested copy
+starts a separate queue. For the terminal sample only, check `demo-1` inside
+the original trusted folder on the same disk with unchanged input bytes.
+
+```sh
+node first-job/worker.mjs confirm demo-1 --input-file sample.json
+```
+
+Stop on error or `conflict`, even at exit 0. For `pending`, check for an active
+worker before approving pickup. For `succeeded`, read the saved answer.
+[Editor saves](#use-a-file-in-an-editor-task) and [HTTP forecasts](#return-202-for-your-own-function)
+use different IDs. Never save again to check.
 
 In an empty private directory, create an editable report with three synthetic
 invoice amounts. Keep the absolute path to this folder. Run each command on
 its own from here and stop on any error.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example
 ```
 
 Review `invoice-worker/report.mts` and `invoice-worker/first-job/job.json`.
@@ -347,11 +356,13 @@ checkout or deployment is needed.
 From the original parent directory, [check the existing forecast copy](#check-the-forecast-copy).
 If a hosted run might have started, [read the original records](#recover-a-saved-run-id-after-a-lost-reply) and stop there.
 
+**Already inside `forecast-worker/`?** For the terminal sample, [confirm `demo-1`](#run-your-first-typescript-job) and stop. For the HTTP sample, run `node route-demo.mjs read` there.
+
 Start in a private directory that has no `forecast-worker/` folder. Run every
 command for this example from that same directory, in Bash or Zsh.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -428,13 +439,15 @@ after the original request ends.
 
 ## Return 202 for your own function
 
+If you already tried the HTTP sample, skip setup and POST. Run `node route-demo.mjs read` inside the original trusted `forecast-worker/`.
+
 Can the HTTP process exit before a report finishes? If the web app and
 worker share one persistent local disk, try this with Node and a new folder.
 This exercise calls the handler directly with Fetch requests. It opens no
 port and uses a synthetic account. No application credentials are needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --forecast &&
 cd forecast-worker &&
 cat forecast.ts sample.json route-demo.mjs first-job/job.json
 ```
@@ -1216,7 +1229,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --example --separate-state
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example --separate-state
 ```
 
 If setup fails, stop. For your own function, put `--separate-state` last, after
@@ -1562,7 +1575,7 @@ and Intent from npm. Stop on any error.
 mkdir -m 700 first-worker-trial &&
 cd ./first-worker-trial &&
 printf '%s\n' '{"private":true,"intent":{"skills":["@primitivesystemsdev/first-worker#primitive-local-forecast"]}}' > package.json &&
-npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.79.0
+npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/first-worker@0.79.1
 ```
 
 From `first-worker-trial/`, list the permitted skills, then print the guide
@@ -1771,7 +1784,7 @@ the route fits before creating files. npm may download the tool.
 The planner reads names without loading app code or writing files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --plan-next-report
 ```
 
 - `PLAN_REPORTS` suggests `/reports` and its children.
@@ -1782,7 +1795,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 above. Keep both flags in this order. `--json` alone runs the CSV exercise.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --plan-next-report --json
 ```
 
 Read one JSON object on stdout and check the exit code. Require
@@ -1803,7 +1816,7 @@ Only after approval for a new worker, run this from the same package
 to generate templates fitted to those paths.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --postgres --nextjs --fit-app
 ```
 
 This checks the layout again and creates only `postgres-worker/`. A refusal

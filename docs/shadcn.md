@@ -12,22 +12,22 @@
 
 To try the report outside an app, [download the worker and its sample](../examples/own-function/quick-report.md). The ZIP uses the same file layout. Keep its sample queue separate from your app.
 
-[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save the 1.11.0 alias](#save-a-project-alias) in a new project. Leave older aliases in place.
+[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save the 1.11.1 alias](#save-a-project-alias) in a new project. Leave older aliases in place.
 
 After a lost POST reply, use only GET with `report-route.mjs`, which checks the input snapshot stored on your server. With `requests.mts`, the browser supplies the input, so [confirm the exact original bytes](../examples/own-function/README.md#lost-the-save-reply). For the installed sample, [run `confirm`](#try-the-report-in-three-processes). You can also use [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) and [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal).
 
 ## Search GitHub without changing the project
 
-The [source for registry 1.11.0](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/registry.json) has seven items. [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
+The [source for registry 1.11.1](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) has seven items, as did [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#effc2716f480e8f03c55218e3835d82728a47afd"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#cf0499f7c2e067898f875935002293c8a769c9b1"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#effc2716f480e8f03c55218e3835d82728a47afd' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#cf0499f7c2e067898f875935002293c8a769c9b1' -q 'background worker'
 ```
 
 | Item | What you get | Try it |
@@ -40,13 +40,13 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesys
 | `report-worker` | 16 files under `report-worker/`. Save a request, close the terminal and finish the calculation in a second process. | [Install the worker](../examples/own-function/README.md#install-the-report-in-an-existing-app) |
 | `ai-sdk-chat` | 8 files under `inventory-chat/`. Review an AI SDK 7 tool request before starting a stock forecast. | [Add the approval panel](../examples/ai-sdk-chat/README.md) |
 
-The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the 1.8.0 report, run this in the same terminal.
+The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the report, run this in the same terminal.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/report-worker#b40deea550e1a89578207dec676d445874524dd3'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/report-worker#cf0499f7c2e067898f875935002293c8a769c9b1'
 ```
 
-In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. The [project alias](#save-a-project-alias) below uses 1.11.0. `registry add` expects a namespace or a namespace paired with a URL.
+In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. The [project alias](#save-a-project-alias) below uses 1.11.1. `registry add` expects a namespace or a namespace paired with a URL.
 
 ## Choose a CSV importer
 
@@ -88,7 +88,7 @@ Record 5,001 repeats record 1. The demo catches it before billing and removes it
 
 ### Check a batched import
 
-Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 or 1.11.0, review the proposed range without importing anything.
+Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 through 1.11.1, review the proposed range without importing anything.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"
@@ -115,7 +115,7 @@ Suppose your server saved the receipt but the browser never got the reply. Try t
 
 > Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#effc2716f480e8f03c55218e3835d82728a47afd"]}`. Check the file count and dependencies. Stop before installing.
 
-Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. From the app root, use the [1.11.0 alias](#save-a-project-alias) below. If you have no alias or yours points elsewhere, replace the first line with `item='https://primitivesystemsdev.github.io/examples/r/1.11.0/next-report-recovery.json'`. Leave your settings alone.
+Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. From the app root, use the [1.11.1 alias](#save-a-project-alias) below. If you have no alias or yours points elsewhere, replace the first line with `item='https://primitivesystemsdev.github.io/examples/r/1.11.1/next-report-recovery.json'`. Leave your settings alone.
 
 ```sh
 item='@primitive-systems/next-report-recovery'
@@ -218,12 +218,12 @@ Starting each year with 100 units, the warehouse ran short in 379 of 1,000 years
 
 ## Save a project alias
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/registry.json) and [1.11.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). `@primitive-systems` is a [custom alias](https://ui.shadcn.com/docs/registry/namespace) in your project's `components.json`. It isn't a shadcn directory listing. Searches can reach several registries, including GitHub. Use public search terms.
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) and [1.11.1 release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1). `@primitive-systems` is a [custom alias](https://ui.shadcn.com/docs/registry/namespace) in your project's `components.json`. It isn't a shadcn directory listing. Searches can reach several registries, including GitHub. Use public search terms.
 
 With permission, open the TypeScript app root that contains `components.json` and `tsconfig.json`. Check that `@primitive-systems` is free. If it’s taken, keep it. For a one-off trial, use the [direct report URL](#check-a-fixed-report-after-the-tab-closes) or [search GitHub](#search-github-without-changing-the-project). Skip `registry add`. Use Bash or Zsh with Node 24.24+ on 24.x and npm 11. npm can download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://primitivesystemsdev.github.io/examples/r/1.11.0/{name}.json'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://primitivesystemsdev.github.io/examples/r/1.11.1/{name}.json'
 ```
 
 Check the diff. You should see the new entry under `registries` and keep your existing settings. Restart shadcn MCP to pick up the change.
@@ -250,7 +250,7 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-syste
 
 In a fresh app, expect 17 new files under `postgres-worker/`. Check that the preview left the project unchanged.
 
-To see all seven examples in the 1.11.0 alias, run this from your app root.
+To see all seven examples in the 1.11.1 alias, run this from your app root.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search @primitive-systems -q 'background worker'
@@ -291,7 +291,7 @@ Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to valid
 
 ### Check which CSV was saved
 
-Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For 1.7.0 through 1.11.0, check the file and job definition in one command.
+Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For 1.7.0 through 1.11.1, check the file and job definition in one command.
 
 ```sh
 node app.mjs check apr < invoices.csv
@@ -325,7 +325,9 @@ This checks the saved bytes, including line endings, and the job definition befo
 
 ## Try the report in three processes
 
-Review the [16 source files](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/examples/own-function/INSTALL.md) before installing. The directory guard stops the install if the name is already taken.
+In 1.11.1, `requests.mts` checks the original JSON with the selected worker’s parser. A duplicate `region` or a `budgetMs` of `1.0000000000000001` returns `400 invalid_report` before the app validator runs. Keep older queues with their original files.
+
+Review the [16 source files](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/examples/own-function/INSTALL.md) before installing. Use the command below with the 1.11.1 alias. If yours points elsewhere, leave it in place and use the [pinned GitHub install](../examples/own-function/README.md#install-the-report-in-an-existing-app) for new work. Never reinstall to recover a saved report.
 
 ```sh
 mkdir -m 700 report-worker &&
@@ -344,7 +346,7 @@ Run the sample one command at a time. You can close the terminal after the first
 node report-worker/report-demo.mjs request
 ```
 
-If you missed the reply, **skip `request`**. In 1.2.0 through 1.11.0, check the original queue with the same `sample.json` bytes.
+If you missed the reply, **skip `request`**. In 1.2.0 through 1.11.1, check the original queue with the same `sample.json` bytes.
 
 ```sh
 node report-worker/report-demo.mjs confirm

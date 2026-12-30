@@ -9,10 +9,13 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare import BATCH, MARCH, ROOT, encode, require_private, write_stage  # noqa: E402
+from compare import BATCH, INVOICE, MARCH, ROOT, encode, require_private, write_stage  # noqa: E402
 from worker import LARGE, NOVEMBER  # noqa: E402
 
-SAMPLES = {"march": MARCH, "november": NOVEMBER, "measure": LARGE, "equal-invoices": BATCH}
+SAMPLES = {
+    "march": MARCH, "invoice-receipt": INVOICE, "november": NOVEMBER,
+    "measure": LARGE, "equal-invoices": BATCH,
+}
 
 
 def read(path, limit):

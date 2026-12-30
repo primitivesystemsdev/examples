@@ -84,6 +84,7 @@ callback calculated the match but exited before saving it. A separate worker
 used the server's original approval to [finish only that request](app_jobs/README.md#finish-just-this-owners-report).
 A fresh app returned the saved match to the second owner and still showed
 the first owner's report as pending. The CSV alone cannot identify its owner.
+[Offer a CSV download to the signed-in owner](#download-a-saved-invoice-csv) with the generated invoice router.
 
 For work you can afford to lose, a callback alone may be enough. If the
 report has to finish, save the request before 202 and arrange a worker.
@@ -306,6 +307,57 @@ If a report needs to finish while your machine is offline,
 [compare the Python worker with a TypeScript job](../../examples/fastapi-match/README.md).
 Run the same payment through both, then check the credit needed for a
 hosted run before uploading anything.
+
+### Download a saved invoice CSV
+
+Already using the default invoice router from [0.0.9 `--app-jobs`](#generate-the-router-from-a-wheel)?
+Keep your queue and worker. Review [invoice_csv.py](invoice_csv.py) and
+[check_invoice_csv.py](check_invoice_csv.py) from this checkout. The wheel
+omits both files.
+
+From the parent of your unmodified `report_jobs/`, set `src` to the checkout’s
+`python/first_worker` directory. Use Bash or Zsh with Python 3.11+, SQLite,
+FastAPI, Pydantic 2 and HTTPX. Start with both filenames free.
+
+```sh
+(
+  set -eC
+  cat < "${src:?Set src first}/invoice_csv.py" > invoice_csv.py
+  cat < "$src/check_invoice_csv.py" > check_invoice_csv.py
+  python3 -EsB -m unittest -v check_invoice_csv
+)
+```
+
+Expect `test_same_id_after_restart` to pass. In a temporary queue, owner 7
+gets `125,yes,2` while owner 8’s earlier `march` is still pending. After
+pickup, owner 8 gets `126,no,`. Only `invoice_csv.py` is needed in your app.
+
+Mount the download beside `reports` with the same prefix, absolute SQLite
+path and sign-in check. Supply a synchronous `saved_batch(owner, key)` that
+looks up the original validated dictionary by typed owner and request ID.
+Return `None` if missing. Keep the snapshot after POST approval ends.
+Never rebuild it from today's invoices or browser input.
+
+```python
+import os
+from invoice_csv import invoice_downloads
+
+app.include_router(
+    invoice_downloads(os.environ["REPORT_DB"], current_owner, saved_batch),
+    prefix="/api",
+)
+```
+
+Lost a reply? As the original owner, GET `/api/reports/march` and match
+`id`, `revision` and `inputSha256` to the approval. Stop on any mismatch.
+
+- **Succeeded** — GET `/api/reports/march/download.csv`. Skip pickup.
+- **Pending** — if you need just this report, [finish the approved request](app_jobs/README.md#finish-just-this-owners-report)
+  and check its receipt again. The usual queue worker takes the oldest job for
+  this revision. “Saved a result.” can mean another owner's report finished.
+
+A download returns 409 for a pending job or a mismatched snapshot. Check the
+original receipt and approval. Don’t submit again.
 
 ### Download a saved invoice PDF
 

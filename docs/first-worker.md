@@ -334,7 +334,7 @@ Without a checkout, [download a Python worker](../python/first_worker/README.md#
 
 Using FastAPI BackgroundTasks? [Move the restart point in your browser](https://primitivesystemsdev.github.io/examples/fastapi/), [compare two invoice routes with GitHub CLI](../worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request) or [stop a real Uvicorn process](../worker-pilot/fastapi/README.md#run-it-without-cloning). Both local tests run on macOS or Linux and stop only their own processes.
 
-**Need a download after the tab closes?** [Save an invoice PDF from a restarted FastAPI app](../python/first_worker/README.md#download-a-saved-invoice-pdf). The sample payment of 125 cents takes at least two invoices to match.
+**Need a download after the tab closes?** [Let the signed-in owner download a CSV](../python/first_worker/README.md#download-a-saved-invoice-csv) or [save an invoice PDF](../python/first_worker/README.md#download-a-saved-invoice-pdf) after FastAPI restarts. The sample payment of 125 cents takes at least two invoices to match.
 
 How often does a shop with 300 units run out of stock? This [test](../python/test_async_stock.py) approves one synthetic forecast in a temporary directory. It runs offline without Node.js, a server, an account or an API key.
 

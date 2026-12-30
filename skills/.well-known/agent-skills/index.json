@@ -40,8 +40,8 @@
       "name": "first-postgres-worker",
       "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4.zip",
-      "digest": "sha256:f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4"
+      "url": "./first-postgres-worker-6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764.zip",
+      "digest": "sha256:6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764"
     }
   ]
 }

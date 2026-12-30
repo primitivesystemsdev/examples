@@ -134,7 +134,7 @@ Try an editable TypeScript worker that totals three invoices in cents. Keep a su
 Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example &&
 pwd -P
 ```
 
@@ -261,7 +261,7 @@ It starts one worker and waits until it's ready. A second process saves `wait-1`
 
 The demo runs offline without npm or a Primitive account. It removes its temporary folder before printing the result. Your app stays unchanged.
 
-To keep the files, [run the example in two terminals](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#run-the-waiting-worker-yourself). Without GitHub CLI, [finish the first invoice with first-worker 0.71.0 from npm](../examples/first-worker-package/README.md#run-your-first-typescript-job) in a fresh private folder, then [start the waiting worker](../examples/first-worker-package/README.md#start-the-worker-before-the-request).
+To keep the files, [run the example in two terminals](https://github.com/primitivesystemsdev/gh-first-worker/blob/4dd877d250b22fb350e3d5ccef49cfd4e9dd4b5a/README.md#run-the-waiting-worker-yourself). Without GitHub CLI, [finish the first invoice with first-worker from npm](../examples/first-worker-package/README.md#run-your-first-typescript-job) in a fresh private folder, then [start the waiting worker](../examples/first-worker-package/README.md#start-the-worker-before-the-request).
 
 In those two-terminal examples, one worker takes the oldest job from a private queue on persistent local disk. It stops after one completed job (`--max-jobs 1`) or a minute without work (`--idle-timeout-ms 60000`). Neither limit interrupts a running calculation. The worker can stop just before a request arrives.
 
@@ -904,7 +904,9 @@ Run this from the app package. For a named worker, use its original directory in
 node first-job/worker.mjs confirm sample-1 < sample.json
 ```
 
-For the invoice, run this from the folder containing `invoice-worker/`. For a forecast, use `./forecast-worker/` in both paths.
+Already inside the original trusted `invoice-worker/` or `forecast-worker/`? Skip setup. A nested copy starts a separate queue. For the terminal sample, run `node first-job/worker.mjs confirm demo-1 < sample.json` there. For an editor task or HTTP request, check its own receipt instead.
+
+From the parent folder instead, use the command below for the invoice. For a forecast, use `./forecast-worker/` in both paths.
 
 ```sh
 node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json

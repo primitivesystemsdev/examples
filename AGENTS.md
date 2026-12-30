@@ -82,7 +82,7 @@ Wait for any writer to settle. Use the same authenticated account, store, ID, re
 
 Stop on setup or submission failure. IDs can match old inputs. Choose a fresh ID for different input. Never resubmit to check. Never submit to an empty or replacement queue for recovery.
 
-For [CSV workers](docs/worker-procedures.md#missing-node-cli-reply), check the original month and ID. For function or invoice workers on 0.11.0+, use the same directory, queue, ID and exact JSON bytes including whitespace. Use full paths for invoices.
+For [CSV workers](docs/worker-procedures.md#missing-node-cli-reply), check the original month and ID. For function workers on 0.11.0+, keep the original directory, queue, ID and exact JSON bytes including whitespace. Inside the original `invoice-worker/` or `forecast-worker/`, skip setup. Replace `ID` with `demo-1` only for the terminal sample.
 
 ```sh
 node first-job/worker.mjs confirm ID < sample.json
@@ -128,7 +128,7 @@ A [hosted TypeScript bundle](docs/first-worker.md#choose-where-the-job-runs) dep
 If a request might exist, skip setup and [check the original folder and ID](docs/worker-procedures.md#serverless-forecast). For a **new** local comparison in Bash or Zsh, use an empty private folder outside the app. Get download and write approval.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -140,7 +140,7 @@ node forecast-worker/first-job/worker.mjs work-next --id demo-1 &&
 node forecast-worker/first-job/worker.mjs result demo-1
 ```
 
-Expect 623 stockouts in 10,000 months. [Compare locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) from the staging step with unchanged input and the same CLI version. Review staged files before execution. Require `matchesSavedResult: true`. Stop before upload.
+Expect 623 stockouts in 10,000 months. [Compare locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) from staging with unchanged input and the listed pins. Review staged files before execution. Require `matchesSavedResult: true`. Stop before upload.
 
 ### Try one hosted export
 

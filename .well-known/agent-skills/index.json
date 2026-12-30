@@ -3,17 +3,17 @@
   "skills": [
     {
       "name": "first-node-csv-worker",
-      "description": "Try a TypeScript function with local imports before choosing a queue. Add a Node.js background worker, return HTTP 202 or recover a CSV after a lost reply. Includes VS Code.",
+      "description": "Add a Node.js background worker for a slow report. Build a CSV export worker or recover a CSV after a lost reply. Includes TypeScript imports, HTTP 202 and VS Code.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-92f9c341ca714b1e06011d1a8d53120f85e74f07906db382dc73155d8ef544ce.zip",
-      "digest": "sha256:92f9c341ca714b1e06011d1a8d53120f85e74f07906db382dc73155d8ef544ce"
+      "url": "../../skills/.well-known/agent-skills/first-node-csv-worker-60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1.zip",
+      "digest": "sha256:60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1"
     },
     {
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Try PostgreSQL, SQLite, approved payments and PDF downloads. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-60d4df00d8e668eb848732b9dff72966a69cb4d4423010564b896072bd833082.zip",
-      "digest": "sha256:60d4df00d8e668eb848732b9dff72966a69cb4d4423010564b896072bd833082"
+      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-bf85596365f1e09add994cdd324cb793a35d20d8833c3e60c8a6b9701e228878.zip",
+      "digest": "sha256:bf85596365f1e09add994cdd324cb793a35d20d8833c3e60c8a6b9701e228878"
     },
     {
       "name": "first-django-worker",
@@ -40,8 +40,8 @@
       "name": "first-postgres-worker",
       "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-postgres-worker-42a88a36890c6f4a62261d40cb2018dea01d09d8892663bf316861b60a20acd6.zip",
-      "digest": "sha256:42a88a36890c6f4a62261d40cb2018dea01d09d8892663bf316861b60a20acd6"
+      "url": "../../skills/.well-known/agent-skills/first-postgres-worker-9728d499d576b407655f03870d35bd61bd88a68d23ef339c6d44a87ee8f56116.zip",
+      "digest": "sha256:9728d499d576b407655f03870d35bd61bd88a68d23ef339c6d44a87ee8f56116"
     }
   ]
 }

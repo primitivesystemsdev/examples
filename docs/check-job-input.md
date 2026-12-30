@@ -63,17 +63,17 @@ In `opencode-opendock` 0.2.0, the `opendock_install` agent tool also drops an ex
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [the npm package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.72.0) and [the plugin code](../opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [First Worker 0.74.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.74.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/ecdf51699d420fabe5c2bed006c7df29b2bfe7b4/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.72.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.74.0"]
 }
 ```
 
 OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.72.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.74.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
 
 Updating your app’s lockfile leaves the OpenCode pin unchanged. To use the version installed in your app, [resolve its directory](#check-a-sample-in-opencode) and replace the entry.
 
@@ -109,7 +109,7 @@ See [what each answer changes](../examples/worker-planner/README.md#choose-where
 
 ### Plan a Next.js report
 
-For a new report, try this synthetic prompt with plugin 0.72.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
+For a new report, try this synthetic prompt with plugin 0.74.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
 
 ```text
 I need a monthly orders report in Next.js 16. Call primitive_choose_worker once.
@@ -122,7 +122,11 @@ I need a monthly orders report in Next.js 16. Call primitive_choose_worker once.
 Show the returned JSON and stop. Don't read files, run commands or start a job.
 ```
 
-For `database_queue` with `example.plan`, ask before downloading or running the CLI. In the trusted TypeScript App Router package, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The plan checks names only and writes no project files. It pins CLI 0.71.0.
+For `database_queue`, choose one check in the trusted TypeScript App Router package serving the signed-in page. Two apps can both return valid plans. Ask before downloading or running the CLI. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Both checks read names only and write no project files.
+
+**JSON for the agent.** Plugin 0.74.0 returns `example.planJson.run` with CLI 0.73.0. Check the exit code and one JSON object on stdout against `example.planJson`. Require `stop: true` and `setupAuthorized: false` even for a successful plan. Keep any existing worker. For a missing worker, show the paths and review checks. Stop in all cases, including refusals and mismatches. Never run `example.missing.setup` from this result.
+
+**Text plan.** Use `example.plan` below. If you have plugin 0.72.0 or 0.73.0, this works without an upgrade. Those versions omit `example.planJson`.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
@@ -247,7 +251,7 @@ node --test opencode/job-input/index.test.js
 
 If the expected version of `primitive-job-input` is loaded, skip to the sample. To use a local copy on macOS or Linux, choose one source below. In a trusted project’s [`opencode.json`](https://opencode.ai/docs/plugins/), add it to `plugins` or replace the existing First Worker entry. Keep other settings.
 
-**Installed package.** OpenCode’s npm source uses its own cache. From the app package, check the local copy without loading it. Replace `0.72.0` with the exact version you reviewed for this app in the lockfile. Repeat after upgrades. A workspace may resolve a different copy at its root.
+**Installed package.** OpenCode’s npm source uses its own cache. From the app package, check the local copy without loading it. Replace `0.74.0` with the exact version you reviewed for this app in the lockfile. Repeat after upgrades. A workspace may resolve a different copy at its root.
 
 ```sh
 node --no-global-search-paths -e '
@@ -262,7 +266,7 @@ node --no-global-search-paths -e '
   }
   console.error(name + "@" + version)
   console.log(JSON.stringify(dir))
-' 0.72.0
+' 0.74.0
 ```
 
 Check the name, version and path against the install you reviewed. If they match, use only the quoted path as the plugin entry. Leave this machine-specific path out of commits.

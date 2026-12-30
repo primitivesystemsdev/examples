@@ -41,7 +41,7 @@ If the user wants an agent skill, [preview six worker guides without cloning](RE
 
 Ask before using a tool. Share the seven answers only. Keep code and records out of the prompt.
 
-- **OpenCode V2.** Use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode). With First Worker 0.71.0, [check a custom query](docs/check-job-input.md#check-your-own-query) or [test the sample route](docs/check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
+- **OpenCode V2.** Use [`primitive_choose_worker`](docs/check-job-input.md#choose-a-worker-in-opencode). For a new Next.js monthly report, [ask for a route plan](docs/check-job-input.md#plan-a-nextjs-report) with plugin 0.74.0. Check the app package before using `example.planJson`. Report the result and stop before setup. With First Worker 0.71.0, [check a custom query](docs/check-job-input.md#check-your-own-query) or [test the sample route](docs/check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
 - **Worker Planner.** Use [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) with 1.1.0 or later. In 1.3.0, [check whether the worker needs live rows](examples/worker-planner/README.md#does-the-worker-need-the-database).
 - **Terminal.** Pipe [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. For the sample alone, use `--where --demo` or `gh first-worker where --demo` with gh-first-worker v1.9.0 or later.
 

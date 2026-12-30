@@ -65,7 +65,7 @@ if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === 
 }
 
 // The hosted export has a different schema and size from the two local retries.
-// Compare raw bytes, then offer only fixed synthetic values and reviewed code.
+// Both paths offer the same fixed values and reviewed code. Only a selected CSV is checked.
 const picker = get("sample-file");
 const sampleStatus = get("sample-status");
 const files = get("sample-files");
@@ -76,7 +76,19 @@ const report = `export function summarize(totals: number[]) {
 `;
 const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
 const expected = "id,total\n" + totals.map((n, i) => (i + 1) + "," + n + "\n").join("");
+function offerFiles() {
+  get("totals").href = "data:application/json," + encodeURIComponent(JSON.stringify(totals) + "\n");
+  get("report").href = "data:application/octet-stream," + encodeURIComponent(report);
+  get("report-source").textContent = report;
+  files.hidden = false;
+}
+
 let selection = 0;
+get("sample-demo").addEventListener("click", () => {
+  ++selection; // Ignore any pending file check.
+  offerFiles();
+  sampleStatus.textContent = "Synthetic totals ready. This step didn’t check a CSV or start a trial.";
+});
 
 picker.addEventListener("change", async () => {
   const current = ++selection;
@@ -100,10 +112,7 @@ picker.addEventListener("change", async () => {
       sampleStatus.textContent = mismatch;
       return;
     }
-    get("totals").href = "data:application/json," + encodeURIComponent(JSON.stringify(totals) + "\n");
-    get("report").href = "data:application/octet-stream," + encodeURIComponent(report);
-    get("report-source").textContent = report;
-    files.hidden = false;
+    offerFiles();
     sampleStatus.textContent = "All 200 rows match, including the final newline. Both files are ready.";
   } catch {
     if (current === selection) sampleStatus.textContent = "Couldn’t check the file here. Keep the original download.";

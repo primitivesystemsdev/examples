@@ -57,7 +57,7 @@
           </div>
         </section>
       </div>
-      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise.</p>
+      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise. <a href="#sample">Try a separate 200-row TypeScript example offline</a>.</p>
     </div>
     <section class="explain">
       <h2>Why the file hash misses a duplicate</h2>
@@ -78,11 +78,12 @@
       <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
     </section>
     <section class="explain" id="sample">
-      <h2>Try the 200 totals in a TypeScript report</h2>
-      <p>Use only the original <code>report.csv</code> from a 200-row browser trial. The 100,000-row example above uses different data.</p>
-      <p>Your file stays on this device. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
+      <h2>Run a TypeScript report on 200 totals</h2>
+      <p>Use a separate set of 200 synthetic totals, from 10 to 2,000 in steps of 10. You don’t need the 100,000-row CSV, a hosted trial or an account.</p>
       <p id="sample-help">This browser can’t prepare the files. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline">Use the terminal check</a>.</p>
       <div id="sample-picker" hidden>
+        <button id="sample-demo" type="button">Use synthetic totals</button>
+        <p>Already have <code>report.csv</code> from a 200-row trial? You can check it on this device instead. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
         <label for="sample-file">Check the 200-row CSV</label>
         <input id="sample-file" type="file" accept=".csv" autocomplete="off">
         <p id="sample-status" role="status"></p>

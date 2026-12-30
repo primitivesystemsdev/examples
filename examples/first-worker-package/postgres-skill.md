@@ -1,6 +1,6 @@
 ---
 name: primitive-tanstack-postgres
-description: Use when a TanStack Start React app needs the monthly sample orders report on a PostgreSQL background worker, or to check an original First Worker report after a lost reply. For a new query on your own tables, use primitive-postgres-report. The app and a separate Node process share the database.
+description: Use for a PostgreSQL worker in TanStack Start React, including monthly sample orders, a new app with an overdue bills trial, or recovery after a lost reply. For a new query on your own tables, use primitive-postgres-report.
 license: MIT
 metadata:
   purpose: Generate and test First Worker's PostgreSQL queue and connect one authenticated TanStack Start server route.
@@ -18,21 +18,31 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.77.0 CLI. Use `--tanstack` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill. Keep a queue that already works.
+Use the installed First Worker 0.77.0 CLI with `--tanstack` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill. Keep a queue that already works.
 
 ## Recover before starting
 
-**Used `--report` with your own tables?** You have `postgres-worker/server/queue.mjs` without `server/route.mjs`. Skip the commands and `/reports` routes in this guide. Keep the original database, module, schema, owner, ID and exact input. In the same account, use the app's existing check. For the overdue bills example, [**Check overdue bills**](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#start-once-and-check-from-a-fresh-tab) sends only GET. If the app has no check, ask before [connecting one to the original queue](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#check-overdue-bills-in-tanstack-start). Skip its worker generation step and adapt the copied code to your module's input and result. Never repeat POST to check.
+**Used the bills add-on, `--bills` or `--report`?** You have `postgres-worker/server/queue.mjs` without `server/route.mjs`. Skip setup and the monthly commands below. Keep the original database, module, schema, owner, ID and exact input. In the same account, use the app's existing check. For the overdue bills example, [**Check overdue bills**](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#start-once-and-check-from-a-fresh-tab) sends only GET. If the app has no check, ask before [connecting one to the original queue](https://github.com/primitivesystemsdev/examples/blob/b5364b2daad5a0721d0d6f1fe2cf16e862be82da/examples/tanstack-postgres/README.md#check-overdue-bills-in-tanstack-start). Skip its worker generation step and adapt the copied code to your module's input and result. Never repeat POST to check.
+
+For the add-on’s disposable CLI sample only, use the `request.mjs confirm` command in the original `postgres-worker/README.md` with the same input. Never use the CLI sample to check a user’s statement.
 
 **Lost the monthly report's reply?** Skip setup and submission. Keep the original route. With the default path, as the same authorized user, send the original JSON with ID and month to `POST /reports/requests/confirm`. It only reads. After a match, `GET /reports/:id` checks status by ID alone.
 
-For the fixed demo only, from the original app root with the same disposable database, run
+For the fixed monthly demo only, from the original app root with the same disposable database, run
 
 ```sh
 (cd postgres-worker/server && node demo.mjs confirm)
 ```
 
 Return a saved result. On pending, check the same request after the retry delay. On missing, conflict, failure or uncertainty, preserve the original and stop. Never resubmit to check acceptance.
+
+## Try overdue bills in a new app
+
+For a brand-new React Start app only, follow [the overdue bills add-on guide](https://github.com/primitivesystemsdev/examples/blob/main/examples/tanstack-postgres/add-on/README.md) in an unused private directory. Use Node 24.24+ on 24.x and npm 11. Ask before network access, file creation or execution. Verify the release checksum and review `add-on.json` first. The CLI fetches the add-on again from the release URL and may look up framework versions. Stop on errors.
+
+Review `bills-check/` and `postgres-worker/` in the generated app. With approval, install the locked PGlite dependency from npm as shown in the guide and run `node --run test:bills` offline from that app root. Expect two saved bills, one now and denied access after revocation. The in-memory trial leaves no saved request.
+
+Stop here. The routes deny access by default. See `bills-check/README.md` before connecting a session and database. Get separate approval for setup, submission and pickup.
 
 ## Verify a new worker offline
 

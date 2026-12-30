@@ -2,15 +2,17 @@
 
 **Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
 
-Keep a queue that meets your deadline. For a first worker, can the app and worker write to a private directory on one machine’s persistent disk?
+Keep a queue that meets your deadline. For a first worker, can the app and worker share a private directory on one machine’s persistent disk?
 
 - **No.** Skip SQLite. [Use PostgreSQL for live queries](#preview-a-live-query) or [compare hosts for a small standalone calculation](#where-should-a-90-second-report-run).
 - **Yes.** Try your function below, a [sample report](#start-a-report-inside-your-app-without-cloning), [invoice](#start-without-a-function) or [Python worker](#try-a-python-worker).
 
+**Want to see what survives first?** [Stop Fastify after a save](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) and check the same request from a new process. To see why a saved count can differ from a fresh query, [try a payment with local PGlite](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) or [generate the routes for a new TanStack Start app](../examples/tanstack-postgres/add-on/README.md).
+
 For SQLite use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. In the package with your pure function and synthetic `sample.json`, substitute your path and export. Skip setup if `first-job/` exists or you haven’t approved the download.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.75.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0 --init --from './src/report.mts#buildReport'
 ```
 
 Follow the printed `demo-1` steps through `result-checked`. SQLite keeps the request and answer in `first-job/requests.sqlite`.
@@ -112,7 +114,7 @@ A customer closes the tab after ten seconds. The report takes ninety and needs c
 For a new report, use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. With permission, try this sample. npm can download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --where --demo query
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0 --where --demo query
 ```
 
 Look for `database_queue`. The preview uses sample facts. It doesn't inspect your app, create a worker or open a database. Keep any queue that meets the deadline.
@@ -120,7 +122,7 @@ Look for `database_queue`. The preview uses sample facts. It doesn't inspect you
 **No query file yet?** Keep any existing `postgres-worker/` and skip setup. For a new trial, ask before creating files. Run this once in an empty private folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.76.0 --init --postgres --bills
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0 --init --postgres --bills
 ```
 
 Stop on error. Review `postgres-worker/server/query.mts`. With approval, follow **Prepare a disposable database** in `postgres-worker/README.md`. Alice’s saved count should be two. For an existing query, [use your own file](../examples/postgres-report/README.md#use-a-local-file) instead.

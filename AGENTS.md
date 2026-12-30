@@ -14,6 +14,8 @@ Reuse a queue that meets the deadline. Stay inline if cancellation is safe and t
 
 **Starting from a blank app?** For React and Vite on one machine, the [CSV starter](https://github.com/primitivesystemsdev/vite-react-csv-worker) has a local Node route and a worker. In that starter, `node check.mjs` tests a separate temporary queue. For a prior request, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover). For a Node app without a UI, [try the latency report](docs/first-worker.md#start-a-report-inside-your-app-without-cloning).
 
+**Fastify 5 on one persistent disk?** [Mount a report route](examples/fastify-report/README.md#mount-the-plugin-in-an-existing-app) inside the app's authenticated scope. Put the approved input and request key on the server. After a lost reply, check the same build with GET. [Try the restart offline](examples/fastify-report/README.md#save-an-approved-build-report) before connecting a real session.
+
 **Have a function and no queue?** For [Python](#python-and-fastapi), try one batch with SQLite. For Next.js, [check a route group or dynamic segment](#run-one-90-second-report). For other TypeScript, choose [GitHub CLI](WORKER-EXAMPLES.md#try-a-report-with-imports) if `try-app` supports `--timing`, or [Node and npm](#start-locally-with-nodejs). Ask before downloads and commands. In the app package, check synthetic input without loading the app.
 
 ```sh

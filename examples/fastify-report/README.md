@@ -326,6 +326,10 @@ node --test recover-upload.test.mjs
 
 ## Save an approved build report
 
+**No checkout?** [Download the Fastify trial](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce).
+After saving, reopen the same directory and run `node approved.mjs check`.
+Use that check even if you missed the reply. Skip setup and keep the SQLite file.
+
 The build service already has the manifest and permission to run a report.
 An engineer clicks **Save**, closes the tab and comes back after a deploy.
 Give them one URL where they can check the original result. They shouldn't
@@ -381,11 +385,23 @@ list of filenames. The route returns only the number. The example checks
 that another viewer can't read it and that losing access while preparing
 the answer also blocks the read.
 
+**Serverless host drops local files?** [Compare a synthetic build offline](BUILD-LIST.md)
+before choosing where a longer calculation should run. Keep this queue on
+its original disk.
+
 ### Mount the plugin in an existing app
 
 [The TypeScript adapter](mount.mts) keeps the build ID in the URL.
 Copy it beside `first-job/` if your report returns the same shape.
 Register it inside your authenticated Fastify scope.
+
+To check the mount separately, use a fresh copy of the Fastify trial. Stop
+after generating `first-job/`, before the first save. Put
+[mount-check.mts](mount-check.mts) next to `mount.mts` and run
+`node --test mount-check.mts` once. It uses synthetic sessions and leaves
+one pending request in that test directory. A reader can find the saved
+request but can't submit another one. Keep this test separate from your
+own queue.
 
 ```ts
 import buildReports from "./mount.mts"

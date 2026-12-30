@@ -21,15 +21,64 @@ Expect `database_queue`. The app and worker have separate disks. Keep the query 
 
 The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
 
-Connecting is optional. Choose one setup and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
+Connecting is optional. [Connect Worker Planner 1.5.0](#connect-worker-planner-150) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+- [Earlier manual setup for 1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
-[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest) 1.4.0 offers First Worker 0.72.0 over npm and the unsigned Worker Planner 1.4.0 desktop bundle. Choose one. Existing connections keep their own pins.
+[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.4.0) 1.4.0 offers First Worker 0.72.0 over npm and the unsigned Worker Planner 1.4.0 desktop bundle. Choose one. Existing connections keep their own pins.
+
+## Connect Worker Planner 1.5.0
+
+**Lost a SvelteKit reply?** Skip setup. [Check the original hosted request](../sveltekit-hosted-report/README.md#read-the-reply)
+as the same user or [confirm the local report](../own-function/sv/README.md).
+Don’t submit again. If you already have a planner, [check the tools it offers](#check-a-sveltekit-latency-report)
+before adding anything.
+
+For a new manual connection, review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.5.0/examples/worker-planner/server.mjs)
+and [helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.5.0/examples/worker-planner/connect.mjs).
+If your policy allows unsigned bundles, save just these two files in a new
+private folder on the machine running your client.
+
+- [primitive-worker-planner-1.5.0.mcpb](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.5.0/primitive-worker-planner-1.5.0.mcpb)
+- [connect.mjs](https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.5.0/examples/worker-planner/connect.mjs)
+
+From that folder on macOS or Linux, use Bash or Zsh, Node 22.24.0 or newer,
+`unzip` and either `sha256sum` or `shasum`. Stop on any error.
+
+```sh
+(
+  set -e
+  if command -v sha256sum >/dev/null; then
+    verify_planner_files() { sha256sum -c -; }
+  elif command -v shasum >/dev/null; then
+    verify_planner_files() { shasum -a 256 -c -; }
+  else
+    printf '%s\n' 'Verification requires sha256sum or shasum.' >&2
+    exit 1
+  fi
+  printf '%s\n' \
+    'b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b  primitive-worker-planner-1.5.0.mcpb' \
+    'd8e6d2b4e50666b51253ac842ce7f85c79ecc547399ccfc7c66d016abe93733c  connect.mjs' | verify_planner_files >&2 || exit 1
+  unzip -qn primitive-worker-planner-1.5.0.mcpb
+  node connect.mjs claude
+)
+```
+
+The helper checks the server and chart, then prints `mcpServers` JSON.
+It starts no server and changes no settings. Review the absolute paths
+and keep them out of Git. For one Claude Code session, save just the JSON
+in a new private file outside your project. From the project run
+`claude --mcp-config "/absolute/path/to/planner.json"`.
+For [another client](#print-one-configuration), run its helper command
+in this same 1.5.0 folder. Use either the plugin or the manual connection.
+
+Check for `choose_worker_placement` and `compare_worker_counts` in the new
+session. [Try a SvelteKit report](#check-a-sveltekit-latency-report)
+or [plan monthly Next.js orders](#plan-a-monthly-report-in-nextjs).
 
 ## Connect Worker Planner 1.4.0
 
@@ -91,6 +140,8 @@ shasum -a 256 primitive-worker-planner-1.3.1.mcpb
 In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, [choose where a job runs](#choose-where-a-job-runs) or [compare worker counts](#try-the-example).
 
 ## Connect a coding agent
+
+For a new connection, [get 1.5.0](#connect-worker-planner-150). The manual download below keeps the earlier 1.3.1 examples reproducible.
 
 Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) with `--mcp`? It runs Planner 1.3.1. Keep it for placement and sizing. For monthly Next.js guidance, [connect one 1.4.0 server](#connect-worker-planner-140).
 
@@ -174,7 +225,7 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From the unpacked `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
+From your verified [1.5.0 folder](#connect-worker-planner-150) or the original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -416,18 +467,19 @@ or [confirm the local request](../own-function/sv/README.md). Skip setup.
 For a new example, check `tools/list` for `sveltekit_latency` in
 `choose_worker_placement` → `inputSchema.properties.exampleFor.enum`.
 The 1.4.0 tool also has `exampleFor`, but only accepts `nextjs_monthly`.
-If the option is missing, [build from source](#build-from-source) or
+If the option is missing, omit `exampleFor`. [Connect 1.5.0](#connect-worker-planner-150) or
 [try the lost reply directly](../sveltekit-hosted-report/README.md#try-a-lost-reply).
 
-On a host without persistent storage, ask your agent to use these labels.
+If listed, omit `includeExample`. For a host without persistent disk, use these labels.
 
 ```text
 Call choose_worker_placement once. Show me how to recover a lost reply before I choose a worker. Don't run commands or change files.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"sveltekit_latency"}
 ```
 
-Expect `compare_hosted`. The `svelteReport` steps use the real SDK with a
-simulated approval. You can check the original receipt with no key or credit.
+Expect `compare_hosted`. The `svelteReport` rehearsal uses the real SDK
+with simulated replies. It needs no key or credit. A real check requires
+the original account and server-side read access.
 
 If the app and worker do share a private persistent disk, set
 `sharedPrivateDisk` to `true`. Expect `local_worker`. The [local
@@ -442,7 +494,7 @@ downloading, running or uploading anything.
 
 Already tried saving? Keep the original database and [check the report in your app](../next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Skip setup. If your queue meets the deadline, keep using it.
 
-For a first worker in a Next.js 16 TypeScript app, check whether `choose_worker_placement` lists `exampleFor`. With [1.4.0](#connect-worker-planner-140) and that field available, ask for one call with these facts. Omit `includeExample`.
+For a first worker in a Next.js 16 TypeScript app, use [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140). If `choose_worker_placement` offers `nextjs_monthly` in `exampleFor`, ask for one call with these facts. Omit `includeExample`.
 
 ```json
 {

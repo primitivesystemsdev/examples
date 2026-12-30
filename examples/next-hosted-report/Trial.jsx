@@ -25,11 +25,24 @@ function Report({ id, checkAction }) {
   const latest = useRef(null);
   const [view, setView] = useState(initial);
 
-  // Runs on unmount and when React Activity hides the panel. Drop the attempt and answer.
-  useLayoutEffect(() => () => {
-    clearTimeout(latest.current?.timer);
-    latest.current = null;
-    setView(initial);
+  // A history restore can keep this component mounted with the same props.
+  // Drop both the answer and the pending check. Only a fresh click may read it again.
+  useLayoutEffect(() => {
+    function reset() {
+      clearTimeout(latest.current?.timer);
+      latest.current = null;
+      setView(initial);
+    }
+    function onHistory(event) {
+      if (event.persisted) reset();
+    }
+    window.addEventListener("pagehide", onHistory);
+    window.addEventListener("pageshow", onHistory);
+    return () => {
+      window.removeEventListener("pagehide", onHistory);
+      window.removeEventListener("pageshow", onHistory);
+      reset(); // Unmount or hidden React Activity.
+    };
   }, []);
 
   async function check() {

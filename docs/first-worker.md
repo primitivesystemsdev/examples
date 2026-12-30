@@ -79,7 +79,7 @@ printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRun
 - **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
 - **Your own function.** [Try the function with its imports](#try-the-report-in-your-app) or [check one self-contained file with GitHub CLI](#try-your-function-before-setup). To keep a worker, use [npm with your TypeScript or JavaScript function](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 - **Existing Nuxt 4 app.** [Add the local module](../examples/first-worker-package/nuxt/README.md) to save a CSV request from a Nitro route. Nuxt and the worker need the same persistent disk.
-- **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
+- **New SvelteKit app.** [Add the report page with `sv create`](../examples/own-function/sv/README.md#start-a-new-app-with-a-report-page). Choose **My own report** in the community menu, then prepare the worker beside the app.
 
 [Look up the worker in VS Code or Cursor](mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) or [choose a guide for another coding agent](plugins.md).
 
@@ -293,7 +293,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | A Node app on Render with a PostgreSQL endpoint that passes TLS verification | [Confirm the pending job before starting a paid worker](../examples/postgres-service/RENDER.md#verify-the-pending-request-before-paying-for-a-worker). This pool can't use Render's internal Postgres URL. |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
 | A new React app with Vite | [Finish a CSV after closing the tab](https://github.com/primitivesystemsdev/vite-react-csv-worker). In an existing app, [add just the button and route](../examples/vite-export/README.md#start-fresh). |
-| A new SvelteKit app | [Include the worker with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app), save a report and stop Vite before finishing it |
+| A new SvelteKit app | [Add the report page with `sv create`](../examples/own-function/sv/README.md#start-a-new-app-with-a-report-page), save a report and stop Vite before finishing it |
 | A new Expo Web app | [Close the tab before the worker starts](#finish-a-csv-after-closing-an-expo-web-tab) and reopen the same export |
 | Nuxt 4 | [Finish a CSV export after Nuxt stops](../examples/first-worker-package/nuxt/README.md#try-one-export-locally). Without a shared disk, [practice recovering a lost receipt offline](../nuxt/README.md#recover-a-csv-receipt-without-a-shared-disk) before you [choose where the job runs](#choose-where-the-job-runs). |
 | Epic Stack | [Check a forecast after a lost reply](../worker-pilot/stock/README.md#test-a-lost-reply) or [stop the app and finish the job from a separate process](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#try-it-locally). |

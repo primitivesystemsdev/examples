@@ -9,6 +9,22 @@ import { fileURLToPath } from "node:url";
 import addon from "./index.mjs";
 import { workerState } from "./files/invoice.server.js";
 
+test("next steps distinguish saved work from first setup", () => {
+  const steps = page => addon.nextSteps({ options: { page } });
+  const report = steps("report").join("\n");
+  assert(steps("report").includes(
+    "node ../report-worker/first-job/worker.mjs confirm latency-1 < ../report-worker/sample.json"
+  ));
+  assert.match(report, /#connect-the-saved-report/);
+  assert.match(report, /#prepare-the-worker/);
+  assert.doesNotMatch(report, /--init|worker\.mjs request|Save request/);
+  const csv = steps("import").join("\n");
+  assert.match(csv, /1\.10\.0.*stream\/approval\.mjs/);
+  assert.match(csv, /1\.9\.0.*missing/);
+  assert.match(csv, /#import-an-invoice-csv/);
+  assert.deepEqual(addon.nextSteps(), steps("invoice"));
+});
+
 test("install once, save in one process and read in another", t => {
   const root = mkdtempSync(join(tmpdir(), "kit report "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -78,7 +94,6 @@ test("install once, save in one process and read in another", t => {
   assert.deepEqual(JSON.parse(node(cwd, worker, "work-next")), { status: "idle" });
 
   const options = { page: "report" };
-  assert.match(addon.nextSteps({ options }).join(" "), /#use-your-own-report/);
   assert.equal(addon.options.page.default, "invoice");
   assert.throws(() => install({ page: "other" }), /Choose invoice, report or import/);
   const report = join(root, "my-report");
@@ -98,7 +113,6 @@ test("install once, save in one process and read in another", t => {
 
   const csv = { page: "import" };
   install(csv);
-  assert.match(addon.nextSteps({ options: csv }).join(" "), /#import-an-invoice-csv/);
   for (const file of ["+page.svelte", "+page.server.js"]) {
     assert.deepEqual(readFileSync(join(routes, "csv-import", file)),
       readFileSync(new URL(`./csv-import/${file}`, import.meta.url)));

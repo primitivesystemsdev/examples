@@ -90,13 +90,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.5.0");
+assert.equal(registry.version, "1.6.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.75.0",
+  version: "0.78.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -105,7 +105,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b",
+  fileSha256: "5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -114,7 +114,7 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.5.0";
+const plannerVersion = "1.6.0";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -172,6 +172,22 @@ assert.deepEqual(JSON.parse(sveltePrompt[0]), {
   sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small",
   data: "non_sensitive", exampleFor: "sveltekit_latency",
 });
+const fastifyPrompt = plannerGuide.match(/^\{.*"exampleFor":"fastify_approved".*\}$/m);
+assert.ok(fastifyPrompt);
+assert.deepEqual(JSON.parse(fastifyPrompt[0]), {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+  sharedPrivateDisk: true, calculation: "standalone_typescript", jobSize: "small",
+  data: "non_sensitive", exampleFor: "fastify_approved",
+});
+assert.ok(plannerGuide.includes("](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce)"));
+const billsPrompt = plannerGuide.match(/^\{.*"exampleFor":"postgres_bills".*\}$/m);
+assert.ok(billsPrompt);
+assert.deepEqual(JSON.parse(billsPrompt[0]), {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+  sharedPrivateDisk: false, calculation: "other", jobSize: "small",
+  data: "non_sensitive", exampleFor: "postgres_bills",
+});
+assert.ok(plannerGuide.includes("](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14)"));
 const filename = bundle.identifier.split("/").at(-1);
 const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8");
 // Both download guides use the tagged helper. Check the checkout helper separately.
@@ -194,8 +210,8 @@ const connectSetup = connectParts[1].split("\n## ")[0];
 for (const pin of [
   `https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${plannerVersion}/examples/worker-planner/connect.mjs`,
   plannerDownload(plannerVersion),
-  "d8e6d2b4e50666b51253ac842ce7f85c79ecc547399ccfc7c66d016abe93733c  connect.mjs",
-  `b3dfe958e116cb0ce5011d44cebd2d6de786d78b25a78cb3e41877dd4dceb26b  primitive-worker-planner-${plannerVersion}.mcpb`,
+  "7e338da0cd8a32d9eacb8d593f58751e97156c4c5f3e60b6bc2fb1b959363437  connect.mjs",
+  `5c561039153fb72e275a89d0efb336549e3b9bd7199aa3350c2f110d8365671e  primitive-worker-planner-${plannerVersion}.mcpb`,
 ]) assert.ok(connectSetup.includes(pin), `${connectTitle} is missing ${pin}`);
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));

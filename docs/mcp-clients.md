@@ -4,6 +4,8 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 **SvelteKit latency report?** [Check the original request or try the lost-reply demo](../examples/worker-planner/README.md#check-a-sveltekit-latency-report). If you already tried saving or approving, skip setup. For a first connection, choose [Tuff for Cursor](#add-worker-planner-to-cursor-with-tuff) or [manual setup](../examples/worker-planner/README.md#connect-worker-planner-150).
 
+**Fastify build or overdue bills?** [Try one Copilot CLI session](#plan-a-saved-report-in-copilot-cli) before setting up a worker.
+
 ## Where should my slow report run?
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
@@ -462,6 +464,21 @@ Look for `node worker.mjs status november`. In Replit Shell, use the [status che
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
+### Plan a saved report in Copilot CLI
+
+Already tried saving? Check the original request and skip setup. Already connected? Use your existing server name and skip the command.
+
+For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.6.0 folder](../examples/worker-planner/README.md#connect-worker-planner-160) in Bash or Zsh, run
+
+```sh
+planner="$(node connect.mjs copilot)" &&
+copilot --additional-mcp-config="$planner" --deny-tool='worker_planner(compare_worker_counts)'
+```
+
+Check `/mcp list` for `worker_planner`. This blocks the planner’s sizing tool for this session. Other tools may still be available. Keep approval prompts on. Copilot may send messages and results to a model. Use synthetic facts only.
+
+[Ask for a Fastify build or overdue bills plan](../examples/worker-planner/README.md#try-a-saved-report). Review the recommendation before approving any work. Exit to drop the session connection.
+
 ### Does my forecast need a background job?
 
 Suppose a stock forecast takes 20 seconds and the request times out after five. Closing the tab can cancel a preview. Once the user clicks **Save**, the forecast must finish.
@@ -550,7 +567,14 @@ Expect `database_queue` and a command. The planner hasn’t read your app.
 
 Two customers request 90-second exports at the same time. Can both files be ready in two minutes? Worker Planner can estimate the wait without starting either job.
 
-If you already have the planner, skip to the prompt and use your server name. Otherwise use an empty, disposable project with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+If you already have the sizing tool, skip to the prompt and use your server name. For one session, follow the [same checks](#plan-a-saved-report-in-copilot-cli) but use this sizing command in the verified folder. Check `worker_planner` in `/mcp list` and skip to the sample timings.
+
+```sh
+planner="$(node connect.mjs copilot)" &&
+copilot --additional-mcp-config="$planner" --deny-tool='worker_planner(choose_worker_placement)'
+```
+
+For a project install, use an empty, disposable project with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 **Check `.mcp.json` and `.github/mcp.json` first.** If either exists, save a copy. The installer can replace a `worker-planner` entry without a separate warning. Stop if that name is taken.
 
@@ -562,10 +586,12 @@ npx --ignore-scripts add-mcp@2.8.0 'npx --workspaces=false --ignore-scripts --ye
 
 Choose **Project**. Check the quoted command, server name and GitHub Copilot CLI target before you confirm. Check the file the installer reports. In an empty project that's `.mcp.json`.
 
-Start Copilot CLI in that folder and look for `worker-planner` in `/mcp list`. Copilot may send prompts and results to a model. Use these sample timings.
+For a project install, start Copilot CLI in that folder and look for `worker-planner` in `/mcp list`.
+
+**Sample timings for either setup.** Copilot may send prompts and results to a model. If more than one server offers this tool, specify the one you checked.
 
 ```text
-Call only compare_worker_counts on worker-planner, twice. Don't read files, run commands or start jobs.
+Call only compare_worker_counts twice on the MCP server I just checked. Don't read files, run commands or start jobs.
 {"source":"timings","deadlineMs":120000,"maxWorkers":2,"jobs":[{"arrivalMs":0,"runMs":90000},{"arrivalMs":0,"runMs":90000}]}
 Repeat with only deadlineMs changed to 60000.
 Show firstOnTimeSlots and lateEvenWithoutWaiting for each deadline.
@@ -578,7 +604,7 @@ Show firstOnTimeSlots and lateEvenWithoutWaiting for each deadline.
 
 The estimate leaves out startup, retries and contention. [Check it against real workers](../examples/worker-planner/README.md#test-the-answer).
 
-To undo, exit Copilot CLI. In the file the installer reported, remove only the entry you added or restore its previous value. Delete the file only if the installer created it and nothing else uses it.
+To undo a project install, exit Copilot CLI. In the file the installer reported, remove only the entry you added or restore its previous value. Delete the file only if the installer created it and nothing else uses it.
 
 ### Try one worker lookup in Copilot CLI
 

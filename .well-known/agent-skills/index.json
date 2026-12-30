@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "first-node-csv-worker",
+      "description": "Add a Node.js background worker for a slow report. Build a CSV export worker or recover a CSV after a lost reply. Includes TypeScript imports, HTTP 202 and VS Code.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-node-csv-worker-60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1.zip",
+      "digest": "sha256:60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1"
+    },
+    {
+      "name": "first-fastapi-worker",
+      "description": "Compare FastAPI BackgroundTasks with a first background worker for reports and CSV or PDF downloads after restart. Covers approved payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and long-running Streamlit tasks.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-fastapi-worker-2dda46cd165cc5338bc07bef3b3efbfd73de20b2c790b2726c31702b5ad353e7.zip",
+      "digest": "sha256:2dda46cd165cc5338bc07bef3b3efbfd73de20b2c790b2726c31702b5ad353e7"
+    },
+    {
+      "name": "first-django-worker",
+      "description": "Run a first Django 6 report outside the request with Django Tasks and SQLite, without Redis or a broker. Use when enqueue() blocks a view, a job must wait for commit, or a worker needs to finish one saved request after a restart or lost reply.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-django-worker-a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13.zip",
+      "digest": "sha256:a7a4d16b4d4c52dd8e8da2d4d2c694d3fc6c883485e4f0784be115dfe4733e13"
+    },
+    {
+      "name": "approved-job-receipt",
+      "description": "Add a first long-running calculation to Vercel AI SDK Chat with human approval and a result the owner can read after closing the tab. Try a local Node and SQLite worker, adapt an existing queue, or recover a missing approval or submission reply.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/approved-job-receipt-f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343.zip",
+      "digest": "sha256:f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343"
+    },
+    {
+      "name": "first-pydantic-ai-worker",
+      "description": "Move a long calculation out of a Python Pydantic AI tool. Save one approved request, run it in a worker and let a new chat read the result or resume a deferred tool call after a restart.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-pydantic-ai-worker-0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614.zip",
+      "digest": "sha256:0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614"
+    },
+    {
+      "name": "first-postgres-worker",
+      "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-postgres-worker-f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4.zip",
+      "digest": "sha256:f8523b206c1ad373f03bfbf9082c346391ac4d0097d65020d00b268e6fbd5eb4"
+    }
+  ]
+}

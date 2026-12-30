@@ -15,7 +15,7 @@ Using Genkit? [Try an interrupt with a local job](../genkit-approved-forecast/RE
 
 ## Download the example
 
-You can try the [127 KiB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/agent-forecast-723c8efe) without cloning this repository.
+You can try the [147 KiB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/agent-forecast-77d7ff7f) without cloning this repository.
 It includes the worker, source files and a lockfile. It has no saved jobs.
 If you already tried it, stay in the original directory and
 [check what saved](WALKTHROUGH.md#recover).
@@ -31,9 +31,9 @@ folder. Your shell stays where it is.
   output=$(mktemp -d "$HOME/agent-example.XXXXXXXX")
   cd "$output"
   curl -qfsSL --proto '=https' --proto-redir '=https' \
-    'https://github.com/primitivesystemsdev/examples/releases/download/agent-forecast-723c8efe/agent-forecast.zip' \
+    'https://github.com/primitivesystemsdev/examples/releases/download/agent-forecast-77d7ff7f/agent-forecast.zip' \
     -o agent-forecast.zip
-  printf '%s  agent-forecast.zip\n' fd5926b6d53fcd3ddfe8767530197695f40ae4d34136aa52cce96a05140f77ca | shasum -a 256 -c -
+  printf '%s  agent-forecast.zip\n' 3dde3e4e06c829264527d84bced058b9b1d756cd6d8e7fff57c46b7d6245382e | shasum -a 256 -c -
   unzip -qn agent-forecast.zip
   cd agent-forecast
   pwd -P

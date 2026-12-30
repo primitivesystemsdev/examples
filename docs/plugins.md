@@ -996,6 +996,8 @@ If you lose the reply to a command-line request, [check whether it saved](../ski
 
 Using Docker? [Keep the queue on a volume](../skills/first-node-csv-worker/SKILL.md#keep-the-queue-when-a-container-is-replaced) before replacing a container. Check for saved jobs first. The `--separate-state` option works only for new function or invoice workers. Run `prepare-state` once for a verified new queue, never to recover a request.
 
+Using Kiro IDE? [Import just the Node guide from GitHub](#import-the-node-guide-in-kiro-ide).
+
 Using Factory Droid? [Pin the guide in your project manifest](#pin-the-node-guide-in-packagejson).
 
 Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
@@ -1292,6 +1294,28 @@ After approval and setup, [the two route tests](first-worker.md#recover-a-lost-h
 use a temporary queue. If you might have saved a real invoice, check the original
 request first. These tests cannot confirm a save in your app.
 
+## Import the Node guide in Kiro IDE
+
+Already tried saving the invoice? [Confirm it in the original folder](../skills/first-node-csv-worker/SKILL.md#confirm-a-missed-invoice-reply). Skip setup and submission. If Kiro already lists `first-node-csv-worker`, check that copy instead of importing another.
+
+In a trusted workspace, review the [single guide](https://github.com/primitivesystemsdev/examples/blob/815a9e4f5939ffeb3825eea5676e4802809ea7ad/skills/first-node-csv-worker/SKILL.md). In [Kiro IDE](https://kiro.dev/docs/skills/#importing-skills), open **Agent Steering & Skills → + → Import a skill**. Choose the repository URL option and use this folder for the workspace.
+
+```text
+https://github.com/primitivesystemsdev/examples/tree/815a9e4f5939ffeb3825eea5676e4802809ea7ad/skills/first-node-csv-worker
+```
+
+If Kiro rejects the commit URL, save just the reviewed file as `first-node-csv-worker/SKILL.md` outside the project and import that folder instead. Check the workspace copy from the project root. Stop unless the folder contains only that file and the check prints `OK`.
+
+```sh
+printf '%s  %s\n' bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633975ab3 .kiro/skills/first-node-csv-worker/SKILL.md | shasum -a 256 -c -
+```
+
+Use Kiro IDE 1.4.178+ with room for the [full guide](https://kiro.dev/docs/skills/#how-skills-work). For a new example, try this in a fresh chat.
+
+> /first-node-csv-worker Show how to save the sample invoice, close the terminal and confirm demo-1 before pickup. Quote the last instruction under Optional TypeScript comparison. Don't download, write or run anything.
+
+Expect **Ask separately for deployment, credentials and spending.** If the end is missing, stop. The import adds instructions only. With approval, follow [the local invoice steps](https://github.com/primitivesystemsdev/examples/blob/815a9e4f5939ffeb3825eea5676e4802809ea7ad/skills/first-node-csv-worker/SKILL.md#start-with-an-editable-typescript-example). Expect three amounts totaling 250 cents.
+
 ## Use a worker in Kiro CLI
 
 [Kiro CLI 3.7.1 and later](https://kiro.dev/docs/skills/) can reuse a project guide in `.agents/skills/`. Keep its original verification steps. If the same name appears in `.kiro/skills/`, Kiro uses that copy first.
@@ -1340,6 +1364,15 @@ Keep the path. In a fresh Claude Code session in the same project, supply the or
 ```
 
 Only if pending and no worker is running, approve `work-checked` for `demo-1`. After `succeeded`, ask for `result-checked` and `summary`. Expect `{"count":3,"total":250}` in cents and one completed job.
+
+To try different amounts, leave `sample.json` unchanged. From the same trial folder, run this in your own terminal after reviewing `invoice-worker/report.mts`. Preview runs that code locally without queuing a job. Then read the saved result for `demo-1`.
+
+```sh
+printf '%s\n' '[1200,350]' | node ./invoice-worker/first-job/worker.mjs preview &&
+node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json
+```
+
+Expect `{"count":2,"total":1550}` followed by the original 250-cent result. For your own amounts, use `node ./invoice-worker/first-job/worker.mjs preview < amounts.json` with a separate local file containing a nonempty JSON array of whole, nonnegative cents. Keep private data out of chat and shell history.
 
 ### Use the Primitive Tools catalog
 

@@ -85,6 +85,8 @@ def unique_fields(pairs):
 
 
 MARCH = {"invoices": [50, 75], "payment": 125}
+# The invoice download demo also uses id "march" and answers 2. Only its input hash differs.
+INVOICE = {"invoices": [50, 75, 100], "payment": 125}
 
 
 def try_march(parent):
@@ -104,12 +106,12 @@ def try_march(parent):
     return receipt
 
 
-def march(stage):
-    """The template receipt omits the input. Only stage this known synthetic batch."""
+def march(stage, batch=MARCH, label="March"):
+    """The receipt omits the input. Only stage the known synthetic batch the caller names."""
     if not stage.is_absolute() or os.path.lexists(stage):
         raise SystemExit("Choose a new absolute stage path in a private directory.")
     require_private(stage.parent, stat.S_ISDIR)
-    sample = encode(MARCH).encode()
+    sample = encode(batch).encode()
     expected = {"id": "march", "state": "succeeded", "revision": REVISION,
                 "inputSha256": digest(sample), "result": RESULT}
     if sys.stdin.isatty():
@@ -122,7 +124,7 @@ def march(stage):
         if encode(receipt) != encode(expected):
             raise ValueError
     except (ValueError, RecursionError):
-        raise SystemExit("Expected the completed 125-cent March receipt. "
+        raise SystemExit(f"Expected the completed 125-cent {label} receipt. "
                          "Check the original account, queue, input and revision.") from None
     write_stage(stage, sample)
     return receipt
@@ -160,10 +162,15 @@ def main():
     step.add_argument("parent", type=Path)
     step = steps.add_parser("march", help="Read the completed template receipt from stdin.")
     step.add_argument("stage", type=Path)
+    step = steps.add_parser("invoice-receipt",
+                            help="Read the completed invoice download JSON receipt from stdin.")
+    step.add_argument("stage", type=Path)
     args = parser.parse_args()
     try:
         if args.step == "march":
             receipt = march(args.stage)
+        elif args.step == "invoice-receipt":
+            receipt = march(args.stage, INVOICE, "invoice")
         elif args.step == "try-march":
             receipt = try_march(args.parent)
         elif args.step == "save":

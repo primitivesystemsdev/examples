@@ -6,9 +6,15 @@ uses the same Python calculation revision for both. The [March check](#already-h
 also works from a small ZIP. For the checkout commands, start at the
 examples repository root. Use Bash or Zsh and stop on any error.
 
-For the local check you need macOS or Linux, Python 3.11+ with SQLite,
-and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You can run it offline
-without installing packages or creating an account.
+Use macOS or Linux and Python 3.11+ with SQLite. For TypeScript replay,
+use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Replaying a saved receipt
+needs no packages or account.
+
+Both invoice demos can produce `125,yes,2`. The CSV leaves out the input.
+Use the completed JSON receipt from the same owner and queue.
+
+- **50 and 75 cents** from the FastAPI starter or Full Stack template → [check March](#already-have-the-125-cent-march-receipt).
+- **50, 75 and 100 cents** from the generated `invoice-demo` → [keep the CSV](#keep-the-csv-after-a-lost-reply).
 
 Have a completed sales report or your own calculation?
 [Compare your saved totals](#check-your-own-totals) with your TypeScript port.
@@ -38,7 +44,7 @@ or check the file below.
 
 ## Already have the 125-cent March receipt?
 
-Using the FastAPI starter? [Save the completed March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match) from the original queue. The terminal summary leaves out the revision and input digest.
+Using the FastAPI starter? [Save the completed March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/26df39d960cf45cfb4b4f40d73cc0a781d9571cf/README.md#compare-the-completed-march-match) from the original queue. The terminal summary leaves out the revision and input digest.
 
 For the [template example](../../python/postgres_reports/full_stack/README.md#approve-a-payment-and-check-the-result),
 check the original account and database first. The receipt identifies neither.
@@ -64,6 +70,122 @@ request. If the receipt is pending or different, return to the original
 app and check it there. Never submit again to make a comparison.
 
 Review the three job files, then [replay the saved answer](#replay-the-saved-answer).
+
+## Keep the CSV after a lost reply
+
+Use a checkout for this path. The published March ZIP handles the two-invoice
+sample only. Node is optional until you replay the payment in TypeScript.
+
+**Existing request?** Skip setup. Check the original account, server and
+database. Never repeat the POST to get a response. For the local trial below,
+use only `check` with the same paths. For your app, [read the original invoice](../../python/first_worker/README.md#check-the-original-invoice).
+Only for the completed synthetic 125-cent payment against 50, 75 and 100 cents,
+save the JSON body of `GET /api/reports/march` privately and set `receipt`
+to its absolute path. Neither owner nor database is in the JSON. If missing,
+pending or different, stop. [Compare a completed receipt](#compare-the-three-invoice-receipt).
+
+**New local trial.** Use the [0.0.10 invoice-demo](../../python/first_worker/README.md#download-a-saved-invoice-csv)
+with FastAPI, Pydantic 2 and HTTPX in your active Python environment.
+Review [the trial](invoice_receipt.py) and its [approval](invoice_approval.py)
+and [caller](invoice_client.py). It uses synthetic sign-in and local SQLite
+files on a private disk with hard links. No running server is needed.
+
+From the examples checkout root, set `demo` to the unmodified generated
+folder. Only with permission for this synthetic payment, run once.
+
+```sh
+demo='/absolute/path/to/invoice-demo'
+trial=examples/fastapi-match/invoice_receipt.py
+report=$(mktemp -d "$HOME/invoice-match.XXXXXXXX")/report &&
+printf 'Keep %s\n' "$report" &&
+python3 -IB "$trial" start "$demo" "$report"
+```
+
+The app records owner 7’s approval separately from the queue. The caller
+saves the request ID before sending one POST. The trial drops its 202 reply.
+Keep the printed path. To check again, restore the three variables and run
+just this command. Each call opens a fresh app and uses GET only.
+
+```sh
+python3 -IB "$trial" check "$demo" "$report"
+```
+
+Only on `pending`, with approval to finish this exact match, run the worker
+in a separate process. On error stop and keep the files.
+
+```sh
+python3 -IB "$trial" finish "$demo" "$report" &&
+python3 -IB "$trial" check "$demo" "$report"
+```
+
+Expect `saved`, then `verified` on a later check. Open
+`$report/invoice-match.csv` and look for `125,yes,2`. Keep both databases,
+the request record and the completed `receipt.json` together.
+
+### Connect an existing SQLite app
+
+Use [InvoiceReports](invoice_approval.py) only for the original invoice
+calculation. For a different calculation, [use a sales example with your
+own sign-in](../../python/first_worker/full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks).
+If the worker cannot share a persistent disk, [use the app’s PostgreSQL
+database](../../python/postgres_reports/README.md).
+
+Start with the [local trial](#keep-the-csv-after-a-lost-reply) or set
+`demo` to the absolute path of the unmodified 0.0.10 invoice demo.
+From the checkout root, test each end in its FastAPI environment.
+
+```sh
+python3 -IB examples/fastapi-match/check_invoice_approval.py "$demo" &&
+python3 -IB examples/fastapi-match/check_invoice_client.py "$demo"
+```
+
+If the names and routes are free, copy [invoice_approval.py](invoice_approval.py)
+from this checkout and `invoice_csv.py` and the licensed `report_jobs/`
+from the demo into your app’s import root. Apply
+`invoice_approval.SCHEMA` in your app migrations. [Initialize the queue](../../python/first_worker/app_jobs/README.md#connect-your-existing-app)
+once. Use separate absolute paths for the app database and queue.
+
+```python
+from invoice_approval import InvoiceReports, record_approval
+
+InvoiceReports(app_db, queue).mount(app, current_owner)
+```
+
+Keep your CSRF checks. Authenticate and authorize each request in
+`current_owner` and return a stable positive integer or UUID. In the app’s
+trusted approval transaction, call
+`record_approval(db, owner, key, reviewed_revision, ordered_batch)` using
+the SQLite connection, approved calculation SHA-256 and validated invoice
+dictionary from the server. Commit before POST. Never grant from the client.
+
+The POST consumes the grant before the queue commits. A missing receipt
+after interruption needs investigation. Never reset the grant. Only after a
+matching pending GET, with separate permission and no other worker running,
+call `InvoiceReports(app_db, queue).finish(owner, key)` in the worker.
+
+The [example caller](invoice_client.py) is for this synthetic March batch
+only. It expects an authenticated HTTPX-style client with retries disabled,
+a trusted owner lookup and a private folder per app, account and request.
+Keep the same login throughout. Pass `submit=True` only once, with permission.
+After a lost reply, `march_csv(client.request, current_owner, folder)` polls
+without submitting. Stop on any mismatch.
+
+### Compare the three-invoice receipt
+
+For the trial, set `receipt="$report/receipt.json"`. For an existing saved
+receipt, keep the path you already checked. This stages only the known
+synthetic batch.
+
+```sh
+umask 077
+bring="$PWD/examples/bring-a-job"
+scratch=$(mktemp -d "$HOME/fastapi-match.XXXXXXXX") &&
+stage="$scratch/stage" &&
+python3 -ISB examples/fastapi-match/compare.py invoice-receipt "$stage" < "${receipt:?Set receipt first}" &&
+cat "$stage/jobs/"*
+```
+
+Review the files, then [replay the saved answer](#replay-the-saved-answer).
 
 ## Try March without an account
 
@@ -124,7 +246,7 @@ Use the stage from the path you chose above.
 node "$bring/replay.mjs" "$stage" < "$stage/input.json"
 ```
 
-Expect `"matchesSavedResult":true`. Both examples return two invoices,
+Expect `"matchesSavedResult":true`. All three examples return two invoices,
 so the answer alone cannot identify the batch. March uses 125 cents.
 The fresh demo uses 12000 cents and invoices of 6000, 2500, 9000, 6000
 and 3500. The two equal invoices cover it.
@@ -133,7 +255,7 @@ than one batch before relying on a port of your own.
 
 ## Retry safely
 
-For `march`, keep the original receipt and use a new private directory.
+For `march` or `invoice-receipt`, keep the original receipt. Stage it again in a new private directory.
 
 If `work` loses its reply, set `stage="$scratch/retry"` and run it again.
 It accepts the finished request and leaves the saved result alone.

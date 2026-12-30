@@ -104,6 +104,18 @@ def run(sales=False):
                 env=env, cwd=SCRIPT.parent, check=True, timeout=30,
             )
 
+        def check_while_stopped(expected):
+            for owner in (OWNER, UUID(int=2)):
+                result = subprocess.run(
+                    [sys.executable, "-EBS", "sales_report.py", "--check-approved"],
+                    env=dict(clean, SALES_DB=db, SALES_ORIGINAL_OWNER=str(owner)),
+                    cwd=SCRIPT.parent, timeout=30, capture_output=True, text=True,
+                )
+                if owner == OWNER:
+                    assert result.returncode == 0 and result.stdout == expected + "\n"
+                else:
+                    assert result.returncode != 0 and not result.stdout
+
         def api(phase):
             env = dict(
                 clean, FASTAPI_ENV="development", PROJECT_NAME="Test",
@@ -122,8 +134,12 @@ def run(sales=False):
 
         worker("init")
         api("submit")
+        if sales:
+            check_while_stopped("pending")
         api("pending")
         worker("work")
+        if sales:
+            check_while_stopped("succeeded")
         api("succeeded")
 
 

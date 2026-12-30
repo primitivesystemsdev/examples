@@ -1,11 +1,12 @@
 """May sales trial for a development backend. Keep the approved input on the server."""
 
+import hashlib
 import os
 import sqlite3
 import sys
 from uuid import UUID
 
-from sales_jobs.jobs import Conflict, Jobs
+from sales_jobs.jobs import Conflict, Jobs, encode
 
 # The exact two-line calculation.py in full-stack-fastapi.md, with LF endings.
 REVISION = "575d6c9fd885599685bbe7efe7bebcf8c9b0d0a22a2883c8273059e418ecd26c"
@@ -36,15 +37,23 @@ def sales_router(database):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--finish-approved"]:
-        raise SystemExit("For one approved May report, use --finish-approved.")
+    if sys.argv[1:] not in (["--check-approved"], ["--finish-approved"]):
+        raise SystemExit("Use --check-approved to inspect or --finish-approved to work.")
     # Only an operator with the original approval should take this step.
     try:
         owner = UUID(os.environ["SALES_ORIGINAL_OWNER"])
         jobs = Jobs(os.environ["SALES_DB"])
-        saved = jobs.work_approved(owner, KEY, REVISION, BATCH)
+        if sys.argv[1] == "--check-approved":
+            receipt = jobs.read(owner, KEY)
+            digest = hashlib.sha256(encode(BATCH).encode()).hexdigest()
+            if (jobs.revision != REVISION or receipt is None
+                    or receipt["revision"] != REVISION or receipt["inputSha256"] != digest):
+                raise Conflict
+            print(receipt["state"])
+        else:
+            saved = jobs.work_approved(owner, KEY, REVISION, BATCH)
+            print("Saved the May total." if saved else "The May total was already saved.")
     except (Conflict, KeyError, OSError, RuntimeError, ValueError, sqlite3.Error):
         raise SystemExit(
-            "Check the original sales approval, release and queue. Read the receipt before retrying."
+            "Cannot confirm the May report. Check the original approval, release and queue. Do not resubmit."
         ) from None
-    print("Saved the May total." if saved else "The May total was already saved.")

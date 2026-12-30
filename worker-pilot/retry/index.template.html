@@ -75,6 +75,7 @@
       <h2>Did the worker run twice or write twice?</h2>
       <p>In <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#from-a-python-retry-to-one-hosted-export">one test with 200 synthetic rows</a>, the worker crashed with exit code 42. Its retry exited with 0. The service reported one confirmed write.</p>
       <p><strong>Lost a browser reply?</strong> Use the original tab or, if you closed it, the same browser profile. Choose <strong>Check trial again</strong> if shown, <strong>Refresh</strong> for an open trial or <strong>Reload</strong> beside a read error. Follow the existing run. If there’s no trial to check or you can’t identify your run, stop. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">Find the right run</a>.</p>
+      <p><strong>HTTP 429 or trial full?</strong> Stop submitting jobs. Select <a href="#sample">Use synthetic totals</a>, then download the local CSV for the same 200 rows. This does not check or finish a hosted request.</p>
       <p><a href="https://primitivesystems.dev/try">Open the free trial</a> without signing up or installing anything. It uses first-party cookies. Viewing the page starts no job. For a new test, leave <strong>Synthetic rows</strong> at 200 and choose <strong>Run worker crash</strong> only with approval to use shared capacity. Even <strong>Retry same request</strong> can start a job.</p>
       <p>Check your run ID for <strong>succeeded</strong>, exits 42 then 0 and one confirmed write. The offline inspector shows a sample even before you start. Choose <strong>Verify &amp; download</strong> and <strong>Export evidence</strong> before expiry or deletion. Keep both files private.</p>
     </section>
@@ -84,6 +85,7 @@
       <p id="sample-help">This browser can’t prepare the files. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline">Use the terminal check</a>.</p>
       <div id="sample-picker" hidden>
         <button id="sample-demo" type="button">Use synthetic totals</button>
+        <a id="local-csv" download="sample-200.csv" hidden>Download local CSV (200 synthetic rows)</a>
         <p>Already have <code>report.csv</code> from a 200-row trial? You can check it on this device instead. A match can’t identify a run or count writes. <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#check-a-browser-download-after-expiry">Check the saved evidence separately</a>.</p>
         <label for="sample-file">Check the 200-row CSV</label>
         <input id="sample-file" type="file" accept=".csv" autocomplete="off">

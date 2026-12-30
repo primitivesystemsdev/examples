@@ -15,8 +15,18 @@ If you saved the two lines from the [upload page](#upload-five-invoices),
 paste them on that page and use **Check receipt**. Keep the original file.
 For a preview, go back to `/imports/preview/` instead.
 
-**Starting without a project?** [Sign in to a disposable Django app](try_local/README.md).
-Pick a direct import or [review the matches first](#preview-before-importing).
+**Starting without a project?** For a fresh trial, download
+[`django-invoice-import.zip`](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7cd2856c/django-invoice-import.zip)
+and verify its [SHA-256](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7cd2856c/SHA256SUMS)
+before extracting. Expect
+`34c5f3f39ff1173d7fe6d684f1fdd49611f9b075e23a7c6d8ff84b940a050d45`.
+Extract into a new private folder and open `django-invoice-import/README.md`.
+Older copies without `try_local/` still support [the restart exercise](#try-a-restart).
+
+Already have the app files? [Start the local app](try_local/README.md)
+with Python 3.14 and SQLite. After sign-in, use `/imports/preview/` to
+[review the matches first](#preview-before-importing). Stay on `/imports/`
+only if you want the worker to import the file without another confirmation.
 
 ## Try a restart
 

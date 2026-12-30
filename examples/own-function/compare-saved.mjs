@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { once } from "node:events";
 import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -23,14 +23,16 @@ function file(path) {
 // Read just the selected receipt, including the input bytes the worker used.
 // Never invoke work-next. A different, older request could be waiting.
 /** @param {string} queue @param {string} id */
-function saved(queue, id) {
-  const binding = JSON.parse(readFileSync(file(join(queue, "job.json")), "utf8"));
+export function saved(queue, id) {
+  const config = file(join(queue, "job.json"));
+  assert(statSync(config).size <= 512 * 1024);
+  const binding = JSON.parse(readFileSync(config, "utf8"));
   const definition = JSON.stringify(binding);
   const state = join(queue, "state");
   const separate = binding.state === "separate";
   const folder = lstatSync(state, { throwIfNoEntry: false });
   if (separate) {
-    assert.equal(binding.queue, queue);
+    assert.equal(binding.queue, basename(queue));
     assert(folder?.isDirectory());
     // Match the worker's fixed layout. Never fall back to a database beside the mount.
     for (const suffix of ["-journal", "-wal", "-shm", ""]) {

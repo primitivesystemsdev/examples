@@ -563,8 +563,8 @@ file or [use the API](#use-the-fastapi-endpoints). Keep one path per project.
 ### Run a batch without HTTP
 
 **Already saved a batch?** Skip setup. Stay in its original folder on the same
-disk, keep the saved revision and start at `receipt` below. Don't prepare or
-approve again.
+disk, keep the saved revision and [check the receipt](#check-a-saved-batch).
+Don't prepare or approve again.
 
 **Already generated `my-worker/` with `--calculation`?** Skip the ZIP.
 If you started FastAPI there, stay with the [API commands](#use-the-fastapi-endpoints).
@@ -573,15 +573,14 @@ For a fresh project, enter `my-worker/`. If `run_batch.py` is missing
 Never overwrite an existing helper. Review it and the timesheet, then
 [choose your function](#try-an-existing-function-with-its-python-packages).
 
-For a new batch, [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e) or use the
+For a new batch, [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-fd581809) or use the
 commands below. The ZIP includes `run_batch.py`, the timesheet and the
 calculation. Use Bash or Zsh, `curl`, `shasum` and Python 3.11+ with SQLite.
-The walkthrough passed on macOS with Python 3.11 through 3.15.
 
 ```sh
 batch=$(mktemp -d "$HOME/python-batch.XXXXXX") && cd "$batch" &&
-  curl -qfsSL --proto '=https' --proto-redir '=https' -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-0e1ad15e/first-python-batch.zip' &&
-  printf '%s  %s\n' 'cb04fa31bd7037adbb9f428e6e82195ad35a80854304b832aead75340e2ae076' first-python-batch.zip |
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-fd581809/first-python-batch.zip' &&
+  printf '%s  %s\n' '8cdaeef76607528f59d4707e7dfe33991bbdd9e341f00a73bc966911ae71dff0' first-python-batch.zip |
   shasum -a 256 -c - &&
   python3 -ISB -m zipfile -e first-python-batch.zip . &&
   cd first-python-batch && pwd -P
@@ -720,9 +719,16 @@ Save the folder and revision. Expect `ready`. Only if you approve this
 batch and calculation, run `python3 -EBS run_batch.py approve "$revision"`
 once. You can close the shell without seeing the reply.
 
-Back in that same folder, run `python3 -EBS -m first_worker receipt`.
-Stop if the revision differs. For `unconfirmed`, stop the worker. Only if
-you verified that exact approval, run
+#### Check a saved batch
+
+After the process stops, run `python3 -EBS -m first_worker receipt` in that
+same folder. Stop on error or a different revision. If only the `prepare`
+reply was lost, save the revision from the receipt. The [earlier ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e)
+could show `ready` before creating the queue. If setup is uncertain, keep
+the folder and stop. Never extract a new ZIP over it. For a completed setup
+at `ready`, review the batch and approve only if you haven't tried already.
+
+For `unconfirmed`, stop the worker. Only if you verified that exact approval, run
 `python3 -EBS -m first_worker receipt --recover SAVED_REVISION` with the
 saved revision. This links an existing acceptance. Stop on failure.
 Never approve again to recover a reply.

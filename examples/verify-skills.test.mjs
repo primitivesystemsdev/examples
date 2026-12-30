@@ -41,7 +41,9 @@ const ref135 = "f002c846c15d91204f0c83a7a0a183c9e2f27c06";
 const ref152 = "34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8";
 const ref153 = "815a9e4f5939ffeb3825eea5676e4802809ea7ad";
 const ref154 = "8967ff467900ed97158f72746c2a035e652755b9";
-const guide154 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide154 = name => name === "first-fastapi-worker"
+  ? new URL("./fixtures/" + name + "-1.54.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide153 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.53.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -1150,6 +1152,19 @@ test("the FastAPI sales guide checks the edited function with its own known answ
   assert.ok(router.includes('check_calculation(Sales, {"amounts":[17,23]}, {"total":40})'));
 });
 
+test("the FastAPI batch guide stops after interrupted preparation even with a ready receipt", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const batch = guide.split("### Try one batch without HTTP")[1].split("### Run the stock forecast")[0];
+  const [setup, recovery] = batch.split("#### Recover a batch reply");
+  assert.ok(setup.includes("/releases/download/python-batch-fd581809/first-python-batch.zip"));
+  assert.ok(setup.includes("'8cdaeef76607528f59d4707e7dfe33991bbdd9e341f00a73bc966911ae71dff0' first-python-batch.zip | shasum -a 256 -c -"));
+  assert.ok(setup.includes("Stop for explicit approval."));
+  assert.ok(recovery.includes("Keep the original folder and `calculation.sqlite`"));
+  assert.match(recovery, /`python3 -EBS -m first_worker receipt`.*A receipt grants no approval[.]/);
+  assert.ok(recovery.includes("If `prepare` was interrupted, stop."));
+  assert.doesNotMatch(recovery, /run_batch[.]py (prepare|approve)/);
+});
+
 test("check the FastAPI router source separately from installed GitHub copies", t => {
   const { project } = check(t);
   const run = () => spawnSync(process.execPath,
@@ -1166,6 +1181,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide154("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide153("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);

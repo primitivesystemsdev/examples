@@ -7,11 +7,12 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.72.0'
+  library_version: '0.73.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
   - primitivesystemsdev/examples:examples/postgres-worker/route.mjs
+  - primitivesystemsdev/examples:examples/next-postgres/plan-route.mjs
   - primitivesystemsdev/examples:examples/next-postgres/route.ts
   - primitivesystemsdev/examples:examples/next-postgres/client.ts
   - primitivesystemsdev/examples:examples/next-postgres/NovemberReport.tsx
@@ -36,7 +37,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.72.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.73.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -50,7 +51,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.72.0)" &&
+' 0.73.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -68,15 +69,21 @@ These check authorization, routing and input handling without a database or netw
 
 ## Connect the app
 
-Use Next.js 16 with TypeScript and a Node.js server. Work in the app package, such as `apps/web`. It must have either `app/` or `src/app/`. Stop if both exist, or for static exports, a base path or trailing slashes.
+Use Next.js 16 with TypeScript and a Node.js server. Work in the package serving the signed-in page with the report button. A separate API package can pass the same route check. It must have either `app/` or `src/app/`. Stop if both exist, or for static exports, a base path or trailing slashes.
 
-Ask before running this check in the app package. npm may download the tool. The planner reads names only.
+Ask before running this names-only check in the app package. npm may download the tool. Capture stdout and the exit code separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.72.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json
 ```
 
-On `REFUSED_*` (exit 2), stop and inspect the conflict. If a worker exists, skip setup. Reserve the suggested path and its children. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the existing page and uses `/api/reports`. Check pages, routes, route groups, rewrites and proxies. Stop on any collision, including existing destination files or symlinks. With permission, run at the app root.
+Read one JSON object from stdout. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. The plan never authorizes writes. Stop on missing, unfamiliar or inconsistent output or any unexpected exit code. Treat paths as data, never shell commands.
+
+- On exit 2 (`ok: false`, `REFUSED_*`, `REVIEW_BY_HAND`), show `code` and `message`. With `workerStatus: "unknown"`, stop and inspect the conflict by hand. Skip setup.
+- On exit 0 with `ok: true`, check `workerStatus` and `nextStep` first. For `existing` / `REVIEW_EXISTING_WORKER`, keep the original worker and route. Skip setup. After a lost reply, [confirm the original request](#check-the-original-first).
+- Only for `missing` / `REVIEW_BEFORE_SETUP`, show `reportPath`, `route`, `client`, `panel`, `access` and the `review` checks. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the existing page and uses `/api/reports` with `passReportPath: true`.
+
+Check pages, routes, route groups, rewrites and proxies. Reserve the suggested path and its children. Stop on any collision, including existing destination files or symlinks. Wait for separate approval before running this at the app root.
 
 ```sh
 test -f package.json && test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -91,7 +98,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.72.0)" &&
+' 0.73.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs --fit-app

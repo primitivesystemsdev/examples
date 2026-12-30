@@ -4,6 +4,8 @@ A client can read `202 Accepted` and still lose the work. FastAPI’s [Backgroun
 
 [Move the stop point in the replay](https://primitivesystemsdev.github.io/examples/fastapi/), or run the same two apps locally. Both forecast how often demand exceeds a stock of 300. Only one saves the request in SQLite before replying.
 
+**Try a callback crash after 202.** [Recover one CSV in a fresh FastAPI checkout](https://github.com/primitivesystemsdev/examples/blob/dda84d396db470d98535420c7660cadd59888095/python/first_worker/README.md#test-a-lost-202). Both customers requested `march`. The test checks their receipts separately, finishes only the second request and prints `125,yes,2`. The first stays pending until the temporary queue is removed. This example runs from source and takes no database argument.
+
 Did the caller lose the 202 itself? [Try recovering just their invoice match](#recover-one-invoice-match-after-a-lost-202) while someone else has the same report ID. Try the offline ZIP for a new example. For an existing request, check the original receipt.
 
 ## Run it without cloning

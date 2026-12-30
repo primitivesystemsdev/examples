@@ -103,6 +103,15 @@ test("each invoice choice replays from the lost reply", () => {
   }
 });
 
+test("the CSV exercise links to the checkout and runs separately from the replay", () => {
+  assert.ok(markup.includes('href="#receipt-csv"'));
+  const trial = markup.split('id="receipt-csv">')[1].split("</details>")[0];
+  assert.match(trial, /examples\/tree\/[0-9a-f]{40}"/);
+  assert.ok(trial.includes("(cd python &amp;&amp; python3 -EsB -m first_worker.check_receipt)"));
+  assert.ok(trial.includes("125,yes,2"));
+  assert.ok(trial.includes("#finish-just-this-owners-report"));
+});
+
 test("reuse advice follows the current choice with no stale answer", () => {
   const expected = {
     none: [/^Keep\b/, "march", "50 + 75", "r1", "2"],

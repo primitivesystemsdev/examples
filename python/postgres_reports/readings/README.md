@@ -28,8 +28,10 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
 
 The [preview](preview.py) discards the POST reply, recovers the request with GET
 and calls the worker once in the same process. It uses a fresh FastAPI app
-for each request. It keeps part 0, changes all 1,001 synthetic readings
-and downloads just part 1. It opens no listening port and writes no CSV file.
+for each request. The [Python reader](csv_reader.py) keeps part 0 when the
+connection drops during part 1. After all 1,001 readings change, it checks
+the original receipt again and downloads only part 1.
+It opens no listening port and writes no CSV file.
 Look for these final lines.
 
 ```text
@@ -37,9 +39,9 @@ Verified 1,001 rows, both part checksums and the full CSV checksum.
 Removed the temporary schema.
 ```
 
-An abrupt stop can leave a test schema. To run the eight integration tests,
+An abrupt stop can leave a test schema. To run the ten integration tests,
 keep the same environment and replace the last line above with
-`python -EB -m unittest -v postgres_reports.readings.test_routes`.
+`python -EB -m unittest -v postgres_reports.readings.test_routes postgres_reports.readings.test_daily_download`.
 Check for skipped tests if the database setting is missing. With Node 24.24+
 on 24.x or 26.15.1+ on 26.x, run the reader tests from the same folder.
 
@@ -102,6 +104,44 @@ GET again. A `ready` receipt adds `rows`, `parts`, `bytes` and `sha256`.
 The worker reads one snapshot when it runs. It orders by UTC time then reading
 ID, with 1,000 rows per part. Only part 0 has a header. Empty days have one
 header-only part. Above 200,000 rows the request ends as `too_large` without a file.
+
+## Resume a download in Python
+
+Use the [standard-library reader](csv_reader.py) from this checkout with the
+approved ID and the ready receipt you kept. Pass your app's signed-in GET
+function. The [preview](preview.py) shows the callback with a disposable app.
+To try the reader without a database, run this from `python/`.
+
+```sh
+python -EBS -m unittest postgres_reports.readings.test_csv_reader
+```
+
+```python
+from postgres_reports.readings.csv_reader import CsvReader, ExportError
+
+reader = CsvReader("daily-1", receipt, get)
+try:
+    data = reader.read()
+except ExportError as error:
+    if error.code != "interrupted":
+        raise
+    print(f"Paused after {reader.verified_parts} verified parts")
+```
+
+After an interruption, offer the owner another `reader.read()` on the same
+object. It checks the receipt before resuming and again before returning the
+CSV bytes. A changed receipt, denied request or wrong checksum stops the
+download and clears the parts. Never send a new POST to recover the file.
+
+Use one reader per owner and request. Keep it on one thread. Call
+`reader.discard()` at sign-out or account change and drop any bytes already
+returned. The reader keeps the parts in memory and joins them into a second
+buffer. Closing the process loses the partial download.
+
+Your `get(path, max_bytes)` must check the same signed-in owner every time,
+use the fixed app origin and refuse redirects. Cap the streamed body at
+`max_bytes + 1` and raise `TransportInterrupted` only for transport failures.
+See the [callback contract](csv_reader.py) before using it with live data.
 
 ## Download in the browser
 

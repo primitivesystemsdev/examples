@@ -6,6 +6,8 @@ For short exports, use Refine’s [`useExport`](https://github.com/refinedev/ref
 
 ## Try the provider without a browser
 
+No checkout? [Download the offline example](../ZIP.md) and follow its README. No npm setup needed.
+
 From an examples checkout with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run the [provider tests](provider.test.mjs).
 
 ```sh

@@ -1,8 +1,27 @@
 # Export 1,001 posts from a five-row page
 
-**Already tried to save?** In the original folder run `node demo.mjs read`.
-Keep `first-job/` and the original disk. Don't run setup or save again.
+**Already tried to save in the terminal?** Run `node demo.mjs read` beside the
+original `first-job/`. In the new ZIP that’s `grid-export/examples/react-admin-export/`.
+Keep the original disk. Don't run setup or save again.
 If a check fails, verify the folder and request ID before doing anything else.
+
+## Try AG Grid or Refine offline
+
+[Download `grid-export.zip`](https://github.com/primitivesystemsdev/examples/releases/download/grid-export-ebe61b6d/grid-export.zip).
+Check its SHA-256 before extracting. Stop if it differs.
+
+```text
+fdda45da1bf66a5dc3dcaa8a3b878d217a12b8c43bad1767d583fdb5542bf9d9
+```
+
+Follow `grid-export/README.md` using Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Try both adapters without npm or a browser. Then save one export, close the
+terminal and recover all 1,001 rows.
+
+## Earlier React-admin and MUI download
+
+The rest of this guide is for [`react-admin-export.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/react-admin-export-be95466f).
+Its demo runs from the extracted folder and needs npm for initial setup.
 
 The [grid adapter](mui/report.mjs) returns five synthetic posts. The
 [provider](provider.mjs) requests the whole month in descending ID order.

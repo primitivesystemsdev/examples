@@ -8,6 +8,8 @@ For a fast export, a regular server route can return the file. If users need to 
 
 ## Try a lost reply
 
+No checkout? [Download the offline example](../ZIP.md) and follow its README. No npm setup needed.
+
 In a reviewed checkout with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run this from the repository root.
 
 ```sh

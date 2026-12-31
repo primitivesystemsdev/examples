@@ -71,7 +71,7 @@ node --test examples/next-postgres/client.test.mjs
 
 Expect five checks with simulated requests and SQL. A customer asks for November’s orders. The reply disappears after the app saves the job. A new client finds the original request, even if the worker has yet to pick it up.
 
-**Already have `postgres-worker/`?** Keep it and skip setup. [Check a saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with its original ID, month and owner.
+**Already have `postgres-worker/`?** Keep it and skip setup. [Check a saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with its original ID, month and owner. For a pending report, [show a live update with server-sent events](../examples/next-postgres/watch/README.md). The event tells the page when to check again. Only the signed-in confirmation returns a result.
 
 For a new monthly sample worker, choose the Next.js 16 TypeScript package that serves the signed-in page with the report button, even if npm hoists the CLI. A separate API package can also return a valid plan. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 

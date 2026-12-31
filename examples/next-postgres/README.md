@@ -212,6 +212,8 @@ Keep the [route and client](#add-one-app-router-route). Copy [SavedOrderReport.t
 
 Use a live, non-secret `viewKey` that changes with the session, account or membership. Pass `null` while access is uncertain or revoked. Keep authorization in the route. **Check report** only confirms the saved request. It never starts work or polls. Totals are in cents. The response carries no currency code.
 
+Want a live update? [Watch a pending report for up to one minute](watch/README.md) and keep **Check report** available if the watch ends first.
+
 ## Run a 15-minute report from Next.js
 
 Use this variant only when you can **freeze orders, payments and refunds for every account** in a month, including late arrivals. Each page reads a new snapshot. A date in the past or a disabled button can't guarantee that the data is final. For orders that can still change, keep the single-query example above well under five minutes.

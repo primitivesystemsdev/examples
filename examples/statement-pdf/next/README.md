@@ -10,19 +10,31 @@ the same private disk. A disposable serverless filesystem cannot keep this queue
 
 ## Try one statement
 
+Lose the reply to a POST, then get the original PDF without sending another.
 In a fresh examples checkout with npm 11 and Bash or Zsh, review the
-[test](test.mjs) and [renderer](../jobs/statements.ts). From the repository root,
-download the locked runtime dependencies and run the local check.
+[walkthrough](try.mjs) and [renderer](../jobs/statements.ts). From the repository
+root, download the locked runtime dependencies and run it.
 
 ```sh
 (cd examples/statement-pdf &&
   npm ci --workspaces=false --ignore-scripts --omit=dev --no-audit --no-fund &&
-  node --test next/test.mjs)
+  node next/try.mjs --save)
 ```
 
-Expect one pass. The test uses synthetic sessions, real SQLite and a temporary
-worker, compares all 50 pages byte for byte and revokes access to one site.
-It calls the handler directly. It does not start Next.js or test your login.
+Open `examples/statement-pdf/next-statement.pdf` to see the 50-page statement.
+The same revision goes from `pending` to `ready`, then `unavailable` after one
+site's access is revoked. The file you already saved stays on disk.
+
+The demo calls the route handler directly and drops the POST reply. It checks
+the same revision with `getStatement`, runs a separate worker against SQLite
+on disk and compares every byte with the approved render before saving.
+The statement, session and access changes are simulated. Next.js never starts.
+
+Only the install needs a network. To run again, use `node next/try.mjs` from
+`examples/statement-pdf`. Without `--save` it leaves no files. The save will
+fail if `next-statement.pdf` already exists. A normal exit removes the
+temporary queue. For the handler's access and header checks,
+run `node --test next/test.mjs` in the same directory.
 
 ## Set up the worker
 

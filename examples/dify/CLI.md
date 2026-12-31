@@ -3,7 +3,8 @@
 Two reports take 90 seconds each. The second arrives ten seconds after the
 first and finishes 175 seconds after it arrives. Is the work itself too slow?
 
-From a reviewed examples checkout, use Python 3.11+ and Bash or Zsh.
+With Python 3.11+ and Bash or Zsh, [download a single file](#run-from-a-single-file)
+or use the command below from a reviewed checkout.
 This runs the same calculation as [the Dify workflow](README.md) using the
 standard library. It needs no network, database or account.
 
@@ -62,6 +63,34 @@ use `--example`. Look for three workers meeting the 60-second deadline.
 
 ## Run from a single file
 
+Save [report-workers.pyz](https://github.com/primitivesystemsdev/examples/releases/download/report-workers-eb80d0b9/report-workers.pyz)
+and [SHA256SUMS](https://github.com/primitivesystemsdev/examples/releases/download/report-workers-eb80d0b9/SHA256SUMS)
+in a new private folder. Check both filenames before running the commands.
+On macOS use the first command below. On Linux use `sha256sum -c SHA256SUMS`
+for the check. Stop if it fails.
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+  python3 -ISB report-workers.pyz --example
+```
+
+Expect `"firstOnTimeSlots":3`. To replay the 85-second wait above, run this
+in the same folder.
+
+```sh
+python3 -ISB report-workers.pyz --timing-log 100000 2 <<'LOG'
+{"arrivedAtMs":0,"startedAtMs":0,"finishedAtMs":90000}
+{"arrivedAtMs":10000,"startedAtMs":95000,"finishedAtMs":185000}
+LOG
+```
+
+For a local file replace the block starting at `<<'LOG'` with
+`< timings.ndjson`. Keep the file on the machine where you collected it.
+[Time a Python queue](../../python/measure_exports.md#measure-how-long-exports-wait-in-your-app)
+if you don't have timings yet.
+
+### Build it yourself
+
 From a fresh checkout, inspect [the build](build_planner.py), [the command](plan.py)
 and [the calculation](worker_planner/planner.py). Run at the repository root.
 
@@ -72,6 +101,3 @@ python3 -ISB examples/dify/build_planner.py &&
 
 The build writes a ZIP application and prints its SHA-256. It refuses to
 overwrite an existing file. You can inspect it with `unzip -l report-workers.pyz`.
-To replay a private log on another computer with Python, take only the
-verified application there. Use `python3 -ISB report-workers.pyz` in place of
-`python3 -EBS examples/dify/plan.py` in the commands above.

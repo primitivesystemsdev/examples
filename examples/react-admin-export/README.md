@@ -21,6 +21,24 @@ node examples/react-admin-export/check.mjs
 
 Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost reply.` The test drops the POST response and creates a fresh client. It checks that reversing the sort can't retrieve the original export, restores the original sort and starts one worker in another process. The final read gets every row in descending ID order. October and another account’s November export stay pending. It uses Fetch requests in memory and a new SQLite queue that it removes on exit. No listener, React app or account is needed.
 
+### Download two months in one ZIP
+
+Need a single download after the caller leaves? With the same Node version and Python 3.11+ as `python3`, run this separate check from the checkout root.
+
+```sh
+node examples/react-admin-export/archive/check.mjs
+```
+
+It drops a 202 reply, checks the original request and runs one worker in a fresh temporary directory. The [worker](archive/build.mjs) uses the same frozen posts for October and November. [Python’s standard library](archive/pack.py) packs both CSVs and a manifest in memory. The check reopens the ZIP and verifies both 1,001-row files, byte counts and SHA-256 hashes. It removes the queue on exit.
+
+In the browser, call `archiveClient(send).request()` on an explicit click. The [client](archive/client.mjs) sends one POST. It checks once with GET if the reply is lost. Use the same authenticated Fetch wrapper for `send` as for a single CSV, including your CSRF header on POST.
+
+After a reload, call `archiveClient(send).check()` from the same account. It returns a `blob` only for a completed ZIP. Offer that file as `posts.zip`. Wait on 202. Only GET 200 returns a ZIP. Stop on other responses. The [check](archive/check.mjs) simulates losing access during a read. The download is refused and the saved bytes stay on disk.
+
+To adapt it, keep `archive/` beside `posts.mjs`. Set up the archive’s **own** queue in `archive/` with `--init --from './build.mjs#buildArchive'` once. Mount [archiveRoute](archive/route.mjs) at `/exports/posts.zip`. Your `authorize(request, action)` checks the session, access to both months and expiry on every lookup plus CSRF on save. Return the same account key as the [single export](route.mjs) or `null` on refusal.
+
+Use a trusted Python executable on the worker. Keep the posts module and packer unchanged with the reviewed entry file. Only the entry file is pinned. Use this only for small snapshots. The base64 result must fit the 256 KiB JSON limit.
+
 ## Try it without a checkout
 
 **Already ran the ZIP’s save step?** Run `node demo.mjs read` in the original folder. Keep `first-job/` on the same disk.

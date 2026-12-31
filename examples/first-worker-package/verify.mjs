@@ -183,6 +183,7 @@ try {
     import { resolve } from "node:path";
     import { pathToFileURL } from "node:url";
     import plugin from "@primitivesystemsdev/first-worker/server";
+    import { lambdaForecast } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
     assert(!existsSync("node_modules/@opencode"));
     assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/server"),
       pathToFileURL(resolve("node_modules/@primitivesystemsdev/first-worker/opencode/job-input/index.js")).href);
@@ -255,6 +256,19 @@ try {
       const input = { sharedPrivateDisk: exampleFor === "nicegui_invoice", existingQueueMeetsDeadline: true };
       assert.deepEqual(await pythonPlan({ ...input, exampleFor }), await pythonPlan(input));
     }
+    const chooser = tools.get("primitive_choose_worker");
+    assert(chooser.input.properties.exampleFor.enum.includes("lambda_forecast"));
+    const plan = async input => JSON.parse((await chooser.execute(input, call)).content);
+    const forecast = { ...facts, data: "non_sensitive" };
+    const plain = await plan(forecast);
+    assert.equal(plain.path, "compare_hosted");
+    assert.equal(plain.example, undefined);
+    assert.deepEqual(await plan({ ...forecast, exampleFor: "lambda_forecast" }), { ...plain, example: lambdaForecast });
+    const queue = { ...forecast, existingQueueMeetsDeadline: true };
+    const existing = await plan(queue);
+    assert.equal(existing.path, "existing_queue");
+    assert.equal(existing.example, undefined);
+    assert.deepEqual(await plan({ ...queue, exampleFor: "lambda_forecast" }), existing);
     await dispose();
     assert.equal(tools.size, 0);
   `);

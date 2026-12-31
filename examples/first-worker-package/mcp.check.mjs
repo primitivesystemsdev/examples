@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.7.0");
+  equal(hello.serverInfo.version, "1.8.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -69,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast"]);
   const monthly = await call(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -136,6 +136,31 @@ try {
       doesNotMatch(JSON.stringify(reply.content), /latency-1|sveltekit-hosted-report|\/my-report|--init/);
     }
   }
+
+  // Inspect the ZIP handoff without downloading anything or running the returned commands.
+  const forecast = { ...latency, sharedPrivateDisk: false };
+  const plain = await call(chooser.name, forecast);
+  equal(plain.path, "compare_hosted");
+  equal(plain.example, undefined);
+  const lambda = { ...forecast, exampleFor: "lambda_forecast" };
+  const { structuredContent, content } = await callResult(chooser.name, lambda);
+  const { example, ...decision } = structuredContent;
+  deepEqual(decision, plain);
+  deepEqual(Object.keys(example), ["existingJob", "before", "review", "setup", "test", "expected", "limits"]);
+  match(example.existingJob, /GET \/reports\/\{id\}.*Never POST again/);
+  match(example.before, /ask permission/i);
+  ok(example.review.includes("https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip"));
+  ok(example.review.includes("ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314"));
+  equal(example.setup, "npm ci --ignore-scripts --no-audit --no-fund --no-workspaces");
+  equal(example.test, "node --test --test-concurrency=1 examples/lambda-forecast/*.test.mjs");
+  match(example.expected, /379 stockouts.*409 unknown/);
+  match(example.limits, /deploy nothing/i);
+  equal(content[0].text, [example.existingJob, "", plain.reason, plain.nextCheck, plain.guide, "", ...Object.values(example).slice(1)].join("\n"));
+  const queue = { ...forecast, existingQueueMeetsDeadline: true };
+  const existing = await callResult(chooser.name, queue);
+  equal(existing.structuredContent.path, "existing_queue");
+  equal(existing.structuredContent.example, undefined);
+  deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "lambda_forecast" }), existing);
 
   // The Python examples are instructions only. Never run them.
   const python = [{

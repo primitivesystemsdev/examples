@@ -1555,18 +1555,21 @@ The local Node trial uses first-worker 0.59.0. Expect `{"count":3,"total":250}` 
 
 ### Use the worker guides
 
-Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Use `first-worker` for a [pure TypeScript function](../skills/first-typescript-worker/SKILL.md), a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+
+[Add or refresh the catalog](#use-the-primitive-tools-catalog) first. Already installed this plugin locally? Replace `install` with `update` below.
 
 ```sh
 claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect six skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
+Expect seven skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
+/first-worker:first-typescript-worker Does my slow TypeScript function need a queue? Show me how to time it on synthetic input. Ask before downloads, writes or execution.
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
 /first-worker:first-postgres-worker Our Next.js app lost the reply to POST /reports. How do I confirm the original request without saving it again? Show the steps before touching the database.
 /first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.

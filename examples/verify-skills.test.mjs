@@ -1094,6 +1094,51 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
   assert.match(verifyPostgres().stderr, /differs from/);
 });
 
+test("the TypeScript guide checks the original request before running a new function", () => {
+  const guide = readFileSync(new URL("../skills/first-typescript-worker/SKILL.md", import.meta.url), "utf8");
+  const calls = guide.split("\n").filter(line => /^(npx |node first-job\/worker\.mjs )/.test(line));
+  const worker = "node first-job/worker.mjs ";
+  const input = " < worker-sample.json";
+  assert.equal(calls[0], worker + "confirm report-1" + input);
+  const entry = "'./src/report.mts#buildReport'";
+  assert.ok(calls[1].endsWith("--try-function " + entry + input));
+  assert.doesNotMatch(calls[1], /--run-trusted|--init/);
+  assert.equal(calls[2], calls[1].slice(0, -input.length) + " --run-trusted --timing --timeout-ms 120000" + input);
+  assert.ok(calls[3].endsWith("--init --from " + entry));
+  assert.deepEqual(calls.slice(4), [
+    worker + "check-module",
+    worker + "request report-1" + input,
+    worker + "work-checked report-1 --timeout-ms 120000" + input,
+    worker + "result-checked report-1" + input,
+  ]);
+});
+
+test("check the indexed TypeScript guide at just the selected project paths", t => {
+  const { project, run } = check(t, "codex");
+  const name = "first-typescript-worker";
+  const file = join(project, ".claude", "skills", name, "SKILL.md");
+  const index = JSON.parse(readFileSync(new URL("../skills/index.json", import.meta.url), "utf8"));
+  const version = createHash("sha256").update(readFileSync(file)).digest("hex");
+  assert.deepEqual(index.skills.filter(item => item.name === name), [{ name, version, files: ["SKILL.md"] }]);
+
+  const raw = (...clients) => spawnSync(process.execPath,
+    [verify, "--offline", "--typescript-source", project, ...clients], { encoding: "utf8" });
+  editSameSize(join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md"));
+  const result = raw("codex", "claude-code");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-typescript-worker matches/);
+  assert.match(result.stdout, /claude-code first-typescript-worker matches/);
+  assert.ok(result.stdout.includes(name + " sha256:" + version + " local"));
+  assert.notEqual(run(name).status, 0);
+  assert.notEqual(run(name + "@skills-v1.60.0").status, 0);
+
+  editSameSize(file);
+  assert.equal(raw("codex").status, 0);
+  assert.match(raw("codex", "claude-code").stderr, /claude-code first-typescript-worker differs/);
+  writeFileSync(join(project, ".agents", "skills", name, "extra.md"), "");
+  assert.match(raw("codex").stderr, /first-typescript-worker should contain one regular SKILL.md/);
+});
+
 test("check only raw Pydantic AI guides at the selected project paths", t => {
   const { project, run } = check(t, "codex");
   const name = "first-pydantic-ai-worker";

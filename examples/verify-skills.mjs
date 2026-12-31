@@ -38,6 +38,8 @@ const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
 const postgresSource = "05043f9f21ea9fe4739a4f8ba0c35b9dfa30bcd317e48029d77d89f8bdcfca2e";
+const typescript = "first-typescript-worker";
+const typescriptSource = "044c6f9618c79ad1afd8b4280a1f040f6aacd684aab8790beb01c9728e149482";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -3474,8 +3476,9 @@ const rawForecast = mode === "--fastapi-source";
 const rawDjango = mode === "--django-source";
 const rawPydantic = mode === "--pydantic-source";
 const rawPostgres = mode === "--postgres-source";
+const rawTypescript = mode === "--typescript-source";
 const rawApproval = mode === "--approval-source";
-const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawApproval;
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawTypescript || rawApproval;
 const github = mode === "--gh-installed";
 const singleChecklist = mode === "--installed-checklist";
 const selection = github || singleChecklist ? targets.shift() : undefined;
@@ -3508,7 +3511,8 @@ if (openclaw) {
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
   "Use --offline with --installed PATH, --installed-checklist PATH NAME, " +
     "--worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
-    "--pydantic-source PATH, --postgres-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
+    "--pydantic-source PATH, --postgres-source PATH, --typescript-source PATH, " +
+    "--approval-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -3526,7 +3530,7 @@ async function read(path) {
 // for commands that omit a revision, even when a newer release is available.
 const selectedGuide = selection?.split("@")[0];
 if (github) {
-  assert([implementation, forecast, django, pydantic, postgres, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+  assert([implementation, forecast, django, pydantic, postgres, typescript, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
     "No verifier for this GitHub install");
 }
 for (const [name, raw, sourceHash] of [
@@ -3535,6 +3539,7 @@ for (const [name, raw, sourceHash] of [
   [django, rawDjango, djangoSource],
   [pydantic, rawPydantic, pydanticSource],
   [postgres, rawPostgres, postgresSource],
+  [typescript, rawTypescript, typescriptSource],
   [approval, rawApproval, approvalSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;

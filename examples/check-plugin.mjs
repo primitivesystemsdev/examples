@@ -20,6 +20,7 @@ const worker = c.plugins[1];
 const workerSkills = [
   "first-node-csv-worker", "first-fastapi-worker", "first-django-worker",
   "approved-job-receipt", "first-pydantic-ai-worker", "first-postgres-worker",
+  "first-typescript-worker",
 ];
 assert.deepEqual(worker, {
   name: "first-worker",
@@ -28,7 +29,7 @@ assert.deepEqual(worker, {
   skills: workerSkills.map(name => "./" + name),
   license: "MIT",
 });
-assert.match(worker.description, /CSV.*PostgreSQL.*FastAPI.*Django.*AI SDK.*Pydantic AI/);
+assert.match(worker.description, /TypeScript.*CSV.*PostgreSQL.*FastAPI.*Django.*AI SDK.*Pydantic AI/);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
 for (const item of [cc, c.plugins[0]]) {
   assert.equal(item.version, cfg.version);

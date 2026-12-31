@@ -2,6 +2,8 @@
 
 **Importing invoices?** [Choose a CSV worker or check an interrupted import](#choose-a-csv-importer). Preview duplicates before the first batch commits.
 
+**Lost an AI SDK Chat decision?** [Read the original request](#recover-an-ai-sdk-chat-decision) before approving or installing anything.
+
 **Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
 
 **No shared disk?** If the app and worker can reach the same database, [add a PostgreSQL worker](#add-a-postgresql-worker). It reads orders after the caller exits.
@@ -12,22 +14,23 @@
 
 To try the report outside an app, [download the worker and its sample](../examples/own-function/quick-report.md). The ZIP uses the same file layout. Keep its sample queue separate from your app.
 
-[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save the 1.11.2 alias](#save-a-project-alias) in a new project. Leave older aliases in place.
+[Search the examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save the 1.11.3 alias](#save-a-project-alias) in a new project. Leave older aliases in place.
 
 After a lost POST reply, use only GET with `report-route.mjs`, which checks the input snapshot stored on your server. With `requests.mts`, the browser supplies the input, so [confirm the exact original bytes](../examples/own-function/README.md#lost-the-save-reply). For the installed sample, [run `confirm`](#try-the-report-in-three-processes). You can also use [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) and [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal).
 
 ## Search GitHub without changing the project
 
-The [source for registry 1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven items, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
+The [1.11.3 catalog](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/registry.json) has eight items. [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#8e703787adc4f7f779ce81e8996b6c73303bca0c"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#5b8f932d59ef3b677dc0ce80eba417338d32afb4"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Look up `ai-sdk-chat-route` separately. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#8e703787adc4f7f779ce81e8996b6c73303bca0c' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#5b8f932d59ef3b677dc0ce80eba417338d32afb4' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#5b8f932d59ef3b677dc0ce80eba417338d32afb4'
 ```
 
 | Item | What you get | Try it |
@@ -38,7 +41,8 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesys
 | `postgres-worker` | 17 files under `postgres-worker/`, plus `pg` and its types. Run a report in another process, on a schedule or with a polling worker. | [Preview the files](#add-a-postgresql-worker) |
 | `forecast-job` | 5 files under `forecast-job/` and `jobs/`, plus the Primitive SDK. Compare two reserves with the same simulated orders. | [Check a forecast](#try-a-standalone-calculation) |
 | `report-worker` | 16 files under `report-worker/`. Save a request, close the terminal and finish the calculation in a second process. | [Install the worker](../examples/own-function/README.md#install-the-report-in-an-existing-app) |
-| `ai-sdk-chat` | 8 files under `inventory-chat/`. Review an AI SDK 7 tool request before starting a stock forecast. | [Add the approval panel](../examples/ai-sdk-chat/README.md) |
+| `ai-sdk-chat` | 8 files under `inventory-chat/`. Review an AI SDK 7 tool request before starting a stock forecast. | [Check the panel](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/README.md) |
+| `ai-sdk-chat-route` | 4 optional files under `inventory-chat/route/`. Requires the matching panel. | [Reopen the saved decision](#recover-an-ai-sdk-chat-decision) |
 
 The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the report, run this in the same terminal.
 
@@ -46,7 +50,47 @@ The MCP summary gives you the counts. To inspect the file paths, targets and con
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/report-worker#cf0499f7c2e067898f875935002293c8a769c9b1'
 ```
 
-In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. The [project alias](#save-a-project-alias) below uses 1.11.2. `registry add` expects a namespace or a namespace paired with a URL.
+In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. The [project alias](#save-a-project-alias) below uses 1.11.3. `registry add` expects a namespace or a namespace paired with a URL.
+
+## Recover an AI SDK Chat decision
+
+**Already chose Run simulation or Decline?** Skip setup. In 1.11.3, **Check saved request** reloads the [original GET page](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/route/README.md#reload-the-panel-after-a-lost-reply). Use the same SQLite file. Never replay the POST. Stop if access, message ID or input changed. For `queued`, [finish just this action](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/route/README.md#finish-just-this-action). A declined action stays closed.
+
+In the CLI demo, run [`node inventory-chat/demo.mjs read`](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/README.md#return-to-a-saved-request-or-lost-reply) from the original app root. Don't recreate a missing database.
+
+For a fresh install use Bash or Zsh, `shasum`, Node 24.24+ on 24.x and npm 11 in an AI SDK 7 React app with `"tsx": true` in `components.json`. Check the [required packages](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/README.md#add-it-to-an-existing-app) first. Neither item declares package dependencies or mounts a route. The route imports `../inventory.ts` from the panel. It won’t install the panel for you.
+
+Save [ai-sdk-chat.json](https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.11.3/ai-sdk-chat.json) and [ai-sdk-chat-route.json](https://github.com/primitivesystemsdev/examples/releases/download/registry-v1.11.3/ai-sdk-chat-route.json) to Downloads. From the app root, check both files and preview the targets. npm can download shadcn.
+
+```sh
+panel="$HOME/Downloads/ai-sdk-chat.json"
+route="$HOME/Downloads/ai-sdk-chat-route.json"
+printf '%s  %s\n' 'd8afb55861a553c9d7bfd1f226657925d9f069dc8ff4ff96279b7e141ae20e4e' "$panel" 'ab5027874fb218ade6badd3fa5af3d559b95970082e16ba620cd036c4caeae06' "$route" | shasum -a 256 -c - &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$panel" --dry-run &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$route" --dry-run
+```
+
+Expect two `OK` lines, eight panel files and four route files. Stop on any error, overwrite or dependency change. After review, install the panel once in a fresh folder.
+
+```sh
+mkdir -m 700 inventory-chat &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$panel"
+```
+
+Check all eight files against the [catalog](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/registry.json), including `.gitignore`. Only with the matching 1.11.3 panel in place, add the optional route.
+
+```sh
+mkdir -m 700 inventory-chat/route &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$route"
+```
+
+Check for `README.md`, `handler.ts`, `check.mjs` and `loopback.mjs` under `inventory-chat/route/`. Review the files, then run the offline tests from the app root.
+
+```sh
+node --test inventory-chat/check.mjs inventory-chat/route/check.mjs
+```
+
+Expect 11 passes. A scripted chat loses the reply, reads `queued`, then reads `done` after a separate worker finishes. [Connect your app](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat/route/README.md#connect-your-app) with your own session checks and persistent storage.
 
 ## Choose a CSV importer
 
@@ -88,7 +132,7 @@ Record 5,001 repeats record 1. The demo catches it before billing and removes it
 
 ### Check a batched import
 
-Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 through 1.11.2, review the proposed range without importing anything.
+Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 through 1.11.3, review the proposed range without importing anything.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"
@@ -113,9 +157,9 @@ Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, 
 
 Suppose your server saved the receipt but the browser never got the reply. Try the read side of the Next.js Server Action with a synthetic receipt, in-memory SQLite and simulated HTTP responses. This adds no page or worker.
 
-> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#8e703787adc4f7f779ce81e8996b6c73303bca0c"]}`. Check the file count and dependencies. Stop before installing.
+> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#5b8f932d59ef3b677dc0ce80eba417338d32afb4"]}`. Check the file count and dependencies. Stop before installing.
 
-Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. From the app root, use the [1.11.2 alias](#save-a-project-alias) below. If you have no alias or yours points elsewhere, replace the first line with `item='https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json'`. Leave your settings alone.
+Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. From the app root, use the [1.11.3 alias](#save-a-project-alias) below. If you have no alias or yours points elsewhere, replace the first line with `item='https://primitivesystemsdev.github.io/examples/r/1.11.3/next-report-recovery.json'`. Leave your settings alone.
 
 ```sh
 item='@primitive-systems/next-report-recovery'
@@ -130,7 +174,7 @@ mkdir -m 700 next-report-recovery &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Review the files. With permission, follow the [one-time SDK setup](../examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
+Already have the [1.11.2 item](https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json)? Keep its original files together. After review, with permission, follow the [one-time SDK setup](../examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
 
 ```sh
 env -i PATH="$PATH" node --no-global-search-paths next-report-recovery/bring-a-job/recover-report.mjs
@@ -214,21 +258,23 @@ node forecast-job/check.mjs
 
 Starting each year with 100 units, the warehouse ran short in 379 of 1,000 years. With 150 units it ran short in 199. The check runs locally without an account. For a larger workload, [time it first](../examples/netlify-forecast/README.md#measure-your-calculation-first). The [installed guide](../examples/netlify-forecast/forecast-job/README.md#optional-preview) explains how to inspect a deployment plan offline.
 
+**Could a larger forecast outlast an API Gateway request?** The handler is separate from the five registry files. From an examples checkout, [try the Lambda handler without AWS](../examples/lambda-forecast/README.md#try-it-without-aws). After a lost 202, the owner recovers the same 379 stockouts with GET. If Lambda never received the run ID, stop at `409 unknown` and reconcile the original run before doing anything else.
+
 <a id="let-this-project-search-both-examples"></a>
 
 ## Save a project alias
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) and [1.11.2 release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.2). `@primitive-systems` is a [custom alias](https://ui.shadcn.com/docs/registry/namespace) in your project's `components.json`. It isn't a shadcn directory listing. Searches can reach several registries, including GitHub. Use public search terms.
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/registry.json) and [1.11.3 release](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3). `@primitive-systems` is a [custom alias](https://ui.shadcn.com/docs/registry/namespace) in your project's `components.json`. It isn't a shadcn directory listing. Searches can reach several registries, including GitHub. Use public search terms.
 
 With permission, open the TypeScript app root that contains `components.json` and `tsconfig.json`. Check that `@primitive-systems` is free. If it’s taken, keep it. For a one-off trial, use the [direct report URL](#check-a-fixed-report-after-the-tab-closes) or [search GitHub](#search-github-without-changing-the-project). Skip `registry add`. Use Bash or Zsh with Node 24.24+ on 24.x and npm 11. npm can download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://primitivesystemsdev.github.io/examples/r/1.11.2/{name}.json'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 registry add '@primitive-systems=https://primitivesystemsdev.github.io/examples/r/1.11.3/{name}.json'
 ```
 
 Check the diff. You should see the new entry under `registries` and keep your existing settings. Restart shadcn MCP to pick up the change.
 
-The [1.8.0 alias](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.8.0) has five items and 1.10.0 has six. Keep existing files and queues together. Never reinstall to check a saved request. Since 1.5.3 the report worker stops if it finds SQLite sidecar files without `requests.sqlite`.
+Keep a [1.11.2 alias](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.2) for its original seven items. The [1.8.0 alias](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.8.0) has five items and 1.10.0 has six. Keep existing files and queues together. Never reinstall to check a saved request. Since 1.5.3 the report worker stops if it finds SQLite sidecar files without `requests.sqlite`.
 
 **Restoring a saved report?** If `requests.sqlite` is missing, stop. An empty folder can still look like a new queue. Keep all SQLite files together and restore the complete original queue before starting the app or worker.
 
@@ -250,10 +296,11 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-syste
 
 In a fresh app, expect 17 new files under `postgres-worker/`. Check that the preview left the project unchanged.
 
-To see all seven examples in the 1.11.2 alias, run this from your app root.
+Search the 1.11.3 alias from your app root. View the optional chat route by name.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search @primitive-systems -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view @primitive-systems/ai-sdk-chat-route
 ```
 
 - `@primitive-systems/next-report-recovery` [checks a saved report offline](#check-a-fixed-report-after-the-tab-closes) with simulated replies.
@@ -262,7 +309,8 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search @primitive-sy
 - `@primitive-systems/postgres-worker` supplies the [database worker](#add-a-postgresql-worker).
 - `@primitive-systems/forecast-job` adds the [standalone calculation](#try-a-standalone-calculation). Search for “serverless” to find it.
 - `@primitive-systems/report-worker` saves a request in SQLite, runs the report after the caller exits and serves a verified download to its owner.
-- `@primitive-systems/ai-sdk-chat` adds an approval panel to an AI SDK 7 React app. Check its [required packages](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/examples/ai-sdk-chat/README.md) first.
+- `@primitive-systems/ai-sdk-chat` adds an approval panel to an AI SDK 7 React app. Keep the [earlier panel instructions](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/examples/ai-sdk-chat/README.md) for older projects.
+- `@primitive-systems/ai-sdk-chat-route` [reopens the saved decision](#recover-an-ai-sdk-chat-decision) with the matching 1.11.3 panel.
 
 If the client can't see the registry, check that it opened the folder with the edited `components.json`. Try the CLI search there before changing any more settings.
 
@@ -291,7 +339,7 @@ Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to valid
 
 ### Check which CSV was saved
 
-Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For 1.7.0 through 1.11.2, check the file and job definition in one command.
+Use the original `csv-import-worker/` folder with the saved CSV and databases. Stop if you cannot identify them. For 1.7.0 through 1.11.3, check the file and job definition in one command.
 
 ```sh
 node app.mjs check apr < invoices.csv
@@ -327,7 +375,7 @@ This checks the saved bytes, including line endings, and the job definition befo
 
 Since 1.11.1, `requests.mts` checks the original JSON with the selected worker’s parser. A duplicate `region` or a `budgetMs` of `1.0000000000000001` returns `400 invalid_report` before the app validator runs. Keep older queues with their original files.
 
-Review the [16 source files](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/examples/own-function/INSTALL.md) before installing. Use the command below with the 1.11.1 or 1.11.2 alias. If yours points elsewhere, leave it in place and use the [pinned GitHub install](../examples/own-function/README.md#install-the-report-in-an-existing-app) for new work. Never reinstall to recover a saved report.
+Review the [16 source files](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/cf0499f7c2e067898f875935002293c8a769c9b1/examples/own-function/INSTALL.md) before installing. Use the command below with an alias for 1.11.1 through 1.11.3. If yours points elsewhere, leave it in place and use the [pinned GitHub install](../examples/own-function/README.md#install-the-report-in-an-existing-app) for new work. Never reinstall to recover a saved report.
 
 ```sh
 mkdir -m 700 report-worker &&
@@ -346,7 +394,7 @@ Run the sample one command at a time. You can close the terminal after the first
 node report-worker/report-demo.mjs request
 ```
 
-If you missed the reply, **skip `request`**. In 1.2.0 through 1.11.2, check the original queue with the same `sample.json` bytes.
+If you missed the reply, **skip `request`**. In 1.2.0 through 1.11.3, check the original queue with the same `sample.json` bytes.
 
 ```sh
 node report-worker/report-demo.mjs confirm

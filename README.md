@@ -490,7 +490,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Let an agent check one job without seeing the result | [Give Codex or Claude Code a status-only MCP tool](examples/mcp-tasks/STATUS.md) |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
-| Find a worker with shadcn MCP | [Browse seven examples](docs/shadcn.md#search-github-without-changing-the-project) or [choose a CSV importer and preview duplicates](docs/shadcn.md#choose-a-csv-importer) |
+| Find a worker with shadcn MCP | [Browse the eight items](docs/shadcn.md#search-github-without-changing-the-project), [recover a chat approval](docs/shadcn.md#recover-an-ai-sdk-chat-decision) or [choose a CSV importer and preview duplicates](docs/shadcn.md#choose-a-csv-importer) |
 | Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
 | My AI tool times out before a report is ready | [Return early and check the original job in AI SDK Chat, `generateText` or Mastra](docs/agent-tool-timeout.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |

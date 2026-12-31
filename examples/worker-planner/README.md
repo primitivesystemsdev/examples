@@ -699,9 +699,9 @@ Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/firs
 
 Do the app and worker share one private disk, or do they share PostgreSQL? The answer changes what you can recover after a restart.
 
-Choose one way to use Worker Planner 1.7.0. Try the [verified download](#connect-worker-planner-170), [First Worker 0.79.0 over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm) or a [source build](#build-from-source). Older versions can still recommend a location using the same seven facts. Omit `exampleFor` on 1.6.0 or earlier. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
-
 **Already pressed Save?** Skip setup. For a [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), check the same request as the original owner. For a [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), open the original account with the same SQLite file and choose **Check again**.
+
+For a new connection, choose the [Worker Planner 1.8.0 bundle](#connect-worker-planner-180), [First Worker 0.81.0 over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm) or a [source build](#build-from-source). Keep an existing 1.7.0 connection for both examples. On 1.6.0 or earlier, omit `exampleFor` and use the same seven facts for placement. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
 
 A new FastAPI export uses private readings and produces a 2 MiB CSV. A response timeout should leave a request the worker can still pick up.
 

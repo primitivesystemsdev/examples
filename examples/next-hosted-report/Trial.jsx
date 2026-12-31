@@ -13,15 +13,16 @@ const messages = new Map([
 ]);
 
 // Reset the entire panel when the signed-in view or original request changes.
-export default function Trial({ id, viewKey, checkAction }) {
+export default function Trial({ id, viewKey, checkAction, offerCsv }) {
   if (typeof viewKey !== "string" || !viewKey.trim()) return null;
   if (typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || typeof checkAction !== "function") {
     return <p role="alert">Report check unavailable.</p>;
   }
-  return <Report key={JSON.stringify([viewKey, id])} id={id} checkAction={checkAction} />;
+  const csv = offerCsv === true;
+  return <Report key={JSON.stringify([viewKey, id, csv])} id={id} checkAction={checkAction} offerCsv={csv} />;
 }
 
-function Report({ id, checkAction }) {
+function Report({ id, checkAction, offerCsv }) {
   const latest = useRef(null);
   const [view, setView] = useState(initial);
 
@@ -63,12 +64,14 @@ function Report({ id, checkAction }) {
     let next;
     try {
       const reply = await checkAction(id);
-      const json = reply?.status === "matched" && reply.result != null
-        ? JSON.stringify(reply.result, null, 2) : "";
+      const matched = reply?.status === "matched" && reply.result != null;
+      const csv = offerCsv && matched && typeof reply.result === "string" && reply.result.isWellFormed();
+      const json = matched && !csv ? JSON.stringify(reply.result, null, 2) : "";
       next = {
-        text: json ? "Verified. The hosted result matches the saved answer."
+        text: csv ? "Verified. Download the CSV below. The server checks access and the result again."
+          : json ? "Verified. The hosted result matches the saved answer."
           : messages.get(reply?.status) ?? "Could not verify this report. Check access and the original records.",
-        busy: false, json,
+        busy: false, json, csv,
       };
     } catch {
       next = { busy: false, json: "", text: "The check did not finish. Check the same request again." };
@@ -84,6 +87,7 @@ function Report({ id, checkAction }) {
       <p>Request <code>{id}</code></p>
       <button type="button" disabled={view.busy} onClick={check}>Check report</button>
       <p role="status">{view.text}</p>
+      {view.csv && <a href={`/api/reports/${encodeURIComponent(id)}/csv`}>Download report.csv</a>}
       {view.json && (
         <pre role="region" aria-label="Verified result" tabIndex={0} style={{ maxHeight: 320, overflow: "auto" }}>
           {view.json}

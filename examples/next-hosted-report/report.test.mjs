@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { checkOriginal, prepareReport, recoverReview, reportActions } from "./report.mjs";
+import { checkOriginal, parseSavedAnswer, prepareReport, recoverReview, reportActions } from "./report.mjs";
 
 const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 const rehearse = process.argv[2] === "--rehearse";
@@ -23,16 +23,18 @@ const target = { baseUrl: "https://primitivesystems.dev", environment: "developm
 const digest = "5".repeat(64);
 const originalBytes = readFileSync(new URL("../own-function/sample.json", import.meta.url));
 
-function localMatch(name = "measure", timeoutSeconds = 120) {
+function localMatch(name = "measure", timeoutSeconds = 120, { csv = false } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "next-report-"));
   try {
-    copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
+    const source = csv ? "../bring-a-job/small-balances.mts" : "../own-function/src/report.ts";
+    const input = csv ? Buffer.from('{"month":"2026-11","maxCents":26}\n') : originalBytes;
+    copyFileSync(new URL(source, import.meta.url), join(cwd, "report.ts"));
     const cli = join(import.meta.dirname, "../first-worker.mjs"), worker = "first-job/worker.mjs";
-    const run = (...args) => execFileSync(process.execPath, args, { cwd, input: originalBytes, env: {}, timeout: 15000 });
-    run(cli, "--init", "--from", "./report.ts#buildReport");
+    const run = (...args) => execFileSync(process.execPath, args, { cwd, input, env: {}, timeout: 15000 });
+    run(cli, "--init", "--from", csv ? "./report.ts#smallBalances" : "./report.ts#buildReport");
     run(worker, "request", id);
     run(worker, "work-next", "--id", id);
-    const savedResult = JSON.parse(run(worker, "result-checked", id));
+    const savedResult = parseSavedAnswer(run(worker, "result-checked", id));
     const limit = timeoutSeconds === 30 ? [] : ["--timeout-seconds", String(timeoutSeconds)];
     run(cli, "--stage-job", id, name, "review", ...limit);
     run(cli, "--compare-job", "review", ...limit);
@@ -46,7 +48,13 @@ function localMatch(name = "measure", timeoutSeconds = 120) {
       reservedSeconds, maxCreditMicroUsd: reservedSeconds * 100, maxIncrementalMicroUsd: 0 };
     const deployed = { ...common, mode: "hosted", backend: "aws", status: "active", versionId,
       scope: { ...target, backend: "aws" } };
-    return { owner, id, workspaceId, projectId, originalBytes, comparison, savedResult, preview, deployed };
+    const staged = { owner, id, workspaceId, projectId, originalBytes: input, comparison, savedResult, preview, deployed };
+    if (csv) {
+      writeFileSync(join(cwd, "sample.json"), input);
+      run("first-job/save-text.mjs", id, "sample.json", "report.csv");
+      staged.file = readFileSync(join(cwd, "report.csv"));
+    }
+    return staged;
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -156,6 +164,60 @@ test("a named job staged with the default timeout keeps its smaller approval", a
   assert.deepEqual(await actions().approve(id, review.reviewSha256), { status: "accepted" });
   assert.equal(state.posts.length, 1);
   assert.deepEqual(await actions().check(id), { status: "matched", result: staged.savedResult });
+  // Even a mistaken CSV grant cannot turn a JSON object into a download.
+  const reply = await reportActions(query, () => ({
+    owner, apiKey: "fake-check", csvReviewSha256: review.reviewSha256,
+  })).downloadCsv(id);
+  assert.equal(reply.status, 409);
+  assert.deepEqual(await reply.json(), { status: "unverified" });
+});
+
+test("download the matched inline CSV after losing the approval reply", async t => {
+  const staged = localMatch("measure", 30, { csv: true });
+  const { actions, state, query, receipt } = fixture(t, sqlite(t), staged);
+  const { reviewSha256 } = await prepareReport(query, staged);
+  await actions().approve(id, reviewSha256); // Drop the browser reply.
+  const saved = receipt();
+  assert.deepEqual(state.posts, [["unknown", saved.plan.key, { input: JSON.parse(staged.originalBytes) }]]);
+  state.calls.length = 0;
+  const download = (csvReviewSha256 = reviewSha256) => reportActions((sql, args) => {
+    assert.match(sql, /^SELECT /);
+    return query(sql, args);
+  }, async (key, action) => key === id && action === "csv"
+    ? { owner: state.owner, apiKey: "fake-check", csvReviewSha256 } : null).downloadCsv(id);
+  async function refused(status, digest) {
+    const reply = await download(digest);
+    assert.equal(reply.status, status === "missing" ? 404 : 409);
+    assert.equal(reply.headers.get("content-disposition"), null);
+    assert.deepEqual(await reply.json(), { status });
+  }
+  state.owner = "another-account";
+  await refused("missing");
+  state.owner = owner;
+  await refused("missing", null);
+  await refused("missing", "0".repeat(64));
+  query("UPDATE report_trials SET original=$1", [staged.originalBytes.subarray(0, -1)]);
+  await refused("unverified");
+  assert.deepEqual(state.calls, []);
+  query("UPDATE report_trials SET original=$1", [staged.originalBytes]);
+  state.pending = true;
+  await refused("pending");
+  state.pending = false;
+  const reply = await download();
+  assert.equal(reply.status, 200);
+  assert.equal(reply.headers.get("content-disposition"), 'attachment; filename="report.csv"');
+  assert.equal(reply.headers.get("content-type"), "text/csv; charset=utf-8");
+  assert.equal(reply.headers.get("cache-control"), "private, no-store");
+  assert.equal(staged.file.length, 61049);
+  assert.deepEqual(Buffer.from(await reply.arrayBuffer()), staged.file);
+  state.output = staged.savedResult.replace("alice", "other");
+  await refused("different");
+  state.output = staged.savedResult;
+  state.revoke = true; // Access lost while checking evidence.
+  await refused("missing");
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+  assert.deepEqual(receipt(), saved);
+  assert.equal(state.posts.length, 1);
 });
 
 test("two approvals, one submission, lost browser reply, new action instance", async t => {
@@ -219,6 +281,8 @@ test("the operator can check the original answer without replacing a changed row
   // Parsing this restored text first would silently discard the earlier value.
   const duplicate = '{"region":"other",' + JSON.stringify(sample.savedResult).slice(1);
   assert.deepEqual(JSON.parse(duplicate), sample.savedResult);
+  assert.throws(() => parseSavedAnswer(Buffer.from(duplicate)), /original result\.json/);
+  const restored = parseSavedAnswer(Buffer.from(JSON.stringify(sample.savedResult, null, 2)));
   for (const answer of [duplicate, '{"changed":true}']) {
     query("UPDATE report_trials SET answer=$1", [answer]);
     assert.deepEqual(await actions().check(id), unverified);
@@ -233,7 +297,7 @@ test("the operator can check the original answer without replacing a changed row
   state.pending = true;
   assert.deepEqual(await check(), { status: "pending" });
   state.pending = false;
-  assert.deepEqual(await check(), { status: "matched", verifiedCostMicroUsd: 6000 });
+  assert.deepEqual(await check({ ...sample, savedResult: restored }), { status: "matched", verifiedCostMicroUsd: 6000 });
   state.output = { changed: true };
   assert.deepEqual(await check(), { status: "different", verifiedCostMicroUsd: 6000 });
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));

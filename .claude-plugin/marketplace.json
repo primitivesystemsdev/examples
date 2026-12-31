@@ -35,7 +35,7 @@
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
       "description": "Plan your first background worker for Lambda, FastAPI, NiceGUI or Next.js. Compare queue deadlines. Starts no jobs.",
-      "version": "1.8.0"
+      "version": "1.8.1"
     }
   ],
   "metadata": {

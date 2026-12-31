@@ -48,11 +48,23 @@ Stop on `imported`. For `pending` or `partial`, preview the entire file.
 node stream/import.mjs preview april
 ```
 
-Require `previewed` and the expected row count. Preview leaves billing and progress alone. It cannot detect conflicts with existing invoices. On failure, reconcile any prior commits before staging a correction under a fresh ID.
+Require `previewed` and the expected row count. Preview leaves billing and progress alone. Without the billing check below, it cannot detect conflicts with existing invoices. On failure, reconcile any prior commits before staging a correction under a fresh ID.
+
+## Check existing billing records
+
+**Only before the first batch.** If this folder's `billing.sqlite` already holds invoices, compare the entire file with it. Skip this on a new install. The check refuses if the database is missing or unreadable, or if the upload has saved progress.
+
+```sh
+node stream/import.mjs preview april --check-billing
+```
+
+Require `"billingChecked":true` and the expected row count. If a data record is already in billing, stop and check existing receipts. Do not submit it again. The error gives the first match, counting from 1 after the header.
+
+This check is advisory. It cannot reserve invoice IDs, prevent concurrent changes or make the batches atomic. **Lost a reply after starting work?** Check the original records and reconcile first. Even `pending` can mean the first batch committed.
 
 ## Approve one batch
 
-If you saved the request in SvelteKit, start here. Use the original folder, ID and file. Stop other importers first. Review checks the source and previews the entire staged file without importing it.
+If you saved the request in SvelteKit, start here. Before the first batch, [check existing billing records](#check-existing-billing-records) if you have any. Use the original folder, ID and file. Stop other importers first. Review checks the source and previews the entire staged file without importing it.
 
 ```sh
 node stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"

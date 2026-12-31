@@ -66,7 +66,22 @@ Local workers can load helpers. For a [standalone comparison](../examples/first-
 
 Keep your existing queue if it meets the deadline. Short work can stay in the request if cancellation is safe. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough).
 
-The request times out after 10 seconds. You have PostgreSQL but no queue or shared disk. [Change the sample answers in your browser](https://primitivesystemsdev.github.io/examples/where/#stateless). Can you read everything up front?
+**No shared disk and already timed your function?** `--try-function` discarded its queue. If you tried saving separately, [confirm the original ID](#did-my-request-save) instead.
+
+For a new local comparison, keep the same [small synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) and standalone TypeScript export. In Bash or Zsh, start in the app package on your development machine. Get approval for downloads and a private `first-job/` on persistent disk. Skip setup if it exists.
+
+```sh
+entry='./src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --check-entry "$entry" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --init --from "$entry"
+```
+
+1. Review the code before running it. Follow the printed steps through `result-checked` for **`demo-1` only**. Save once. After a lost reply, `confirm` with unchanged bytes. Run a pending job only with approval and no active worker.
+2. Skip `serve`. After success, follow **No persistent host?** in that output. Replace `primitive-first-worker` with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2`. Keep the private staging path. Verify all five files and read the three job files before approving another local run.
+
+Look for `"matchesSavedResult":true` without [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Stop here. The 120-second comparison checks one answer locally. Nothing was uploaded.
+
+**Still choosing a host?** The request times out after 10 seconds. You have PostgreSQL but no queue or shared disk. [Change the sample answers in your browser](https://primitivesystemsdev.github.io/examples/where/#stateless). Can you read everything up front?
 
 Try these [seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small, self-contained TypeScript calculation with non-sensitive input and output. Leave out code and records. Resolve any unknowns before choosing a host.
 
@@ -396,7 +411,7 @@ To keep the result, [run each step yourself](../python/async-stock.md#try-a-loca
 
 **Already sent a request?** [Check the original](#did-my-request-save) before setup. For a new report, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and private local storage that survives restarts. If yours takes minutes, [add a deadline](#run-a-15-minute-calculation).
 
-- **Have a function?** [Save a request in its own app](#save-and-finish-one-request). Substitute your path, named export and synthetic input. You can [try a function with local imports](#try-the-report-in-your-app) first.
+- **Have a function?** [Try it with its imports](#try-the-report-in-your-app). Then [save a request beside your app](#save-and-finish-one-request) or, for standalone TypeScript without shared disk, [compare one answer locally](#where-should-a-90-second-report-run).
 - **What if the caller exits?** [Recover a CSV after a lost reply](#recover-the-agent-skill-exchange-csv) with four sample timings and a local Node worker.
 - **Have the examples checkout?** Open `examples/own-function` in a fresh copy. Review the [worker](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts), then [try the function](#try-your-function-before-setup) or [save a request](#save-and-finish-one-request). On Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary test from the repository root.
 

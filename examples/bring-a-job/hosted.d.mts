@@ -35,8 +35,11 @@ type Trial = {
   prepare(sample: Sample): Promise<Review>;
   /** Reload a prepared review locally, before approval. After any submit attempt use check instead. */
   recover(sample: Sample): Promise<Review>;
-  submit(apiKey: string, approvedSha256: string, originalBytes: Buffer): Promise<
-    { status: "accepted"; runId: string } | { status: "blocked" | "check" | "unknown" }
+  /** Optionally explain a local preflight refusal to the operator. Never retry on this signal. */
+  submit(apiKey: string, approvedSha256: string, originalBytes: Buffer, options?: { explainBlocked?: boolean }): Promise<
+    { status: "accepted"; runId: string } | { status: "blocked" | "check" | "unknown"; reason?: never; next?: never } |
+    { status: "blocked"; next: string; reason: "sdk" | "development-key" | "key-scopes" | "estimate" |
+      "workspace-credit" | "project-limit" | "active-version" }
   >;
   /** Read the bound run without a local answer. Never certifies a result match. */
   checkUsage(apiKey: string): Promise<{

@@ -410,6 +410,8 @@ For the 120-second example, add `timeoutSeconds: 120` to the target and set `max
 
 Use the deployed bundle digest and your approved credit limit in microdollars. Preparation saves a unique key and hashes without sending anything. Only after explicit spending approval for `review.reviewSha256`, call `await trial.submit(runKey, approvedSha256, originalBytes)` with the original bytes and a server key scoped to `read` and `run`. Version and price can change after preflight. This cannot enforce a spending cap or pin a version at submission.
 
+To explain a refusal to the operator, pass `{ explainBlocked: true }` as the fourth argument to that same `submit` call. If a preflight check blocks it, `reason` and `next` can tell you what to check. For example, `project-limit` means the project has fewer seconds left than the reservation requires, even if the workspace has credit. Keep these details on the server. After any attempt, check the original request. Never submit to get a diagnosis.
+
 **Did the app stop before approval?** Reopen the saved review from a server with read access to the original store. Authenticate the owner again and load the original target and sample from trusted records.
 
 ```ts
@@ -473,7 +475,7 @@ Check the destination, version, bundle digest, ID, input and result hashes and r
 node "$bring/terminal.mjs" submit "$records" --use-credit REVIEW_SHA256 < sample.json
 ```
 
-Keep the run ID. Switch to a development **Read** key for that project. After a restart, restore the original paths and IDs. After any submission, including a lost reply, use only this command.
+Keep the run ID if you get one. For `blocked`, the checkout helper can include a `next` step. Check the original records below before acting on it. A blocked attempt says nothing about other attempts. Switch to a development **Read** key for that project. After a restart, restore the original paths and IDs. After any submission, including a lost reply, use only this command.
 
 ```sh
 node "$bring/terminal.mjs" read "$records"

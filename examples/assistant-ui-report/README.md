@@ -135,24 +135,110 @@ and keep that ID and `sample.json` for recovery.
 ## Use the React component
 
 [ReportThread](report-runtime.mjs) uses `useExternalStoreRuntime` from
-`@assistant-ui/core/react`. Give each approved report a stable React key.
-In a client component, supply the current report and a save callback.
+`@assistant-ui/core/react`. Pass `onCheck` to show **Check saved request**
+when a report is `pending` or `unknown`. Omit it to hide the check button.
+
+This client component saves once and reads only when someone clicks.
 
 ```jsx
-<ReportThread key={revision} report={report} save={async () => {
-  setReport({ status: "sending" });
-  try {
-    setReport(await saveApprovedReport());
-  } catch {
-    setReport({ status: "unknown" });
+"use client";
+
+import { useState } from "react";
+import { ReportThread } from "./report-runtime.mjs";
+
+async function readReport(response, revision) {
+  if (!response.ok) throw new Error("Report not confirmed");
+  const body = await response.json();
+  if (!body || body.revision !== revision) throw new Error("Wrong revision");
+  if (response.status === 202 && body.status === "pending") return { status: "pending" };
+  const { stockouts, trials } = body.result ?? {};
+  if (response.status !== 200 || body.status !== "succeeded" || trials !== 10000 ||
+      !Number.isInteger(stockouts) || stockouts < 0 || stockouts > trials) {
+    throw new Error("Unexpected report");
   }
-}} />
+  return { status: "succeeded", result: { stockouts, trials } };
+}
+
+function ApprovedReport({ revision, attempted, csrfToken }) {
+  const [report, setReport] = useState(attempted === false ? null : { status: "unknown" });
+  const url = `/api/report?revision=${encodeURIComponent(revision)}`;
+
+  async function update(options) {
+    try {
+      const response = await fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      });
+      setReport(await readReport(response, revision));
+    } catch {
+      setReport({ status: "unknown" });
+    }
+  }
+
+  function save() {
+    setReport({ status: "sending" });
+    return update({ method: "POST", headers: { "X-CSRF-Token": csrfToken } });
+  }
+
+  return <ReportThread report={report === null && attempted !== false ? { status: "unknown" } : report} save={save}
+    onCheck={() => update({ method: "GET" })} />;
+}
+
+export function ReportPage({ approval }) {
+  const { scope, revision, attempted, csrfToken } = approval;
+  if (!scope || !revision) return <p>Check the original request.</p>;
+  return <ApprovedReport key={JSON.stringify([scope, revision])}
+    revision={revision} attempted={attempted} csrfToken={csrfToken} />;
+}
 ```
 
-Use `null` only for a fresh approval. The callback should POST once and
-return the validated JSON response. On a reload or an explicit check, GET
-the saved revision. Show `unknown` on failure. Each read replaces the
-answer under the same message ID. The component never polls.
+Use a fresh, opaque `scope` for each signed-in account and workspace.
+The revision identifies one immutable approval. Keep the key on `ApprovedReport`,
+which owns the state. Changing the account or revision remounts it, so a late
+reply for the previous report cannot change the new one.
+A timeout, login redirect, wrong revision or malformed reply shows `unknown`.
+The button is disabled until `onCheck` settles, so always set a timeout.
+Each read replaces the answer under the same message ID. The component never polls.
+
+Enforce access in the app's GET route. Here `getSessionUser` and
+`findOwnedReport` are your own functions. `handle` is the generated handler,
+with a lookup that rechecks the same session, workspace, revision, owner and input on each read.
+
+```js
+export async function GET(request) {
+  const reply = (body, status = 200) => Response.json(body, {
+    status, headers: { "Cache-Control": "no-store" },
+  });
+  const user = await getSessionUser(request);
+  if (!user) return reply({ error: "Sign in" }, 401);
+  const revisions = new URL(request.url).searchParams.getAll("revision");
+  if (revisions.length !== 1 || !revisions[0]) return reply({ error: "Missing revision" }, 400);
+  const [revision] = revisions;
+  const saved = await findOwnedReport(user.id, revision);
+  if (saved?.revision !== revision) return reply({ error: "Not found" }, 404);
+  const job = await handle(request);
+  if (!job.ok) return reply({ error: "Not confirmed" }, 502);
+  return reply({ ...await job.json(), revision }, job.status);
+}
+```
+
+This route must never create a job or change an approval. Return the same
+JSON shape from POST, including `revision`.
+
+### Read first after a refresh
+
+A refresh loses the component's memory of a click. Record the attempt on the
+server before submitting the job, and refuse a second POST for that revision.
+On page load, set `attempted` from that record. If the record cannot be read,
+use `true`.
+
+An attempted report opens as `unknown` with **Check saved request** and no
+save button. One click sends a GET. If the read fails or finds nothing, the
+report stays `unknown`. That does not permit another save. Pass
+`attempted: false` only when the server confirms that no save was tried.
 
 The demo trusts one local user. Keep the generated handler on the server.
 Before serving other users, replace the fixed lookup with session and

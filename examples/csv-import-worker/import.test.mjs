@@ -39,12 +39,15 @@ test("a lost commit reply, bad final row and existing invoice never duplicate or
   const file = join(cwd, "billing.sqlite");
   const queue = join(cwd, "first-job", "requests.sqlite");
   assert.equal(app("check", "apr", csv, 1), "");
+  assert.equal(app("apply-checked", "apr", csv, 1), "");
   assert.equal(existsSync(queue), false);
   assert.equal(existsSync(file), false);
 
-  app("request", "bad", header + "VALID,123\nPRIVATE,12.50\n");
+  const bad = header + "VALID,123\nPRIVATE,12.50\n";
+  app("request", "bad", bad);
   work("bad");
   const rejected = { id: "bad", status: "rejected", line: 3, error: "invalid_invoice" };
+  assert.deepEqual(JSON.parse(app("apply-checked", "bad", bad, 1)), rejected);
   assert.deepEqual(JSON.parse(app("apply", "bad", undefined, 1)), rejected);
   assert.deepEqual(JSON.parse(app("status", "bad", undefined, 1)), rejected);
   assert.equal(existsSync(file), false);
@@ -53,18 +56,34 @@ test("a lost commit reply, bad final row and existing invoice never duplicate or
   assert.deepEqual(JSON.parse(app("check", "apr", csv)), { id: "apr", status: "pending" });
   assert.deepEqual(JSON.parse(app("status", "apr")), { id: "apr", status: "pending" });
   app("apply", "apr", undefined, 1);
+  assert.equal(app("apply-checked", "apr", csv, 1), "");
   work("apr");
   assert.deepEqual(JSON.parse(app("status", "apr")), { id: "apr", status: "validated", rows: 3 });
   assert.equal(existsSync(file), false);
 
-  // Commit and exit before sending any acknowledgement.
+  // A different valid batch with the same row count and total must not pass as the reviewed one.
+  const changed = csv.replace("1250", "1249").replace("900", "901");
+  const total = text => parseInvoices(text).rows.reduce((sum, [, cents]) => sum + cents, 0);
+  assert.notEqual(changed, csv);
+  assert.equal(parseInvoices(changed).rows.length, parseInvoices(csv).rows.length);
+  assert.equal(total(changed), total(csv));
+  const validated = readFileSync(queue);
+  assert.equal(app("apply-checked", "apr", changed, 1), "");
+  assert.equal(existsSync(file), false);
+  assert.deepEqual(readFileSync(queue), validated);
+
+  // Commit the original and exit before sending any acknowledgement.
   assert.equal(run(["--input-type=module", "-e",
-    'import { applyImport } from "./app.mjs"; await applyImport("apr"); process.exit(42);',
+    `import { applyImportChecked } from "./app.mjs";
+    await applyImportChecked("apr", Buffer.from(${JSON.stringify(csv)}));
+    process.exit(42);`,
   ], undefined, 42), "");
   const saved = { id: "apr", status: "imported", rows: 3 };
   const before = [readFileSync(queue), readFileSync(file)];
   assert.deepEqual(JSON.parse(app("status", "apr")), saved);
   assert.deepEqual(JSON.parse(app("check", "apr", csv)), saved);
+  assert.deepEqual(JSON.parse(app("apply-checked", "apr", csv)), saved);
+  assert.equal(app("apply-checked", "apr", changed, 1), "");
   assert.equal(app("check", "apr", csv.replace("350", "351"), 1), "");
   assert.equal(app("check", "apr", csv.replaceAll("\n", "\r\n"), 1), "");
   assert.deepEqual([readFileSync(queue), readFileSync(file)], before);

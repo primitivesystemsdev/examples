@@ -152,7 +152,7 @@ mkdir -m 700 "$worker" &&
 npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Review the files and lockfile. [Try three invoices](../examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker. For the batch worker, preview synthetic invoices.
+Review the files and lockfile. [Try three invoices](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker installed from this commit. For the batch worker, preview synthetic invoices.
 
 ```sh
 node csv-batch-worker/stream/try.mjs

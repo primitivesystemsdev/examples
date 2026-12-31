@@ -41,8 +41,10 @@ The worker validates the file. It never writes invoices. Only after
 `validated` with three rows, apply the sample to local `billing.sqlite`.
 
 ```sh
-node app.mjs apply apr
+node app.mjs apply-checked apr < invoices.csv
 ```
 
 Expect `{"id":"apr","status":"imported","rows":3}`. The app commits the three
-invoices and their receipt together. If the reply disappears, run the check above.
+invoices and their receipt together. Changing the CSV blocks the import even
+if the total is unchanged. If you lose the reply, check the same ID and
+original file before doing anything else.

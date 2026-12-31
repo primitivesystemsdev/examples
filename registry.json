@@ -501,6 +501,54 @@
         }
       ],
       "docs": "Read next-report-recovery/README.md before installing @primitivesystemsdev/sdk@0.2.4 in the rehearsal folder only. The offline check expects 750 cents and zero submissions. Never approve again to check an existing request."
+    },
+    {
+      "name": "next-statement-download",
+      "type": "registry:item",
+      "title": "Download an approved PDF statement in Next.js",
+      "description": "Add a React download button to a Next.js billing page. Check a saved PDF statement after the background worker finishes. Recheck account access and keep a pending response out of the file. Requires a matching authenticated GET route. Reserve a new next-statement-download/ folder.",
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/next-statement-download/LICENSE"
+        },
+        {
+          "path": "examples/statement-pdf/next/DOWNLOAD.md",
+          "type": "registry:file",
+          "target": "~/next-statement-download/README.md"
+        },
+        {
+          "path": "examples/statement-pdf/next/StatementDownload.tsx",
+          "type": "registry:file",
+          "target": "~/next-statement-download/StatementDownload.tsx"
+        },
+        {
+          "path": "examples/statement-pdf/next/pickup-button.d.mts",
+          "type": "registry:file",
+          "target": "~/next-statement-download/pickup-button.d.mts"
+        },
+        {
+          "path": "examples/statement-pdf/next/pickup-button.mjs",
+          "type": "registry:file",
+          "target": "~/next-statement-download/pickup-button.mjs"
+        },
+        {
+          "path": "examples/statement-pdf/next/status.mjs",
+          "type": "registry:file",
+          "target": "~/next-statement-download/status.mjs"
+        },
+        {
+          "path": "examples/statement-pdf/next/pickup-button.test.mjs",
+          "type": "registry:file",
+          "target": "~/next-statement-download/pickup-button.test.mjs"
+        },
+        {
+          "path": "examples/statement-pdf/next/status.test.mjs",
+          "type": "registry:file",
+          "target": "~/next-statement-download/status.test.mjs"
+        }
+      ]
     }
   ]
 }

@@ -185,9 +185,12 @@ printf '%s  %s\n' '026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37
 ```
 
 Stop on any error. [Run the six tests](#test-the-generated-router) before
-editing. They use their own sample calculation. To test yours, follow
-**Adapt the calculation** in the generated `report_jobs/README.md` with
-FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
+editing. They use their own sample calculation. For one standalone function,
+[copy it into the new `calculation.py`](app_jobs/README.md#adapt-the-calculation).
+The wheel's `from sales import total` example leaves changes to `sales.py`
+outside the approved revision.
+
+Test with FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
 a synthetic request and an answer you worked out independently. The sales
 example checks that owner 7 gets a total of 40 and owner 8 gets 404.
 The isolated uv test below does not install these packages in your app.

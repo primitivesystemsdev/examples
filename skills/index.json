@@ -42,6 +42,13 @@
       "files": [
         "SKILL.md"
       ]
+    },
+    {
+      "name": "first-typescript-worker",
+      "version": "044c6f9618c79ad1afd8b4280a1f040f6aacd684aab8790beb01c9728e149482",
+      "files": [
+        "SKILL.md"
+      ]
     }
   ]
 }

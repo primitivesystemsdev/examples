@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { checkOriginal, parseSavedAnswer, prepareReport, recoverReview, reportActions } from "./report.mjs";
+import { checkOriginal, checkRecorded, parseSavedAnswer, prepareReport, recoverReview, reportActions } from "./report.mjs";
 
 const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 const rehearse = process.argv[2] === "--rehearse";
@@ -261,6 +261,54 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   assert.deepEqual(await actions().check(id), { status: "missing" });
   assert.deepEqual(receipt(), saved);
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+});
+
+test("verify the operator's charge after losing the local staging files", async t => {
+  const { actions, state, query, receipt } = fixture(t);
+  const { reviewSha256 } = await prepareReport(query, sample);
+  const grant = { owner, workspaceId, projectId, reviewSha256, apiKey: "fake-check" };
+  const reads = [];
+  const check = (authorize = () => grant) => checkRecorded((sql, values) => {
+    reads.push(sql);
+    return query(sql, values);
+  }, authorize, id);
+  const stop = { status: "unverified" };
+  assert.deepEqual(await check(() => null), stop);
+  assert.deepEqual(reads, []);
+  assert.deepEqual(await check(), stop); // Prepared only.
+  assert.deepEqual(state.calls, []);
+  await actions().approve(id, reviewSha256); // Drop the browser reply.
+  const saved = receipt();
+  assert.equal(saved.status, "accepted");
+  state.calls.length = 0;
+  for (const change of [{ owner: "other" }, { projectId: "prj_" + "7".repeat(32) },
+    { reviewSha256: undefined }, { reviewSha256: "0".repeat(64) }]) {
+    assert.deepEqual(await check(() => ({ ...grant, ...change })), stop);
+  }
+  query("UPDATE report_trials SET original=$1", [Buffer.from("{}")]);
+  assert.deepEqual(await check(), stop);
+  query("UPDATE report_trials SET original=$1", [originalBytes]);
+  query("UPDATE report_trials SET answer=$1", ["{"]);
+  assert.deepEqual(await check(), stop);
+  query("UPDATE report_trials SET answer=$1", [JSON.stringify(sample.savedResult)]);
+  assert.deepEqual(state.calls, []);
+
+  state.pending = true;
+  assert.deepEqual(await check(), { status: "pending" });
+  state.pending = false;
+  assert.deepEqual(await check(), { status: "matched", verifiedCostMicroUsd: 6000 });
+  state.output = { changed: true };
+  assert.deepEqual(await check(), { status: "different", verifiedCostMicroUsd: 6000 });
+  state.evidence = { costMicroUsd: 7000 };
+  assert.deepEqual(await check(), stop);
+  delete state.evidence;
+  state.revoke = true;
+  assert.deepEqual(await check(() => state.owner && grant), stop);
+  assert.equal(state.owner, null);
+  assert.ok(reads.every(sql => sql.startsWith("SELECT ")));
+  assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
+  assert.equal(state.posts.length, 1);
+  assert.deepEqual(receipt(), saved);
 });
 
 test("the operator can check the original answer without replacing a changed row", async t => {

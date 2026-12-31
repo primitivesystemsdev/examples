@@ -462,7 +462,7 @@
       "name": "next-report-recovery",
       "type": "registry:item",
       "title": "Check a Next.js report after a lost reply",
-      "description": "Rehearse a serverless background worker check after the browser closes. Read one saved receipt with simulated HTTP replies and in-memory SQLite. Reserve a new next-report-recovery/ folder. Requires a separate local SDK install.",
+      "description": "Did your first long-running Next.js report finish? Rehearse a serverless background worker check on one saved receipt with simulated HTTP and in-memory SQLite. Reserve a new next-report-recovery/ folder. Requires a separate local SDK install.",
       "files": [
         {
           "path": "LICENSE",

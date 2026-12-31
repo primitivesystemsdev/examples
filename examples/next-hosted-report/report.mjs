@@ -98,6 +98,35 @@ export async function checkOriginal(query, sample, reviewSha256, readKey) {
   }
 }
 
+// Operator only, for an accepted request whose staging files are unavailable.
+// authorize must check access and load the approval independently of this row.
+export async function checkRecorded(query, authorize, id) {
+  try {
+    ok(valid(id));
+    const { owner, workspaceId, projectId, reviewSha256, apiKey } = await authorize(id);
+    ok(typeof owner === "string" && owner.trim() && typeof apiKey === "string" && apiKey.trim());
+    ok(typeof reviewSha256 === "string" && /^[a-f0-9]{64}$/.test(reviewSha256));
+    const { rows } = await query("SELECT original, answer, receipt FROM report_trials WHERE " + where, [owner, id]);
+    ok(rows.length === 1);
+    const { original, answer, receipt } = rows[0];
+    const row = JSON.parse(receipt);
+    const { scope, inputSha256, resultSha256 } = row.plan;
+    ok(row.status === "accepted" && row.reviewSha256 === reviewSha256 &&
+      scope.workspaceId === workspaceId && scope.projectId === projectId &&
+      hash("sha256", original) === inputSha256 && hash("sha256", answer) === resultSha256);
+    // check verifies the full plan digest, run binding and fresh evidence.
+    const trial = stagedRun({ get: () => receipt }, owner, id, scope);
+    const result = await trial.check(apiKey, JSON.parse(answer));
+    const current = await authorize(id);
+    ok(typeof current?.apiKey === "string" && current.apiKey.trim() &&
+      current.owner === owner && current.workspaceId === workspaceId &&
+      current.projectId === projectId && current.reviewSha256 === reviewSha256);
+    return result;
+  } catch {
+    return { status: "unverified" };
+  }
+}
+
 // authorize must check the current session and permission for this ID each time.
 // Only the ID and approval digest come from the caller.
 export function reportActions(query, authorize) {

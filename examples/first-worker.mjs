@@ -167,6 +167,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Check whether a synthetic sample fits the staged input limits.
           Reads only stdin. No app, worker or saved request needed.
           Runs none of your code and writes nothing. Checks the input only.
+          Shape errors name the rule and, when possible, the list item.
+          Item numbers start at 1. Errors print no field names or values.
           Staging still needs a completed local request.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           From your trusted app root, confirm the original synthetic bytes.

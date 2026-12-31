@@ -25,11 +25,13 @@ const workerSource = "bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633
 const django = "first-django-worker";
 const djangoSource = "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25";
 const approval = "approved-job-receipt";
-const approvalSource = "420a18fb4770756d44f551135fc65a775d3b75daf7554cecc154217de70c0747";
+const approvalSource = "2caa7fa8af24af4a03db013e4a8810ce8eca7aa525b747cbbb38ae866eaf95b4";
+const approval157 = "420a18fb4770756d44f551135fc65a775d3b75daf7554cecc154217de70c0747";
 const approval148 = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b";
 // Select both files from the reviewed source, never from the installed checklist.
 const approvalChecks = new Map([
-  [approvalSource, { size: 7311, sha256: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
+  [approvalSource, { size: 7490, sha256: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
+  [approval157, { size: 7311, sha256: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
   [approval148, { size: 2553, sha256: "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a" }],
 ]);
 const pydantic = "first-pydantic-ai-worker";
@@ -3181,6 +3183,8 @@ const sharedFixtures = new Map([
   ["d0e7e4be87937a7a36af569bc2c39c644d329d30f5a4538409ecfc30637af929", "1.50.0"],
   ["93258cd6b86fbc3e3338954017a12dbcd4e42014d7cfac37afcec7dc17e1a4ba", "1.50.0"],
   ["dabbe89004f07869953324091883b47dff587ed50aa6e885d8bdd2eda0f6641b", "1.50.0"],
+  // The approval guide and checklist were unchanged from 1.49.0 through 1.57.0.
+  [approval157, "1.57.0"],
   // Both approval files were identical from 1.29.0 through 1.48.0.
   [approval148, "1.48.0"],
   // The Node and FastAPI guides were unchanged from 1.47.0 through 1.49.0.

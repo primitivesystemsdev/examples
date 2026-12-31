@@ -2,7 +2,7 @@
 
 ## Start in a clean folder
 
-For a **new synthetic trial only**, use Bash or Zsh, Node 24.20+ on the 24.x line and npm. The skill archive has no executable files. With permission, open the root of [this examples source archive](https://github.com/primitivesystemsdev/examples/archive/73cca6a4f49a8f84ef3447b7687b9dc824446d61.zip) after extracting it, or the same reviewed checkout. Review [the files being copied](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61/examples/ai-sdk-chat) and root license. Leave the checkout untouched. Stop on any setup error.
+For a **new synthetic trial only**, use Bash or Zsh, Node 24.20+ on the 24.x line and npm. The skill archive has no executable files. With permission, open the root of [this examples source archive](https://github.com/primitivesystemsdev/examples/archive/5b8f932d59ef3b677dc0ce80eba417338d32afb4.zip) after extracting it, or the same reviewed checkout. Review [the files being copied](https://github.com/primitivesystemsdev/examples/tree/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat) and root license. Leave the checkout untouched. Stop on any setup error.
 
 ```sh
 src=$(pwd -P) &&
@@ -22,7 +22,7 @@ Stay in the same shell and run the copy step below.
 
 ## Use the files in your app
 
-In an existing TypeScript React app on Node 24.20+ (24.x), skip the clean folder. From the app package set `src` to the absolute path of the [reviewed examples root](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61). Use Bash or Zsh. Check compatibility with the versions above, TypeScript 5.9.3, React types 19.3.4 and Node types 24.19.5. Use the app's package manager to add missing dependencies with permission. Store the app's private database outside the source and public directories. Reserve `demo.mjs` commands and `chat-demo.sqlite` for the synthetic trial.
+In an existing TypeScript React app on Node 24.20+ (24.x), skip the clean folder. From the app package set `src` to the absolute path of the [reviewed examples root](https://github.com/primitivesystemsdev/examples/tree/5b8f932d59ef3b677dc0ce80eba417338d32afb4). Use Bash or Zsh. Check compatibility with the versions above, TypeScript 5.9.3, React types 19.3.4 and Node types 24.19.5. Use the app's package manager to add missing dependencies with permission. Store the app's private database outside the source and public directories. Reserve `demo.mjs` commands and `chat-demo.sqlite` for the synthetic trial.
 
 For either setup, use a new `inventory-chat/` and check the eight files before running code. The digest covers the sorted files' SHA-256 hex strings in order.
 
@@ -35,14 +35,14 @@ node -e '
   const files = readdirSync("inventory-chat").sort()
   const hashes = files.map(f => hash("sha256", readFileSync("inventory-chat/" + f)))
   require("node:assert/strict").equal(hash("sha256", hashes.join("")),
-    "a843ee4e6857657ea9e1f7f6cc58ce18d98ca2325ac523240e08740d37a23c76")
+    "9961722b42a0f1f9c1eff7cb9cc6174f7909b58d9ad577395bc85b63c29e9d16")
 ' &&
 node --test inventory-chat/check.mjs
 ```
 
-The seven tests use separate temporary databases. They cover explicit decisions, a lost response after commit, changed input, owner and chat isolation, concurrent proposals, selected work beside an older job and a denial. A failed copy or check needs inspection. Keep the directory guard on retry.
+The seven tests use temporary databases. The recovery test drops the reply after commit. Clearing the Chat error and calling `sendMessage()` again must leave the POST count at one. The other tests cover approval, denial, changed input, isolation, concurrent proposals and worker selection. A failed copy or check needs inspection. Keep the directory guard on retry.
 
-For the clean trial continue at [Run one local forecast](../SKILL.md#run-one-local-forecast). In an app, import `setup` and `inventoryChat` from `inventory-chat/inventory.ts` on the server and `InventoryApproval` from `inventory-chat/InventoryApproval.tsx` for the panel. [Connect your app](../SKILL.md#connect-an-existing-app). Test access, no caching, a lost POST reply, and **Check saved request** after a worker restart with two signed-in test users. A different owner must see nothing. Check that ordinary chat messages never approve a request.
+For the clean trial continue at [Run one local forecast](../SKILL.md#run-one-local-forecast). In an app, import `setup` and `inventoryChat` from `inventory-chat/inventory.ts` on the server and `InventoryApproval` from `inventory-chat/InventoryApproval.tsx` for the panel. [Connect your app](../SKILL.md#connect-an-existing-app). In a test app, interrupt the decision stream. After a rerender, **Check saved request** must still reload the same action by GET without another POST. Expect `queued` after approval and `done` after pickup. A different owner must see nothing. Check that a fresh proposal can be declined and ordinary chat messages never approve it.
 
 ## Check the saved result
 

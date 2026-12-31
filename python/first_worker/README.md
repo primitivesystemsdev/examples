@@ -171,30 +171,48 @@ Skip the other setup methods and [test the generated router](#test-the-generated
 **Already saved a report?** Keep the original app, calculation and queue.
 [Check the receipt](app_jobs/README.md#check-a-saved-report-after-a-500) before doing anything else.
 
-For a new trial, review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-6113f6e8/python)
-and save the [0.0.11 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-6113f6e8/primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl)
-in an empty private directory outside your app. From there, check it against
+You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-e1844525/python)
+and save the [0.0.13 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-e1844525/primitive_fastapi_forecast_demo-0.0.13-py3-none-any.whl)
+in an empty private folder outside your app. From there, check it against
 a trusted digest and generate `report_jobs/`. Use Bash or Zsh, `shasum`
 and CPython 3.11+ with SQLite.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl
-printf '%s  %s\n' '026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37ed2' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.13-py3-none-any.whl
+printf '%s  %s\n' '61d8450cb689f45f111d166f6af15e0866cffdbed8e57ef996a194d2d2c39147' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
 Stop on any error. [Run the six tests](#test-the-generated-router) before
 editing. They use their own sample calculation. For one standalone function,
-[copy it into the new `calculation.py`](app_jobs/README.md#adapt-the-calculation).
-The wheel's `from sales import total` example leaves changes to `sales.py`
-outside the approved revision.
+[copy it into the new `calculation.py`](app_jobs/README.md#adapt-the-calculation)
+and save the request model beside `report_jobs/`. Then
+[check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
 
 Test with FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
 a synthetic request and an answer you worked out independently. The sales
 example checks that owner 7 gets a total of 40 and owner 8 gets 404.
 The isolated uv test below does not install these packages in your app.
+If you don't have them, replace `python3` in the linked check with
+`uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 python`.
+This may download packages.
 Wheels through 0.0.10 lack this `check_calculation` test helper.
+
+In `test_custom_report`, the app changes `sales.py` after approval. A fresh
+worker still returns 40 because the approved `calculation.py` contains the
+function. Keep its imports and dependencies fixed while jobs are pending.
+
+**Lost the POST reply in your app?** GET the original URL, such as
+`/api/reports/may`, as the same owner. [Match the revision and input digest](app_jobs/README.md#mount-the-sales-route)
+to the approval. Stop if the receipt is missing or different. Don't POST
+again to check. A new ID would be a separate request.
+
+**Reproducing the 0.0.11 example?** Review its [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-6113f6e8/python)
+and save [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-6113f6e8/primitive_fastapi_forecast_demo-0.0.11-py3-none-any.whl)
+in its own empty directory. Run the command above with that filename and SHA-256
+`026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37ed2`. Its
+`from sales import total` example leaves `sales.py` outside the approved revision.
 
 #### Generate the router from a wheel
 
@@ -249,7 +267,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests with 0.0.9 through 0.0.11 or this checkout before editing
+Expect six passing tests with 0.0.9 through 0.0.13 or this checkout before editing
 `calculation.py`. In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both
 owners submit `{"amounts":[17,23]}` for `may`. A separate worker uses the

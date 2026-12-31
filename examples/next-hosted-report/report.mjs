@@ -59,18 +59,30 @@ export async function prepareReport(query, sample) {
 // Trusted operator only, never a Server Action. If the terminal lost the review
 // before any approval, call this with the original prepareReport arguments.
 export async function recoverReview(query, sample) {
+  return readReview(query, sample, false);
+}
+
+// Server-only, before approval. The operator pins the preparation digest
+// separately from the database. Read the input and answer from that row.
+export async function reviewFromHandoff(query, handoff) {
+  return readReview(query, handoff, true);
+}
+
+async function readReview(query, sample, fromRow) {
   try {
-    const { owner, id, originalBytes, savedResult } = sample;
-    const trial = stagedRun({
-      async get() {
-        const { rows } = await query("SELECT original, answer, receipt FROM report_trials WHERE " + where, [owner, id]);
-        ok(rows.length === 1);
-        const [{ original, answer, receipt }] = rows;
-        ok(Buffer.from(original).equals(originalBytes) && answer === JSON.stringify(savedResult));
-        return receipt;
-      },
-    }, owner, id, reviewedTarget(sample));
-    return await trial.recover(sample);
+    const { owner, id, reviewSha256 } = sample;
+    const trial = stagedRun({ get: () => receipt }, owner, id, reviewedTarget(sample));
+    if (fromRow) ok(typeof reviewSha256 === "string" && /^[a-f0-9]{64}$/.test(reviewSha256));
+    const { rows } = await query("SELECT original, answer, receipt FROM report_trials WHERE " + where, [owner, id]);
+    ok(rows.length === 1);
+    const [{ original, answer, receipt }] = rows;
+    ok(original instanceof Uint8Array && typeof answer === "string");
+    const bytes = Buffer.from(original);
+    const source = fromRow ? { ...sample, originalBytes: bytes, savedResult: JSON.parse(answer) } : sample;
+    ok(bytes.equals(source.originalBytes) && answer === JSON.stringify(source.savedResult));
+    const review = await trial.recover(source);
+    if (fromRow) ok(review.reviewSha256 === reviewSha256);
+    return review;
   } catch {
     // Parser and database errors can quote private data.
     throw Error("No review recovered. Check the original arguments and database access. If approval was attempted, only check the request.");

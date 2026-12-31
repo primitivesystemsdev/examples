@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv | lambda]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv | lambda]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -163,6 +163,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           For first-job-v2/job.json use --check-entry --name v2.
           Keep --name v2 on --stage-job and --check-stage.
           Uses Node’s experimental VM modules. Check that the export is callable.
+  --check-stage-input < sample.json
+          Check whether a synthetic sample fits the staged input limits.
+          Reads only stdin. No app, worker or saved request needed.
+          Runs none of your code and writes nothing. Checks the input only.
+          Staging still needs a completed local request.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           From your trusted app root, confirm the original synthetic bytes.
           Use --name v2 for first-job-v2. Omitting --name selects first-job.
@@ -1163,6 +1168,7 @@ function inspectTrial(directory, expectedReview) {
 
 const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
+  ["--check-stage-input", { file: "stage.mjs", keepCommand: true, stdinOnly: true }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],
@@ -1206,8 +1212,9 @@ const planJson = !separate && args.length === 2 && args[0] === "--plan-next-repo
 const simple = planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
-function trialArguments({ count }) {
+function trialArguments({ count, stdinOnly }) {
   const [command, ...values] = args;
+  if (stdinOnly) return !values.length;
   if (command === "--check-entry" && values[0] === "--name") return values.length === 2 && label.test(values[1]);
   if (command === "--check-entry" && !values.length) return true;
   if (values.length < count || values.slice(0, count).some(value => !value || value.startsWith("-"))) return false;
@@ -1245,7 +1252,7 @@ if (args.includes("--local-sample") && (!local || separate || (args.length !== 1
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
-} else if ((saveCsv || trial || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
+} else if ((saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
 } else if (planNext) {

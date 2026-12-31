@@ -46,7 +46,7 @@ a model. Follow [Queue your function](#queue-your-function) when prompted.
 ## Try it in an empty project
 
 Use a reviewed checkout named `examples`, the npm build of [Pi](https://pi.dev/)
-1.11.0 and Node 24.24.0+ on the 24.x line. Review [the extension](index.js)
+1.11.0 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the extension](index.js)
 and the [local CLI](../first-worker.mjs) first. Pi extensions run with your
 permissions. These commands use the checked-in
 [`first-worker`](../first-worker-package/README.md). They register no
@@ -156,8 +156,9 @@ reply](../first-job.md#did-my-request-save).
 
 Select **/first-export** and confirm the destination. The command
 creates `first-export`, saves a synthetic request and starts a separate
-[worker](../first-export/worker.mjs). A retry returns the same SHA-256
-and a final check finds an idle queue. Exit Pi and inspect the result.
+[worker](../first-export/worker.mjs). It checks the ID and month before
+each attempt. The retry returns the same SHA-256 and leaves any other
+exports alone. Exit Pi and inspect the result.
 
 ```sh
 cd first-export &&
@@ -183,7 +184,7 @@ If it succeeded, [read the CSV](../first-export/README.md).
 If it's pending, let any active worker finish and check again. Once
 you know the worker stopped, finish only November and check it again.
 
-**First Worker 0.84.0 or this checkout**
+**First Worker 0.84.0, 0.85.0 or this checkout**
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)

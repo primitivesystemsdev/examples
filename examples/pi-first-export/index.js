@@ -26,10 +26,9 @@ export default function firstExport(pi) {
       if (ctx.isProjectTrusted?.() !== true) {
         return ctx.ui.notify("Use a private project you trust in Pi.", "warning");
       }
-      // Keep this extension on Node 24 and check the generator's minimum before prompting.
-      if (!process.versions.node.startsWith("24.") || workerRuntimeError() ||
+      if (workerRuntimeError() ||
           process.versions.bun || process.getBuiltinModule("node:sea").isSea()) {
-        return ctx.ui.notify("Run the npm version of Pi on Node 24.24.0+ (24.x).", "error");
+        return ctx.ui.notify("Run the npm build of Pi on Node 24.24+ (24.x) or 26.15.1+ (26.x).", "error");
       }
 
       const { cwd, signal } = ctx;
@@ -51,6 +50,19 @@ export default function firstExport(pi) {
       if (name === "first-job") return stageJob(ctx, cwd, changed, node);
       if (name === "check-first-job") return checkJob(ctx, cwd, changed, node);
       const dir = join(cwd, "first-export");
+      // Give a command to run only when the path is a real folder.
+      const recovery = info => "If you tried to save November, do not resubmit. Keep the original SQLite files together. " +
+        (info?.isDirectory()
+          ? "In the original trusted worker folder with its matching database, run node worker.mjs status november. " +
+            "Stop on an error or any ID or month other than november and 2026-11."
+          : "first-export is missing, unreadable or not a real folder. Check the path and permissions.");
+      const existing = await lstat(dir).catch(error => error.code === "ENOENT" ? undefined : null);
+      if (signal?.aborted || changed()) return;
+      if (existing !== undefined) {
+        const problem = existing?.isDirectory() ? "first-export already exists. " : "Cannot create first-export here. ";
+        return ctx.ui.notify(problem + recovery(existing), "error");
+      }
+
       const yes = await ctx.ui.confirm("Create a CSV worker?",
         `Create ${dir}, save a synthetic request, process it and retry it with Node. The CSV stays in SQLite.`,
         { signal });
@@ -69,22 +81,22 @@ export default function firstExport(pi) {
         created = true;
         const request = { id: "november", month: "2026-11" };
         assert.deepEqual(await worker("request", request.id, request.month), { ...request, status: "pending" });
-        const result = await worker("work-next");
+        const result = await worker("work-checked", request.id, request.month);
         assert.deepEqual(result, {
           ...request, status: "succeeded", rows: 100_000, bytes: 2_377_880,
           sha256: "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e",
         });
-        assert.deepEqual(await worker("work", request.id), result);
-        assert.deepEqual(await worker("work-next"), { status: "idle" });
-        ctx.ui.notify("first-export: 100000 rows. Retry returned the same SHA-256. Queue idle.\n" +
+        assert.deepEqual(await worker("work-checked", request.id, request.month), result);
+        assert.deepEqual(await worker("status", request.id), result);
+        assert.ok(!signal?.aborted && !changed());
+        ctx.ui.notify("first-export: 100000 rows. Retry returned the same SHA-256.\n" +
           "Inspect with cd first-export && node worker.mjs status november", "info");
       } catch {
-        const recovery = "If you tried to save November, do not resubmit. Keep the original SQLite files together. " +
-          "In the original trusted worker folder with its matching database, run node worker.mjs status november. " +
-          "Stop on an error or any ID or month other than november and 2026-11.";
-        if (signal?.aborted) return ctx.ui.notify("Stopped. " + recovery, "warning");
+        // The path may have become a link since the first check.
+        const advice = recovery(await stat(dir));
+        if (signal?.aborted) return ctx.ui.notify("Stopped. " + advice, "warning");
         const problem = created ? "Could not verify the export. " : "Could not create first-export. Check for partial files. ";
-        ctx.ui.notify(problem + recovery, "error");
+        ctx.ui.notify(problem + advice, "error");
       }
     }
   }

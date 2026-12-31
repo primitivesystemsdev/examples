@@ -90,13 +90,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.7.0");
+assert.equal(registry.version, "1.8.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.79.0",
+  version: "0.81.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -105,7 +105,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8",
+  fileSha256: "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -115,6 +115,7 @@ const bundle = {
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
 const plannerVersion = "1.7.0";
+const pluginSha = "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -155,8 +156,8 @@ assert.equal(plannerLock.packages[""].version, sourceVersion);
 assert.deepEqual(plannerManifest.tools.map(tool => tool.name), ["compare_worker_counts", "choose_worker_placement"]);
 assert.ok(plannerGuide.includes("**unsigned**"));
 assert.ok(plannerGuide.includes(planner.mcpServers));
-assert.equal(planner.mcpServers, registry.packages[1].identifier);
-assert.ok(plannerGuide.includes(registry.packages[1].fileSha256));
+// The Claude plugin still uses its separately reviewed release.
+assert.ok(plannerGuide.includes(pluginSha));
 assert.ok(plannerGuide.includes(`**installed** version \`${planner.version}\``));
 const monthlyPrompt = plannerGuide.match(/^\{.*"exampleFor":"nextjs_monthly".*\}$/m);
 assert.ok(monthlyPrompt);
@@ -214,17 +215,22 @@ for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker
   assert.ok(setup.includes(`${bundle.fileSha256}  ${filename}`));
   assert.ok(setup.includes(`${publishedHelperSha}  connect.mjs`));
 }
-// The current manual setup must carry its own URLs and hashes in one section.
-const connectTitle = `## Connect Worker Planner ${plannerVersion}`;
-const connectParts = plannerSetup.split(`\n${connectTitle}\n`);
-assert.equal(connectParts.length, 2, `Worker Planner README needs one "${connectTitle}" section`);
-const connectSetup = connectParts[1].split("\n## ")[0];
-for (const pin of [
-  `https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${plannerVersion}/examples/worker-planner/connect.mjs`,
-  plannerDownload(plannerVersion),
-  "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d  connect.mjs",
-  `d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8  primitive-worker-planner-${plannerVersion}.mcpb`,
-]) assert.ok(connectSetup.includes(pin), `${connectTitle} is missing ${pin}`);
+// Keep the tagged plugin and registry download instructions independently verifiable.
+for (const [version, archive, helper] of [
+  [plannerVersion, pluginSha, "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d"],
+  [registry.version, registry.packages[1].fileSha256, "ed9cdaf0d1e61fed6c746dfb882bc2b0c9fc0e60bd38b1f1d4bb118c2d1c3831"],
+]) {
+  const title = `## Connect Worker Planner ${version}`;
+  const parts = plannerSetup.split(`\n${title}\n`);
+  assert.equal(parts.length, 2, `Worker Planner README needs one "${title}" section`);
+  const setup = parts[1].split("\n## ")[0];
+  for (const pin of [
+    `https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${version}/examples/worker-planner/connect.mjs`,
+    plannerDownload(version),
+    `${helper}  connect.mjs`,
+    `${archive}  primitive-worker-planner-${version}.mcpb`,
+  ]) assert.ok(setup.includes(pin), `${title} is missing ${pin}`);
+}
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
 assert.ok(publishPlanner.includes(`${hash("sha256", registryBytes)}  server.json`));

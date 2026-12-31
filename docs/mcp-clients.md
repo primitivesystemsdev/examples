@@ -33,16 +33,16 @@ A CSV export can use PostgreSQL across machines. An invoice match on one machine
 
 If `choose_worker_placement` already lists `fastapi_csv` or `nicegui_invoice` in `inputSchema.properties.exampleFor.enum`, use the matching [synthetic prompt](../examples/worker-planner/README.md#try-a-python-worker-from-source). The answer starts with how to recover. Stop before running commands.
 
-For a new connection, [review First Worker 0.79.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.79.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
+For a new connection, [review First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
 
 ```json
 {
   "command": "npx",
-  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.79.0", "--mcp"]
+  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.81.0", "--mcp"]
 }
 ```
 
-Check for Worker Planner 1.7.0 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.7.0/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
+Check for Worker Planner 1.8.0 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.0/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
 
 ### Can the app and worker share SQLite? Try Cherry Studio
 

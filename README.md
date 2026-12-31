@@ -396,7 +396,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Will the TypeScript worker agree with my Python result? | [Try both workers offline](examples/fastapi-match/README.md#download-the-march-example), [save the starter’s completed March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/3646f7a892179470db00db6da1d6851201538e70/README.md#compare-the-completed-march-match) or [check a saved FastAPI receipt](examples/fastapi-match/README.md#already-have-the-125-cent-march-receipt). No sign-in or package install needed for the local check. |
 | Export selected rows from Django admin | [Submit after commit and recover a lost reply](python/stock_reports/README.md). Download a CSV or [make an Excel workbook with django-import-export](python/stock_reports/EXCEL.md). [Get the 30 KB demo](https://github.com/primitivesystemsdev/examples/releases/download/django-stock-b80dc26a/django-stock-reports.zip). |
 | Find unfinished Flask exports after a restart | [List pending revisions, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
-| Run a Python function outside an HTTP request | [Save a stock forecast, approve it and run it in another process with Python and SQLite](python/first_worker/PROJECT.md#run-the-worker-without-http) |
+| Run a Python function outside an HTTP request | [Save your Python file or package with its input](examples/python-project-job/README.md) or [run the stock forecast](python/first_worker/PROJECT.md#run-the-worker-without-http) |
 
 </details>
 
@@ -454,7 +454,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 
 | Goal | Start here |
 | --- | --- |
-| Close Jupyter before a forecast finishes | [Download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-da8555a6). [Price a new order](python/PACKING.md#open-the-lesson) from the saved forecast, even if the stock count has changed. |
+| Close Jupyter before a forecast finishes | [Check a saved batch](python/PACKING.md#open-the-lesson) or [download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-d3375a52) to price two orders from one forecast. |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |

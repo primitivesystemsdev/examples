@@ -8,13 +8,14 @@ Use one trusted, pure calculation on one private persistent disk with
 CPython 3.11+ and SQLite. No install, server or account. A crash before
 the answer is saved can repeat the calculation. Keep side effects out.
 
-**Already approved a batch?** [Reopen it](#reopen-the-batch).
+**Already prepared a batch?** [Reopen it](#reopen-the-batch) with its original
+files. Use the new wheel only in a fresh folder.
 
 ## Stage your package
 
 In a fresh private directory outside your repository, save
-[freeze.py](freeze.py), [job.py](job.py) and the [0.0.8 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-d1a486ff/primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl).
-The script verifies the wheel before using its [generator](https://github.com/primitivesystemsdev/examples/blob/d1a486ff4c4e955f81c1fcbdf9e9263d24f50a3a/python/first_worker/scaffold.py).
+[freeze.py](freeze.py), [job.py](job.py) and the [0.0.12 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-94b13c8f/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl).
+The script verifies the wheel before using its [generator](https://github.com/primitivesystemsdev/examples/blob/94b13c8f17561d102fb1238ca8667f8fd8db85fc/python/first_worker/scaffold.py).
 
 **To try the example**, copy [demand/](demand/) there too. `job.py`
 calls `demand.shortage_weeks`, which imports `weekly_totals` from
@@ -23,7 +24,7 @@ calls `demand.shortage_weeks`, which imports `weekly_totals` from
 
 **From an examples checkout**, you can copy just those files into a fresh
 folder instead. Start at the checkout root. Use a private, unsynced home
-directory. Stop on any error and put the verified 0.0.8 wheel in the printed
+directory. Stop on any error and put the verified 0.0.12 wheel in the printed
 folder. Skip `--calculation` and the terminal ZIP. This example creates its
 own worker.
 
@@ -36,9 +37,33 @@ trial=$(mktemp -d "$HOME/package-job.XXXXXXXX") &&
   cd "$trial" && pwd -P
 ```
 
-**For your function**, change the import, `INPUT` and the call inside
-`calculate` in `job.py`. Return a dictionary of 1–24
-[named integer totals](../../python/first_worker/calculation.py).
+**One Python file?** Leave the original in your app. For example, if
+`../shop/src/shifts.py` has a pure `total_minutes(entries)` function that
+adds up minutes, replace just the private copy of `job.py` with
+
+```python
+from shifts import total_minutes
+
+INPUT = [30, 45, 75]
+
+
+def calculate(entries):
+    return {"minutes": total_minutes(entries)}
+```
+
+Replace `./demand scenarios.py` in the command below with `../shop/src/shifts.py`.
+Only that file and `job.py` go into the archive. Expect `{"minutes": 150}`
+even if the original changes after approval. Use a standalone module with
+standard-library imports, a distinct import name and no top-level work.
+Return 1–24 [named integer totals](../../python/first_worker/calculation.py).
+
+To try this with temporary files first, run
+`python3 -ISB check_file.py /path/to/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl`
+beside [check_file.py](check_file.py) and `freeze.py`. The check edits a
+temporary `shifts.py` after approval and recovers the original 150 minutes.
+It also checks that interrupted setup cannot offer approval.
+
+**A package with local imports?** Adapt `job.py` as above.
 If `from demand.forecast import fit` needs `.rates`, replace
 `./demand scenarios.py` below with `../shop/src/demand forecast.py rates.py`.
 The script includes `__init__.py`. Use one flat package with
@@ -70,8 +95,9 @@ python3 -EBS run_batch.py approve "$revision"
 ## Reopen the batch
 
 Return to the same `batch/` directory and run `python3 -EBS -m first_worker receipt`.
-Stop on a different revision. For `unconfirmed`,
-[check the original acceptance](../../python/first_worker/README.md#prepare-and-approve-one-batch).
+Stop on error or a different revision. If you lost the `prepare` reply or
+see `unconfirmed`, [check the original batch](../../python/first_worker/README.md#check-a-saved-batch).
+The 0.0.8 wheel could show `ready` before creating the queue.
 Never approve again to recover a reply.
 
 For `pending` or `succeeded`, substitute your saved revision and check

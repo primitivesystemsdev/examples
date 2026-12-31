@@ -589,29 +589,28 @@ request needs a new ID and approval.
 
 ## Run your own function
 
-Already approved a batch with [0.0.1](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fd7519f4)?
-Keep that folder, calculation and database. Check the original receipt
-instead of generating another project.
+Already started with 0.0.8 or [0.0.1](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fd7519f4)?
+Keep the original worker, calculation and database together. For a terminal
+batch, [check the saved receipt](#check-a-saved-batch). Do not regenerate the project.
 
 Use this path for a single trusted batch that returns named integer totals.
 You can edit the input and the calculation in one Python file. If your app
 already has a worker that can finish this job, start there.
 The wheel includes a terminal helper. You can also [start from a ZIP](#run-a-batch-without-http).
 
-**Does your function import local helpers?** To keep a later edit from changing
-the answer, [save the package with the input](../../examples/python-project-job/README.md).
-That path uses the same wheel directly. Skip the generator below.
+**Already have a Python file or package?** [Save it with the input](../../examples/python-project-job/README.md)
+so later edits won’t change a pending calculation. Skip the generator below.
 
-Download [the 0.0.8 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-d1a486ff/primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl)
+Download [the 0.0.12 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-94b13c8f/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl)
 into an empty private directory outside your app. Use Bash or Zsh, CPython
 3.11+ with SQLite, and `shasum`. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/d1a486ff4c4e955f81c1fcbdf9e9263d24f50a3a/python).
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/94b13c8f17561d102fb1238ca8667f8fd8db85fc/python).
 Check the digest against a trusted copy before running the generator.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl
+wheel=primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl
 check_calculation_wheel() {
-  printf '%s  %s\n' 'fc087366bebf9ab1f2aa4a84e2b3598abc494686d749ad2c0325388b59efc5b0' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' 'c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2' "$wheel" | shasum -a 256 -c -
 }
 check_calculation_wheel &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
@@ -785,10 +784,32 @@ once. You can close the shell without seeing the reply.
 
 After the process stops, run `python3 -EBS -m first_worker receipt` in that
 same folder. Stop on error or a different revision. If only the `prepare`
-reply was lost, save the revision from the receipt. The [earlier ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e)
-could show `ready` before creating the queue. If setup is uncertain, keep
-the folder and stop. Never extract a new ZIP over it. For a completed setup
-at `ready`, review the batch and approve only if you haven't tried already.
+reply was lost, save the revision from the receipt. Never extract another
+ZIP over this folder. The 0.0.12 calculation project stops if setup left
+the queue missing.
+
+**Lost the `prepare` reply and see `ready`?** The 0.0.8 wheel and the
+[earlier ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e)
+can save the revision before creating the queue. In the original batch
+folder, check that the queue exists before considering approval.
+
+```sh
+python3 -ISB - <<'PY'
+import sqlite3
+from contextlib import closing
+
+try:
+    with closing(sqlite3.connect("file:calculation.sqlite?mode=ro", uri=True)) as db:
+        db.execute("SELECT key, stock, run, answer FROM demo LIMIT 0")
+except sqlite3.Error:
+    raise SystemExit("Stop. Cannot verify this queue. Keep the original folder.")
+print("Queue found.")
+PY
+```
+
+This only checks the table. Stop on error or if setup is still uncertain.
+For a completed setup at `ready`, review the batch and approve only if you
+haven't tried already.
 
 For `unconfirmed`, stop the worker. Only if you verified that exact approval, run
 `python3 -EBS -m first_worker receipt --recover SAVED_REVISION` with the

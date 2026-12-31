@@ -23,7 +23,7 @@ Have a CSV? [Try the weekly planner in your browser](https://primitive-stockroom
 or [compare two delivery dates in Streamlit](#compare-an-on-time-delivery-with-a-delay-in-streamlit).
 Both start with the same 12 weeks of sales.
 
-Using Jupyter? [Download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-da8555a6) and
+Using Jupyter? [Check a saved batch](../PACKING.md#open-the-lesson) or [download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-d3375a52) and
 [check the ZIP](../PACKING.md#open-the-lesson). With a checkout you can
 [compare four and ten weeks](../stockroom.ipynb) in a
 local Python kernel. Change the available stock to see how each gap

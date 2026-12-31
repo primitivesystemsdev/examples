@@ -1,4 +1,4 @@
-"""Stage job.py and selected modules from one local package in a new batch."""
+"""Stage job.py with one local Python file or selected modules from a package."""
 
 import argparse
 import hashlib
@@ -8,8 +8,8 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile, ZipInfo
 
-WHEEL = Path("primitive_fastapi_forecast_demo-0.0.8-py3-none-any.whl")
-SHA256 = "fc087366bebf9ab1f2aa4a84e2b3598abc494686d749ad2c0325388b59efc5b0"
+WHEEL = Path("primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl")
+SHA256 = "c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2"
 
 # The worker records model.py at prepare. Bind the package and input to it.
 MODEL = '''from hashlib import sha256
@@ -26,21 +26,29 @@ from _batch_job import INPUT, calculate
 
 def stage():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("package", type=Path, help="Package directory such as ../src/demand")
-    parser.add_argument("modules", nargs="+", help="Sibling .py files. __init__.py is included.")
+    parser.add_argument("source", type=Path, help="A .py file or a package directory")
+    parser.add_argument("modules", nargs="*", help="For a package, list its sibling .py files.")
     args = parser.parse_args()
-    name = args.package.name
+    single = args.source.suffix == ".py"
+    if single and args.modules:
+        parser.error("Use one standalone .py file or a package directory and sibling filenames.")
+    if not single and not args.modules:
+        parser.error("List the package modules to include, such as scenarios.py.")
+    name = args.source.stem if single else args.source.name
     reserved = {"_batch_job", "first_worker", "forecasts", "inventory_api", "run_batch"}
     if (
-        not name.isidentifier() or keyword.iskeyword(name) or args.package.is_symlink()
+        not name.isidentifier() or keyword.iskeyword(name) or args.source.is_symlink()
         or name in sys.stdlib_module_names or name in reserved or name in sys.modules
     ):
-        parser.error("Choose a regular Python package with a distinct import name.")
+        parser.error("Choose a regular Python file or package with a distinct import name.")
     sources = {"_batch_job.py": Path("job.py")}
-    for module in ["__init__.py", *args.modules]:
-        if not module.endswith(".py") or not module[:-3].isidentifier():
-            parser.error("List sibling filenames like forecast.py, without directories.")
-        sources[f"{name}/{module}"] = args.package / module
+    if single:
+        sources[args.source.name] = args.source
+    else:
+        for module in ["__init__.py", *args.modules]:
+            if not module.endswith(".py") or not module[:-3].isidentifier():
+                parser.error("List sibling filenames like forecast.py, without directories.")
+            sources[f"{name}/{module}"] = args.source / module
 
     buffer = io.BytesIO()
     with ZipFile(buffer, "w") as package:
@@ -52,7 +60,7 @@ def stage():
             package.writestr(ZipInfo(member), source)
 
     if not WHEEL.is_file() or hashlib.sha256(WHEEL.read_bytes()).hexdigest() != SHA256:
-        parser.error(f"Check the 0.0.8 release file {WHEEL}")
+        parser.error(f"Check the 0.0.12 release file {WHEEL}")
     sys.path.insert(0, str(WHEEL.resolve()))
     from first_worker.scaffold import project_files
 

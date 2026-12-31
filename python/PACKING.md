@@ -11,11 +11,23 @@ places an order. Keep the files on one machine under the same user.
 
 ## Open the lesson
 
-Already have a saved batch? Keep the original files and [check its
-revision](first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
+**Already started?** Wait for the earlier process to exit. Read the
+[original receipt](first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails)
+in your saved batch folder. For the sample below, use
+
+```sh
+(cd "$HOME/stockroom-ten" && python3 -EBS -m first_worker receipt)
+```
+
+If `prepare` stopped early or you’re unsure it finished, **stop here**.
+The older ZIP (da8555a6) can show `ready` in both the receipt and `status` before
+the queue exists. Approval can then fail and leave `unconfirmed`.
+Keep the folder and `calculation.sqlite`. Don’t repeat setup or approval.
+`--recover` can’t rebuild a missing queue.
+
 If you have a checkout, [start with the sample](#save-one-calculation).
 
-For a fresh copy, [download `stockroom-packing.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-da8555a6).
+For a fresh copy, [download `stockroom-packing.zip`](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-d3375a52).
 In the download folder, run this in Bash or Zsh.
 
 ```sh
@@ -24,7 +36,7 @@ import hashlib
 from pathlib import Path
 
 data = Path("stockroom-packing.zip").read_bytes()
-expected = "cda1503a68c4379af333bffea77eaa10da6aba7b0652d463e8c53c3e9cd4b7bf"
+expected = "abc007751dcf7b761e0a6f84dd75a4a6d6553ec213ce6cf8dbca1047c76ef5f6"
 if hashlib.sha256(data).hexdigest() != expected:
     raise SystemExit("Stop. The ZIP does not match.")
 print("ZIP matches")
@@ -79,7 +91,8 @@ revision=$(python3 -EBS run_batch.py prepare) &&
   python3 -EBS run_batch.py status "$revision"
 ```
 
-For `ready`, approve once only if you accept that exact calculation.
+Only if `prepare` finished and `status` shows `ready`, review the calculation.
+If you accept it and have never tried to approve this revision, approve once.
 
 ```sh
 python3 -EBS run_batch.py approve "$revision"

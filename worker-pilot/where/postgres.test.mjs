@@ -775,6 +775,155 @@ test("an eligible comparison starts with the same file-only check on screen and 
   assert.equal(page.element("entry-command").textContent, "");
 });
 
+const FUNCTION_GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have";
+
+test("the function checklist starts hidden, puts recovery first and adds no setup", () => {
+  assert.equal(buildElements().get("function-check").hidden, true);
+  const details = html.match(/<details id="function-check" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details);
+  const positions = ["<summary>Take these answers to a coding agent", 'id="prompt"', 'id="function-check"', "<summary>Check in a terminal"]
+    .map(text => html.indexOf(text));
+  assert.ok(!positions.includes(-1));
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+  assert.match(details, /Never submit again.*id="function-prompt" tabindex="0".*Expect <code>compare_hosted<\/code>.*example\.existingJob.*decide separately/s);
+  assert.doesNotMatch(details, /npx|npm|--init|<input|<textarea/);
+  assert.match(details, /<button id="copy-function" type="button">Copy TypeScript prompt<\/button>/);
+  assert.match(details, /id="function-status" role="status"/);
+  // The linked section and the selector must both exist in the planner source.
+  assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [FUNCTION_GUIDE]);
+  assert.match(read("../../examples/worker-planner/README.md"), /^### Check a TypeScript report you already have$/m);
+  assert.match(read("../../examples/worker-planner/placement-schema.mjs"), /exampleFor: z\.enum\(\[[^\]]*"typescript_function"/);
+});
+
+test("the function prompt appears only for an eligible report and clears on every other path", async (t) => {
+  const page = await openBuiltPage(t);
+  const text = id => page.element(id).textContent;
+  const expectCleared = label => {
+    assert.equal(page.element("function-check").hidden, true, label);
+    assert.equal(text("function-prompt"), "", label);
+  };
+  const expectShown = label => {
+    assert.equal(page.element("function-check").hidden, false, label);
+    const calls = text("function-prompt").split("\n").filter(line => line.startsWith("{"));
+    assert.equal(calls.length, 1, label);
+    const { exampleFor, ...facts } = JSON.parse(calls[0]);
+    assert.equal(exampleFor, "typescript_function", label);
+    assert.deepEqual(facts, LAMBDA_FACTS, label);
+    assert.deepEqual(facts, JSON.parse(text("prompt").split("\n\n")[1]), label);
+  };
+
+  expectPage(page, "report", "local_worker");
+  expectCleared("initial");
+  page.select("sharedPrivateDisk", "false");
+  expectPage(page, "custom", "compare_hosted");
+  expectShown("eligible");
+  const eligible = text("function-prompt");
+
+  // One changed fact is enough to rule out the checklist.
+  for (const [field, value, path] of [
+    ["calculation", "other", "database_queue"],
+    ["jobSize", "unknown", "database_queue"],
+    ["data", "sensitive", "database_queue"],
+    ["sharedPrivateDisk", "true", "local_worker"],
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+    ["mayRunInRequest", "true", "inline"],
+    ["mayRunInBrowser", "true", "browser"],
+  ]) {
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    expectCleared(field);
+    page.select(field, String(LAMBDA_FACTS[field]));
+    expectPage(page, "custom", "compare_hosted");
+    expectShown(field);
+    assert.equal(text("function-prompt"), eligible, field);
+  }
+
+  // Lambda has the same facts but its own steps.
+  page.goTo("#lambda");
+  expectCleared("lambda");
+  page.goTo("#stateless");
+  expectShown("stateless");
+});
+
+test("copying a TypeScript plan cannot race the general prompt or reuse hidden facts", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { hash: "#stateless", clipboard });
+  const button = page.element("copy-function");
+  const status = page.element("function-status");
+  const click = () => button.dispatchEvent(new Event("click"));
+  assert.equal(button.disabled, false);
+  click();
+  await page.copy();
+  assert.equal(clipboard.writes.length, 1);
+  assert.equal(clipboard.writes[0].text, page.element("function-prompt").textContent);
+  assert.match(page.element("copy-status").textContent, /^Still copying/);
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied/);
+  assert.equal(page.element("copy-status").textContent, "");
+  await page.copy();
+  assert.equal(status.textContent, "");
+  click();
+  assert.match(status.textContent, /^Still copying/);
+  clipboard.writes[1].resolve();
+  await nextTurn();
+  assert.equal(status.textContent, "");
+  click();
+  clipboard.writes[2].reject(new Error("Denied"));
+  await nextTurn();
+  assert.match(status.textContent, /Select the prompt/);
+  click();
+  page.select("example", "private");
+  assert.equal(button.disabled, true);
+  clipboard.writes[3].resolve();
+  await nextTurn();
+  assert.equal(status.textContent, "");
+  click();
+  assert.equal(clipboard.writes.length, 4);
+  assert.deepEqual(clipboard.reads, []);
+});
+
+test("the TypeScript text is selectable if the clipboard is unavailable", async t => {
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  assert.equal(page.element("copy-function").disabled, true);
+  assert.match(page.element("function-status").textContent, /Select the prompt/);
+  assert.match(page.element("function-prompt").textContent, /typescript_function/);
+});
+
+test("the function prompt checks the selector, asks for one call and leaves the general prompt alone", async (t) => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { hash: "#stateless", clipboard });
+  const prompt = page.element("function-prompt").textContent;
+  const call = prompt.split("\n").find(line => line.startsWith("{"));
+  const steps = [
+    "Do not read files, run commands",
+    "may already have been saved, approved or submitted",
+    "Never submit again",
+    "lists typescript_function under exampleFor",
+    "make no call",
+    "call choose_worker_placement once",
+    call,
+    "Expect compare_hosted",
+    "If path differs or example is missing, say so and stop without a second call",
+    "separate decision",
+    FUNCTION_GUIDE,
+  ].map(text => prompt.indexOf(text));
+  assert.ok(!steps.includes(-1));
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
+  assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [FUNCTION_GUIDE]);
+  assert.doesNotMatch(prompt, /npx|npm|--/);
+  assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
+  // The guide shows the same call.
+  assert.ok(read("README.md").includes(`\n${call}\n`));
+
+  await page.copy();
+  assert.equal(clipboard.writes[0].text, page.element("prompt").textContent);
+  assert.doesNotMatch(clipboard.writes[0].text, /typescript_function/);
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(page.element("copy-status").textContent, /^Prompt copied\./);
+});
+
 test("the local comparison follows the stateless choice and keeps both limits together", async (t) => {
   assert.equal(buildElements().get("compare-local").hidden, true);
   const details = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];

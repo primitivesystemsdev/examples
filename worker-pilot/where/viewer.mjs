@@ -199,30 +199,62 @@ function statementPrompt(facts, path, reason) {
   ].join("\n\n");
 }
 
-function resetCopy() {
-  element("copy-prompt").disabled = !canCopy;
-  element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
+// The planner gets the seven labels and a fixed selector, never the function itself.
+function functionPrompt(facts) {
+  return [
+    "Help me check my own TypeScript function with the Worker Planner 1.9.0 connection I already have. Do not read files, run commands, install anything or start jobs.",
+    "First, ask whether this report may already have been saved, approved or submitted. If so, or if I am unsure, stop before any call. " +
+      "Have me check the original request or receipt read-only as its owner. Never submit again to find out.",
+    "For new work, check that the input schema of choose_worker_placement lists typescript_function under exampleFor. " +
+      "If the tool or value is missing, make no call. Point me to the source example below and stop.",
+    "If it is listed, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.",
+    JSON.stringify({ ...facts, exampleFor: "typescript_function" }),
+    "Expect compare_hosted. Show path, then example.existingJob, then the remaining steps. If path differs or example is missing, say so and stop without a second call.",
+    "Do not run any returned command. Stop and wait for my separate decision before any download, file read or run.",
+    `Source example\n${element("function-source").href}`,
+  ].join("\n\n");
 }
 
-async function copyPrompt() {
-  const status = element("copy-status");
+const copyTargets = [
+  { button: "copy-prompt", prompt: "prompt", status: "copy-status" },
+  { button: "copy-function", prompt: "function-prompt", status: "function-status" },
+];
+
+function resetCopy() {
+  for (const { button, prompt, status } of copyTargets) {
+    const active = Boolean(element(prompt).textContent);
+    element(button).disabled = !canCopy || !active;
+    element(status).textContent = active && !canCopy ? `The copy button isn’t available in this browser. ${manualCopy}` : "";
+  }
+}
+
+async function copyPrompt(target) {
+  const source = element(target.prompt);
+  const text = source.textContent;
+  if (!canCopy || !text) return;
+  const status = element(target.status);
   // Allow one write at a time so an older one can't replace a newer one.
   if (copying) {
     status.textContent = "Still copying. Wait for this copy to finish.";
     return;
   }
-  const text = element("prompt").textContent;
+  resetCopy();
   copying = true;
   status.textContent = "Copying the prompt.";
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = element("prompt").textContent === text
+    status.textContent = source.textContent === text
       ? "Prompt copied. Paste it into your coding agent."
       : "Your answers changed during the copy. Copy the prompt again.";
   } catch {
     status.textContent = `Couldn’t copy the prompt. ${manualCopy}`;
   } finally {
     copying = false;
+    // A second button may have been pressed while this write was pending.
+    for (const other of copyTargets) {
+      if (other !== target) element(other.status).textContent = "";
+    }
+    if (!source.textContent) status.textContent = "";
   }
 }
 
@@ -289,6 +321,8 @@ function refresh() {
   element("input-command").textContent = compare ? inputCommand : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
+  element("function-check").hidden = !compare;
+  element("function-prompt").textContent = compare ? functionPrompt(facts) : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;
@@ -344,7 +378,9 @@ function linkPreset(key) {
   }
 }
 
-element("copy-prompt").addEventListener("click", copyPrompt);
+for (const target of copyTargets) {
+  element(target.button).addEventListener("click", () => copyPrompt(target));
+}
 ordersStart.addEventListener("change", showOrders);
 ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);

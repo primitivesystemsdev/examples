@@ -65,13 +65,13 @@ details { border-bottom: 1px solid var(--line) }
 summary { padding-block: .8rem; font-weight: 600; cursor: pointer }
 details p { margin-bottom: .8rem }
 .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .8rem }
-#copy-prompt {
+.copy-row button {
   min-height: 2.75rem; padding: .45rem 1rem; border: 2px solid currentColor;
   color: var(--teal); background: var(--paper); font: inherit; font-weight: 700; cursor: pointer;
 }
-#copy-prompt:enabled:hover { text-decoration: underline; text-underline-offset: .18em }
-#copy-prompt:disabled { color: var(--quiet); cursor: default; border-style: dashed }
-#copy-status { flex: 1 1 14rem; font-size: .94rem }
+.copy-row button:enabled:hover { text-decoration: underline; text-underline-offset: .18em }
+.copy-row button:disabled { color: var(--quiet); cursor: default; border-style: dashed }
+.copy-row [role="status"] { flex: 1 1 14rem; font-size: .94rem }
 #prompt { max-height: min(55vh, 25rem); overflow: auto }
 pre {
   margin-bottom: .8rem; padding: .9rem; background: var(--field); border: 1px solid var(--line);

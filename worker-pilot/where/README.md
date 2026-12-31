@@ -20,6 +20,27 @@ The page uses the same [decision function](../../examples/worker-planner/placeme
 
 For a first worker on one machine, look for a save route, private queue directory and a way to read the same result after a restart. [Already have a queue that works?](https://primitivesystemsdev.github.io/examples/where/#queue) The plan should use it. A possible save needs a read-only check in the original project before you try anything new.
 
+## Check your own function when you have no queue
+
+Your TypeScript report takes 90 seconds. There’s no queue, and the app and worker can’t share a disk. The data is small and not sensitive. If your agent already has Worker Planner 1.9.0 connected, it can get a checklist for your function without seeing the code.
+
+**Already tried to submit the report, or unsure?** Stop here. Check the original request or receipt as its owner. Never submit again to find out.
+
+1. Open the [report with no shared disk](https://primitivesystemsdev.github.io/examples/where/#stateless) and check all seven answers against your app. Continue only if the page suggests **Compare two worker options**.
+2. Open **Take these answers to a coding agent**, then **Have a TypeScript function but no queue? Ask Worker Planner**.
+3. Choose **Copy TypeScript prompt** and paste it into your agent. You can also select the text under that button.
+4. Tell the agent whether the report may already have been submitted. For new work, it checks that the planner lists `typescript_function` and makes this one call.
+
+```json
+{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
+```
+
+Expect `compare_hosted` and a checklist in `example`. Read `example.existingJob` first, then `example.checkInput`. If the path differs or `example` is missing, stop and compare the call with the answers on the page.
+
+The planner returns commands without running them. Your function hasn’t been read or tested yet. Decide separately whether to download the CLI, check a synthetic sample or run the function. If the planner doesn’t list `typescript_function`, [read the source example](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have) instead.
+
+If you change an answer and the suggestion changes, the block disappears and its prompt is cleared. The Lambda example has its own steps and doesn’t show it.
+
 ## Check the answer in a terminal
 
 Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.

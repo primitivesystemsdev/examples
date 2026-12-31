@@ -1,6 +1,19 @@
 // Use the stored Response or its { object, id, status } projection. A verified
 // webhook identifies the response to load. It cannot approve a forecast.
-export async function queueForecast({ response, event, owner, loadApproval, worker }) {
+export async function queueForecast({ worker, ...request }) {
+  const checked = await loadGrant(request);
+  if (!checked.ok) return checked;
+  return worker.requestJobChecked(checked.grant.key, checked.grant.input);
+}
+
+// Use after a lost reply or restart. This only reads and never saves a job.
+export async function recoverForecast({ worker, ...request }) {
+  const checked = await loadGrant(request);
+  if (!checked.ok) return checked;
+  return worker.readJobStatusChecked(checked.grant.key, checked.grant.input);
+}
+
+async function loadGrant({ response, event, owner, loadApproval }) {
   const { id, status } = response ?? {};
   if (response?.object !== "response" || typeof id !== "string" || !id ||
       (event !== undefined && (event?.type !== "response.completed" || event.data?.id !== id))) {
@@ -15,5 +28,5 @@ export async function queueForecast({ response, event, owner, loadApproval, work
   if (grant?.approved !== true || grant.owner !== owner || grant.responseId !== id) {
     return { ok: false, outcome: "denied" };
   }
-  return worker.requestJobChecked(grant.key, grant.input);
+  return { ok: true, grant };
 }

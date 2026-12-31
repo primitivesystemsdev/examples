@@ -18,6 +18,21 @@ test("only a fresh approval offers a send button", () => {
   }
 });
 
+test("only a pending or unknown report offers a check, and rendering never runs it", () => {
+  const render = report => renderToStaticMarkup(createElement(ReportThread, {
+    report,
+    save: () => assert.fail("rendering must never submit"),
+    onCheck: () => assert.fail("rendering must never read"),
+  }));
+  for (const status of ["pending", "unknown"]) {
+    assert.match(render({ status }), /<button type="button">Check saved request<\/button>$/);
+  }
+  const succeeded = { status: "succeeded", result: { stockouts: 623, trials: 10000 } };
+  for (const report of [null, { status: "sending" }, succeeded]) {
+    assert.doesNotMatch(render(report), /Check saved request/);
+  }
+});
+
 test("a fresh assistant-ui thread recovers one report after a lost response", t => {
   // Keep dependency resolution local. Never touch a developer's live forecast-worker.
   const cwd = mkdtempSync(join(import.meta.dirname, ".test-report-"));

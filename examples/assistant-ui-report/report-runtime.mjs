@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement as h, useMemo, useRef } from "react";
+import { createElement as h, useMemo, useRef, useState } from "react";
 import { AssistantRuntimeProvider, useExternalStoreRuntime, useThreadMessages } from "@assistant-ui/core/react";
 
 export const question = "Will 350 units last the month?";
@@ -49,12 +49,48 @@ function Messages() {
   ));
 }
 
-// The host supplies the current snapshot and refreshes it after a save.
-export function ReportThread({ report, save }) {
-  const runtime = useReportRuntime(report, save);
+const unconfirmed = { status: "unknown" };
+
+// The host supplies the current snapshot and refreshes it after a save or check.
+// Key the component that owns that snapshot by revision.
+export function ReportThread({ report, save, onCheck }) {
+  const checkRunning = useRef(false);
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [used, setUsed] = useState(report !== null);
+  if (report !== null && !used) setUsed(true);
+
+  // An empty read must not turn a used approval back into a fresh one.
+  const current = report === null && !used ? null : report ?? unconfirmed;
+  const runtime = useReportRuntime(current, async () => {
+    setUsed(true);
+    await save();
+  });
+  const canCheck = typeof onCheck === "function" && (current?.status === "pending" || current?.status === "unknown");
+
+  async function check() {
+    // The ref blocks a second click before React disables the button.
+    if (checkRunning.current) return;
+    checkRunning.current = true;
+    setFailed(false);
+    setChecking(true);
+    try {
+      await onCheck();
+    } catch {
+      setFailed(true);
+    } finally {
+      checkRunning.current = false;
+      setChecking(false);
+    }
+  }
+
   return h(AssistantRuntimeProvider, { runtime },
-    report === null
+    current === null
       ? h("button", { type: "button", onClick: () => runtime.thread.append(question) }, question)
-      : h(Messages)
+      : h(Messages),
+    canCheck && failed ? h("p", { role: "alert" }, "Couldn’t check the saved request. Check again.") : null,
+    canCheck
+      ? h("button", { type: "button", disabled: checking, onClick: check }, "Check saved request")
+      : null
   );
 }

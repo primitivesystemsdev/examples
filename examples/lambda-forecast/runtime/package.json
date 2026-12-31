@@ -1,0 +1,1 @@
+{"name":"lambda-report-local","private":true,"type":"module","dependencies":{"@primitivesystemsdev/sdk":"0.2.4","@aws-sdk/client-dynamodb":"3.1200.0"}}

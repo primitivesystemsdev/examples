@@ -64,6 +64,7 @@ node --input-type=module -e 'import { model } from "./examples/compare-cost.mjs"
 
 ## Check the specific alternative
 
+- [AWS Lambda and API Gateway](../examples/lambda-forecast/README.md) · Try a timed-out report locally. One lost reply has a receipt. The other leaves the outcome unknown.
 - [AWS Lambda and a 40-minute calculation](https://primitivesystems.dev/blog/primitive-vs-aws-lambda)
 - [A private error report after Google Cloud Run Jobs finishes](https://primitivesystems.dev/blog/primitive-vs-cloud-run-jobs)
 - [E2B, Daytona and Vercel Sandbox for customer exports](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes)

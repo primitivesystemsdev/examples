@@ -562,6 +562,65 @@ test("live orders have their own facts and never lead to a hosted job", async (t
   expectPage(page, "custom", "database_queue");
 });
 
+test("a frozen statement replaces live-order advice and clears when the choice changes", async (t) => {
+  const source = "https://github.com/primitivesystemsdev/examples/blob/179922de83fe779675c42fa6f5394efd6db9d132/examples/statement-pdf/hosted.md#read-a-saved-render-from-postgresql";
+  const zip = "https://github.com/primitivesystemsdev/examples/releases/download/statement-pickup-179922de/statement-pickup.zip";
+  const sha = "958a1f12ab3971c79b31897722a319d5238488094533a664c7e1d08727587ac6";
+  const facts = { ...LAMBDA_FACTS, calculation: "other", jobSize: "unknown", data: "sensitive" };
+  assert.equal(buildElements().get("statement-pickup").hidden, true);
+  const page = await openBuiltPage(t, { hash: "#statement" });
+  const text = id => page.element(id).textContent;
+  const advice = () => [page.element("guide").href, ...["reason", "check", "guide", "prompt"].map(text)];
+  const expectStatement = () => {
+    assert.equal(page.element("example").value, "statement");
+    assert.equal(text("expected"), "database_queue");
+    assert.equal(text("terminal"), `printf '%s\\n' '${JSON.stringify(facts)}' | ${CLI} --where`);
+    assert.equal(page.element("statement-pickup").hidden, false);
+    assert.equal(text("statement-sha"), sha);
+    assert.equal(page.element("guide").href, source);
+    for (const id of ["postgres-setup", "drizzle-worker", "cherry-disk", "lambda-trial", ...CONDITIONAL_LINKS]) {
+      assert.equal(page.element(id).hidden, true, id);
+    }
+    const prompt = text("prompt");
+    assert.deepEqual(JSON.parse(prompt.split("\n\n")[1]), facts);
+    assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [source, zip]);
+    assert.ok(prompt.includes(sha));
+    // The shared next check also offers a live query, which would change the statement.
+    assert.ok(!prompt.includes(choose(facts).nextCheck));
+    assert.match(prompt, /Do not query live billing rows, recalculate/);
+    for (const copy of [text("check"), prompt]) {
+      assert.match(copy, /original owner, account, revision and existing receipt.*Stop if any are missing\. Never resubmit\..*check access/is);
+    }
+  };
+  const expectCleared = () => {
+    assert.equal(page.element("statement-pickup").hidden, true);
+    assert.equal(text("statement-sha"), "");
+    assert.ok(!advice().join("\n").includes("statement-pickup"));
+    assert.notEqual(page.element("guide").href, source);
+  };
+
+  expectStatement();
+  for (const preset of [...Object.keys(PRESETS), "lambda"]) {
+    page.goTo(`#${preset}`);
+    expectCleared();
+    const before = advice();
+    page.select("example", "statement");
+    expectStatement();
+    assert.equal(page.location.hash, "#statement");
+    page.goTo(`#${preset}`);
+    assert.deepEqual(advice(), before, preset);
+  }
+  // Both edits keep the database queue, so only the preset name can clear the steps.
+  for (const [field, value] of [["example", "custom"], ["data", "unknown"]]) {
+    page.goTo("#statement");
+    expectStatement();
+    page.select(field, value);
+    expectPage(page, "custom", "database_queue");
+    expectCleared();
+    assert.equal(page.location.hash, "");
+  }
+});
+
 test("the built page offers a custom query only for a suitable live report", async (t) => {
   assert.equal(buildElements().get("postgres-query").hidden, true);
   const page = await openBuiltPage(t, { hash: "#orders" });

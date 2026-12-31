@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-DmvEchVQy8uMMZtaOO2y1QLiRPdQePEtdjbLAYuJlPg='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ytcirpvxkm7iy+ZFpOz5N+tVSLeSYyi95Dxks4/pwK8='; script-src 'sha256-8ab3ZOChET/2L7RMcEH0qswukTYy/bjz+odXr76TVtw='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
@@ -75,13 +75,13 @@ details { border-bottom: 1px solid var(--line) }
 summary { padding-block: .8rem; font-weight: 600; cursor: pointer }
 details p { margin-bottom: .8rem }
 .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .8rem }
-#copy-prompt {
+.copy-row button {
   min-height: 2.75rem; padding: .45rem 1rem; border: 2px solid currentColor;
   color: var(--teal); background: var(--paper); font: inherit; font-weight: 700; cursor: pointer;
 }
-#copy-prompt:enabled:hover { text-decoration: underline; text-underline-offset: .18em }
-#copy-prompt:disabled { color: var(--quiet); cursor: default; border-style: dashed }
-#copy-status { flex: 1 1 14rem; font-size: .94rem }
+.copy-row button:enabled:hover { text-decoration: underline; text-underline-offset: .18em }
+.copy-row button:disabled { color: var(--quiet); cursor: default; border-style: dashed }
+.copy-row [role="status"] { flex: 1 1 14rem; font-size: .94rem }
 #prompt { max-height: min(55vh, 25rem); overflow: auto }
 pre {
   margin-bottom: .8rem; padding: .9rem; background: var(--field); border: 1px solid var(--line);
@@ -371,6 +371,18 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <span id="copy-status" role="status"></span>
           </div>
           <pre id="prompt" tabindex="0"></pre>
+          <details id="function-check" hidden>
+            <summary>Have a TypeScript function but no queue? Ask Worker Planner</summary>
+            <p><strong>Already tried to submit this report, or unsure?</strong> Stop here. Check the original request or receipt as its owner. Never submit again to find out.</p>
+            <p>For a new calculation, use a Worker Planner 1.9.0 connection you already have. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
+            <div class="copy-row">
+              <button id="copy-function" type="button">Copy TypeScript prompt</button>
+              <span id="function-status" role="status"></span>
+            </div>
+            <pre id="function-prompt" tabindex="0"></pre>
+            <p>Expect <code>compare_hosted</code> and a checklist in <code>example</code>. Read <code>example.existingJob</code> first. The planner returns commands without running them. Stop there and decide separately whether to download the CLI, check a sample or run your function.</p>
+            <p>If <code>typescript_function</code> isn’t listed, <a id="function-source" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have">read the source example</a> instead.</p>
+          </details>
           <details id="cherry-disk" hidden>
             <summary>Would a shared disk change the answer? Try Cherry Studio</summary>
             <p>Check Extensions → MCP in Cherry Studio 2.2.12. Already using Worker Planner? Skip setup and use the short prompt below.</p>
@@ -831,30 +843,62 @@ function statementPrompt(facts, path, reason) {
   ].join("\n\n");
 }
 
-function resetCopy() {
-  element("copy-prompt").disabled = !canCopy;
-  element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
+// The planner gets the seven labels and a fixed selector, never the function itself.
+function functionPrompt(facts) {
+  return [
+    "Help me check my own TypeScript function with the Worker Planner 1.9.0 connection I already have. Do not read files, run commands, install anything or start jobs.",
+    "First, ask whether this report may already have been saved, approved or submitted. If so, or if I am unsure, stop before any call. " +
+      "Have me check the original request or receipt read-only as its owner. Never submit again to find out.",
+    "For new work, check that the input schema of choose_worker_placement lists typescript_function under exampleFor. " +
+      "If the tool or value is missing, make no call. Point me to the source example below and stop.",
+    "If it is listed, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.",
+    JSON.stringify({ ...facts, exampleFor: "typescript_function" }),
+    "Expect compare_hosted. Show path, then example.existingJob, then the remaining steps. If path differs or example is missing, say so and stop without a second call.",
+    "Do not run any returned command. Stop and wait for my separate decision before any download, file read or run.",
+    `Source example\n${element("function-source").href}`,
+  ].join("\n\n");
 }
 
-async function copyPrompt() {
-  const status = element("copy-status");
+const copyTargets = [
+  { button: "copy-prompt", prompt: "prompt", status: "copy-status" },
+  { button: "copy-function", prompt: "function-prompt", status: "function-status" },
+];
+
+function resetCopy() {
+  for (const { button, prompt, status } of copyTargets) {
+    const active = Boolean(element(prompt).textContent);
+    element(button).disabled = !canCopy || !active;
+    element(status).textContent = active && !canCopy ? `The copy button isn’t available in this browser. ${manualCopy}` : "";
+  }
+}
+
+async function copyPrompt(target) {
+  const source = element(target.prompt);
+  const text = source.textContent;
+  if (!canCopy || !text) return;
+  const status = element(target.status);
   // Allow one write at a time so an older one can't replace a newer one.
   if (copying) {
     status.textContent = "Still copying. Wait for this copy to finish.";
     return;
   }
-  const text = element("prompt").textContent;
+  resetCopy();
   copying = true;
   status.textContent = "Copying the prompt.";
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = element("prompt").textContent === text
+    status.textContent = source.textContent === text
       ? "Prompt copied. Paste it into your coding agent."
       : "Your answers changed during the copy. Copy the prompt again.";
   } catch {
     status.textContent = `Couldn’t copy the prompt. ${manualCopy}`;
   } finally {
     copying = false;
+    // A second button may have been pressed while this write was pending.
+    for (const other of copyTargets) {
+      if (other !== target) element(other.status).textContent = "";
+    }
+    if (!source.textContent) status.textContent = "";
   }
 }
 
@@ -921,6 +965,8 @@ function refresh() {
   element("input-command").textContent = compare ? inputCommand : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
+  element("function-check").hidden = !compare;
+  element("function-prompt").textContent = compare ? functionPrompt(facts) : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;
@@ -976,7 +1022,9 @@ function linkPreset(key) {
   }
 }
 
-element("copy-prompt").addEventListener("click", copyPrompt);
+for (const target of copyTargets) {
+  element(target.button).addEventListener("click", () => copyPrompt(target));
+}
 ordersStart.addEventListener("change", showOrders);
 ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);

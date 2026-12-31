@@ -135,13 +135,17 @@ Use one operator on a private, persistent local disk with hard links. Pick one i
 
 Ask shadcn MCP without sharing the file.
 
-> Search for `invoice import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e"]`. Pass both full names and their commit to `view_items_in_registries`. Compare dependencies and file counts. Stop before installing.
+> Search for `invoice import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#c27148364c789763b64585ebfe393c6113d93fa8"]`. Pass both full names and their commit to `view_items_in_registries`. Compare dependencies and file counts. Stop before installing.
 
 From a shadcn TypeScript app root on macOS or Linux, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the CLI. For the smaller item, replace the first line with `worker=csv-import-worker`.
 
 ```sh
 worker=csv-batch-worker
-item="primitivesystemsdev/examples/$worker#bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e"
+rev=bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e
+if [ "$worker" = csv-import-worker ]; then
+  rev=c27148364c789763b64585ebfe393c6113d93fa8
+fi
+item="primitivesystemsdev/examples/$worker#$rev"
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
@@ -152,7 +156,9 @@ mkdir -m 700 "$worker" &&
 npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Review the files and lockfile. [Try three invoices](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker installed from this commit. For the batch worker, preview synthetic invoices.
+Review the files and lockfile. [Try three invoices](https://github.com/primitivesystemsdev/examples/blob/c27148364c789763b64585ebfe393c6113d93fa8/examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker. After validation, `apply-checked` refuses a different CSV even if the total matches. Lost the reply? [Check the receipt](#check-which-csv-was-saved) with the original file before doing anything else.
+
+For the batch worker, preview synthetic invoices.
 
 ```sh
 node csv-batch-worker/stream/try.mjs

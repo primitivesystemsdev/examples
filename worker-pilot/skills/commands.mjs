@@ -25,6 +25,7 @@ export const clients = Object.freeze([
   Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
   Object.freeze({ id: "zed", label: "Zed" }),
   Object.freeze({ id: "kimi", label: "Kimi Code CLI" }),
+  Object.freeze({ id: "pi", label: "Pi" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -55,6 +56,7 @@ const folders = new Map([
   ["gemini-cli", ".agents"],
   ["zed", ".agents"],
   ["kimi", ".agents"],
+  ["pi", ".agents"],
 ]);
 
 export function choose(guideId, clientId) {
@@ -62,7 +64,7 @@ export function choose(guideId, clientId) {
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
   const { repository, commit } = sources.get(guideId);
   // These clients read .agents/skills. Newer GitHub CLI versions dropped --agent windsurf.
-  const target = ["zed", "windsurf", "kimi"].includes(clientId) ? "universal" : clientId;
+  const target = ["zed", "windsurf", "kimi", "pi"].includes(clientId) ? "universal" : clientId;
   const skill = `skills/${guideId}`;
   return {
     preview: `gh skill preview ${repository} ${skill}@${commit}`,

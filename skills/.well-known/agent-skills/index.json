@@ -42,6 +42,13 @@
       "type": "archive",
       "url": "./first-postgres-worker-6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764.zip",
       "digest": "sha256:6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764"
+    },
+    {
+      "name": "first-typescript-worker",
+      "description": "Decide whether a slow pure TypeScript function in an app with no queue needs a background worker. Time it on synthetic input, save one local job and recover the same ID after a lost reply.",
+      "type": "archive",
+      "url": "./first-typescript-worker-4d8df93bc1e6a38d34d5c6ea7aae1321c52416ac52e2db59726ebd22b99a1892.zip",
+      "digest": "sha256:4d8df93bc1e6a38d34d5c6ea7aae1321c52416ac52e2db59726ebd22b99a1892"
     }
   ]
 }

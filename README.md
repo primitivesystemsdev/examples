@@ -7,14 +7,14 @@ For a 90-second report, save the request and owner before returning `202` with a
 **Try a local CSV export.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.82.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.82.1 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
 
 - **TypeScript** · [Check your function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [save and reopen a report](examples/first-worker-package/README.md#create-the-worker).
 - **FastAPI** · [Add a worker](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) and [test two owners offline](python/first_worker/app_jobs/README.md#try-two-owners-offline).
-- **No worker host?** [Compare standalone TypeScript locally before hosting on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Review costs. Approve upload and spending separately.
+- **No worker host?** [Check input](examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) before [hosting standalone TypeScript on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Review costs. Approve upload and spending separately.
 
 <details>
 <summary>Where should a 90-second report run?</summary>
@@ -296,10 +296,20 @@ For a managed job, [try a free hosted export](docs/hosted-export.md#try-the-expo
 
 Already have `first-job/`? Skip setup and [check any earlier request](#already-sent-a-request).
 
-In your app package, point `--from` at a pure function that takes and returns plain JSON. Use `.mts` for TypeScript in CommonJS or `.mjs` for JavaScript. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm 11 downloads the CLI.
+In your app package, choose a pure function that takes and returns plain JSON. Use `.mts` for TypeScript in CommonJS or `.mjs` for JavaScript. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. With approval, npm 11 downloads the CLI.
+
+**Considering hosting?** Check the shape and size of a small synthetic `sample.json` before setup. This runs no app code and creates no queue.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --check-stage-input < sample.json
+```
+
+For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If the function expects numbers, try `7` without quotes in a fresh sample. Expect `"ok":true`. Keep saved inputs unchanged. A pass doesn’t test your code. Local workers can accept inputs that hosting rejects.
+
+**Create a local worker** with your own file and export.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --init --from './src/report.ts#buildReport'
 ```
 
 Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.

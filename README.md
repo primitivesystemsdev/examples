@@ -1,65 +1,37 @@
 # Primitive Systems · Background workers for web apps
 
-A customer closes the tab during a 90-second report. When they return, can they get the original answer? If your queue already handles that, keep it.
-
 > [!IMPORTANT]
-> **Already sent a request?** [Check the original job](#already-sent-a-request) before running setup or trying again.
+> **Already sent a request?** [Check the original job](#already-sent-a-request) before setup or another attempt. Use the same account and ID. If the POST reply went missing, check with GET.
 
-**New report?** With approval for one free job, [export 200 synthetic rows in your browser](docs/hosted-export.md#run-one-hosted-export-in-your-browser). Check that the retry wrote the file once. No install or signup. If the trial is full, [get the same rows locally](https://primitivesystemsdev.github.io/examples/retry/#sample).
+A customer closes the tab during a 90-second report. Can they come back for the same answer? Keep your queue if it already handles that. For a first worker, save the request and owner before returning `202` with a status URL. Check access on every read.
 
-**Try a worker without cloning this repo.** Choose one example. Each uses sample data. [Browse by framework or task](#which-example-should-i-run).
-
-| What changes? | Try it | Check the result |
-| --- | --- | --- |
-| A Fastify process exits after saving a request | [Download the build report](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) | A new process finds the request and returns 800 bytes of growth. |
-| A customer pays after a report is saved | [Download the bills example](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) or [create a TanStack Start app](examples/tanstack-postgres/add-on/README.md) | The saved count stays at two even though only one bill is overdue now. |
-| FastAPI restarts before a worker picks up a CSV request | [Run the Docker Compose example](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) | The worker still finds the request and builds 1,001 rows. A second account can’t download them. |
-| A FastAPI download stops and someone edits the data | [Resume in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) or [run the PostgreSQL example](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) | The last row still ends in 9 even though the live reading changed to 25. |
-
-**Starting with the CLI?**
-
-Choose one command in an empty private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Ask before downloading.
-
-**No queue yet?** [Try an in-memory browser demo](https://primitivesystemsdev.github.io/examples/retry/) or [simulate a crash](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) with temporary SQLite files.
+**Try a crash and retry locally.** No account, database setup or clone needed. With permission to download the package, run this in an empty private folder with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.80.0 --local-sample
 ```
 
-Check `records` after retry. Reusing the ID leaves one record. A new ID leaves two. Private persistent disk on one machine? [Use your function](examples/first-worker-package/README.md#create-the-worker) or [try the ZIP](examples/own-function/quick-report.md).
+The worker saves 200 synthetic rows and crashes. The retry leaves one copy. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`. The CLI removes its temporary database. [Save the CSV on a local run](examples/first-worker-package/README.md#export-200-rows-offline) or [try it in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample).
 
-**Shared PostgreSQL primary?** [Read live orders in a worker](examples/first-worker-package/README.md#start-a-postgresql-worker). Ask before creating `postgres-worker/`. Setup needs no database.
+| What does your report need? | Where to start |
+| --- | --- |
+| A quick calculation that can stop if the tab closes | Keep it inline if it fits the deadline. [Time your function](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) with synthetic input. |
+| Live rows when the worker starts | [Run a PostgreSQL worker](examples/first-worker-package/README.md#start-a-postgresql-worker) on the same primary as your app. |
+| Your own TypeScript function on one machine | [Save the input and reopen the answer](examples/first-worker-package/README.md#create-the-worker) using SQLite on a private, persistent disk. |
+| Standalone TypeScript with no queue or persistent disk | [Compare the result locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before choosing Primitive. Keep network calls, files and private data in your app. Hosting needs separate approval. |
+| AWS Lambda behind API Gateway | [Rehearse a lost reply](examples/lambda-forecast/README.md#try-it-without-aws) with a fresh process reading the same receipt. No AWS account needed. |
+| A hosted trial without signup | With approval, [run one free export](docs/hosted-export.md#run-one-hosted-export-in-your-browser). It runs a fixed 200-row sample and leaves your code local. If the trial is full, stop submitting. |
 
-```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --init --postgres
-```
-
-Review the files. Run `node --test postgres-worker/server/route.test.mjs` offline. The disposable PostgreSQL 17 trial flags two of five orders.
-
-[First worker](docs/first-worker.md) · [Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Python and FastAPI](AGENTS.md#python-and-fastapi)
+[First worker guide](docs/first-worker.md) · [Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Python and FastAPI](AGENTS.md#python-and-fastapi) · [Browse by task](#which-example-should-i-run)
 
 <details>
 <summary>Where should a 90-second report run?</summary>
 
-Save the ID, owner and input before returning HTTP 202 with a status URL. Check access again before serving the file. Keep your existing queue if it meets the deadline.
+**Do late orders count?** [Compare two answers](docs/nextjs.md#choose-where-to-start). A snapshot stays at 1,250 cents. Reading live orders gives 1,550. [Change the sample answers](https://primitivesystemsdev.github.io/examples/where/#stateless) or [check the disk requirements](https://primitivesystemsdev.github.io/examples/where/#report).
 
-**Should an order placed after the click count?** [Try both totals](docs/nextjs.md#choose-where-to-start). A snapshot stays at 1,250 cents. Reading live orders gives 1,550.
+**No worker host?** [Compare your TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) or [try a forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Primitive runs standalone code without network or file access. Use non-sensitive data, up to 256 KiB for the wrapped JSON input and 64 KiB for the inline result.
 
-[Change the sample answers](https://primitivesystemsdev.github.io/examples/where/#stateless) or run this check in the same empty folder. It reads no app code and starts no jobs.
-
-```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.77.0 --where --demo forecast
-```
-
-The sample returns `compare_hosted`. The app has no queue or shared disk. It can save a small snapshot and run a standalone TypeScript calculation without network or file access.
-
-| What does the report need? | What to try |
-| --- | --- |
-| A fixed snapshot | Compare [a Primitive job](docs/first-worker.md#try-your-90-second-report-on-primitive) with a worker that polls your database. For Primitive, keep the wrapped JSON input within 256 KiB and the inline result within 64 KiB. |
-| Orders placed after the click | Replace `forecast` with `query`. Expect `database_queue`. [Plan the route in Next.js 16](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) or [try one Railway worker before building the app](examples/postgres-service/RAILWAY.md#run-a-first-report-without-a-web-app). |
-| A CSV on one machine with private, persistent disk | Replace `forecast` with `csv`. Expect `local_worker`. [Check the disk requirements](https://primitivesystemsdev.github.io/examples/where/#report) or [save a request and come back for 100,000 rows](#use-local-node-and-npm). |
-
-For [one Primitive attempt](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) with a 120-second timeout, the [hold is $0.018](https://primitivesystems.dev/pricing). If the attempt uses 90 billed seconds including launch, it costs $0.009 before credits and tax.
+Approve the code upload separately from sending input and spending credit. For [one attempt](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) with a 120-second timeout, the [hold is $0.018](https://primitivesystems.dev/pricing). At 90 billed seconds including launch, the cost is $0.009 before credits and tax.
 
 **Ask your coding agent about your app**
 
@@ -70,16 +42,21 @@ For [one Primitive attempt](docs/first-worker.md#take-the-finished-calculation-t
 <details>
 <summary>Find a starter for your app or framework</summary>
 
-| What does your app have today? | Where to start |
+| Try a failure or change | Check the result |
 | --- | --- |
-| A report function | Try one synthetic input with [TypeScript](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) or [Python](AGENTS.md#python-and-fastapi). If the request can finish on time and it’s safe to cancel, keep it inline. |
-| A Node app with a private, persistent disk | [Run a latency report inside your app](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) or [save your own function’s input](AGENTS.md#run-one-90-second-report). For a terminal-only CSV, [start here](#close-the-terminal-before-your-csv-is-ready). |
-| Live rows when the worker starts | Run a separate worker against the same PostgreSQL primary. Try a monthly report in [Next.js](examples/next-postgres/README.md) or [TanStack Start](examples/tanstack-postgres/README.md). For [custom SQL](examples/postgres-report/README.md), try overdue bills with [Docker](examples/postgres-report/compose/README.md) or [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c). |
-| A serverless app that can save a small, non-sensitive snapshot | For standalone TypeScript with no network access, compare [a forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [your own 90-second report](docs/first-worker.md#try-your-90-second-report-on-primitive) locally. Simulate a lost reply from Primitive in [Next.js](examples/next-hosted-report/README.md#rehearse-a-lost-reply) or [TanStack Start](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back). |
+| [Fastify exits after a save](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) | A new process reports 800 bytes of growth. |
+| [A customer pays after a report is saved](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) | Two bills stay in the report. Only one is overdue now. [Try it in TanStack Start](examples/tanstack-postgres/add-on/README.md). |
+| [FastAPI restarts before pickup](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-csv-worker-c264b811) | The worker exports 1,001 rows. A second account can’t download them. |
+| [A FastAPI download stops](https://primitivesystemsdev.github.io/examples/fastapi/resume/) | The last row still ends in 9 after the live reading changes to 25. [Run with PostgreSQL](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16). |
+
+- **Node.js** · [Try the ZIP](examples/own-function/quick-report.md), [run a latency report in your app](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) or [save your own input](AGENTS.md#run-one-90-second-report).
+- **CSV** · [Close the terminal](#close-the-terminal-before-your-csv-is-ready), [export 100,000 rows](#use-local-node-and-npm) or [close a Vite and React tab](https://github.com/primitivesystemsdev/vite-react-csv-worker).
+- **Retry with the same ID or a new one** · [Browser](https://primitivesystemsdev.github.io/examples/retry/) · [CLI](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) · [Checkout](#did-a-retry-write-the-same-csv-twice)
+- **Live orders** · [Next.js](examples/next-postgres/README.md) · [TanStack Start](examples/tanstack-postgres/README.md) · [Railway](examples/postgres-service/RAILWAY.md#run-a-first-report-without-a-web-app)
+- **Custom SQL** · [Count overdue bills](examples/postgres-report/README.md) · [Docker](examples/postgres-report/compose/README.md) · [Download](https://github.com/primitivesystemsdev/examples/releases/tag/overdue-bills-c057225c)
+- **Lost hosted reply** · Simulate one in [Next.js](examples/next-hosted-report/README.md#rehearse-a-lost-reply) or [TanStack Start](examples/tanstack-hosted-report/README.md#what-if-the-approval-reply-never-comes-back).
 
 </details>
-
-**Building a web app?** [Try the Vite and React starter](https://github.com/primitivesystemsdev/vite-react-csv-worker). Close the tab after requesting the export, finish it in a separate Node process and reopen the app to download 100,000 rows. In this checkout, [test a crash and retry offline](#did-a-retry-write-the-same-csv-twice).
 
 ## Already sent a request?
 

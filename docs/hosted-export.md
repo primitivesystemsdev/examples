@@ -1,14 +1,14 @@
 # Verify a hosted CSV after a worker crash
 
-The worker saves an export and crashes before it can acknowledge the request. Did the retry write a second copy?
+**Did you already try to start an export?** Keep the original request. [Check a browser run](#keep-the-csv-or-recover-a-lost-reply) or [recover a CLI or API run](#recover-a-command-line-or-api-request). Starting again can create another job.
 
-**Have your own CSV?** The free trial runs a fixed example. [Try up to 20 of your totals offline](#try-your-own-totals-offline) or [check your own report function](#check-your-report-without-a-hosted-job) without starting a trial.
+The worker saves 200 rows, then crashes before it can acknowledge the write. Does the retry leave a second copy?
 
-- **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
-- **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
-- **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
-- **[Run one hosted export in your browser](#run-one-hosted-export-in-your-browser).** Save the CSV and check it after the trial expires. No signup, wallet or project key is required.
-- **[Use the command line](#try-the-export-without-cloning-the-repo).** The hosted command uses 200 synthetic rows. It checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export).
+1. **Try it locally.** [Export the rows with Node](#export-200-rows-offline), [use Python](../python/README.md#compare-two-csv-retries-with-python) or [compare two retry policies in your browser](https://primitivesystemsdev.github.io/examples/retry/). A stable request ID leaves one write. Changing the ID can leave two.
+2. **Check one hosted retry.** With approval, run the free sample [in your browser](#run-one-hosted-export-in-your-browser) or [from the command line](#start-a-new-hosted-trial). Look for exits 42 and 0 and one confirmed write. The sample always uses synthetic data. No signup or project key required.
+3. **Try a different calculation.** Count totals over 1,000 on your machine. Use [the saved CSV](#check-all-200-rows-and-stage-your-own-calculation-offline) or [regenerate the fixed totals from your CLI receipt](#use-the-fixed-totals-without-a-csv).
+
+**Already have a report?** Skip the trial. [Check your function locally](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) or [try up to 20 totals offline](#try-your-own-totals-offline). If your TypeScript calculation runs on its own with a small input and a result within 64 KiB, [compare the answer locally](#check-your-report-without-a-hosted-job) before paying for a Primitive run. Keep live database reads and large files in your app.
 
 ## Run one hosted export in your browser
 
@@ -86,7 +86,7 @@ To keep the CSV, get permission to write a new file first. On macOS or Linux wit
 append `--save-csv local-200.csv`. Use a different name from your hosted download.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.80.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.82.1 --local-sample
 ```
 
 The first worker saves the CSV and exits with 42. The retry exits with 0.
@@ -94,10 +94,10 @@ Check for exit code 0 from the CLI, `"hosted":false`, `"writes":1` and `"bytes":
 If you saved the file, check for the save confirmation too. The last line is `200,2000`.
 This proves a local SQLite retry. It can’t establish whether the hosted service received a request.
 
-**Want both retry policies?** Skip this if you just ran it. npm can download [first-worker 0.80.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.80.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
+**Want both retry policies?** Skip this if you just ran it. npm can download [first-worker 0.82.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.82.1). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -112,17 +112,17 @@ Choose one client. Turn off automatic retries in your script, CI or agent. Appro
 
 **Want the CSV?** Append `--save-csv report.csv` to the command below. Otherwise you get only the receipt. You can’t download the CSV after cleanup.
 
-Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.80.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
+Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.82.1 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --run-free-sample
 ```
 
 **`No request was sent.`** The CLI stopped before contacting Primitive on this attempt. For a save error, check the filename and folder. [Any earlier attempt still needs its own check](#keep-the-csv-or-recover-a-lost-reply).
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.80.0.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.82.1.
 
 If the JSON includes `"backend": "fixture"`, report a simulation only. A fixture can also return all the fields below.
 
@@ -244,15 +244,15 @@ The next commands create the completed local request that staging needs. Use the
 
 If you checked the CSV or receipt in the terminal, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
 
-**Without a checkout**, npm 11 can download 0.67.0 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
+**Without a checkout**, npm 11 can download 0.82.1 without asking. Later calls may contact npm again. Your code and input stay on your machine. To use only the cache, add `--offline` after `npx`.
 
 ```sh
 run_totals_worker() {
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 "$@"
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 "$@"
 }
 ```
 
-**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.67.0`.
+**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.82.1`.
 
 ```sh
 cli="$examples/first-worker.mjs"
@@ -290,7 +290,21 @@ export function summarize(totals: number[]) {
 
 #### Use the two files
 
-Already tried saving a request? In the original folder, skip to `confirm` below. For a new calculation, create the worker once on private, persistent local disk.
+Already tried saving a request? In the original folder, skip to `confirm` below.
+
+For a new calculation, check the sample before creating a queue. This reads
+stdin without loading your function or contacting Primitive.
+
+```sh
+run_totals_worker --check-stage-input < sample.json
+```
+
+Expect `"ok":true` and `"inputEnvelope":"items"` for the 200 totals.
+Keep the array as it is. Staging adds the wrapper. If a row differs in type,
+the error points to its position, counting from 1. Check the source data
+before changing the input. This check covers only the input.
+
+Create the worker once on private, persistent local disk.
 
 ```sh
 run_totals_worker --init --from './report.mts#summarize'
@@ -344,7 +358,7 @@ If npm needs the package, remove `--offline` only with download permission,
 before bringing in any rows. No command here contacts Primitive.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --example
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --init --example
 ```
 
 Skip the printed `demo-1` steps. Review `invoice-worker/report.mts` and
@@ -426,11 +440,11 @@ Keep the original folder, ID and input. A new test can’t recover either one.
 For a new calculation, run this from your app package with Node 24.24+ on
 24.x or 26.15.1+ on 26.x and npm 11. Substitute your relative file and
 export name. Put a small synthetic JSON input for that function in `sample.json`.
-If npm doesn’t have First Worker 0.73.0 cached, remove `--offline` only
+If npm doesn’t have First Worker 0.82.1 cached, remove `--offline` only
 with permission to download it.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --try-function './src/report.ts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --try-function './src/report.ts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`, the file digest and input size. This checks the path

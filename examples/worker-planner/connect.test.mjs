@@ -1,4 +1,4 @@
-// Needs a dist/ build that matches release 1.9.0. Tests change only temporary copies.
+// Needs a dist/ build that matches release 1.10.0. Tests change only temporary copies.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -18,7 +18,7 @@ const node = realpathSync.native(process.execPath);
 
 const usage = "Usage: node connect.mjs codex|claude|copilot|zed|opencode|mcporter|goose [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
-const badFiles = "connect: Both files must match release 1.9.0 and be regular files with no links.\n";
+const badFiles = "connect: Both files must match release 1.10.0 and be regular files with no links.\n";
 
 function bundle(t, name = "bundle") {
   const base = mkdtempSync(join(tmpdir(), "worker-planner-"));

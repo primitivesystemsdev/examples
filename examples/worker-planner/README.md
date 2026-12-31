@@ -593,15 +593,25 @@ Send the labels only. Keep your code and data out of the conversation. [Check cu
 
 **Already tried to submit the report?** Stop here. As the original owner, check the saved request in the app without resubmitting it.
 
+The first checks are the same with or without a shared disk. You can catch a quoted `"7"` in your sample before choosing where the report runs.
+
 For a new 90-second report on small, non-sensitive JSON, with no queue or shared disk, call `choose_worker_placement` once. Worker Planner 1.9.0 accepts this selector. Omit `includeExample`. If your client doesn't list it, omit `exampleFor` and follow the same linked checks.
 
 ```json
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
 ```
 
-**Can both processes write to one private directory on the same machine’s persistent disk?** Set `sharedPrivateDisk` to `true` instead. Expect `local_worker` without `example`. For a pure function with no queue, [preview the TypeScript guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker) and choose your agent. Ask before installing or running anything. Follow that guide to time the function and recover a saved job by ID. Skip the `compare_hosted` steps below.
+**Can both processes write to one private directory on the same machine’s persistent disk?** Set `sharedPrivateDisk` to `true` instead. Expect `local_worker`. The 1.9.0 bundle returns it without `example`, so use the checks below or print the full checklist from source. Keep your 1.9.0 connection. In a current checkout, complete the [source build](#build-from-source), then run this from `examples/worker-planner`.
 
-With the facts as shown, expect `compare_hosted`. With the selector, read `example.existingJob` first, then `example.checkInput`. The planner returns commands without running them. Never send it your function, sample or IDs.
+```sh
+npm run demo -- --typescript
+```
+
+The demo asks its own local planner about the same report with `sharedPrivateDisk` set to `true`, then `false`. The advice changes from a local worker to a hosted comparison. The checklist stays the same and prints once. The demo uses no model and runs none of the listed commands. It starts no worker and submits no job. An older checkout ignores the flag and prints worker counts instead.
+
+After the checks below, a pure function with a shared disk and no queue can use the [TypeScript guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker). Choose your agent and ask before installing or running anything. Follow that guide to time the function and recover a saved job by ID.
+
+With the facts as shown, expect `compare_hosted`. If the reply includes `example`, read `example.existingJob` first, then `example.checkInput`. The planner returns commands without running them. Never send it your function, sample or IDs.
 
 With permission to download and use the CLI, [check a synthetic sample](../first-worker-package/README.md#will-the-hosted-trial-accept-this-sample). `[{"units":3},{"units":5},{"units":"7"}]` stops with `Check list item 3.` If your report expects numbers, change `"7"` to `7` and expect `"ok":true`. Next, [check the function path](../first-worker-package/README.md#try-your-function-before-choosing-a-queue) and look for `"mode":"review"`. Neither check runs your code.
 

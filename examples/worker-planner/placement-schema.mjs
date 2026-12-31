@@ -19,7 +19,7 @@ export const placementInput = z.strictObject({
       "fastapi_csv is a synthetic FastAPI and PostgreSQL CSV export test. Adds example only for database_queue with other, any jobSize and any data label. " +
       "nicegui_invoice is a synthetic NiceGUI and SQLite invoice match. Adds example only for local_worker with other, small and any data label. " +
       "lambda_forecast is a synthetic AWS Lambda lost-reply test. Adds example only for compare_hosted. " +
-      "typescript_function is a local checklist for an existing standalone TypeScript report function. Adds example only for compare_hosted. Never send its path, code or input."),
+      "typescript_function is a local checklist for an existing standalone TypeScript report function. Adds example only for local_worker or compare_hosted with standalone_typescript, small and non_sensitive. Never send its path, code or input."),
   includeExample: z.boolean().optional()
     .describe("Set true only when the user wants a synthetic walkthrough for local_worker, database_queue or compare_hosted. Returns fixed instructions and runs nothing. Omit for a decision alone."),
 });

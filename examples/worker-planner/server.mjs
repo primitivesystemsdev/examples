@@ -17,7 +17,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.9.0" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.10.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -87,6 +87,11 @@ serveStdio(() => {
     } else if (exampleFor === "typescript_function" && result.path === "compare_hosted" && smallStandalone) {
       result.nextCheck = "If a submission is uncertain, check the original request and stop. " +
         "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
+      result.example = typescriptFunction;
+    } else if (exampleFor === "typescript_function" && result.path === "local_worker" && smallStandalone) {
+      result.nextCheck = "If a save is uncertain, make only a read-only check of the original request and stop. " +
+        "For a fresh case, check the input and function path below, then stop before running any code. " +
+        "The app and worker must share a private directory on persistent local disk. Get separate permission before any worker setup.";
       result.example = typescriptFunction;
     } else if (includeExample && placementExamples[result.path]) {
       result.example = placementExamples[result.path];

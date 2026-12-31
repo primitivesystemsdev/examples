@@ -566,7 +566,7 @@ test("a Lambda forecast opt-in adds the offline trial only to an unchanged hoste
   }
 });
 
-test("a TypeScript function opt-in adds a check-first list only to a hosted comparison", { timeout: 60_000 }, async () => {
+test("a TypeScript function opt-in adds a check-first list only to a fitting local or hosted choice", { timeout: 60_000 }, async () => {
   const exampleFor = "typescript_function";
   const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 ";
   const tryFunction = cli + "--try-function './src/report.mts#buildReport'";
@@ -577,8 +577,14 @@ test("a TypeScript function opt-in adds a check-first list only to a hosted comp
   ].flatMap(([change, path]) => labels.map(label => [{ ...change, ...label }, path]));
   for (const capabilities of [uiSupport, {}]) {
     await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const { inputSchema } = tools.find(tool => tool.name === placementName);
+      assert.match(inputSchema.properties.exampleFor.description,
+        /typescript_function is [^.]*\. Adds example only for local_worker or compare_hosted with standalone_typescript, small and non_sensitive\./);
+
       const args = { ...facts, exampleFor };
-      for (const change of [{}, { data: "sensitive" }, { sharedPrivateDisk: true }]) {
+      const local = { ...facts, sharedPrivateDisk: true };
+      for (const change of [{}, { data: "sensitive" }, { sharedPrivateDisk: true }, { sharedPrivateDisk: true, data: "sensitive" }]) {
         for (const includeExample of [false, true]) {
           const refused = await client.callTool({ name: placementName, arguments: { ...args, ...change, includeExample } });
           assert.equal(refused.isError, true);
@@ -589,12 +595,17 @@ test("a TypeScript function opt-in adds a check-first list only to a hosted comp
       for (const extra of [
         { id: "demo" }, { file: "./src/report.mts" }, { code: "export {}" }, { input: {} }, { apiKey: "demo" }, { example: {} },
         { data: undefined }, { jobSize: undefined }, { exampleFor: null }, { exampleFor: true }, { exampleFor: "typescript_function_v2" },
-      ]) await expectRefused(client, { ...args, ...extra }, placementName);
+      ]) {
+        await expectRefused(client, { ...args, ...extra }, placementName);
+        await expectRefused(client, { ...local, exampleFor, ...extra }, placementName);
+      }
 
       // Every other choice ignores the option. placements covers unsuitable labels on the database path.
       for (const [change, path] of [...placements, ...misfits]) {
-        if (path === "compare_hosted") continue;
         const input = { ...facts, ...change };
+        const fitsLocal = path === "local_worker" && input.calculation === "standalone_typescript" &&
+          input.jobSize === "small" && input.data === "non_sensitive";
+        if (path === "compare_hosted" || fitsLocal) continue;
         assert.deepEqual(await expectPlacement(client, { ...input, exampleFor }, path), await expectPlacement(client, input, path));
       }
 
@@ -625,6 +636,22 @@ test("a TypeScript function opt-in adds a check-first list only to a hosted comp
       assert.match(example.limits, /no worker setup, saved job, staging, upload, network job, account or spending/);
       assert.equal(text.split("npx ").length, 4);
       assert.doesNotMatch(text, /--init|--stage-job|--compare-job|--run-free-sample|--submit|--deploy|--upload|API_KEY/);
+
+      // The local choice gets the same example. Only nextCheck differs from its plain reply.
+      const plainLocal = await expectPlacement(client, local, "local_worker");
+      const localReply = await client.callTool({ name: placementName, arguments: { ...local, exampleFor } });
+      assert.ok(!localReply.isError);
+      const { nextCheck: localCheck, ...localRest } = localReply.structuredContent;
+      const { reason: localReason, guide: localGuide } = plainLocal.structuredContent;
+      assert.deepEqual(localRest, { path: "local_worker", reason: localReason, guide: localGuide, example });
+      assert.match(localCheck,
+        /^If a save is uncertain, .*read-only check of the original request and stop\..*stop before running any code\..*private directory on persistent local disk\..*separate permission before any worker setup\.$/);
+      const localText = [example.existingJob, "", localReason, localCheck, localGuide, "", ...Object.values(example).slice(1)].join("\n");
+      assert.deepEqual(localReply.content, [{ type: "text", text: localText }]);
+
+      // Asking for the example does not change later plain answers.
+      assert.deepEqual(await expectPlacement(client, local, "local_worker"), plainLocal);
+      assert.deepEqual(await expectPlacement(client, facts, "compare_hosted"), plain);
     });
   }
 });

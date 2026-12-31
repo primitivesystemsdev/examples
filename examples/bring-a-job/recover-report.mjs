@@ -28,6 +28,8 @@ if (import.meta.main) test("check the same report after a lost reply", async t =
     inputSha256: digest(input), resultSha256: digest(result) };
   const runId = "run_" + "5".repeat(32), createdAt = "2026-01-01T00:00:00Z";
   const reviewSha256 = digest(plan);
+  // Simulate a separate approval kept before the server saved the receipt.
+  const approval = { owner, workspaceId: scope.workspaceId, projectId: scope.projectId, reviewSha256 };
   const receipt = JSON.stringify({ status: "accepted", plan, reviewSha256, runId, createdAt,
     binding: digest([reviewSha256, runId, createdAt]) });
   const db = new DatabaseSync(":memory:");
@@ -65,18 +67,29 @@ if (import.meta.main) test("check the same report after a lost reply", async t =
     throw Error("Unexpected request");
   });
 
-  const { reportActions } = await import("../next-hosted-report/report.mjs");
+  const { reportActions, checkRecorded } = await import("../next-hosted-report/report.mjs");
   // New action instance on each visit. Never take the owner from the browser.
   const check = account => reportActions(query, async (request, action) =>
     request === id && action === "check" ? { owner: account, apiKey: "fixture-only" } : null
   ).check(id);
+  // Private operator check only. No staging files and no charge in the browser reply.
+  const checkCharge = allowed => checkRecorded(query, async request =>
+    allowed && request === id ? { ...approval, apiKey: "fixture-only" } : null, id);
   assert.deepEqual(await check("demo-bob"), { status: "missing" });
+  assert.deepEqual(await checkCharge(false), { status: "unverified" });
   assert.deepEqual(calls, []);
   assert.deepEqual(await check(owner), { status: "pending" });
+  assert.deepEqual(await checkCharge(true), { status: "pending" });
   pending = false;
-  assert.deepEqual(await check(owner), { status: "matched", result: { totalCents: 750 } });
+  const answer = await check(owner);
+  assert.deepEqual(answer, { status: "matched", result: { totalCents: 750 } });
+  const settled = await checkCharge(true);
+  assert.deepEqual(settled, { status: "matched", verifiedCostMicroUsd: 6000 });
   const me = "GET " + scope.baseUrl + "/v1/me", get = "GET " + scope.baseUrl + path;
-  assert.deepEqual(calls, [me, get, me, get, get + "/evidence"]);
+  const complete = [me, get, get + "/evidence"];
+  assert.deepEqual(calls, [me, get, me, get, ...complete, ...complete]);
   assert.equal(db.prepare("SELECT receipt FROM report_trials").get().receipt, receipt);
-  t.diagnostic("Other owner: missing. Original owner: pending, then matched (750 cents). Zero submissions.");
+  t.diagnostic(`Other owner: missing. Original owner: pending, then matched. Sales total: ${answer.result.totalCents} cents. Zero submissions.`);
+  const usd = micro => "$" + (micro / 1_000_000).toFixed(6);
+  t.diagnostic(`Simulated operator check. Approved hold ${usd(scope.maxCreditMicroUsd)}. Settled cost ${usd(settled.verifiedCostMicroUsd)}.`);
 });

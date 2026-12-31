@@ -29,7 +29,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect nine passing tests in the ZIP and ten in the checkout. The checkout also [checks a CSV download](#download-an-inline-csv). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+Expect nine passing tests in the ZIP and eleven in the checkout. The checkout also [checks a CSV download](#download-an-inline-csv) and [checks a simulated charge without the staging files](#check-the-saved-app-record). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -69,7 +69,7 @@ Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two ap
 )
 ```
 
-Expect eleven passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect twelve passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -177,7 +177,7 @@ try {
 node prepare.mjs prepare "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${local_id:?}"
 ```
 
-Keep the review private. Retain its `reviewSha256` with the approval record. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
+Keep the review private. Retain its `reviewSha256`, owner, request ID, workspace and project in the separate approval record. Verify the owner and request ID you passed in, both hashes, project, version, bundle and reservation. With the saved `usage-usd-1` rate, add 60 seconds to the timeout and multiply by 100 micro-USD. A 30-second job reserves 9,000 micro-USD (0.9 US cents) and a 120-second job reserves 18,000 (1.8 US cents). Check the exact `maxCreditMicroUsd` before granting approval. The active version and price can change after checks. Stop if you need a hard guarantee.
 
 ### Recover a review before approval
 
@@ -350,6 +350,8 @@ A match downloads `report.csv`. HTTP 404 or 409 returns only a status. For `pend
 
 ### Check the original answer after submission
 
+**No longer have the local files?** If the app kept the accepted request, [check the saved app record](#check-the-saved-app-record) with the separately retained approval. Never prepare a replacement to check a charge.
+
 A trusted operator can check the settled charge and compare the original private `result.json` with the **already accepted** run. This also works if the database answer changed. Keep the row intact. Use the current checkout’s [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and the updated `prepare.mjs` above. Never expose this command as a Server Action or accept a file from the browser.
 
 Confirm the owner's current access and your permission to check this request. Use a SELECT-only connection to the same primary, the original records, input, owner, request ID and project settings. Set `TEST_REVIEW_SHA256` to the exact digest recorded at approval. Inject a **Read only** development key as `JOBS_READ_KEY` through your secret manager. Keep tracing off.
@@ -359,3 +361,19 @@ node prepare.mjs check "${records:?}" "${input_file:?}" "${TEST_OWNER_ID:?}" "${
 ```
 
 Clear the key immediately with `unset JOBS_READ_KEY`. Only `matched` exits zero and confirms the original local answer. On `matched` or `different`, compare `verifiedCostMicroUsd` with your reviewed `maxCreditMicroUsd`. An absent amount means the charge is unverified. The command leaves the app row unchanged and the Server Action keeps billing details private. For `pending`, check later. Otherwise stop and investigate the original records and Runs. Never approve again to recover a result.
+
+### Check the saved app record
+
+Use this from a private operator task when the staging files are gone. Keep it out of Server Actions. Use a SELECT-only pool on the same primary and the current [report.mjs](report.mjs).
+
+Implement `authorizeCharge(id)` on the server. Each time, check the operator's current permission to see this charge and the separate approval record for this owner and request. Return `null` on doubt. Otherwise supply `{ owner, workspaceId, projectId, reviewSha256, apiKey }` using the identities and digest kept at approval and a **Read only** key. Never derive approval from the app row or a caller's digest.
+
+```js
+import { checkRecorded } from "./examples/next-hosted-report/report.mjs";
+
+const { status, verifiedCostMicroUsd } = await checkRecorded(
+  pool.query.bind(pool), authorizeCharge, originalRequestId
+);
+```
+
+The helper checks the row's input and answer against that approval, reads the accepted run and verifies its evidence. It checks access again before returning. Only `matched` confirms the answer. Both `matched` and `different` can show the settled cost for this run. Don't treat the estimated hold as the charge or a missing amount as zero. For `pending`, check later. On any doubt, keep the records and reconcile in Runs. Don't resubmit.

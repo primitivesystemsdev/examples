@@ -8,6 +8,8 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 ## Where should my slow report run?
 
+**Lost a save reply?** Check the owner, ID and input in the original store and stop. Don’t resubmit or paste them into chat. If the report must reflect approved rows, [plan a fixed statement with Worker Planner 1.8.1](../examples/worker-planner/README.md#should-a-statement-include-later-edits).
+
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
 
 [Connect VS Code with Copilot](#connect-vs-code-with-copilot), [use Cursor without a terminal](#connect-cursor-without-a-terminal) or [try one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
@@ -27,7 +29,7 @@ Keep an existing queue if it already meets the deadline. Already have a `/report
 
 ### Connect VS Code with Copilot
 
-Already connected? Skip setup. For a new project, the [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.8.0) lists Worker Planner 1.8.0. The npm package is `@primitivesystemsdev/first-worker@0.81.0` with `--mcp`. No Primitive key is needed.
+Already connected? Skip setup. Before connecting, check the [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.8.1) for Worker Planner 1.8.1 and `@primitivesystemsdev/first-worker@0.81.2` with `--mcp`. No Primitive key is needed.
 
 1. In an empty trusted folder, [review the download, preview the query and copy the VS Code configuration](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). To limit this example to one tool, keep only `"choose_worker_placement"` in `tools`.
 2. Save it as `.mcp.json` at the workspace root. Create the file directly if guided setup omits it. [MCP: Open Workspace Folder MCP Configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) opens a different file, `.vscode/mcp.json`. Keep the project config out of Git.
@@ -35,7 +37,7 @@ Already connected? Skip setup. For a new project, the [official registry entry](
 
 ### Connect Cursor without a terminal
 
-Already connected? Use the existing planner. Otherwise, review [cursor.json](../examples/worker-planner/cursor.json) and [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before saving anything. Cursor needs npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Starting the server lets `npx --yes` download and run the package without another prompt. To prevent downloads from Cursor, use the [offline settings after a terminal preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) instead.
+Already connected? Use the existing planner. This preset keeps Worker Planner 1.8.0. Review [cursor.json](../examples/worker-planner/cursor.json) and [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before saving anything. Cursor needs npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Starting the server lets `npx --yes` download and run the package without another prompt. For 1.8.1 without downloads from Cursor, use the [offline settings after a terminal preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) instead.
 
 With permission, save the JSON unchanged as [`.cursor/mcp.json`](https://cursor.com/guides/coding-agent-mcp) in an empty trusted project. Keep it out of Git. If the file exists, merge only `worker_planner` under `mcpServers` and stop on a name conflict. Keep tool approvals on. Check for `choose_worker_placement`, then [compare the two disk options](#where-should-my-slow-report-run). Remove only the entry you added to disconnect.
 
@@ -47,16 +49,16 @@ A CSV export can use PostgreSQL across machines. An invoice match on one machine
 
 If `choose_worker_placement` already lists `fastapi_csv` or `nicegui_invoice` in `inputSchema.properties.exampleFor.enum`, use the matching [synthetic prompt](../examples/worker-planner/README.md#try-a-python-worker-from-source). The answer starts with how to recover. Stop before running commands.
 
-For a new connection, [review First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
+For a new connection, [review First Worker 0.81.2](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.2?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
 
 ```json
 {
   "command": "npx",
-  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.81.0", "--mcp"]
+  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.81.2", "--mcp"]
 }
 ```
 
-Check for Worker Planner 1.8.0 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.0/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
+Check for Worker Planner 1.8.1 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.1/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
 
 ### Can the app and worker share SQLite? Try Cherry Studio
 
@@ -209,7 +211,7 @@ On macOS or Linux with a shared private disk and hard link support, [save Novemb
 **Planning a first monthly report in Next.js?** If a save is uncertain, [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) first. For a fresh trial, select `choose_worker_placement` in the same panel and paste only the JSON from the [monthly example](#where-can-a-first-monthly-worker-add-a-route).
 
 - **DeepChat 1.2.1 npm preset or standalone Planner 1.3.1** — find and remove `,"exampleFor":"nextjs_monthly"` before executing. Both reject that field. Look for “durable database”, then [review the separate plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs).
-- **Planner 1.8.0** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
+- **Planner 1.8.0 or 1.8.1** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
 
 When done, turn off any server you enabled for the test and restore the original MCP switch setting.
 
@@ -515,7 +517,7 @@ Look for `node worker.mjs status november`. In Replit Shell, use the [status che
 
 Already tried saving? Check the original request and skip setup. Already connected? Use your existing server name and skip the command.
 
-For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.8.0 folder](../examples/worker-planner/README.md#connect-worker-planner-180) in Bash or Zsh, run
+For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.8.1 folder](../examples/worker-planner/README.md#connect-worker-planner-181) in Bash or Zsh, run
 
 ```sh
 planner="$(node connect.mjs copilot)" &&

@@ -136,6 +136,7 @@ test("a fresh project saves one CSV and a repeat leaves the existing database un
   const before = readFileSync(file);
   let message;
   ctx.ui.notify = (text, level) => { message = text; notices.push(level); };
+  ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
   await command("", ctx);
   assert.deepEqual(notices, ["info", "error"]);
   assert.match(message, /do not resubmit.*original trusted worker.*node worker\.mjs status november.*2026-11/);
@@ -143,16 +144,116 @@ test("a fresh project saves one CSV and a repeat leaves the existing database un
   assert.deepEqual(readFileSync(file), before);
 });
 
-test("an existing link never runs a worker", { skip: process.platform === "win32" }, async (t) => {
-  const { cwd, ctx, notices, command } = fixture(t);
-  const other = join(cwd, "other");
-  mkdirSync(other);
-  writeFileSync(join(other, "worker.mjs"), "import { writeFileSync } from 'node:fs'; writeFileSync('ran', 'yes');");
-  symlinkSync(other, join(cwd, "first-export"));
+test("first-export leaves an older unrelated request pending", async t => {
+  const { cwd, ctx, command } = fixture(t);
+  const dir = join(cwd, "first-export");
+  const worker = (...args) => JSON.parse(execFileSync(process.execPath,
+    ["worker.mjs", ...args], { cwd: dir, env: {}, timeout: 10000 }));
+  // The trust check before the first save is a chance to queue another request ahead of it.
+  ctx.isProjectTrusted = () => {
+    if (existsSync(join(dir, "worker.mjs")) && !existsSync(join(dir, "first-export.sqlite")))
+      worker("request", "october", "2026-10");
+    return true;
+  };
+  let notice;
+  ctx.ui.notify = (message, level) => { notice = { message, level }; };
   await command("", ctx);
-  assert.deepEqual(notices, ["error"]);
-  assert.deepEqual(readdirSync(other), ["worker.mjs"]);
+  assert.equal(notice.level, "info");
+  assert.match(notice.message, /100000 rows.*same SHA-256/);
+  assert.doesNotMatch(notice.message, /idle/i);
+  assert.deepEqual(worker("status", "october"), { id: "october", month: "2026-10", status: "pending" });
+  assert.equal(worker("status", "november").status, "succeeded");
 });
+
+const trap = "import { writeFileSync } from 'node:fs'; writeFileSync('ran', 'yes');";
+
+test("first-export stops before the prompt on a link, dangling link or file",
+  { skip: process.platform === "win32" }, async t => {
+    const { cwd, ctx, command } = fixture(t);
+    const path = join(cwd, "first-export");
+    const other = join(cwd, "other");
+    const absent = join(cwd, "absent");
+    mkdirSync(other);
+    writeFileSync(join(other, "worker.mjs"), trap);
+    ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
+    let notice;
+    ctx.ui.notify = (message, level) => { notice = { message, level }; };
+    for (const place of [
+      () => symlinkSync(other, path), () => symlinkSync(absent, path), () => writeFileSync(path, ""),
+    ]) {
+      place();
+      notice = undefined;
+      await command("", ctx);
+      assert.equal(notice.level, "error");
+      assert.match(notice.message, /not a real folder/);
+      assert.doesNotMatch(notice.message, /node |worker\.mjs/);
+      unlinkSync(path);
+    }
+    assert.deepEqual(readdirSync(other), ["worker.mjs"]);
+    assert.ok(!existsSync(absent));
+  });
+
+test("first-export stops before the prompt when the path cannot be checked",
+  { skip: process.platform === "win32" || process.getuid() === 0 }, async t => {
+    const { cwd, ctx, command } = fixture(t);
+    ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
+    let message;
+    ctx.ui.notify = text => { message = text; };
+    chmodSync(cwd, 0o600);
+    try {
+      await command("", ctx);
+    } finally {
+      chmodSync(cwd, 0o700);
+    }
+    assert.match(message, /unreadable/);
+    assert.doesNotMatch(message, /node |worker\.mjs/);
+  });
+
+test("cancellation or lost trust during the first-export check stops before the prompt", async t => {
+  const { cwd, ctx, command, notices } = fixture(t);
+  ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
+  for (const cancel of [true, false]) {
+    const controller = new AbortController();
+    let trusted = true;
+    let checks = 0;
+    // The second trust check comes right before the path check.
+    const isProjectTrusted = () => {
+      const current = trusted;
+      if (++checks === 2) {
+        if (cancel) controller.abort();
+        else trusted = false;
+      }
+      return current;
+    };
+    await command("", { ...ctx, signal: controller.signal, isProjectTrusted });
+    assert.ok(checks >= 2);
+  }
+  assert.deepEqual(notices, []);
+  assert.deepEqual(readdirSync(cwd), []);
+});
+
+test("a folder or link that appears during confirmation is left untouched",
+  { skip: process.platform === "win32" }, async t => {
+    for (const linked of [false, true]) {
+      const { cwd, ctx, command } = fixture(t);
+      const path = join(cwd, "first-export");
+      const dir = linked ? join(cwd, "other") : path;
+      let notice;
+      ctx.ui.notify = (message, level) => { notice = { message, level }; };
+      ctx.ui.confirm = async () => {
+        mkdirSync(dir);
+        writeFileSync(join(dir, "worker.mjs"), trap);
+        if (linked) symlinkSync(dir, path);
+        return true;
+      };
+      await command("", ctx);
+      assert.equal(notice.level, "error");
+      if (linked) assert.doesNotMatch(notice.message, /node |worker\.mjs/);
+      else assert.match(notice.message, /do not resubmit.*node worker\.mjs status november/);
+      assert.deepEqual(readdirSync(dir), ["worker.mjs"]);
+      assert.equal(readFileSync(join(dir, "worker.mjs"), "utf8"), trap);
+    }
+  });
 
 test("first-job stops before setup on cancellation, a trust change or invalid input", async (t) => {
   const { cwd, ctx, command, notices } = fixture(t, "first-job");

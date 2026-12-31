@@ -2,6 +2,8 @@
 
 Where should your first background job run? Ask `choose_worker_placement`. If you need a queue, check your deadline with `compare_worker_counts`. Both tools run locally. They start no jobs and require no Primitive account or npm install.
 
+**Have a TypeScript function?** [Check it before setting up a worker](#check-an-existing-typescript-function).
+
 **Lambda forecast taking too long?** [Check a lost reply or plan a new forecast](#plan-a-lambda-forecast).
 
 **First statement PDF?** [Decide whether later edits belong](#plan-a-monthly-statement-pdf).
@@ -12,7 +14,7 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.1/examples/worker-planner/server.mjs). The [1.8.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.1/primitive-worker-planner-1.8.1.mcpb) has SHA-256 `6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-181) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.9.0/examples/worker-planner/server.mjs). The [1.9.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.9.0/primitive-worker-planner-1.9.0.mcpb) has SHA-256 `3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-181) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
@@ -28,15 +30,28 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** An upgrade is optional. In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.8.1` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.9.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-After a new install, check `claude plugin list --json` for **installed** version `1.8.1`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+After a new install, check `claude plugin list --json` for **installed** version `1.9.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
+
+## Check an existing TypeScript function
+
+**Already submitted a report or unsure?** Stop. As its owner, check the original request in your app. Keep code, files and IDs out of chat.
+
+For a new report with no queue, look for `typescript_function` under `choose_worker_placement` in `tools/list`. If it's missing, [review the function locally](https://github.com/primitivesystemsdev/examples/blob/f60e49e9e52fd5f70dfee3aea14c72637a6cf069/examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue).
+
+```text
+Call choose_worker_placement once with the facts below. Show path and example.existingJob first. Stop before downloading or running anything.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
+```
+
+Expect `compare_hosted`. Ask before using the local checks. Write down what a synthetic input should produce, check its shape and inspect the function path. Neither check loads your code. Review the entry and imports, then get separate approval to run the code. The temporary trial leaves no receipt to recover.
 
 ## Plan a Lambda forecast
 

@@ -1,7 +1,7 @@
 {
   "name": "worker-planner",
-  "version": "1.8.1",
-  "description": "Plan your first background worker for Lambda, FastAPI, NiceGUI or Next.js. Compare queue deadlines. Starts no jobs.",
+  "version": "1.9.0",
+  "description": "Plan a first background worker for TypeScript reports, Next.js, Lambda or Python. Check queue delays. Starts no jobs.",
   "author": {
     "name": "Primitive Systems",
     "url": "https://primitivesystems.dev"
@@ -12,5 +12,5 @@
   "network": {
     "hosts": ["github.com", "release-assets.githubusercontent.com"]
   },
-  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.1/primitive-worker-planner-1.8.1.mcpb"
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.9.0/primitive-worker-planner-1.9.0.mcpb"
 }

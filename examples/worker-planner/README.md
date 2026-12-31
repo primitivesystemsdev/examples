@@ -10,6 +10,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0
 
 Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
+**Have a TypeScript function but no queue?** [Check a report you already have](#check-a-typescript-report-you-already-have) before choosing a worker.
+
 **Already started a Lambda forecast?** [Read the original report before trying a new worker](#check-a-lambda-forecast-after-a-lost-reply).
 
 **First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source).
@@ -25,7 +27,7 @@ Expect `database_queue`. The app and worker have separate disks. Keep the query 
 
 The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
 
-Connecting is optional. [Connect Worker Planner 1.8.1](#connect-worker-planner-181) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
+Connecting is optional. [Connect Worker Planner 1.9.0](#connect-worker-planner-190) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
 - [Claude Desktop](#use-the-desktop-bundle) or [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
@@ -34,7 +36,32 @@ Connecting is optional. [Connect Worker Planner 1.8.1](#connect-worker-planner-1
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
 - [Earlier manual setup for 1.8.0](#connect-worker-planner-180), [1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
-Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.8.1) before installing. For Worker Planner 1.8.1, look for First Worker 0.81.2 over npm or the unsigned 1.8.1 bundle. Use one connection. Existing connections keep their own pins.
+Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.9.0) before installing. For Worker Planner 1.9.0, look for First Worker 0.83.0 over npm or the unsigned 1.9.0 bundle. Use one connection. Existing connections keep their own pins.
+
+## Connect Worker Planner 1.9.0
+
+**Lost a save reply?** Skip setup. Check the original owner, request ID and input in the original store, then stop. Never resubmit to check. Keep IDs and data out of chat.
+
+If you need a connection and your policy permits unsigned bundles, review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.9.0/examples/worker-planner/server.mjs). Download [the bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.9.0/primitive-worker-planner-1.9.0.mcpb) and [connect.mjs](https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v1.9.0/examples/worker-planner/connect.mjs) into a new private folder outside your project.
+
+Review the helper. In that folder on macOS or Linux, use Bash or Zsh with Node 22.24.0 or newer and `unzip`. Stop on errors.
+
+```sh
+(
+  set -e
+  printf '%s\n' \
+    '3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb  primitive-worker-planner-1.9.0.mcpb' \
+    '54d8ad025f5f2bf6c38de45b3ab015bee24f436167df39b70cc40369c3c41483  connect.mjs' |
+    if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi || exit 1
+  unzip -qn primitive-worker-planner-1.9.0.mcpb
+  node connect.mjs copilot
+)
+```
+
+The helper verifies the server and chart and prints JSON without starting the server. Review both absolute paths and keep them out of Git. [Print your client’s configuration](#print-one-configuration) and [compare an approved statement with a live query](#should-a-statement-include-later-edits).
+
+<details>
+<summary>Connect an older bundle, versions 1.4.0 through 1.8.1</summary>
 
 ## Connect Worker Planner 1.8.1
 
@@ -221,15 +248,17 @@ beside `worker-planner-1.4.0/`. From the script directory, run
 `node smoke-1.4.0.mjs "$PWD/worker-planner-1.4.0" --monthly mcpb`. Keep the
 [1.3.1 checks](#try-a-90-second-report-before-connecting) with their original download.
 
+</details>
+
 ## Use the desktop bundle
 
-For Claude Desktop, check that your organization permits unsigned extensions and the runtime supports Node 22.24.0 or newer. Leave signature requirements in place. [Review the server and download the 1.8.1 bundle](#connect-worker-planner-181). Skip the helper and keep the MCPB intact.
+For Claude Desktop, check that your organization permits unsigned extensions and the runtime supports Node 22.24.0 or newer. Leave signature requirements in place. [Review the server and download the 1.9.0 bundle](#connect-worker-planner-190). Skip the helper and keep the MCPB intact.
 
-In the download folder, check the SHA-256 on macOS or use `Get-FileHash .\primitive-worker-planner-1.8.1.mcpb -Algorithm SHA256` in PowerShell. Stop unless the hash matches, ignoring case.
+In the download folder, check the SHA-256 on macOS or use `Get-FileHash .\primitive-worker-planner-1.9.0.mcpb -Algorithm SHA256` in PowerShell. Stop unless the hash matches, ignoring case.
 
 ```sh
-shasum -a 256 primitive-worker-planner-1.8.1.mcpb
-# 6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47
+shasum -a 256 primitive-worker-planner-1.9.0.mcpb
+# 3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb
 ```
 
 In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the verified file and review the permissions. If the planner is already connected, check its tools before adding another copy.
@@ -245,7 +274,7 @@ shasum -a 256 primitive-worker-planner-1.3.1.mcpb
 
 ## Connect a coding agent
 
-For a new connection, [get 1.8.1](#connect-worker-planner-181). The manual download below keeps the earlier 1.3.1 examples reproducible.
+For a new connection, [get 1.9.0](#connect-worker-planner-190). The manual download below keeps the earlier 1.3.1 examples reproducible.
 
 Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) with `--mcp`? It runs Planner 1.3.1. Keep it for placement and sizing. It lacks the monthly and Lambda selectors.
 
@@ -329,7 +358,7 @@ Compare `liveOrders` and `fixedSnapshot` in the output. Follow the matching
 
 ### Print one configuration
 
-From your verified [1.8.1](#connect-worker-planner-181), [1.8.0](#connect-worker-planner-180), [1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
+From your verified [1.9.0](#connect-worker-planner-190), [1.8.1](#connect-worker-planner-181), [1.8.0](#connect-worker-planner-180), [1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or original `worker-planner-1.3.1` folder, run one command. For a source build, use its own helper with `dist`, for example `node connect.mjs codex dist`. If you have an older version, keep its folder until the host lists both tools from the new one. Only 1.2.0 and later support `includeExample`. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -347,10 +376,10 @@ Start a new session. Check that the host lists both `compare_worker_counts` and 
 
 ### Try a query in VS Code or Cursor
 
-No app needed. Open an empty private folder you trust. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.81.2](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.2?activeTab=code) before running this in that folder. npm can download and run it without prompting.
+No app needed. Open an empty private folder you trust. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.83.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.83.0?activeTab=code) before running this in that folder. npm can download and run it without prompting.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.81.2 --where --demo query
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.83.0 --where --demo query
 ```
 
 Expect `database_queue`. The sample needs live PostgreSQL rows after the tab closes. It opens no database. You can stop here.
@@ -365,7 +394,7 @@ To compare a shared disk in chat, choose **one** project file below. Check your 
     "worker_planner": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.81.2", "--mcp"],
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.83.0", "--mcp"],
       "tools": ["choose_worker_placement", "compare_worker_counts"]
     }
   }
@@ -379,7 +408,7 @@ To compare a shared disk in chat, choose **one** project file below. Check your 
   "mcpServers": {
     "worker_planner": {
       "command": "npx",
-      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.81.2", "--mcp"]
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.83.0", "--mcp"]
     }
   }
 }
@@ -560,9 +589,25 @@ Run `npm run demo` from your [source build](#build-from-source) to try it withou
 
 Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
 
+### Check a TypeScript report you already have
+
+**Already tried to submit the report?** Stop here. As the original owner, check the saved request in the app without resubmitting it.
+
+For a new 90-second report on small, non-sensitive JSON, with no queue or shared disk, call `choose_worker_placement` once. Worker Planner 1.9.0 accepts this selector. Omit `includeExample`. If your client doesn't list it, omit `exampleFor` and follow the same linked checks.
+
+```json
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
+```
+
+Expect `compare_hosted`. With the selector, read `example.existingJob` first, then `example.checkInput`. The planner returns commands without running them. Never send it your function, sample or IDs.
+
+With permission to download and use the CLI, [check a synthetic sample](../first-worker-package/README.md#will-the-hosted-trial-accept-this-sample). `[{"units":3},{"units":5},{"units":"7"}]` stops with `Check list item 3.` If your report expects numbers, change `"7"` to `7` and expect `"ok":true`. Next, [check the function path](../first-worker-package/README.md#try-your-function-before-choosing-a-queue) and look for `"mode":"review"`. Neither check runs your code.
+
+Review the function and its imports. Get separate permission to execute trusted code with `--run-trusted`. Expect `"after":"succeeded"` and the answer you wrote down beforehand. This local trial is temporary and leaves no durable ID. Stop before choosing a host.
+
 ### Should a statement include later edits?
 
-In Worker Planner 1.8.1, try these synthetic facts with `choose_worker_placement`. No example selector is needed.
+In Worker Planner 1.8.1 or 1.9.0, try these synthetic facts with `choose_worker_placement`. No example selector is needed.
 
 ```json
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"unknown","data":"sensitive"}
@@ -583,7 +628,7 @@ For example, ask for a read-only recommendation before setting up a worker.
 
 > Call only `choose_worker_placement` once with `exampleFor` set to `fastify_approved`. A 90-second build report must outlive a 10-second request and the browser tab. There’s no queue. The app and worker share a private, persistent local disk. The calculation is small, standalone TypeScript on a non-sensitive snapshot. Recommend where it should run and show the recovery step. Stop before setup. Don’t read files or run commands.
 
-Use the actual facts for your app. If the requested steps are absent, follow `nextCheck`. The planner runs nothing. Ask before downloading, saving or starting work.
+Use the actual facts for your app. If the requested steps are absent, follow `nextCheck`. The planner returns commands without running them. Ask before downloading, saving or starting work.
 
 ### Check a Lambda forecast after a lost reply
 
@@ -591,14 +636,14 @@ Use the actual facts for your app. If the requested steps are absent, follow `ne
 
 The sample is fast enough to run inline. Suppose a larger forecast outlasts the HTTP API request and must finish after the tab closes. There’s no queue or shared disk. The TypeScript calculation needs only a small, non-sensitive snapshot. Keep access checks and DynamoDB in the app.
 
-Use [Worker Planner 1.8.1](#connect-worker-planner-181), [1.8.0](#connect-worker-planner-180) or a [source build](#build-from-source). Planner 1.7.0 and earlier lack this selector. In `tools/list`, check `choose_worker_placement` → `inputSchema.properties.exampleFor.enum`. If `lambda_forecast` is absent, omit `exampleFor` or use the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/lambda-forecast-f91d82dc) directly. If listed, omit `includeExample`.
+Use [Worker Planner 1.9.0](#connect-worker-planner-190), [1.8.0](#connect-worker-planner-180) or a [source build](#build-from-source). Planner 1.7.0 and earlier lack this selector. In `tools/list`, check `choose_worker_placement` → `inputSchema.properties.exampleFor.enum`. If `lambda_forecast` is absent, omit `exampleFor` or use the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/lambda-forecast-f91d82dc) directly. If listed, omit `includeExample`.
 
 ```text
 Call choose_worker_placement once. Show path and example.existingJob first. Don't download anything, run commands or change files.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"lambda_forecast"}
 ```
 
-Expect `compare_hosted` with instructions in `example`. Other placements omit the Lambda steps. The planner runs nothing.
+Expect `compare_hosted` with instructions in `example`. Other placements omit the Lambda steps. The planner returns commands without running them.
 
 For a separate trial, ask before downloading, installing or running tests. Verify the ZIP’s SHA-256 against `ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314` before extracting. Follow the root README. The offline tests simulate a lost 202 and recover 379 stockouts in 1,000 years without a second submission. No AWS account, deployment or paid run is involved.
 
@@ -733,7 +778,7 @@ Do the app and worker share one private disk, or do they share PostgreSQL? The a
 
 **Already pressed Save?** Skip setup. For a [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), check the same request as the original owner. For a [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), open the original account with the same SQLite file and choose **Check again**.
 
-For a new connection, choose the [Worker Planner 1.8.1 bundle](#connect-worker-planner-181), [First Worker 0.81.2 over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm) or a [source build](#build-from-source). Keep an existing 1.7.0 or 1.8.0 connection for both examples. On 1.6.0 or earlier, omit `exampleFor` and use the same seven facts for placement. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
+For a new connection, choose the [Worker Planner 1.9.0 bundle](#connect-worker-planner-190), [First Worker 0.83.0 over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm) or a [source build](#build-from-source). Keep an existing 1.7.0 or 1.8.0 connection for both examples. On 1.6.0 or earlier, omit `exampleFor` and use the same seven facts for placement. Use synthetic inputs only. Leave IDs, files, connection strings and customer data in the app.
 
 A new FastAPI export uses private readings and produces a 2 MiB CSV. A response timeout should leave a request the worker can still pick up.
 

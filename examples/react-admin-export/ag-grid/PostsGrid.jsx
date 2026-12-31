@@ -90,6 +90,10 @@ export function PostsGrid({ reports }) {
     }
   });
 
+  // After a request, keep showing its ID even if the grid sort changes.
+  const shownId = requested ? originalId : receipt?.id;
+  const restoring = !requested && !!originalId;
+
   return (
     <section aria-label="Published post exports">
       <div style={{ height: 260, width: "100%" }}>
@@ -97,15 +101,17 @@ export function PostsGrid({ reports }) {
           rowModelType="infinite" cacheBlockSize={5} maxBlocksInCache={1} rowBuffer={0}
           onGridReady={preview} onSortChanged={preview} onFilterChanged={preview} />
       </div>
-      <p>{receipt
-        ? <>All published posts for {month}, {sortLabel(receipt.id)}. Export ID <code>{receipt.id}</code></>
-        : "Export needs one ID sort and no filters or groups."}</p>
+      {!restoring && <p>{shownId
+        ? <>All published posts for {month}, {sortLabel(shownId)}. Export ID <code>{shownId}</code></>
+        : "Export needs one ID sort and no filters or groups."}</p>}
       <button type="button" onClick={request} disabled={busy || requested || !!originalId || !receipt}>
         Export all rows
       </button>
       <p>{requested
         ? "Copy this ID before you reload or close the tab. It stays the same when the grid sort changes."
-        : "Already requested a file? Enter the original ID. For a new export, keep the ID above before you start."}</p>
+        : restoring
+          ? "Check the ID you entered to reopen that export."
+          : "Already requested a file? Enter the original ID. For a new export, keep the ID above before you start."}</p>
       <label>Original export ID{" "}
         <input value={originalId} readOnly={requested || busy} autoComplete="off" onChange={event => {
           setOriginalId(event.target.value.trim());

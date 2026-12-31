@@ -1789,7 +1789,7 @@ the route fits before creating files. npm may download the tool.
 The planner reads names without loading app code or writing files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.0 --plan-next-report
 ```
 
 - `PLAN_REPORTS` suggests `/reports` and its children.
@@ -1800,7 +1800,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 above. Keep both flags in this order. `--json` alone runs the CSV exercise.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.0 --plan-next-report --json
 ```
 
 Read one JSON object on stdout and check the exit code. Require
@@ -1821,7 +1821,7 @@ Only after approval for a new worker, run this from the same package
 to generate templates fitted to those paths.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.0 --init --postgres --nextjs --fit-app
 ```
 
 This checks the layout again and creates only `postgres-worker/`. A refusal
@@ -1993,7 +1993,7 @@ With permission to download the package, use Node 24.24+ on 24.x or 26.15.1+ on 
 Run this in an empty private folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.80.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.81.0 --local-sample
 ```
 
 The first worker exits with 42 after saving the CSV. The second exits with 0.
@@ -2004,6 +2004,33 @@ To keep the CSV on macOS or Linux, get approval to save a file, then append
 `--save-csv local-200.csv` to the command above. Choose a new filename on a filesystem
 with hard links. Wait for exit code 0. The last line is `200,2000`.
 Keep this file separate from any hosted result.
+
+### Keep a result from your own function
+
+The 200 rows are fixed. The sample leaves no request to resume or stage.
+If you already tried saving your own job, [check the original ID](#did-my-request-save) instead.
+
+For a **new** job on private persistent disk, start in your app package with
+no `first-job/`. Use your pure export in place of `./report.mts#buildReport`
+in both commands and put one small synthetic JSON input in `sample.json`.
+[No function yet? Try the editable invoice report](#run-your-first-typescript-job).
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.81.0 --try-function './report.mts#buildReport' < sample.json
+```
+
+Look for `"mode":"review"`. This checks the input and hashes the entry without
+running your code. Stop on any error, including a missing npm cache entry.
+Only create `first-job/` once you approve this setup.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.81.0 --init --from './report.mts#buildReport'
+```
+
+Check that `spec` in `first-job/job.json` names your export and `sha256` matches
+the review’s `entrySha256`. Review the code and its imports before running them.
+[Save and check `report-1`](#check-the-module-and-save-one-report) with that same
+input. Stop at `result-checked`. No hosted trial is needed.
 
 ## Without a persistent host
 
@@ -2110,13 +2137,13 @@ before enabling it. npm downloads First Worker on first use.
   "mcpServers": {
     "worker-planner": {
       "command": "npx",
-      "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.79.0", "--mcp"]
+      "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.81.0", "--mcp"]
     }
   }
 }
 ```
 
-The client starts Worker Planner 1.7.0 over stdio. The planner runs locally,
+The client starts Worker Planner 1.8.0 over stdio. The planner runs locally,
 reads no project files and starts no jobs. Your client may send tool inputs
 and replies to its model. Use only synthetic facts and timings.
 
@@ -2215,6 +2242,35 @@ A real app and worker would share a PostgreSQL primary.
 If your client lacks either option, follow the corresponding download
 guide directly. Ask before installing, saving or starting a worker.
 
+### Rehearse a Lambda forecast
+
+**Already clicked Start?** In the original signed-in app, use only
+`GET /reports/{id}` with the original ID. Never POST again to check.
+On `409 unknown`, stop and have the operator reconcile the original run.
+Keep IDs and report data out of both tools and chat.
+
+For a **new** drill, find `choose_worker_placement` in MCP’s `tools/list`
+and check `inputSchema.properties.exampleFor.enum` for `lambda_forecast`.
+In OpenCode, check `exampleFor` on `primitive_choose_worker` instead.
+If absent, skip the call and use the [Lambda ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/lambda-forecast-f91d82dc)
+directly. Otherwise ask one tool to show steps only. Omit `includeExample`.
+
+```json
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "standalone_typescript", "jobSize": "small",
+  "data": "non_sensitive", "exampleFor": "lambda_forecast"
+}
+```
+
+Expect `compare_hosted` with an `example`. Read `example.existingJob` first.
+If your existing queue meets the deadline, keep it and skip this drill.
+Ask before downloading, installing or running anything. Verify the ZIP’s
+SHA-256 and follow its root README. The offline tests drop a `202` and
+recover 379 stockouts in 1,000 years by GET. They deploy nothing and need
+no AWS account or Primitive key.
+
 ### Plan a SvelteKit latency report
 
 **Already tried saving or approving?** Skip setup. Reopen the original
@@ -2281,7 +2337,7 @@ Your export takes 90 seconds and the request times out in 10. Does it need
 a queue? The optional [OpenCode V2 plugin](https://opencode.ai/docs/plugins/)
 can help you decide before you write a worker.
 
-Review `opencode/job-input/index.js` in the [0.79.0 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.79.0?activeTab=code)
+Review `opencode/job-input/index.js` in the [0.81.0 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code)
 before installing it in a trusted project. In the project's
 `opencode.json`, add this source to `plugins`. Keep unrelated settings.
 If you already use the Git source or a local copy, replace it so there's
@@ -2289,12 +2345,12 @@ only one copy of `primitive-job-input`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.79.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.81.0"]
 }
 ```
 
 OpenCode downloads the package. Open the project, check `opencode plugin list`
-for `primitive-job-input` at 0.79.0, then try this prompt.
+for `primitive-job-input` at 0.81.0, then try this prompt.
 
 ```text
 Call primitive_choose_worker once with these facts.
@@ -2314,8 +2370,9 @@ Expect `local_worker`. Both processes can write to the same private,
 persistent disk on one machine. Change only `existingQueueMeetsDeadline`
 to `true` and expect `existing_queue`. Keep that queue.
 
-For a [monthly Next.js report](#plan-a-monthly-orders-report), use the
-dedicated call above instead of the generic examples below.
+For a [monthly Next.js report](#plan-a-monthly-orders-report) or a
+[Lambda forecast](#rehearse-a-lambda-forecast), use the dedicated call
+above instead of the generic examples below.
 
 **No shared disk?** In the original prompt, set `sharedPrivateDisk` to
 `false` and add `"includeExample": true,` just after the opening brace.

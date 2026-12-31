@@ -146,7 +146,7 @@ assert.ok(plannerGuide.includes("choose_worker_placement"));
 assert.ok(plannerGuide.includes("includeExample"));
 const plannerManifest = await load(plannerSource, "manifest.json");
 // Source builds can advance before the Claude plugin and registry bundle.
-const sourceVersion = "1.7.0";
+const sourceVersion = "1.8.0";
 assert.equal(plannerManifest.version, sourceVersion);
 assert.equal((await load(plannerSource, "package.json")).version, sourceVersion);
 const plannerLock = await load(plannerSource, "package-lock.json");
@@ -206,7 +206,7 @@ const plannerSetup = await readFile(new URL("README.md", plannerSource), "utf8")
 // https://github.com/primitivesystemsdev/examples/blob/0d83501aa1efb54b003da192a4af6bd976ea7340/examples/worker-planner/connect.mjs
 const publishedHelperSha = "1897d5eb6677baa826e7a87b46d982a89581b1f1f1348025b68bf984d931b994";
 assert.equal(hash("sha256", await readFile(new URL("connect.mjs", plannerSource))),
-  "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d", "Review the source build helper for Worker Planner " + sourceVersion);
+  "ed9cdaf0d1e61fed6c746dfb882bc2b0c9fc0e60bd38b1f1d4bb118c2d1c3831", "Review the source build helper for Worker Planner " + sourceVersion);
 assert.ok(plannerSetup.includes(bundle.identifier));
 assert.ok(plannerSetup.includes(`shasum -a 256 ${filename}\n# ${bundle.fileSha256}`));
 assert.ok(plannerSetup.includes(`https://raw.githubusercontent.com/primitivesystemsdev/examples/worker-planner-v${bundleVersion}/examples/worker-planner/connect.mjs`));

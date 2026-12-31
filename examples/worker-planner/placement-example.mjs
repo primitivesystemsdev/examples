@@ -176,6 +176,25 @@ export const niceguiInvoice = {
     "A real app must authenticate and check access on every read, save and download. A calculation can run twice after an interruption, so keep it free of external writes.",
 };
 
+export const lambdaForecast = {
+  existingJob: "Existing job? Check it before anything else and skip this trial. As the original owner, use only GET /reports/{id} " +
+    "with the original ID in the original authorized app. Never POST again. Do not paste the ID here. " +
+    "Stop on an error, 404 or 409 unknown. None proves a new submission is safe.",
+  before: "For a new synthetic trial, ask permission before downloading the ZIP, installing packages and running the tests. " +
+    "Use macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.",
+  review: "With approval, download https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip " +
+    "and verify SHA-256 ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314 before extracting. Stop on a mismatch. " +
+    "Extract into a new private folder and open lambda-forecast/. Review README.md, package.json and package-lock.json before installing. " +
+    "Run both commands below from lambda-forecast/. Only installation needs npm access. Read the pinned guide at " +
+    "https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md",
+  setup: "npm ci --ignore-scripts --no-audit --no-fund --no-workspaces",
+  test: "node --test --test-concurrency=1 examples/lambda-forecast/*.test.mjs",
+  expected: "Expect 14 tests to pass offline. After a lost 202, one read recovers 379 stockouts in 1,000 years without a new submission. " +
+    "If the run ID is missing, the read returns 409 unknown.",
+  limits: "Use no AWS or service credentials and deploy nothing. The tests replace network calls, so a pass does not prove a live API, sign-in, table or hosted job. " +
+    "Stop after the tests. Hosting is not part of this trial and needs separate approval.",
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

@@ -275,7 +275,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -493,6 +493,67 @@ test("Fastify approved reports require an explicit local fit and recover before 
         { jobSize: "large" }, { jobSize: "unknown" }]) {
         assert.deepEqual(await expectPlacement(client, { ...args, ...change }, "local_worker"), plain);
       }
+    });
+  }
+});
+
+test("a Lambda forecast opt-in adds the offline trial only to an unchanged hosted choice", { timeout: 60_000 }, async () => {
+  const exampleFor = "lambda_forecast";
+  const zip = "https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip";
+  const sha = "ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314";
+  const readme = "https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md";
+  const labels = [{ calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }];
+  const nearMisses = [ // One flag away from the hosted choice, then one flag and one label away.
+    [{ existingQueueMeetsDeadline: true }, "existing_queue"], [{ mayRunInRequest: true }, "inline"],
+    [{ mayRunInBrowser: true }, "browser"], [{ sharedPrivateDisk: true }, "local_worker"],
+  ].flatMap(([change, path]) => [{}, ...labels].map(label => [{ ...change, ...label }, path]));
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const args = { ...facts, exampleFor };
+      for (const change of [{}, ...nearMisses.map(([change]) => change), ...labels]) {
+        for (const includeExample of [false, true]) {
+          const refused = await client.callTool({ name: placementName, arguments: { ...args, ...change, includeExample } });
+          assert.equal(refused.isError, true);
+          assert.equal(refused.structuredContent, undefined);
+          assert.deepEqual(refused.content, [{ type: "text", text: "Provide either exampleFor or includeExample, never both." }]);
+        }
+      }
+      for (const extra of [{ id: "spring" }, { owner: "shop" }, { example: {} }, { exampleFor: "lambda_forecast_v2" }]) {
+        await expectRefused(client, { ...args, ...extra }, placementName);
+      }
+
+      // placements covers one label away, which selects database_queue.
+      for (const [change, path] of [...placements, ...nearMisses]) {
+        if (path === "compare_hosted") continue;
+        const input = { ...facts, ...change };
+        const reply = await expectPlacement(client, { ...input, exampleFor }, path);
+        assert.deepEqual(reply, await expectPlacement(client, input, path));
+        assert.doesNotMatch(JSON.stringify(reply), /lambda|ee94d211|f91d82dc|379/i);
+      }
+
+      const plain = await expectPlacement(client, facts, "compare_hosted");
+      const reply = await client.callTool({ name: placementName, arguments: args });
+      assert.ok(!reply.isError);
+      const { example, ...decision } = reply.structuredContent;
+      assert.deepEqual(decision, plain.structuredContent);
+      assert.deepEqual(reply.content, [{
+        type: "text", text: [example.existingJob, "", plain.content[0].text, "", ...Object.values(example).slice(1)].join("\n"),
+      }]);
+      assert.deepEqual(Object.keys(example), ["existingJob", "before", "review", "setup", "test", "expected", "limits"]);
+      assert.match(example.existingJob, /before anything else.*only GET \/reports\/\{id\}.*original authorized app\. Never POST again/);
+      assert.match(example.before, /ask permission before downloading/);
+      const steps = [zip, sha, "before extracting", "new private folder", "package-lock.json before installing", readme]
+        .map(step => example.review.indexOf(step));
+      assert.ok(!steps.includes(-1));
+      assert.deepEqual(steps, steps.toSorted((a, b) => a - b));
+      const exampleText = Object.values(example).join("\n");
+      assert.deepEqual(exampleText.match(/https:\S+/g), [zip, readme]);
+      assert.match(example.review, /both commands below from lambda-forecast\//);
+      assert.equal(example.setup, "npm ci --ignore-scripts --no-audit --no-fund --no-workspaces");
+      assert.equal(example.test, "node --test --test-concurrency=1 examples/lambda-forecast/*.test.mjs");
+      assert.match(example.expected, /14 tests to pass offline.*one read recovers 379 stockouts.*run ID is missing.*409 unknown/);
+      assert.match(example.limits, /no AWS or service credentials and deploy nothing.*does not prove a live API.*Hosting is not part.*separate approval/);
+      assert.doesNotMatch(exampleText, /npx |--submit|--deploy|--upload|package\.mjs|API_KEY/);
     });
   }
 });

@@ -247,6 +247,18 @@
             <span id="copy-status" role="status"></span>
           </div>
           <pre id="prompt" tabindex="0"></pre>
+          <details id="function-check" hidden>
+            <summary>Have a TypeScript function but no queue? Ask Worker Planner</summary>
+            <p><strong>Already tried to submit this report, or unsure?</strong> Stop here. Check the original request or receipt as its owner. Never submit again to find out.</p>
+            <p>For a new calculation, use a Worker Planner 1.9.0 connection you already have. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
+            <div class="copy-row">
+              <button id="copy-function" type="button">Copy TypeScript prompt</button>
+              <span id="function-status" role="status"></span>
+            </div>
+            <pre id="function-prompt" tabindex="0"></pre>
+            <p>Expect <code>compare_hosted</code> and a checklist in <code>example</code>. Read <code>example.existingJob</code> first. The planner returns commands without running them. Stop there and decide separately whether to download the CLI, check a sample or run your function.</p>
+            <p>If <code>typescript_function</code> isn’t listed, <a id="function-source" href="https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have">read the source example</a> instead.</p>
+          </details>
           <details id="cherry-disk" hidden>
             <summary>Would a shared disk change the answer? Try Cherry Studio</summary>
             <p>Check Extensions → MCP in Cherry Studio 2.2.12. Already using Worker Planner? Skip setup and use the short prompt below.</p>

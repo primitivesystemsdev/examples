@@ -309,6 +309,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 
 | What you have | First test |
 | --- | --- |
+| An approved monthly PDF from PostgreSQL | Lost the reply? GET the original account and revision URL. For a new report, [try one host with private disk](../examples/statement-pdf/postgres/README.md#try-it-without-a-database-server) or [share only PostgreSQL](../examples/statement-pdf/shared/README.md#try-a-lost-reply). [Load your approved rows](../examples/statement-pdf/shared/billing.md) before starting a job. |
 | A busy period and a deadline | [Compare worker counts](how-many-background-workers.md) before running more jobs in parallel |
 | Node.js without npm | [Download one report worker](../examples/own-function/quick-report.md), stop the caller and read the result in another terminal. |
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |

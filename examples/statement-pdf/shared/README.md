@@ -74,6 +74,8 @@ Expect `404 missing or access denied`. The original file stays in the private qu
 
 ## Use your app's session
 
+Already have approved warehouse billing rows? [Copy one revision and check the original PDF after a correction](billing.md).
+
 In a server module beside [response.mjs](response.mjs), supply the primary `pg.Pool` and your own session, origin and approval checks. Mount this handler on `/statements/:account/:revision`. See [how to load immutable revisions](../postgres/README.md#add-the-route-to-a-node-app) with live access to every page.
 
 ```js

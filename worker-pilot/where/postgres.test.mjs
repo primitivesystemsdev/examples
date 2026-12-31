@@ -20,7 +20,7 @@ const entryVersion = "0.71.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const COMPARE_CLI = CLI.replace(version, compareVersion);
 const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
-const QUERY = "https://github.com/primitivesystemsdev/examples/blob/56ffaeda9bc0e33572aca7dd6cb044dc7f556d0d/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
+const QUERY = "https://github.com/primitivesystemsdev/examples/blob/47693523b578662bc5a1fed822d157e2bebe159b/examples/first-worker-package/README.md#bring-your-own-postgresql-query";
 const DEMO = "https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/README.md";
 const REHEARSAL = "https://github.com/primitivesystemsdev/examples/blob/main/examples/next-hosted-report/README.md#rehearse-a-lost-reply";
 const TERMINAL_GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/TERMINAL.md";
@@ -595,6 +595,15 @@ test("the built page offers a custom query only for a suitable live report", asy
 test("recovery precedes the sample installers and both PostgreSQL guides work without JS", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)[1];
   assert.match(setup, /Skip setup\..*original ID and input.*<label for="orders-start">Sample orders report<\/label>.*<pre tabindex="0">/s);
+  const live = setup.match(/<p><strong>Live query[?]<\/strong>(.*?)<\/p>/s)?.[1];
+  assert.ok(live);
+  const report = "https://github.com/primitivesystemsdev/examples/blob/e352d0f269801f62aea912197b6a0ac2bc9169f5/examples/postgres-report/README.md";
+  assert.deepEqual([...live.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [
+    report + "#check-the-request", report + "#use-your-own-tables",
+  ]);
+  assert.match(live, /--bills.*--report.*confirm\(pool, { owner, id, input }\).*server\/queue\.mjs/s);
+  assert.doesNotMatch(live, /POST|--init|submit|--once/);
+  assert.match(setup, /Live query.*Sample orders.*POST \/reports\/requests\/confirm/s);
   assert.ok(html.indexOf('id="postgres-setup"') < html.indexOf('<p class="next">'));
   for (const id of ["orders-start", "orders-plan"]) {
     assert.ok(setup.includes(`<label for="${id}">`));

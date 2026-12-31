@@ -21,6 +21,8 @@ const examples = {
   browser: { ...report, mayRunInBrowser: true, sharedPrivateDisk: false },
   private: { ...report, sharedPrivateDisk: false, data: "sensitive" },
   orders: { ...report, sharedPrivateDisk: false, calculation: "other", jobSize: "unknown", data: "sensitive" },
+  // Same facts as live orders. Only the preset name adds the frozen statement steps.
+  statement: { ...report, sharedPrivateDisk: false, calculation: "other", jobSize: "unknown", data: "sensitive" },
   short: { ...report, mayRunInRequest: true },
 };
 const choices = {
@@ -162,6 +164,37 @@ function lambdaPrompt(facts, path, reason) {
   ].join("\n\n");
 }
 
+// The statement is already approved, so its steps replace the live-order advice.
+const statementSha = "958a1f12ab3971c79b31897722a319d5238488094533a664c7e1d08727587ac6";
+const statementReason = "A later edit to a billing row must not change the approved PDF. ";
+const statementCheck = "Not sure a save or submit worked? Check the original owner, account, revision and existing receipt first. " +
+  "Stop if any are missing. Never resubmit. With a saved receipt, reopen the same account and revision link. " +
+  "Check access again before returning the original PDF.";
+
+function statementPrompt(facts, path, reason) {
+  return [
+    "Help a customer reopen the same approved PDF statement in this Next.js billing app after the tab closes. Give at most five steps. " +
+      "Start by reading the relevant route, session and storage code and naming the files. " +
+      "Do not change files, run commands, download anything or send data without my permission.",
+    JSON.stringify(facts, null, 2),
+    `The first-worker chooser suggests ${path}. ${reason}`,
+    "First, ask whether a save or submit is uncertain. If so, have me check the original owner, account, revision and existing receipt read-only. " +
+      "Stop if any are missing. Never resubmit. Do not ask me to paste customer details here.",
+    "With a saved receipt, plan one signed-in GET link for that account and revision. It must return the original PDF and never start work. " +
+      "Do not query live billing rows, recalculate totals or render a replacement. Stop if the saved file is missing, expired or different.",
+    "Check access to every page again just before returning the file. Keep the response private and uncached.",
+    "This example saves a simulated Primitive receipt in PostgreSQL. Use only synthetic data. " +
+      "It does not approve sending my statement to any service.",
+    `Pinned steps\n${element("statement-source").href}`,
+    `ZIP\n${element("statement-zip").href}`,
+    `SHA-256\n${statementSha}`,
+    "Ask before downloading the ZIP. Its SHA-256 must match before anyone extracts it. Stop on a mismatch. Read statement-pickup/README.md, then ask before setup downloads packages with npm 11. " +
+      "Expect six local checks to pass with PGlite and a simulated SDK. They need no account, submit nothing and do not test my app.",
+    "Finish by proposing one synthetic test for my app. Change a billing row after approval, close the tab and reopen the link. " +
+      "Expect the same PDF bytes. Then revoke access and expect no file.",
+  ].join("\n\n");
+}
+
 function resetCopy() {
   element("copy-prompt").disabled = !canCopy;
   element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
@@ -219,27 +252,32 @@ function refresh() {
   const choice = choose(facts);
   const { path, nextCheck, guide } = choice;
   const [title, label] = choices[path];
-  // Any edited answer selects "custom" first, which clears the Lambda steps here.
+  // Any edited answer selects "custom" first, which clears the preset-only steps here.
   const lambda = example.value === "lambda";
-  const reason = lambda ? lambdaReason + choice.reason : choice.reason;
+  const statement = example.value === "statement";
+  const reason = (lambda ? lambdaReason : statement ? statementReason : "") + choice.reason;
   element("verdict").textContent = title;
   element("reason").textContent = reason;
   const compare = path === "compare_hosted" && !lambda;
-  const query = path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
+  const database = path === "database_queue" && !statement;
+  const query = database && facts.calculation === "other" && facts.jobSize !== "large";
   let first = nextCheck;
   if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
-  if (path === "database_queue") {
+  if (database) {
     const start = query
       ? "For live rows, use your own read-only query on the same primary. Retries can see changes. Keep results within 64 KiB."
       : "For a new worker, try sample orders in a disposable database. Check that only the owner can read the result.";
     first = `Confirm any uncertain save with the original owner, ID and input before setup. ${start}`;
   }
   if (lambda) first = lambdaCheck;
+  if (statement) first = statementCheck;
   element("check").textContent = first;
-  element("guide").textContent = lambda ? "Read the Lambda guide" : label;
-  element("guide").href = lambda ? element("lambda-source").href : guide;
+  element("guide").textContent = lambda ? "Read the Lambda guide" : statement ? "Read the PDF pickup steps" : label;
+  element("guide").href = lambda ? element("lambda-source").href : statement ? element("statement-source").href : guide;
   element("lambda-trial").hidden = !lambda;
   element("lambda-sha").textContent = lambda ? lambdaSha : "";
+  element("statement-pickup").hidden = !statement;
+  element("statement-sha").textContent = statement ? statementSha : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;
@@ -257,20 +295,21 @@ function refresh() {
   element("workspace-compare").hidden = !compare;
   element("workspace-route").hidden = !localTypeScript;
   element("postgres-query").hidden = !query;
-  element("postgres").hidden = path !== "database_queue";
-  element("postgres-setup").hidden = path !== "database_queue";
+  element("postgres").hidden = !database;
+  element("postgres-setup").hidden = !database;
   ordersStart.value = "check";
   showOrders();
-  element("drizzle-worker").hidden = path !== "database_queue";
+  element("drizzle-worker").hidden = !database;
   element("drizzle-pg-boss").hidden = path !== "existing_queue";
-  element("cherry-disk").hidden = path !== "database_queue";
-  element("cherry-prompt").textContent = path === "database_queue" ? [
+  element("cherry-disk").hidden = !database;
+  element("cherry-prompt").textContent = database ? [
     "Call only choose_worker_placement on Worker Planner with these facts. Stop if unavailable. Don’t read files, run commands or start jobs.",
     JSON.stringify(facts),
     "Call it again changing only sharedPrivateDisk to true. Show both paths and explain what must survive a restart.",
   ].join("\n") : "";
   element("summary").textContent = title;
-  element("prompt").textContent = lambda ? lambdaPrompt(facts, path, reason) : promptFor(facts, choice);
+  element("prompt").textContent = lambda ? lambdaPrompt(facts, path, reason)
+    : statement ? statementPrompt(facts, path, reason) : promptFor(facts, choice);
   resetCopy();
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =

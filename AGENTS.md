@@ -150,7 +150,9 @@ With explicit approval for one real job on shared capacity, pick [browser or CLI
 
 ## Python and FastAPI
 
-For an existing batch run `python3 -EBS -m first_worker receipt` in its original folder. Match the revision. Never repeat `prepare` to find it. Ask before `status`, which may save an answer. [Recover the batch](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
+[Recover a batch](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails) in its original folder with `python3 -EBS -m first_worker receipt`. Match the revision. Never repeat `prepare` to find it. Ask before `status`, which may save an answer.
+
+[Starlette or Falcon](python/README.md#starlette-and-falcon)? GET by ID.
 
 [Build and finish a timesheet](docs/worker-procedures.md#python-and-fastapi). Keep the folder and revision. Get explicit approval for that input and function before running it.
 

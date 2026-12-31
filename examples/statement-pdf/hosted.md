@@ -4,6 +4,24 @@ The buyer closes the tab before the November statement is ready. If your server 
 
 **Already have a hosted receipt?** [Read it from PostgreSQL](#read-a-saved-render-from-postgresql) or [look it up in SQLite](#serve-the-buyers-next-get).
 
+## Preview the PDF from the standalone ZIP
+
+Follow the [statement pickup release](https://github.com/primitivesystemsdev/examples/releases/tag/statement-pickup-179922de) through the six local tests. Stay in `statement-pickup/`. The tests check the file in memory. To see the same synthetic November statement without a queue or account, run this on macOS or Linux.
+
+```sh
+node --input-type=module <<'JS'
+import { hash } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { snapshot } from "./fixture.mjs";
+import { parse, render } from "./jobs/statements.ts";
+const pdf = await render(parse(snapshot), new AbortController().signal);
+if (hash("sha256", pdf) !== "702f8905157d41031aa133a44583f2e14b3dab5a51cb1ec3d3c290f834cba913") throw Error("Unexpected sample PDF");
+writeFileSync("sample-statement.pdf", pdf, { flag: "wx", mode: 0o600 });
+JS
+```
+
+Open `sample-statement.pdf` (50 pages, 74,921 bytes). The command refuses to overwrite a file. It creates no receipt. To serve an existing approved run, follow **Add GET to a Next.js app** in the ZIP's README. The commands below use a full checkout.
+
 ## Try the handoff offline
 
 Use a disposable checkout containing [check-hosted.mjs](check-hosted.mjs) and Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start at the repository root. Only installation needs the network.

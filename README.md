@@ -44,7 +44,7 @@ The local sample removes its temporary database. It can’t verify a hosted requ
 - **AWS Lambda behind API Gateway** · [Rehearse a lost reply](examples/lambda-forecast/README.md#try-it-without-aws) and reopen the receipt in a fresh process without an AWS account.
 - **Hosted trial** · With approval, [run one free 200-row export](docs/hosted-export.md#run-one-hosted-export-in-your-browser). The sample is fixed. Your code stays local. If the trial is full, stop submitting.
 
-[Preview and install a worker guide for your coding agent](#preview-six-worker-guides-without-cloning).
+[Choose a worker guide for your coding agent](#preview-seven-worker-guides-without-cloning). Have a pure TypeScript function and no queue? [Time it on synthetic input](skills/first-typescript-worker/SKILL.md) before choosing a worker.
 
 [First worker guide](docs/first-worker.md) · [Next.js](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs) · [Python and FastAPI](AGENTS.md#python-and-fastapi) · [Browse by task](#which-example-should-i-run)
 
@@ -160,7 +160,7 @@ A `verified` receipt means every byte matches. The check leaves the file and que
 
 No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity. Using the CLI? [Choose whether to keep the CSV](docs/hosted-export.md#try-the-export-without-cloning-the-repo) before you start. If the reply went missing, [check what you have](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) without launching another job.
 
-[Find the CSV worker in VS Code or Cursor](docs/mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) · [Preview six guides for your coding agent](#preview-six-worker-guides-without-cloning) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
+[Find the CSV worker in VS Code or Cursor](docs/mcp-clients.md#find-the-csv-worker-in-vs-code-or-cursor) · [Preview seven guides for your coding agent](#preview-seven-worker-guides-without-cloning) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
 ## Run your first background job
 
@@ -477,15 +477,17 @@ In Codex, [try a restart with the First Worker plugin](docs/plugins.md#try-a-fir
 
 **On serverless hosting?** [Save a forecast, close the tab and check it after signing in again](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md#reopen-the-forecast-in-react). The Next.js example uses PostgreSQL. Opening the result page never submits a job.
 
-[Review the Node skill](skills/first-node-csv-worker/SKILL.md). Start with the editable TypeScript example, your own function or a CSV export. For Python, [try a Django task after commit](docs/plugins.md#try-a-first-django-worker) or [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
+Use the [Node skill](skills/first-node-csv-worker/SKILL.md) for the editable TypeScript example or a CSV export. For Python, [try a Django task after commit](docs/plugins.md#try-a-first-django-worker) or [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
 
 **For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [transfer one reviewed guide offline](docs/offline-skills.md).
 
 Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide in `package.json`](docs/plugins.md#pin-the-node-guide-in-packagejson), restore it with `skills sync` and verify the installed file.
 
-#### Preview six worker guides without cloning
+<a name="preview-six-worker-guides-without-cloning"></a>
 
-[Browse the guides](https://primitivesystemsdev.github.io/examples/skills/) or list them from an empty folder with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. `npx` runs the CLI, downloading it if needed. `--list` fetches all six archives and shows names and descriptions without installing a guide.
+#### Preview seven worker guides without cloning
+
+[Browse the guides](https://primitivesystemsdev.github.io/examples/skills/) or list them from an empty folder with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. `npx` runs the CLI, downloading it if needed. `--list` fetches all seven archives and shows names and descriptions without installing a guide.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ --list --no-telemetry
@@ -493,18 +495,19 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesyste
 
 | What you want to do | Guide |
 | --- | --- |
-| Finish a TypeScript calculation or a CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
+| Time a pure TypeScript function and decide if it needs a worker | [`first-typescript-worker`](skills/first-typescript-worker/SKILL.md) |
+| Finish a Node.js CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
 | Return 202 from Node or Next.js and read live PostgreSQL orders in a separate process | [`first-postgres-worker`](skills/first-postgres-worker/SKILL.md) |
 | Resume a FastAPI CSV download from a saved PostgreSQL export | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Import a Django invoice CSV in one transaction and check a lost reply | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 | Approve a local forecast in Vercel AI SDK Chat and read the result after closing the tab | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
-**Optional project copy for Codex.** Read the guide first. Use the command below for Node.js or replace `first-node-csv-worker` with one name from the table. Stop if the project already has that guide. Run this from the project root in your own terminal. The CLI can skip confirmation in an agent session.
+**Optional project copy for Codex.** Read the guide first. For a standalone TypeScript function, use `first-typescript-worker`. Otherwise use one name from the table. Stop if the project already has that guide. Run this from the project root in your own terminal. The CLI can skip confirmation in an agent session.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ \
-  --project --agent codex --skill first-node-csv-worker --copy --no-telemetry
+  --project --agent codex --skill first-typescript-worker --copy --no-telemetry
 ```
 
 Confirm only your chosen guide under `.agents/skills/`. Other agents can read this folder too. If offered `find-skills`, choose **No**. The CLI can save that answer in `~/.agents/.skill-lock.json`.
@@ -513,20 +516,20 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
-To see all nine guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
+To list the guides in this revision without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2 --list --no-telemetry
+  add primitivesystemsdev/examples@3e40e585a299be2a6765c1b163f53e5ea1a826da --list --no-telemetry
 ```
 
-Look under **First Worker** for `first-node-csv-worker`, `first-postgres-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
+Look under **First Worker** for the seven guides in the table. To install one, return to your project root and set `skill` to its name. Stop if it’s already installed.
 
 ```sh
-skill=first-node-csv-worker
-rev=36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2
+skill=first-typescript-worker
+rev=3e40e585a299be2a6765c1b163f53e5ea1a826da
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
@@ -540,11 +543,11 @@ Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For `approved-jo
 | `cursor`, `opencode`, `github-copilot` or `windsurf` | `.agents/skills/<name>/SKILL.md` |
 | `claude-code` | `.claude/skills/<name>/SKILL.md` |
 
-For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
+For TypeScript, try asking “Will my report fit the request deadline? Use synthetic input. Ask before running my code or saving a job. Show me how to check the same ID if the reply goes missing.”
 
 In OpenCode V2, [choose where a 90-second report should run](docs/check-job-input.md#choose-a-worker-in-opencode). Need live rows? [Check your own PostgreSQL query](docs/check-job-input.md#check-your-own-query) or [try the sample orders route](docs/check-job-input.md#test-the-monthly-route) before installing a driver.
 
-For help with the code, [load the six worker guides from one catalog](docs/plugins.md#load-the-six-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all six implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
+For help with the code, [load the seven worker guides from one catalog](docs/plugins.md#load-the-seven-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all seven implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
 ### Let someone close the chat while a tool runs
 

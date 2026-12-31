@@ -33,7 +33,7 @@ If your [Node skill](../skills/first-node-csv-worker/SKILL.md#try-an-app-functio
 
 Review all imports and top-level code before running any module. SQLite workers run locally. The first-worker CLI deploys nothing. Its only hosted submission is the preset CSV with `--run-free-sample`.
 
-If the user wants an agent skill, [preview six worker guides without cloning](../README.md#preview-six-worker-guides-without-cloning). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
+If the user wants an agent skill, [preview seven worker guides without cloning](../README.md#preview-seven-worker-guides-without-cloning). For a pure TypeScript function with no queue, choose [`first-typescript-worker`](../skills/first-typescript-worker/SKILL.md). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
 
 ### Check where the job belongs
 

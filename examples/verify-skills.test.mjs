@@ -46,7 +46,9 @@ const ref156 = "07dcf8139bfa14a3fd50f174980e72bed6ba1d0b";
 const ref157 = "47d9889ee033aaef69d38627491bc24dd8dd6709";
 const ref158 = "d3375a5286f49f19b29100d28a09fa6e4e60cb09";
 const ref159 = "66c57734a4958932611ff93790f4c15fbd9ab8c7";
-const guide159 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide159 = name => name === "first-fastapi-worker"
+  ? new URL("./fixtures/first-fastapi-worker-1.59.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide158 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.58.0.txt", import.meta.url)
   : guide159(name);
@@ -1147,6 +1149,17 @@ test("new FastAPI installs use the extension that preserves a sibling module", (
   assert.match(wheel, /Stop if creating or copying .+ could hide `report_jobs\.py`/);
 });
 
+test("the FastAPI guide checks saved downloads and verifies the offline replay before running it", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const [recovery, sample] = guide.split("## Run the sample");
+  for (const flag of ["--confirm 1:march", "--check-download march.json", "--check-csv march.csv"]) {
+    assert.ok(recovery.includes(flag));
+  }
+  const digest = "4bbc07def83fcdde41c10fa417f2ecc116cf2d975f4af9689a7de8a352aac86d";
+  assert.ok(sample.includes(digest + " report-workers.pyz | shasum -a 256 -c - &&\n  python3 -ISB report-workers.pyz --example"));
+  assert.ok(sample.includes('"firstOnTimeSlots":3'));
+});
+
 test("the two FastAPI invoice setups run the same private download check", () => {
   const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
   const demo = guide.split("### Download an invoice CSV")[1].split("\n### ")[0];
@@ -1219,6 +1232,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide159("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide158("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1817,6 +1832,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     ["1.37.0", frozen137, guide137, ref137, tree137],
     ["1.56.0", frozen156, guide156, ref156, tree156],
     ["1.58.0", ["first-fastapi-worker"], guide158, ref158, tree158],
+    ["1.59.0", ["first-fastapi-worker"], guide159, ref159, tree159],
   ]) {
     if (!frozen.includes(name)) continue;
     test("verify the archived " + version + " source independently of the current " + name, t => {

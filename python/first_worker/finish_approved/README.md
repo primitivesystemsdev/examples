@@ -1,12 +1,17 @@
 # Finish one approved owner's report
 
+**Lost the worker's reply?** [Check the saved state](#check-while-the-app-is-down)
+before running anything else. Never submit or approve again to check.
+
 Two owners have a report called `may`, and the other owner's was saved first.
-`finish.py` finishes only the one you approved. It makes one call to
+`finish.py` finishes only the one you approved. Without arguments it makes one call to
 `Jobs.work_approved` and never picks up other work, resubmits or runs `init`.
 
 It needs Python 3.11+ and a checkout or new scaffold whose `Jobs` has
 `work_approved`. Use the [FastAPI router](../app_jobs/README.md) in your app as `report_jobs`.
-Keep existing queues on the release that created them.
+Keep existing queues on the release that created them. For a new trial,
+[generate `report_jobs/` from the 0.0.13 wheel](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-e1844525).
+Follow “Adapt the calculation” in the generated README for your own function.
 
 ## Try it
 
@@ -48,6 +53,30 @@ The adapter refuses duplicate keys, extra or missing fields and numbers
 that `json.dumps` would write differently, such as `1e2`, `17.50` or `-0`.
 `17` and `17.0` are different approvals. `Jobs` limits the encoded batch
 to 64 KiB.
+
+## Check while the app is down
+
+If a worker stopped without showing its answer, wait for it to exit. Use
+the original release. Export `REPORT_DB` as the original absolute queue
+path and set `APPROVAL_FILE` to the private server export above. Run beside
+`report_jobs/`.
+
+```sh
+python3 -EsB finish.py --check < "${APPROVAL_FILE:?}"
+```
+
+This reads the default SQLite queue in read-only mode. It matches the
+typed owner, ID, revision and exact batch. It never runs the calculation.
+Keep the queue and its journal mode fixed. For a WAL database, use the
+signed-in GET instead. Even a read can create SQLite files in WAL mode.
+
+- `succeeded` (exit 0) means the result is saved. Restart the app and GET
+  the original URL as the same owner to see it.
+- `pending` (exit 3) means no answer was saved at the time of the check.
+  Work may have started. Investigate before deciding whether to run it again.
+- On any other outcome, stop. Keep the original database and journal together.
+  If SQLite needs to roll back a write, this check stops. Use the original
+  app to recover the receipt.
 
 ## Finish the report
 

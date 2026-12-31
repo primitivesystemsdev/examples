@@ -55,6 +55,8 @@ Already using the GitHub extension? From [v1.28.1](https://github.com/primitives
 
 **Might have submitted a hosted job?** Skip setup. [Check the original attempt](#check-a-hosted-attempt).
 
+**New report too slow for a serverless request?** For a small, self-contained TypeScript calculation with non-sensitive data, [compare a synthetic forecast locally](#try-a-stock-forecast). For live PostgreSQL reads, [preview a database worker](#preview-a-postgresql-worker).
+
 If your queue already finishes the report on time, keep it. Still choosing? The optional First Worker plugin for OpenCode V2 offers `primitive_choose_worker`. It uses seven answers to suggest where the job could run. It reads no files or session data. The separate input checker needs read permission for one sample file. Neither tool starts jobs or needs Primitive credentials. OpenCode and your model provider may see the conversation. Use labels and synthetic data.
 
 **Already using [OpenDock](https://www.opendock.net/market)?** Run `/market background worker` in the OpenCode V2 terminal. Select `@primitivesystemsdev/first-worker` and press Enter once. If missing, refresh with `Ctrl+R` or try `/market @primitivesystemsdev/first-worker`.
@@ -179,8 +181,6 @@ Stop on errors, `REFUSED_*` or unfamiliar output. If the Worker line says `found
 
 ### Try a stock forecast
 
-With plugin 0.43.0 or later, add `"includeExample": true,` just after the opening `{` in the original prompt above. Keep the seven answers. `local_worker` and `compare_hosted` return the forecast in `example`. With 0.53.0 or later, a `database_queue` answer can [preview a PostgreSQL worker](#preview-a-postgresql-worker) instead. The tool runs nothing. Even with plugin 0.61.6, the forecast commands pin the CLI to 0.42.1. Ask before running them. `npx` may download the CLI.
-
 **Already tried saving the forecast as `demo-1`?** Leave the worker in place and don’t submit again. From the original folder containing `forecast-worker/`, run this read-only check.
 
 ```sh
@@ -189,16 +189,32 @@ node forecast-worker/first-job/worker.mjs confirm demo-1 < forecast-worker/sampl
 
 If pickup fails, use that same check. A hint like `node first-job/worker.mjs status demo-1` can show a different app’s result from here. If you saved through `route-demo.mjs` instead, read its separate `route-demo-1` request with `(cd ./forecast-worker && node route-demo.mjs read)`.
 
-**New forecast?** Run the command in `example.setup` in an empty private folder. Review the generated files, then run `example.save` once and `example.confirm` from that same folder.
+For a new forecast, use the [pinned plugin](#choose-a-worker-in-opencode). Forecasts require plugin 0.43.0 or later. Leave out `exampleFor` when using `includeExample`. Combining them returns an input error.
+
+```text
+My calculation exceeds a 10-second serverless request. For a synthetic stock forecast,
+call primitive_choose_worker once and show the JSON. Stop without opening files,
+running commands or starting a job.
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": false,
+  "calculation": "standalone_typescript", "jobSize": "small",
+  "data": "non_sensitive", "includeExample": true
+}
+```
+
+Expect `compare_hosted` with `example.compare`. The forecast still runs locally. If both processes can share persistent private disk on one machine, change only `sharedPrivateDisk` to `true`. Expect `local_worker` without the comparison.
+
+With approval, run `example.setup` in an empty private folder on your development machine. The plugin returns instructions only. `npx` may download CLI 0.42.1. Review the generated files, then run `example.save` once and `example.confirm` from that same folder.
 
 Read the status before continuing. Stop on any error or `conflict`, even with exit code 0.
 
 - `pending` — If no worker is active, run `example.pending.run` once and confirm again.
 - `succeeded` — Use `example.succeeded` to read the result. Expect 623 stockouts in 10,000 synthetic months.
 
-If both processes can share a private, persistent disk in production, you can stop here.
+Stop here for `local_worker`.
 
-**No shared disk?** Keep `demo-1` and the original folder. Repeat the prompt for this synthetic forecast with `includeExample` still true. Set `sharedPrivateDisk` to `false`, `calculation` to `"standalone_typescript"`, `jobSize` to `"small"` and `data` to `"non_sensitive"`. Expect `compare_hosted`. Skip setup and save.
+**No shared disk?** For `compare_hosted`, keep the original folder and the confirmed `demo-1` result. Skip setup and save. Ask before staging or running code.
 
 1. Run `example.compare.stage` once. Skip it if `forecast-worker/review/` already exists.
 2. [Check the forecast copy](../examples/first-worker-package/README.md#check-the-forecast-copy) from the same parent folder. Use just the first block there with its newer CLI. Require `Match. All 5 files` and review the three job files. Stop on any error.

@@ -91,6 +91,8 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 ## Find the CSV worker in VS Code or Cursor
 
+**Clicked Save request in the [Node starter preview](https://github.com/primitivesystemsdev/node-background-worker/blob/366a70fa75a375be8893d229b96e045e6006c1bb/README.md#save-a-request-from-a-page)?** It uses a separate queue. With Node 24.24+ on 24.x, run `npm run preview:status` from the original app root to check `preview-november` without reopening the app or starting work. If your copy lacks that script, reopen the same preview and choose **Check request**. Stop on error. Don’t save again.
+
 You can look up the example without cloning this repository. If your editor already has `primitiveDocs` or the URL above, use that connection. Otherwise, check your workspace policy and [data settings](documentation-privacy.md) first.
 
 [Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522primitiveDocs%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fprimitivesystems.dev%252Fmcp%2522%252C%2522headers%2522%253A%257B%2522X-Primitive-Telemetry%2522%253A%2522off%2522%257D%257D) · [Review in Cursor](https://cursor.com/install-mcp?name=primitiveDocs&config=eyJ1cmwiOiJodHRwczovL3ByaW1pdGl2ZXN5c3RlbXMuZGV2L21jcCIsImhlYWRlcnMiOnsiWC1QcmltaXRpdmUtVGVsZW1ldHJ5Ijoib2ZmIn19)
@@ -99,7 +101,7 @@ The link may open your editor. Before adding the server, check the name `primiti
 
 In a new chat, ask one question.
 
-> Call only `primitiveDocs` → `get_example` with `{"example":"worker"}`. Suppose I lost the reply for the November CSV. Which command checks whether the request was saved without starting any work? Show me the command and the template link. Don’t run commands or read my files.
+> Call only `primitiveDocs` → `get_example` with `{"example":"worker"}`. Suppose I lost the reply for the November CSV in the terminal. Which command checks whether the request was saved without starting any work? Show me the command and the template link. Don’t run commands or read my files.
 
 Look for `node worker.mjs status november` inside the original `first-export/` folder. If you see `work-next`, skip it. It can start October while November is still waiting. To disconnect, remove the server you added from the editor’s MCP settings.
 
@@ -111,7 +113,7 @@ node --test first-export/demo.test.mjs
 
 Expect one passing test. A new process verifies a 100,000-row CSV while an earlier request stays pending. The test removes its temporary queue. To keep a CSV, [save November and close the terminal](https://github.com/primitivesystemsdev/node-background-worker#recover-an-export-after-a-lost-reply). If the processes can’t share a persistent disk, [check where a 90-second report can run](first-worker.md#where-should-a-90-second-report-run).
 
-**Already requested November?** Skip setup. Check the original folder and queue, then run the status command above. Stop on error or if the ID and month don’t both match `november` and `2026-11`. Continue from the saved request in the [current template](https://github.com/primitivesystemsdev/node-background-worker#what-happens-if-a-reply-goes-missing) or the [older npm starter](first-worker.md#save-a-csv-from-an-older-starter).
+**Already requested November in the terminal?** Skip setup. Check the original folder and queue, then run the status command above. Stop on error or if the ID and month don’t both match `november` and `2026-11`. Continue from the saved request in the [current template](https://github.com/primitivesystemsdev/node-background-worker#what-happens-if-a-reply-goes-missing) or the [older npm starter](first-worker.md#save-a-csv-from-an-older-starter).
 
 ## How many workers would meet a deadline?
 

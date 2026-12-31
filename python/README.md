@@ -11,6 +11,8 @@ Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.c
 - **One server with a persistent disk.** Save requests and results in SQLite. If you already have sign-in, [add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). You can also [download one customer's invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv).
 - **An ephemeral server with existing Postgres.** Local files can disappear, so save requests and results in Postgres. Run a separate worker against the same database. [Try it with a FastAPI CSV](postgres_reports/readings/README.md) of one day's readings. Each download checks access again.
 
+**Two customers requested `may`?** [Finish one approved report from the terminal](first_worker/finish_approved/README.md). The other customer's report can stay pending, even if it arrived first.
+
 ## How can FastAPI start a TypeScript job and get the result after a restart?
 
 Save the stock revision and a private request key in the app database **before** sending a job. After a disconnect, check the saved receipt. If the receipt is missing, repeat the same input and key only with approval. Return the result only if the signed-in owner still owns that revision.
@@ -208,6 +210,17 @@ The script starts its own FastAPI processes on temporary ports at `127.0.0.1`. I
 - **A second restart tests the saved receipt.** GET reads the original run and returns the expected forecast without another submission.
 
 The app uses the [real router](forecast_routes.py) and [SQLite adapter](forecasts.py). The parent process simulates the job service with a fixed answer. This exercise runs no TypeScript job and spends no credit. If your worker needs Python libraries, choose a Python worker.
+
+### Starlette and Falcon
+
+**POST timed out?** In these examples, GET `/reports/march` as the same owner, keeping any mount prefix. Starlette takes `march` from the original `Idempotency-Key`. Falcon uses the same URL for both methods. A 404 can mean access changed. Never POST to check.
+
+[Starlette background tasks](https://starlette.dev/background/) and [Falcon’s `Response.schedule()`](https://falcon.readthedocs.io/en/stable/api/request_and_response_asgi.html#falcon.asgi.Response.schedule) run in the web process. Both examples save the request before 202. A separate worker finishes it on the same machine with persistent SQLite storage.
+
+For a fresh offline check, start in `python/` with the linked dependencies installed. Expect `"minimumInvoices": 2` after reopening the app.
+
+- [Starlette and HTTPX](starlette_reports/README.md#try-a-lost-reply) — `python -EsB -m starlette_reports.check`
+- [Falcon TestClient](falcon_reports/README.md#try-it-without-a-server) — `python -B -m falcon_reports.check`
 
 ### Reopen a forecast after losing the status URL
 

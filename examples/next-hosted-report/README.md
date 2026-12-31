@@ -16,7 +16,7 @@ Have a local match for your own calculation? [Keep that stage](#prepare-your-rep
 
 ## Rehearse a lost reply
 
-**One download.** Get the [Next.js rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Check its SHA-256 against `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45`. Extract it outside your app and keep the included `node_modules/`. Open `next-rehearsal/START.md`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, leave `NEXT_REPORT_TEST_SOCKET` unset and run
+**One download.** Get the [Next.js rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-8e45f58f). Check its SHA-256 against `7d49ebf49a4204bd8e5624524045388e5f5ab07340b62ffc3630956163ddf2f6`. Extract it into an empty private folder outside your app and keep the included `node_modules/`. Open `next-rehearsal/START.md`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, leave `NEXT_REPORT_TEST_SOCKET` unset and run
 
 ```sh
 node examples/next-hosted-report/report.test.mjs --rehearse
@@ -29,7 +29,9 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect nine passing tests in the ZIP and twelve in the checkout. The checkout also [reads a prepared review without a shared disk](#review-without-a-shared-disk), [checks a CSV download](#download-an-inline-csv) and [checks a simulated charge without the staging files](#check-the-saved-app-record). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+Expect **12 passing tests** either way. Both run the [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) with temporary SQLite storage and simulated sign-in and SDK replies. The ZIP runs offline without an install. Neither route needs a Next.js server, PostgreSQL, account or payment.
+
+**Separate app and operator machines?** The tests [read a prepared review without a shared disk](#review-without-a-shared-disk), [check a CSV download](#download-an-inline-csv) and [verify a simulated charge without the staging files](#check-the-saved-app-record). In the ZIP, open `examples/next-hosted-report/APP.md` for the read-only handoff. It can't approve a run.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -52,7 +54,7 @@ One US dollar is 1,000,000 micro-USD, so this hold is 1.8 US cents and this sett
 
 The stub controls when the answer is ready. In your app, [check the original report](#check-after-a-lost-approval-reply) after a lost reply. To run the tests without the walkthrough, use `node --test examples/next-hosted-report/report.test.mjs`.
 
-Already have the [earlier eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba)? Keep it for the lost-reply rehearsal. For the simulated cost and the changed-answer check, extract the new ZIP into a separate empty folder.
+**Already have a ZIP?** The [eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba) covers the lost reply. The [nine-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea) adds the simulated cost and changed-answer check. For the read-only handoff, unpack the latest ZIP in a new folder.
 
 ### Optional PostgreSQL rehearsal
 

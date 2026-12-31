@@ -37,7 +37,7 @@ recipe=$(
   printf '%s  %s\n' 60a4652d87c0be7d4ec3fa07d3b7aa29770c1581306dd6aad4db4893fe37ef09 "$file" | shasum -a 256 -c - >&2 &&
   printf '%s\n' "$dir"
 ) &&
-checker="$HOME/hosted-trial-tools-49893afe/hosted-trial/examples/bring-a-job/check-answer.mjs"
+checker="$HOME/hosted-trial-tools-893f532f/hosted-trial/examples/bring-a-job/check-answer.mjs"
 ```
 
 **Either path.** Review the files. These commands use First Worker 0.77.0

@@ -91,16 +91,22 @@ Keep a live query well under five minutes. For a [15-minute report](../examples/
 
 ### Run a self-contained TypeScript calculation
 
-Download the [Server Action rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Check its SHA-256 against `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45` before extracting it into an empty folder outside your app. Keep the included `node_modules/`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
+Download the [Server Action rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-8e45f58f). Check its SHA-256 against `7d49ebf49a4204bd8e5624524045388e5f5ab07340b62ffc3630956163ddf2f6` before extracting it into an empty private folder outside your app. Keep the included `node_modules/`. From `next-rehearsal/` with Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
 
 ```sh
 unset NEXT_REPORT_TEST_SOCKET
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect nine passing tests. Two approval attempts send one request to a local stub. After the browser loses the reply, a new action checks `report-1` and sees `pending`, then `matched`. Two of the 20 São Paulo requests were over budget.
+Expect **12 passing tests**. The rehearsal runs offline without an account or payment. It checks that the app can [read a prepared review](../examples/next-hosted-report/README.md#review-without-a-shared-disk) without a shared disk. A different preparation fails the operator’s digest check.
 
-Compare the simulated hold of 1.8 US cents with the settled cost of 0.6 cents. Incomplete evidence returns `unverified` without an amount. The rehearsal needs no account and spends nothing. The [earlier eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba) covers the lost reply without this cost check. Its SHA-256 is `d147e5146d24cc6b54a3b9a445da343409d682b9e341f64c7a1548827907a20f`.
+**Lost the approval reply?** Two approval attempts send one request to a local stub. After the browser loses the reply, a new action checks `report-1` and sees `pending`, then `matched`. Two of the 20 São Paulo requests were over budget.
+
+In your app, [check the original request](../examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) without approving again. If the run receipt is missing, stop at `unknown` and investigate.
+
+Compare the simulated hold of 1.8 US cents with the settled cost of 0.6 cents. Incomplete evidence returns `unverified` without an amount.
+
+The [nine-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea) includes the cost check. Its SHA-256 is `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45`. The [earlier eight-test ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-da4f39ba) covers the lost reply without this cost check. Its SHA-256 is `d147e5146d24cc6b54a3b9a445da343409d682b9e341f64c7a1548827907a20f`.
 
 [Try the Server Actions](../examples/next-hosted-report/README.md#rehearse-a-lost-reply) for a small, non-sensitive snapshot that needs no database, secrets or network during calculation. Your app still needs durable receipt storage. For a paid development trial, [check your own calculation](#check-a-calculation-you-already-have) and use the [current server helper](../examples/next-hosted-report/report.mjs). Get separate approval to upload the code and to [send the reviewed input and spend credit](../examples/next-hosted-report/README.md#show-the-terms-before-approval).
 

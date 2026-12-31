@@ -16,7 +16,7 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 For a new job, open [Try](https://primitivesystems.dev/try) with first-party cookies enabled. Under **Private trial / Remote**, leave **Synthetic rows** at 200. With approval to use one shared trial slot, choose **Run worker crash** once. Keep the tab open and note the run ID privately. The separate **Browser fixture** can show `one_confirmed` before you start a job.
 
-When your run succeeds, [save both files](#save-both-files). If the reply goes missing, check the same request below. If the trial is full, stop submitting jobs.
+When your run succeeds, [save both files](#save-both-files). If the reply goes missing, check the same request below. If the trial is full, stop submitting jobs. [Finish the calculation with local rows](#what-if-the-free-trial-returns-http-429).
 
 ## Keep the CSV or recover a lost reply
 
@@ -71,7 +71,7 @@ Older clients may print less detail. If a check is missing, leave it unconfirmed
 
 ## Try the export without cloning the repo
 
-**Already tried the export?** [Check that attempt first](#keep-the-csv-or-recover-a-lost-reply). To test only the SQLite retry, stop after the first command.
+**Already tried the export?** [Check that attempt first](#keep-the-csv-or-recover-a-lost-reply). For an HTTP 429, stop submitting. [Make a separate local copy of the same 200 rows](#export-200-rows-offline) if you still need them.
 
 **Trying your own report?** The CLI’s free sample uses 200 synthetic rows.
 It can’t run your code or pick up the local November export. [Check your
@@ -79,15 +79,32 @@ function locally](#check-your-report-without-a-hosted-job) and skip the trial.
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start in an empty private folder.
 
-**Check locally first.** Skip this if you just ran it. npm can download [first-worker 0.67.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.67.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
+### Export 200 rows offline
+
+With permission to install, run this command. Add `--offline` just after `npx` to use only npm’s cache.
+To keep the CSV, get permission to write a new file first. On macOS or Linux with local hard links,
+append `--save-csv local-200.csv`. Use a different name from your hosted download.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.80.0 --local-sample
+```
+
+The first worker saves the CSV and exits with 42. The retry exits with 0.
+Check for exit code 0 from the CLI, `"hosted":false`, `"writes":1` and `"bytes":1593`.
+If you saved the file, check for the save confirmation too. The last line is `200,2000`.
+This proves a local SQLite retry. It can’t establish whether the hosted service received a request.
+
+**Want both retry policies?** Skip this if you just ran it. npm can download [first-worker 0.80.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.80.0). To use only the cache, add `--offline` after `npx`. `ENOTCACHED` means npm needs a download. This check never contacts Primitive.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
 
-**Then get the owner's explicit approval** for one real job on shared capacity. If you want the CSV, get approval to save a file too. The next command starts the job without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
+### Start a new hosted trial
+
+**Get the owner's explicit approval** for one real job on shared capacity. If you want the CSV, get approval to save a file too. The next command starts the job without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
 
 Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). The client opens a trial with `{}` and submits `{"input":{"rows":200}}` under a random request key. It sends that submission twice on purpose to check that both receipts name the same run. The hosted worker creates the CSV. The sample sends no project files, project credentials or local export. The client rejects redirects.
 
@@ -95,17 +112,17 @@ Choose one client. Turn off automatic retries in your script, CI or agent. Appro
 
 **Want the CSV?** Append `--save-csv report.csv` to the command below. Otherwise you get only the receipt. You can’t download the CSV after cleanup.
 
-Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.67.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
+Saving requires macOS or Linux with local hard links. Use a new `.csv` filename without a path, up to 128 characters. Start with an ASCII letter or digit and use only ASCII letters, digits, `.`, `-` and `_`. Version 0.80.0 checks the name and tests a hard link before opening the trial. With 0.33.0 the first link attempt comes after cleanup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.67.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --run-free-sample
 ```
 
 **`No request was sent.`** The CLI stopped before contacting Primitive on this attempt. For a save error, check the filename and folder. [Any earlier attempt still needs its own check](#keep-the-csv-or-recover-a-lost-reply).
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.67.0.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). These timings don’t cover 0.80.0.
 
 If the JSON includes `"backend": "fixture"`, report a simulation only. A fixture can also return all the fields below.
 
@@ -364,7 +381,7 @@ Stop submitting jobs. With a usable trial token, the client requests deletion. I
 
 Need the 200 rows to finish your calculation? Open the [local export](https://primitivesystemsdev.github.io/examples/retry/#sample), select **Use synthetic totals**, then **Download local CSV**. The page builds `sample-200.csv` on your device. Keep it separate from any hosted download. Matching rows can’t confirm a hosted write.
 
-If you came from npm, use the [offline check](#try-the-export-without-cloning-the-repo). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
+If you came from npm, [run the 200-row export offline](#export-200-rows-offline). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
 
 ```sh
 node examples/check.mjs

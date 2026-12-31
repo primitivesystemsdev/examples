@@ -122,7 +122,15 @@ If the check fails, look for a nested install beside the helper. It can override
 
 New to Primitive? [Sign up](https://primitivesystems.dev/signup), verify your email and [create a project](https://primitivesystems.dev/docs). Choose **development**. Check workspace credit and code deployment access before uploading.
 
-If you still need a CLI 0.2.0 validation and offline preview, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally) or the build step for [longer jobs](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Keep the same shell and stage. Switch that shell to Node 24.24+ on 24.x for the CLI, even if your app uses Node 26.
+Already have a matching validation and offline preview for this stage? Skip to saving the local answer.
+
+Otherwise, stay in the shell with your original `scratch` and `stage`. Use CLI 0.2.0 on Node 24.24+ on 24.x even if your app runs Node 26. Read `job` in the successful local comparison and `timeoutSeconds` in the matching `jobs/<job>.json`. Run only the build block in the linked guide. Leave the staged files unchanged.
+
+- For [the named report](report.test.mjs), replace `jobs/measure.ts` with `jobs/latency-audit.ts` in both `validate` and `deploy --dry-run`. For another job, use its own entry file in both places.
+- At 30 seconds, use the [30-second build](../first-worker-package/README.md#check-a-30-second-job-locally). Leave out `--timeout-seconds`.
+- At 31 to 120 seconds, use the [longer build](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). Match the manifest in `--check-preview`. For 60 seconds, replace `--timeout-seconds 120` with `--timeout-seconds 60`. Set `--max-credit-micro-usd` to your own limit.
+
+Stop if either preview fails or the checker reports a mismatch.
 
 [Save the local answer](../bring-a-job/TERMINAL.md#save-the-answer) with `trial=''`, your original `local_id`, `input_file` and your credit limit. Keep the exact input bytes, even for a list. Check the job, timeout, estimate and destination. Deploy **only with upload and activation approval**. Follow [Review one run](../bring-a-job/TERMINAL.md#review-one-run) through the receipt and hash checks, then return here. Never submit from the terminal alongside this app.
 

@@ -112,6 +112,8 @@ test("check-module checks this worker's pinned export without calling it or open
 test("check-module fails before saving for an alias, missing export or early exit", t => {
   for (const [source, message] of [
     [`export { quote } from "@/pricing/${canary}"`, /tsconfig paths/],
+    [`throw Object.assign(new Error("${canary}"), { code: "ERR_MODULE_NOT_FOUND" })`, /If you import a workspace package/],
+    [`throw Object.defineProperty(new Error(), "code", { get() { console.error("${canary}"); } })`, /could not load/],
     ["export const other = 1", /must be a function/],
     ["process.exit(0)", /exited before/],
   ]) {
@@ -411,6 +413,44 @@ test("the app resolves its own imports only when work starts", (t) => {
   writeFileSync(join(app, "src", "dependency.mjs"), "export const buildReport = () => 42;");
   printed(job(app, ["work-next"]), { status: "succeeded" });
   assert.equal(passed(job(app, ["result", "demo-1"])).stdout, "42\n");
+});
+
+test("a workspace build can be restored for the original saved request", (t) => {
+  const { root, app, entry } = makeApp(t);
+  const pricing = join(root, "pricing");
+  const modules = join(root, "node_modules");
+  mkdirSync(pricing);
+  mkdirSync(modules);
+  symlinkSync(pricing, join(modules, "pricing"), windows ? "junction" : "dir");
+  writeFileSync(join(pricing, "package.json"), JSON.stringify({
+    name: "pricing", type: "module", exports: "./dist/" + canary + ".js",
+  }));
+  writeFileSync(entry, 'import { net } from "pricing"; export const buildReport = (n: number) => net(n);');
+  const trial = () => run(app, [
+    command, "--try-function", "./src/report.ts#buildReport", "--run-trusted",
+  ], { input: "2000" });
+  const hint = /workspace package.*link.*exports/;
+  rejectedPreview(trial(), hint);
+  passed(init(app));
+  rejectedPreview(job(app, ["check-module"]), hint);
+  assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+
+  // A worker host can also lose a build after the app has saved a request.
+  const input = "2000";
+  passed(job(app, ["request", "demo-1"], input));
+  const work = () => job(app, ["work-checked", "demo-1"], input);
+  const missing = work();
+  failed(missing);
+  assert.match(missing.stderr, hint);
+  assert.doesNotMatch(missing.stderr, /--init/);
+  assertPending(app);
+
+  mkdirSync(join(pricing, "dist"));
+  writeFileSync(join(pricing, "dist", canary + ".js"), "export const net = n => n * 0.85;");
+  printed(job(app, ["check-module"]), { status: "loaded" });
+  printed(work(), { status: "succeeded" });
+  assert.equal(passed(job(app, ["result-checked", "demo-1"], input)).stdout, "1700\n");
+  printed(trial(), { result: 1700 });
 });
 
 test("init refuses a workspace redirect", (t) => {

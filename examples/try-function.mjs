@@ -6,7 +6,7 @@ import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { checkSampleInput } from "./check-job-input.mjs";
-import { describeJob, moduleHint } from "./function-worker.mjs";
+import { describeJob, moduleHint, workspaceHint } from "./function-worker.mjs";
 
 const execute = promisify(execFile);
 const limit = 262144;
@@ -37,11 +37,13 @@ function pickupHint({ code, stdout, stderr }, spec) {
   if (stderr.endsWith("The selected export must be a function." + end)) {
     return "Check the export name after #. It must select a function. Review any changes before running again.";
   }
-  if (stderr.endsWith("Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying." +
-      moduleHint(spec) + end)) {
+  const reason = "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying.";
+  const workspace = stderr.endsWith(reason + workspaceHint + end);
+  if (workspace || stderr.endsWith(reason + moduleHint(spec) + end)) {
+    const hint = workspace ? workspaceHint :
+      ' Under "type": "commonjs", use .mts for ESM TypeScript helpers and the entry.';
     return "Node could not load the entry or an import. Check top-level code and use explicit file extensions. " +
-      'Node ignores tsconfig aliases. Under "type": "commonjs", use .mts for ESM TypeScript helpers and the entry. ' +
-      "Review any changes before running again.";
+      "Node ignores tsconfig aliases." + hint + " Review any changes before running again.";
   }
 }
 

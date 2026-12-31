@@ -37,7 +37,64 @@ function load(root, path, json = false) {
   }
 }
 
-export function review([records, workspaceId, projectId, stage, ...extra], now = Date.now()) {
+function checkBuild(record, operation, now) {
+  const retry = operation === "validate" ? "Repeat offline validation." : "Create a fresh deploy preview.";
+  check(record?.schemaVersion === 1 && record.operation === operation && record.status === "preview" &&
+    record.mode === "offline" && record.backend === "local-process" &&
+    record.entry === "jobs/latency.ts" && record.name === "latency", retry);
+  check(record.timeoutSeconds === 30 && record.maxAttempts === 2 && record.reservedSeconds === 180 &&
+    record.priceRevision === "usage-usd-1" && record.maxCreditMicroUsd === 18000 &&
+    record.maxIncrementalMicroUsd === 0, "Check the latency limits and reservation. " + retry);
+  check(Array.isArray(record.files) && record.files.length === files.length, "Check the four source files. " + retry);
+  check(timestamp(record.observedAt) <= now, "Check the CLI timestamp and local clock. " + retry);
+  check(Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= 10485760 &&
+    ["digest", "bodyHash"].every(key => matches(/^[a-f0-9]{64}$/, record[key])), retry);
+}
+
+// Match the same ESM entry that hosted-report.mjs reads after deployment.
+function appSdk() {
+  try {
+    return readFileSync(new URL(import.meta.resolve("@primitivesystemsdev/sdk")));
+  } catch {
+    throw new ReviewError("Install the example SDK beside hosted-report.mjs before comparing builds.");
+  }
+}
+
+function checkSources(stage, ...records) {
+  return files.map(path => {
+    const data = load(stage, path);
+    const digest = hash("sha256", data);
+    if (path.startsWith("jobs/")) {
+      check(load(import.meta.dirname, "src/" + path.slice(5)).equals(data), "Restage the reviewed " + path + ".");
+    } else {
+      check(appSdk().equals(data), "The app SDK differs from the staged index.mjs. Use the same SDK in both places and revalidate.");
+    }
+    for (const record of records) {
+      const item = record.files.find(entry => entry?.file === path);
+      check(item?.bytes === data.length && item.digest === digest, "Recheck " + path + " and repeat validation.");
+    }
+    return `${path}  ${data.length} bytes  ${digest}`;
+  });
+}
+
+function checkLocal(stage, now) {
+  const local = load(stage, "local.json", true);
+  checkBuild(local, "validate", now);
+  const inventory = checkSources(stage, local);
+  return `Offline validation only. Destination unchecked. No approval to upload or run.
+Job          latency, 30 seconds, up to 2 attempts
+Estimate     180 seconds reserved, up to 18000 micro-USD ($0.018) at the validation rate
+Build inputs (path, bytes, SHA-256)
+${inventory.join("\n")}
+Stop here or review the development project and deploy preview separately.`;
+}
+
+export function review(args, now = Date.now()) {
+  if (args[0] === "--local") {
+    check(args.length === 2 && args[1], "Use node review-upload.mjs --local STAGE_DIRECTORY");
+    return checkLocal(args[1], now);
+  }
+  const [records, workspaceId, projectId, stage, ...extra] = args;
   check(records && stage && !extra.length && matches(/^ws_[a-f0-9]{32}$/, workspaceId) &&
     matches(/^prj_[a-f0-9]{32}$/, projectId),
     "Use node review-upload.mjs RECORDS_DIRECTORY WORKSPACE_ID PROJECT_ID STAGE_DIRECTORY");
@@ -45,17 +102,8 @@ export function review([records, workspaceId, projectId, stage, ...extra], now =
   const plan = load(records, "preview.json", true);
   const doctor = load(records, "doctor.json", true);
 
-  for (const [record, operation] of [[local, "validate"], [plan, "deploy"]]) {
-    const retry = operation === "validate" ? "Repeat offline validation." : "Create a fresh deploy preview.";
-    check(record?.schemaVersion === 1 && record.operation === operation && record.status === "preview" &&
-      record.mode === "offline" && record.backend === "local-process" &&
-      record.entry === "jobs/latency.ts" && record.name === "latency", retry);
-    check(record.timeoutSeconds === 30 && record.maxAttempts === 2 && record.reservedSeconds === 180 &&
-      record.priceRevision === "usage-usd-1" && record.maxCreditMicroUsd === 18000 &&
-      record.maxIncrementalMicroUsd === 0, "Check the latency limits and reservation. " + retry);
-    check(Array.isArray(record.files) && record.files.length === files.length, "Check the four source files. " + retry);
-    check(timestamp(record.observedAt) <= now, "Check the CLI timestamp and local clock. " + retry);
-  }
+  checkBuild(local, "validate", now);
+  checkBuild(plan, "deploy", now);
   const target = { baseUrl: host, projectId, environment: "development" };
   for (const [key, value] of Object.entries(target)) {
     check(plan.target?.[key] === value && doctor?.[key] === value &&
@@ -78,21 +126,9 @@ export function review([records, workspaceId, projectId, stage, ...extra], now =
   check(timestamp(doctor.observedAt) <= now && (doctor.expiresAt === null || timestamp(doctor.expiresAt) > now),
     "Check the clock and rerun doctor --connect with a valid grant.");
 
-  check(Number.isSafeInteger(plan.bytes) && plan.bytes > 0 && plan.bytes <= 10485760 && plan.bytes === local.bytes &&
-    ["digest", "bodyHash"].every(key => matches(/^[a-f0-9]{64}$/, plan[key]) && plan[key] === local[key]),
+  check(plan.bytes === local.bytes && plan.digest === local.digest && plan.bodyHash === local.bodyHash,
     "Bundle size, digest or request body differs. Rebuild and validate the same stage.");
-  const inventory = files.map(path => {
-    const data = load(stage, path);
-    const digest = hash("sha256", data);
-    if (path.startsWith("jobs/")) {
-      check(load(import.meta.dirname, "src/" + path.slice(5)).equals(data), "Restage the reviewed " + path + ".");
-    }
-    for (const record of [local, plan]) {
-      const item = record.files.find(entry => entry?.file === path);
-      check(item?.bytes === data.length && item.digest === digest, "Recheck " + path + " and repeat both previews.");
-    }
-    return `${path}  ${data.length} bytes  ${digest}`;
-  });
+  const inventory = checkSources(stage, local, plan);
 
   return `Local build and staged files match. No upload made.
 Development  ${host}  ${workspaceId}  ${projectId}

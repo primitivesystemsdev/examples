@@ -6,6 +6,8 @@ Save the **account and revision** in the link before you submit. In this example
 
 **App and worker on different hosts?** [Save the request and PDF in PostgreSQL](../shared/README.md) for up to 16 pages. On one host, the local queue below handles up to 50.
 
+**Already sent this revision to Primitive?** [Use the saved run to serve the PDF](../hosted.md#read-a-saved-render-from-postgresql). The read-only route keeps the original revision and checks current access before it returns the file.
+
 ## Try it without a database server
 
 Use a fresh checkout of the [examples repository](https://github.com/primitivesystemsdev/examples) on a private, writable disk. From its root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, run the route tests. These need no installation.

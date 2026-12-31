@@ -4,23 +4,25 @@ For a first worker, run a stock forecast on your machine and use n8n’s built-i
 
 ## Turn a local stock forecast into a CSV
 
+**Lost a reply?** [Check the original forecast](#check-the-original-forecast) before setup or another request.
+
 How often would 350 units run out compared with 400? Try both with the same 10,000 simulated months. You don’t need an API key or a community node. The queue stays local. The workflow contains the completion status and three counts, which n8n can retain in execution history.
 
-On GitHub, choose **Download raw file** for [local-inventory.mjs](local-inventory.mjs) and [inventory-summary.json](inventory-summary.json). Save both originals in an empty private folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. In that folder, create the worker.
+On GitHub, choose **Download raw file** for [local-inventory.mjs](local-inventory.mjs) and [inventory-summary.json](inventory-summary.json). Save both originals in an empty private folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. With permission to download the package, create the worker in that folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --forecast
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --forecast
 ```
 
-Stop if setup fails. Review the helper, template and the generated `forecast-worker/` files, especially `forecast.ts`, `sample.json` and `first-job/job.json`. Run the 350-unit forecast on one private disk.
+Stop if setup fails. Skip the printed `demo-1` commands. Review the helper, template and the generated `forecast-worker/` files, especially `forecast.ts`, `sample.json` and `first-job/job.json`. Keep this folder on one private, persistent disk. Continue only if you trust the forecast code. Run these commands from the same folder, outside `forecast-worker/`.
 
 ```sh
 node forecast-worker/first-job/worker.mjs request stock-1 < forecast-worker/sample.json &&
-node forecast-worker/first-job/worker.mjs work-next --id stock-1 &&
+node forecast-worker/first-job/worker.mjs work-checked stock-1 < forecast-worker/sample.json &&
 node local-inventory.mjs stock-1 --init < forecast-worker/sample.json
 ```
 
-The helper checks the saved request against the original input bytes and job definition. It creates **inventory-local.json** beside the helper, with five built-in nodes and a manual trigger.
+The helper checks the saved request against the original input bytes and job definition. Expect `{"status":"succeeded","output":{"trials":10000,"stockouts":623,"totalShortfall":9774}}`. With `--init`, it creates **inventory-local.json** beside the helper. All five nodes are built in, including the manual trigger.
 
 In a blank n8n workflow, select [Import JSON](https://docs.n8n.io/build/manage-workflows/export-and-import) or **Import from File** and choose **inventory-local.json**. Click **Execute workflow**, open **Download inventory CSV** and download `data` under **Binary**. Expect a row marked `local` with 623 stockouts (6.23%) and 9,774 missing units.
 
@@ -29,13 +31,25 @@ Try 400 units with the same simulated demand. Keep the first input unchanged.
 ```sh
 (set -C; printf '%s\n' '{"seed":2026,"stock":400,"trials":10000}' > stock-2.json) &&
 node forecast-worker/first-job/worker.mjs request stock-2 < stock-2.json &&
-node forecast-worker/first-job/worker.mjs work-next --id stock-2 &&
+node forecast-worker/first-job/worker.mjs work-checked stock-2 < stock-2.json &&
 node local-inventory.mjs stock-2 < stock-2.json
 ```
 
 After a successful check, open **Paste local forecast**. Replace the entire JSON with the helper’s last line (the one containing `output`). Run again for 17 stockouts (0.17%) and 130 missing units. The workflow keeps the previous forecast until you replace it. If the check fails, stop before exporting a stale row.
 
-To resume after a lost reply, rerun just the helper with the same ID and original bytes. It never submits work. It stops on pending, unknown or mismatched requests. Use `--init` only to create the import file once.
+### Check the original forecast
+
+Return to the original folder. Don’t repeat setup or `request`. Keep an older worker with its own queue. After the command stops, check only the ID you used, with its original input. For 350 units, run this read-only check.
+
+```sh
+node forecast-worker/first-job/worker.mjs confirm stock-1 < forecast-worker/sample.json
+```
+
+For 400 units, use `node forecast-worker/first-job/worker.mjs confirm stock-2 < stock-2.json` instead.
+
+- Matching ID and `pending` with no other worker running? Run only the matching `work-checked` line above without the trailing `&&`, then check again.
+- Matching ID and `succeeded`? Run only the matching `local-inventory.mjs` line. Use `--init` only if you still need to create `inventory-local.json`. Otherwise omit it to print the row.
+- On `conflict` (even at exit 0), a different ID, an error or any other reply, stop. Check the original folder, input bytes and job definition before exporting anything.
 
 ## Build and test without a key
 

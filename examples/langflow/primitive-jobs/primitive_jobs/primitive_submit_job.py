@@ -81,7 +81,11 @@ class PrimitiveSubmitJobComponent(Component):
                 and job.get("activeVersionId") == self.version_id
                 for job in jobs
             ):
-                msg = "Check the active job version before submitting."
+                msg = (
+                    "The reviewed version is not active for this job. Stop. "
+                    "Check Runs in the original project for an earlier request. "
+                    "Verify the active version before giving fresh approval. Never submit to check status."
+                )
                 raise PrimitiveError(msg)
             run = await request(api, f"jobs/{self.job_name}/runs", payload=payload, key=self.request_key)
         validate_run(run, self.job_name, self.version_id)

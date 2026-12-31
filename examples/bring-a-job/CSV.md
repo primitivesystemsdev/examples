@@ -94,5 +94,6 @@ Expect `matchesSavedResult: true` and `inlineBytes: 63762` for this sample. Stop
 The free CSV trial runs a preset. Your own code needs a development project and workspace credit.
 
 1. With approval to download build tools, keep `scratch` and `stage` set and [preview this job and check the estimate](../first-worker-package/README.md#check-a-30-second-job-locally). A match grants no spending approval.
-2. Get separate permission for deployment and for [one hosted comparison](TERMINAL.md#start-with-the-local-match). In the terminal guide use `local_id=balances-26`, the same `sample.json` and the 30-second settings.
-3. After a lost submission reply, [read the original records](TERMINAL.md#read-the-original-records) instead of resubmitting.
+2. **Using Next.js Server Actions?** [Continue in the app guide](../next-hosted-report/README.md#prepare-your-report-once) with this stage and the original shell. Skip terminal submission.
+3. **Terminal only.** Get separate permission for deployment and for [one hosted comparison](TERMINAL.md#start-with-the-local-match). In the terminal guide use `local_id=balances-26`, the same `sample.json` and the 30-second settings.
+4. After a lost terminal submission reply, [read the original records](TERMINAL.md#read-the-original-records) instead of resubmitting.

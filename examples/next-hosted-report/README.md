@@ -134,7 +134,9 @@ Otherwise, stay in the shell with your original `scratch` and `stage`. Use CLI 0
 
 Stop if either preview fails or the checker reports a mismatch.
 
-[Save the local answer](../bring-a-job/TERMINAL.md#save-the-answer) with `trial=''`, your original `local_id`, `input_file` and your credit limit. Keep the exact input bytes, even for a list. Check the job, timeout, estimate and destination. Deploy **only with upload and activation approval**. Follow [Review one run](../bring-a-job/TERMINAL.md#review-one-run) through the receipt and hash checks, then return here. Never submit from the terminal alongside this app.
+**Started with the [November CSV](../bring-a-job/CSV.md#save-one-local-answer)?** Stay in the Next.js app root after checking the SDK. The worker and `sample.json` are still in the private `balance-trial` folder. In the [Save the answer](../bring-a-job/TERMINAL.md#save-the-answer) setup block, replace `app=$(pwd -P)` with `app="${scratch:?}"` and use `local_id=balances-26`. Keep `trial=''`. Leave the queue outside your app.
+
+For every Next.js trial, [save the local answer](../bring-a-job/TERMINAL.md#save-the-answer) with `trial=''`, your original `local_id`, `input_file` and your credit limit. Keep the exact input bytes, even for a list. Check the job, timeout, estimate and destination. Deploy **only with upload and activation approval**. Follow [Review one run](../bring-a-job/TERMINAL.md#review-one-run) through the receipt and hash checks, then return here. Never submit from the terminal alongside this app.
 
 Apply [schema.sql](schema.sql) once in a private staging database. Use your existing `pg` pool on the primary. Give both roles SELECT on `report_trials`, the operator INSERT and the app UPDATE on the `receipt` column only. Commit each statement before returning. Never wrap an action in a transaction.
 

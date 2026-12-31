@@ -4,6 +4,8 @@ A report worker can finish writing a PDF and stop before it gets the receipt. Th
 
 Use one immutable snapshot, keep the page order fixed and leave automatic creation and modification dates out of the document. If the report needs a date, use the approved date from the snapshot.
 
+**Generating one PDF per account?** [Resume a batch of 200 statements](batch/README.md) after writing the first 73. Use a fresh checkout for that example. The older sparse download below contains the single report.
+
 ## Get just the statement example
 
 Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker). Otherwise, start in an empty folder or beside your app. Use Bash or Zsh and Git with sparse checkout support (tested with Git 2.50.1 and 2.54.0). This downloads [one reviewed revision](https://github.com/primitivesystemsdev/examples/tree/dbf803471e25886af01fd79d1c69627af1eeb479/examples/statement-pdf) into a new private folder and verifies each file without running the project.

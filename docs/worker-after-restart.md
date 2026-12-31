@@ -2,6 +2,8 @@
 
 Save a stock forecast in one terminal, lose the reply and finish the same job from another. The forecast simulates 10,000 months of demand against 350 units. The worker keeps requests and results in a local SQLite file.
 
+Using `@farm.js/jobs`? [Run a Farm.js task from a second process](../examples/farm-jobs/README.md). It saves a statement in a private PGlite database and checks the same request after you close the app.
+
 Use macOS or Linux, Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check `node --version` and `npm --version` first. You need no checkout or account. npm downloads the CLI on first use.
 
 **Already sent the request in this 0.21.0 demo?** Go to [step 3](#3-check-the-save-from-a-new-terminal) with the original folder on the same disk. Another queue can have the same ID and input.

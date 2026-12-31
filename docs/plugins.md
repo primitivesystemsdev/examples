@@ -1459,14 +1459,19 @@ From a trusted project, check `claude plugin list --json` first. If either `work
 
 ### Use Build with Claude
 
-[Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.15`. With permission, run these in Claude Code. Skip the first line if the marketplace is present.
+[Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.25`. With permission, run these in Claude Code. Skip the first line if the marketplace is present.
 
 ```text
 /plugin marketplace add davepoon/buildwithclaude
 /plugin install worker-quickstart@buildwithclaude
 ```
 
-Continue only if `claude plugin list --json` shows `worker-quickstart@buildwithclaude` 1.0.15 enabled here. Skip the other catalog. The [pinned Node restart exercise](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) uses first-worker 0.47.0. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Check `claude plugin list --json` for `worker-quickstart@buildwithclaude` enabled here. Skip the other catalog. Use the exercise for your installed version.
+
+- [1.0.25](https://github.com/primitivesystemsdev/examples/blob/08a0c1c8ed95be9e78df7c4d4ab4575988da4610/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) uses first-worker 0.59.0.
+- [1.0.15](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) uses first-worker 0.47.0.
+
+Stop if neither matches. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```text
 /worker-quickstart:add-background-job Follow “Try a restart in Node” with npm. Leave my app untouched. Ask before downloads, writes or execution. Use a new private folder outside the app and show me the output of pwd -P there. Skip the printed preview and request example. After review and approval, save the sample as demo-1 once. Stop at one pending, zero completed.
@@ -1489,7 +1494,7 @@ node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-wor
 
 Expect `{"count":2,"total":1550}` followed by the original 250-cent result. For your own amounts, use `node ./invoice-worker/first-job/worker.mjs preview < amounts.json` with a separate local file containing a nonempty JSON array of whole, nonnegative cents. Keep private data out of chat and shell history.
 
-**Using the older Build with Claude plugin in Next.js?** Its 0.47.0 setup rejects paths like `'./app/(reports)/[id]/report.mts#buildReport'` even when quoted. Keep any existing worker and [check its request](first-worker.md#did-my-request-save). For a new function, [try the 0.69.0 example](../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) in the app package. Ask separately before [persistent setup](../skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function).
+**Next.js?** Both 0.59.0 and 0.47.0 reject paths like `'./app/(reports)/[id]/report.mts#buildReport'` even when quoted. Keep any existing worker and [check its request](first-worker.md#did-my-request-save). For a new function, [try the 0.69.0 example](../skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue) in the app package. Ask separately before [persistent setup](../skills/first-node-csv-worker/SKILL.md#use-an-existing-typescript-or-javascript-function).
 
 ### Use the Primitive Tools catalog
 

@@ -200,19 +200,24 @@ function statementPrompt(facts, path, reason) {
 }
 
 // The planner gets the seven labels and a fixed selector, never the function itself.
-function functionPrompt(facts) {
+function functionPrompt(facts, path) {
+  // Worker Planner 1.9.0 lists the selector but omits the local checklist.
+  const local = path === "local_worker";
   return [
-    "Help me check my own TypeScript function with the Worker Planner 1.9.0 connection I already have. Do not read files, run commands, install anything or start jobs.",
+    `Help me check my own TypeScript function with the Worker Planner ${local ? "1.10.0" : "1.9.0 or 1.10.0"} connection I already have. Do not read files, run commands, install anything or start jobs.`,
     "First, ask whether this report may already have been saved, approved or submitted. If so, or if I am unsure, stop before any call. " +
       "Have me check the original request or receipt read-only as its owner. Never submit again to find out.",
     "For new work, check that the input schema of choose_worker_placement lists typescript_function under exampleFor. " +
       "If the tool or value is missing, make no call. Point me to the source example below and stop.",
-    "If it is listed, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.",
+    local && "Also confirm from the connection details that the planner is version 1.10.0. Do not infer this from the schema. Older versions can list typescript_function without supporting a shared private disk. " +
+      "If the version is different, missing or uncertain, make no call. Point me to the source example below and stop.",
+    `${local ? "If both checks pass" : "If it is listed"}, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.`,
     JSON.stringify({ ...facts, exampleFor: "typescript_function" }),
-    "Expect compare_hosted. Show path, then example.existingJob, then the remaining steps. If path differs or example is missing, say so and stop without a second call.",
+    `Expect ${path}. Show path, then example.existingJob, then the remaining steps. If path differs or example is missing, say so and stop without a second call.`,
+    local && "If any check fails, do not change my answers or switch to a hosted option.",
     "Do not run any returned command. Stop and wait for my separate decision before any download, file read or run.",
     `Source example\n${element("function-source").href}`,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 const copyTargets = [
@@ -321,8 +326,11 @@ function refresh() {
   element("input-command").textContent = compare ? inputCommand : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
-  element("function-check").hidden = !compare;
-  element("function-prompt").textContent = compare ? functionPrompt(facts) : "";
+  // A local placement accepts any job, but the checklist has the same limits as a hosted one.
+  const checklist = compare || (path === "local_worker" && facts.calculation === "standalone_typescript" &&
+    facts.jobSize === "small" && facts.data === "non_sensitive");
+  element("function-check").hidden = !checklist;
+  element("function-prompt").textContent = checklist ? functionPrompt(facts, path) : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;

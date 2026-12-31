@@ -786,6 +786,7 @@ test("the function checklist starts hidden, puts recovery first and adds no setu
   assert.ok(!positions.includes(-1));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.match(details, /Never submit again.*id="function-prompt" tabindex="0".*Expect <code>compare_hosted<\/code>.*example\.existingJob.*decide separately/s);
+  assert.match(details, /share a private disk, it must be version 1\.10\.0\. Without a shared disk, either 1\.9\.0 or 1\.10\.0 works\..*<code>local_worker<\/code> with one.*can’t confirm version 1\.10\.0, make no call.*Don’t change the disk answer/s);
   assert.doesNotMatch(details, /npx|npm|--init|<input|<textarea/);
   assert.match(details, /<button id="copy-function" type="button">Copy TypeScript prompt<\/button>/);
   assert.match(details, /id="function-status" role="status"/);
@@ -802,47 +803,99 @@ test("the function prompt appears only for an eligible report and clears on ever
     assert.equal(page.element("function-check").hidden, true, label);
     assert.equal(text("function-prompt"), "", label);
   };
-  const expectShown = label => {
+  const expectShown = (label, path) => {
     assert.equal(page.element("function-check").hidden, false, label);
     const calls = text("function-prompt").split("\n").filter(line => line.startsWith("{"));
     assert.equal(calls.length, 1, label);
     const { exampleFor, ...facts } = JSON.parse(calls[0]);
     assert.equal(exampleFor, "typescript_function", label);
-    assert.deepEqual(facts, LAMBDA_FACTS, label);
+    assert.deepEqual(facts, { ...LAMBDA_FACTS, sharedPrivateDisk: path === "local_worker" }, label);
     assert.deepEqual(facts, JSON.parse(text("prompt").split("\n\n")[1]), label);
+    assert.ok(text("function-prompt").includes(`Expect ${path}.`), label);
   };
 
   expectPage(page, "report", "local_worker");
-  expectCleared("initial");
-  page.select("sharedPrivateDisk", "false");
-  expectPage(page, "custom", "compare_hosted");
-  expectShown("eligible");
-  const eligible = text("function-prompt");
-
-  // One changed fact is enough to rule out the checklist.
-  for (const [field, value, path] of [
-    ["calculation", "other", "database_queue"],
-    ["jobSize", "unknown", "database_queue"],
-    ["data", "sensitive", "database_queue"],
-    ["sharedPrivateDisk", "true", "local_worker"],
-    ["existingQueueMeetsDeadline", "true", "existing_queue"],
-    ["mayRunInRequest", "true", "inline"],
-    ["mayRunInBrowser", "true", "browser"],
+  expectShown("initial", "local_worker");
+  for (const [disk, eligiblePath, otherwise] of [
+    ["false", "compare_hosted", "database_queue"],
+    ["true", "local_worker", "local_worker"],
   ]) {
-    page.select(field, value);
-    expectPage(page, "custom", path);
-    expectCleared(field);
-    page.select(field, String(LAMBDA_FACTS[field]));
-    expectPage(page, "custom", "compare_hosted");
-    expectShown(field);
-    assert.equal(text("function-prompt"), eligible, field);
+    page.select("sharedPrivateDisk", disk);
+    expectPage(page, "custom", eligiblePath);
+    expectShown("eligible", eligiblePath);
+    const eligible = text("function-prompt");
+
+    // One changed fact is enough to rule out the checklist.
+    for (const [field, value, path] of [
+      ["calculation", "other", otherwise],
+      ["jobSize", "large", otherwise],
+      ["jobSize", "unknown", otherwise],
+      ["data", "sensitive", otherwise],
+      ["data", "unknown", otherwise],
+      ["existingQueueMeetsDeadline", "true", "existing_queue"],
+      ["mayRunInRequest", "true", "inline"],
+      ["mayRunInBrowser", "true", "browser"],
+    ]) {
+      const label = `${eligiblePath} ${field} ${value}`;
+      page.select(field, value);
+      expectPage(page, "custom", path);
+      expectCleared(label);
+      page.select(field, String(LAMBDA_FACTS[field]));
+      expectPage(page, "custom", eligiblePath);
+      expectShown(label, eligiblePath);
+      assert.equal(text("function-prompt"), eligible, label);
+    }
   }
 
-  // Lambda has the same facts but its own steps.
-  page.goTo("#lambda");
-  expectCleared("lambda");
-  page.goTo("#stateless");
-  expectShown("stateless");
+  // Lambda and the statement have their own steps. A working queue needs no new worker.
+  for (const preset of ["lambda", "statement", "queue"]) {
+    page.goTo(`#${preset}`);
+    expectCleared(preset);
+    page.goTo("#stateless");
+    expectShown("stateless", "compare_hosted");
+    page.goTo(`#${preset}`);
+    expectCleared(preset);
+    page.goTo("#report");
+    expectShown("report", "local_worker");
+  }
+});
+
+test("a TypeScript prompt copied for one placement never passes for the other", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const status = page.element("function-status");
+  const prompt = () => page.element("function-prompt").textContent;
+  const click = () => page.element("copy-function").dispatchEvent(new Event("click"));
+  const settle = async index => {
+    clipboard.writes[index].resolve();
+    await nextTurn();
+  };
+  const local = prompt();
+  click();
+  page.select("sharedPrivateDisk", "false");
+  await settle(0);
+  assert.equal(clipboard.writes[0].text, local);
+  assert.match(status.textContent, /^Your answers changed during the copy\./);
+
+  click();
+  assert.equal(clipboard.writes[1].text, prompt());
+  assert.notEqual(clipboard.writes[1].text, local);
+  await settle(1);
+  assert.match(status.textContent, /^Prompt copied\./);
+  page.select("sharedPrivateDisk", "true");
+  assert.equal(status.textContent, "");
+  assert.equal(prompt(), local);
+
+  // The placement stays local, but sensitive data rules out the checklist.
+  click();
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "local_worker");
+  await settle(2);
+  assert.equal(status.textContent, "");
+  assert.equal(page.element("copy-function").disabled, true);
+  click();
+  assert.equal(clipboard.writes.length, 3);
+  assert.deepEqual(clipboard.reads, []);
 });
 
 test("copying a TypeScript plan cannot race the general prompt or reuse hidden facts", async t => {
@@ -913,6 +966,9 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [FUNCTION_GUIDE]);
   assert.doesNotMatch(prompt, /npx|npm|--/);
   assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
+  // The hosted check still works with 1.9.0.
+  assert.match(prompt, /Worker Planner 1\.9\.0 or 1\.10\.0 connection I already have/);
+  assert.doesNotMatch(prompt, /local_worker|confirm from the connection details/);
   // The guide shows the same call.
   assert.ok(read("README.md").includes(`\n${call}\n`));
 
@@ -922,6 +978,39 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   clipboard.writes[0].resolve();
   await nextTurn();
   assert.match(page.element("copy-status").textContent, /^Prompt copied\./);
+});
+
+test("the local function prompt needs a confirmed 1.10.0 and never switches to hosted", async (t) => {
+  const page = await openBuiltPage(t, { hash: "#report" });
+  const prompt = page.element("function-prompt").textContent;
+  const call = prompt.split("\n").find(line => line.startsWith("{"));
+  assert.deepEqual(JSON.parse(call), { ...LAMBDA_FACTS, sharedPrivateDisk: true, exampleFor: "typescript_function" });
+  const steps = [
+    "Worker Planner 1.10.0 connection I already have",
+    "Do not read files, run commands, install anything or start jobs",
+    "may already have been saved, approved or submitted",
+    "Never submit again",
+    "lists typescript_function under exampleFor",
+    "If the tool or value is missing, make no call",
+    "the planner is version 1.10.0",
+    "If the version is different, missing or uncertain, make no call",
+    "If both checks pass, call choose_worker_placement once",
+    call,
+    "Expect local_worker",
+    "If path differs or example is missing, say so and stop without a second call",
+    "do not change my answers or switch to a hosted option",
+    "Do not run any returned command",
+    "separate decision",
+    FUNCTION_GUIDE,
+  ].map(text => prompt.indexOf(text));
+  assert.ok(!steps.includes(-1));
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
+  assert.equal(prompt.split("call choose_worker_placement").length, 2);
+  assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [FUNCTION_GUIDE]);
+  assert.doesNotMatch(prompt, /1\.9\.0|compare_hosted|npx|npm|--/);
+  assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
+  assert.ok(read("README.md").includes(`\n${call}\n`));
+  assert.doesNotMatch(page.element("prompt").textContent, /typescript_function|1\.10\.0/);
 });
 
 test("the local comparison follows the stateless choice and keeps both limits together", async (t) => {

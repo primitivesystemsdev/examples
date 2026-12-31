@@ -327,6 +327,13 @@ try {
     assert.equal(trial.path, "compare_hosted");
     assert.match(trial.nextCheck, /^If a submission is uncertain/);
     assert.deepEqual(trial.example, typescriptFunction);
+    const localFacts = { ...forecast, sharedPrivateDisk: true };
+    const localTrial = await plan({ ...localFacts, exampleFor: "typescript_function" });
+    assert.equal(localTrial.path, "local_worker");
+    assert.match(localTrial.nextCheck, /read-only check.*private directory.*separate permission/);
+    assert.deepEqual(localTrial.example, typescriptFunction);
+    assert.equal((await plan(localFacts)).example, undefined);
+    assert.equal((await plan({ ...localFacts, data: "sensitive", exampleFor: "typescript_function" })).example, undefined);
     assert.deepEqual(await plan({ ...queue, exampleFor: "typescript_function" }), existing);
     await dispose();
     assert.equal(tools.size, 0);

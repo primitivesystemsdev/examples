@@ -27,7 +27,7 @@ npm test
 4. The same approval returns submission_unknown. Still only one POST.
 ```
 
-**Approved but no run ID?** Check `await request.status()` before resuming the tool. At step 2 it says `not_sent`. At step 4 it says `submission_unknown`. In the demo, the provider has already received one POST. Stop and check with the provider before trying again.
+**Approved but no run ID?** [Check the saved request](#check-a-saved-request) before resuming the tool. At step 2 it says `not_sent`. At step 4 it says `submission_unknown`. In the demo, the provider has already received one POST. Stop and check with the provider before trying again.
 
 The [recovery guide on Agentic Awesome Skills](https://aaskills.tech/skill/approved-job-receipt/) and the [local skill](../skills/approved-job-receipt/SKILL.md) walk through both cases.
 
@@ -58,17 +58,40 @@ A user approves a forecast on Monday. You deploy a different model on Tuesday. S
 
 [The approval handler](inventory-tools.ts) saves the owner, input, project, environment, inventory version and budget revision together. Before submitting it checks the current server configuration and claims the saved request in one conditional update. [Try the two-turn test](test.ts). It changes the target with a chat open, restarts the app and tries to continue the old approval.
 
-Use one server with a persistent SQLite database and autocommit. Keep the connection out of transactions while the tool runs. Use the client returned by `verifyTarget`, which sets `retries: 0`. The SDK default allows two internal retries. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
+Use one server with a persistent SQLite database and autocommit. Keep the connection out of transactions while the tool runs. For submission, use the client returned by `verifyTarget`, which sets `retries: 0`. The SDK default allows two internal retries. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
 
 1. Authenticate the owner. Prepare one request per deliberate action. Save its UUID with the chat. Use `prepareOnce` for a retryable HTTP route. Plain `prepare` creates a fresh request every time.
 2. In the first `generateText` call, spread `...request.settings()`. Verify that the server got a single approval request for `submitInventory` with the saved input. Save the server-generated messages and approval ID. Call `request.offer(approvalId)` before showing the prompt. Show the exact input, environment, version, retry policy and projected cost. If interrupted, load the same messages and ID.
 3. After checking the signed-in owner, request, approval ID and displayed terms, call `request.decide(approvalId, approved)` with a boolean from that person. A denial is final for the request. An identical choice returns the recorded decision. A conflicting choice throws. Neither call launches a job.
 4. Reload the verified server transcript and read the decision with `request.offer(approvalId)`. Leave `pending` alone. For `approved`, resume with a positive AI SDK `tool-approval-response` and `...request.settings(id, approvalId)`. For `denied`, send a negative response with `...request.settings()`. Never let the model or client supply the transcript or pick a request.
-5. To check the result later, reconstruct `inventoryRequest` for the authenticated owner and saved ID. Call `await request.status()` directly to avoid another model turn. The status tool can also return the same bounded result to a model.
+5. To [check a saved request](#check-a-saved-request), use its UUID and the signed-in owner. If you already have the authorized request open, call `await request.status()` directly.
 
 Keep the decision and request rows together for the full retry window. The SQLite claim checks for a matching yes and marks the attempt in one write. Even a continuation built before the offer must pass that check. If your existing app stores and verifies its own approvals, `request.settings(id)` still works on requests with **no registered offer**. Keep the two flows separate. A missing registration is an error in the managed flow. Always pass both IDs there.
 
 The fixture uses a single chat. A server also needs durable, owner-scoped storage for its messages and a unique mapping from each request to the original approval. Keep those records private and return only the information each user can read. The demo uses a synthetic owner and decision, with no sign-in or budget enforcement.
+
+## Check a saved request
+
+For a known request UUID, skip preparation, approval and deployment checks. In a server handler, authenticate the owner and check access to the original chat. Use the original development workspace and project from trusted server configuration and a separate key scoped to `read` alone.
+
+```ts
+import { DatabaseSync } from 'node:sqlite';
+import { readSavedInventory } from './inventory-tools.ts';
+
+const db = new DatabaseSync(config.databasePath, { readOnly: true });
+try {
+  const status = await readSavedInventory(db, owner, id, {
+    workspaceId: config.workspaceId,
+    projectId: config.projectId,
+    readKey: config.readKey,
+  });
+  // Recheck access before returning status in a private, uncached response.
+} finally {
+  db.close();
+}
+```
+
+Without a receipt the check stays local. Stop on `submission_unknown`. With a run ID it reads the key identity and that run, checking the saved version even after a deployment. If the file or request is missing, return a generic error and locate the original store. Do not create another request. [Try the restart test](verify-target.test.ts) offline with `node --test verify-target.test.ts` after the install above.
 
 ## Check the development deployment
 

@@ -151,6 +151,117 @@ export function prepareOnce(
   }
 }
 
+// Both paths check the stored receipt against the version approved at submission.
+function inventoryReader(
+  db: DatabaseSync,
+  owner: string,
+  id: string,
+  scope: () => Pick<Target, 'project' | 'environment'>,
+  getRun: Jobs['runs']['get'],
+) {
+  // Version and budget are not checked here, so submitted runs stay readable.
+  function read() {
+    const { project, environment } = scope();
+    const row = db
+      .prepare(
+        `SELECT * FROM inventory_bound_requests
+          WHERE id = ? AND owner = ? AND project = ? AND environment = ?`,
+      )
+      .get(id, owner, project, environment);
+    if (!row) throw new Error('Request unavailable');
+    return row;
+  }
+
+  const input = parameters.parse(JSON.parse(String(read().payload)));
+
+  async function status() {
+    const row = read();
+    if (row.attempted === 2) return { state: 'submission_rejected' };
+    if (row.version_mismatch) return { state: 'version_mismatch' };
+    if (!row.run_id)
+      return { state: row.attempted ? 'submission_unknown' : 'not_sent' };
+    try {
+      const run = await getRun(String(row.run_id));
+      if (run.id !== row.run_id || run.job !== 'inventory')
+        return { state: 'read_error' };
+      if (run.versionId !== row.inventory_version)
+        return { state: 'version_mismatch' };
+      if (run.status !== 'succeeded') {
+        const states = [
+          'queued',
+          'starting',
+          'running',
+          'retry_wait',
+          'cancel_requested',
+          'cancelled',
+          'failed',
+          'timed_out',
+        ];
+        return {
+          state: states.includes(run.status) ? run.status : 'read_error',
+        };
+      }
+      const result = z
+        .strictObject({
+          trials: z.literal(input.trials),
+          stockouts: z.int().min(0).max(input.trials),
+          totalShortfall: z
+            .int()
+            .min(0)
+            .max(600 * input.trials),
+        })
+        .refine(
+          (r) =>
+            r.totalShortfall >= r.stockouts &&
+            r.totalShortfall <= r.stockouts * Math.max(0, 600 - input.stock),
+        )
+        .safeParse(run.output);
+      return result.success
+        ? { state: 'succeeded', result: result.data }
+        : { state: 'result_unavailable' };
+    } catch {
+      return { state: 'read_error' };
+    }
+  }
+
+  return { input, read, status };
+}
+
+// Use the original project from trusted server state, even after a deployment.
+// No schema setup, tool continuation, run permission or model call.
+export async function readSavedInventory(
+  db: DatabaseSync,
+  owner: string,
+  id: string,
+  { workspaceId, projectId, readKey }: {
+    workspaceId: string;
+    projectId: string;
+    readKey: string;
+  },
+) {
+  if (!owner || typeof workspaceId !== 'string' || !/^ws_[a-f0-9]{32}$/.test(workspaceId) ||
+      typeof projectId !== 'string' || !/^prj_[a-f0-9]{32}$/.test(projectId))
+    throw new Error('Request unavailable');
+
+  const reader = inventoryReader(
+    db, owner, id,
+    () => ({ project: projectId, environment: 'development' }),
+    async (runId) => {
+      if (typeof readKey !== 'string' || !/^\S+$/.test(readKey)) throw new Error('Missing read key');
+      const jobs = new Jobs({
+        apiKey: readKey, baseUrl: 'https://primitivesystems.dev', retries: 0, timeoutMs: 10_000,
+      });
+      const me = await jobs.me();
+      if (me.workspaceId !== workspaceId || me.projectId !== projectId ||
+          me.environment !== 'development' || !Array.isArray(me.scopes) ||
+          me.scopes.length !== 1 || me.scopes[0] !== 'read')
+        throw new Error('Wrong read scope');
+      return jobs.runs.get(runId);
+    },
+  );
+  return reader.status();
+}
+
 // Bind these values on the server. Never expose them as model arguments.
 // currentTarget must return live server config, not a copy saved with the chat.
 // It is called again on every read and approval, so an old closure sees changes.
@@ -163,20 +274,11 @@ export function inventoryRequest(
 ) {
   ensureTable(db);
 
-  // Version and budget are not checked here, so submitted runs stay readable.
-  function read() {
-    const { project, environment } = targetSchema.parse(currentTarget());
-    const row = db
-      .prepare(
-        `SELECT * FROM inventory_bound_requests
-          WHERE id = ? AND owner = ? AND project = ? AND environment = ?`,
-      )
-      .get(id, owner, project, environment);
-    if (!row) throw new Error('Request unavailable');
-    return row;
-  }
-
-  const input = parameters.parse(JSON.parse(String(read().payload)));
+  const { input, read, status } = inventoryReader(
+    db, owner, id,
+    () => targetSchema.parse(currentTarget()),
+    runId => jobs.runs.get(runId),
+  );
   const payload = JSON.stringify(input);
 
   // The request ID, then the sameTerms values.
@@ -259,56 +361,6 @@ export function inventoryRequest(
       ).run(choice, token);
       return choice;
     });
-  }
-
-  async function status() {
-    const row = read();
-    if (row.attempted === 2) return { state: 'submission_rejected' };
-    if (row.version_mismatch) return { state: 'version_mismatch' };
-    if (!row.run_id)
-      return { state: row.attempted ? 'submission_unknown' : 'not_sent' };
-    try {
-      const run = await jobs.runs.get(String(row.run_id));
-      if (run.id !== row.run_id || run.job !== 'inventory')
-        return { state: 'read_error' };
-      if (run.versionId !== row.inventory_version)
-        return { state: 'version_mismatch' };
-      if (run.status !== 'succeeded') {
-        const states = [
-          'queued',
-          'starting',
-          'running',
-          'retry_wait',
-          'cancel_requested',
-          'cancelled',
-          'failed',
-          'timed_out',
-        ];
-        return {
-          state: states.includes(run.status) ? run.status : 'read_error',
-        };
-      }
-      const result = z
-        .strictObject({
-          trials: z.literal(input.trials),
-          stockouts: z.int().min(0).max(input.trials),
-          totalShortfall: z
-            .int()
-            .min(0)
-            .max(600 * input.trials),
-        })
-        .refine(
-          (r) =>
-            r.totalShortfall >= r.stockouts &&
-            r.totalShortfall <= r.stockouts * Math.max(0, 600 - input.stock),
-        )
-        .safeParse(run.output);
-      return result.success
-        ? { state: 'succeeded', result: result.data }
-        : { state: 'result_unavailable' };
-    } catch {
-      return { state: 'read_error' };
-    }
   }
 
   // Both arguments come from trusted server state. Without approvalId, only a

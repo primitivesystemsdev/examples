@@ -20,9 +20,11 @@ skip the Expo Go QR code. The web command enables the local demo API with
 
 1. In another terminal in the same project, run `npm run setup:worker` once
    to create `first-export/`. Skip this if the folder already exists.
-2. Choose **Check saved request**, then **Save request**. When the page says
-   **Saved**, close the tab. If the reply goes missing, reopen the page or
-   use **Check saved request**. Both read the original ID.
+2. Choose **Check saved request**. On your first attempt, choose **Save request**
+   when you see **No local queue yet**. If you lose the reply, check again in
+   the same project. Older copies can briefly show **No local queue yet**
+   during a save. Never save again to recover a reply. On **Saved**, close the
+   tab and continue to step 3. On **Ready**, skip to step 4.
 3. In the second terminal, finish that request. The [command](finish-november.mjs)
    checks the ID and month before running the worker. If it cannot confirm
    November 2026, keep the original folder and check the saved request.

@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const cwd = resolve("first-export");
+let saving;
 
 function reply(status, code = 200, rows) {
   return Response.json({ status, rows }, {
@@ -25,14 +26,23 @@ async function report(request, save) {
   }
 
   if (!existsSync(resolve(cwd, "worker.mjs"))) return reply("setup", 503);
-  if (!save && !existsSync(resolve(cwd, "first-export.sqlite"))) return reply("empty");
+  if (save && saving) return reply("unknown", 409);
 
   // A retry must use the original request ID and month.
   const args = save ? ["request", "november", "2026-11"] : ["status", "november"];
   try {
-    const { stdout } = await run(process.execPath, ["worker.mjs", ...args], {
+    if (!save && saving) {
+      // A refresh can beat database creation. Even a failed writer may have
+      // committed, so wait for it to exit and ask SQLite for a fresh receipt.
+      await saving.catch(() => {});
+    } else if (!save && !existsSync(resolve(cwd, "first-export.sqlite"))) {
+      return reply("empty");
+    }
+    const task = run(process.execPath, ["worker.mjs", ...args], {
       cwd, env: {}, timeout: 10000, maxBuffer: 8192,
     });
+    if (save) saving = task;
+    const { stdout } = await task;
     const result = JSON.parse(stdout);
     if (result.id === "november" && result.month === "2026-11") {
       if (result.status === "pending") return reply("pending", 202);
@@ -42,6 +52,8 @@ async function report(request, save) {
     }
   } catch {
     // A missing reply can mean the request was already saved.
+  } finally {
+    if (save) saving = undefined;
   }
   return reply("unknown", 503);
 }

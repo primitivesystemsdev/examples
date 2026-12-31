@@ -3,14 +3,9 @@
 import os
 
 from ..db import transaction
+from .csv_reader import CsvReader, ExportError, TransportInterrupted
 from .test_routes import HEADER, PENDING, DailyExportsTest, digest
 from .worker import work_one
-
-
-def download(fixture, number):
-    response = fixture.call(200, part=number)
-    fixture.assertEqual(digest(response.content), response.headers["X-Part-Sha256"])
-    return response.content
 
 
 def preview(fixture):
@@ -25,18 +20,36 @@ def preview(fixture):
     saved = fixture.call(200).json()
     fixture.assertEqual((saved["id"], saved["state"]), (PENDING["id"], "ready"))
     fixture.assertEqual((saved["rows"], saved["parts"]), (1001, 2))
-    first = download(fixture, 0)
+    root = f"/exports/{saved['id']}"
+    calls = []
+
+    def get(path, max_bytes):
+        part = {root: None, f"{root}/parts/0": 0, f"{root}/parts/1": 1}[path]
+        calls.append(part)
+        response = fixture.call(200, "GET", part=part)
+        if part == 1 and calls.count(1) == 1:
+            # Simulate a broken connection. The response never reached the caller.
+            raise TransportInterrupted
+        media = response.headers["Content-Type"].split(";")[0]
+        return 200, media, response.headers.get("X-Part-Sha256"), response.content[:max_bytes + 1]
+
+    reader = CsvReader(PENDING["id"], saved, get)
+    with fixture.assertRaises(ExportError) as caught:
+        reader.read()
+    fixture.assertEqual(caught.exception.code, "interrupted")
+    fixture.assertEqual(reader.verified_parts, 1)
+    fixture.assertEqual(calls, [None, 0, 1])
     print("Worker finished. Kept part 0 and its receipt.")
 
     # Change the live data before reconnecting. Only the private fixture schema is visible.
     with transaction(fixture.database) as db:
         changed = db.execute("UPDATE readings SET level_mm = 25 WHERE level_mm = 9")
         fixture.assertEqual(changed.rowcount, saved["rows"])
-    fixture.assertEqual(fixture.call(200).json(), saved)
-    last = download(fixture, 1)
-    fixture.assertEqual(last, b"1001,2026-03-08T04:05:06.000000Z,9\n")
-
-    csv = first + last
+    csv = reader.read()
+    # Each None is a receipt check. Part 0 was requested just once.
+    fixture.assertEqual(calls, [None, 0, 1, None, 1, None])
+    fixture.assertEqual(reader.verified_parts, 0)
+    fixture.assertTrue(csv.endswith(b"1001,2026-03-08T04:05:06.000000Z,9\n"))
     fixture.assertTrue(csv.startswith(HEADER))
     fixture.assertEqual(csv.count(b"\n"), saved["rows"] + 1)
     fixture.assertEqual((len(csv), digest(csv)), (saved["bytes"], saved["sha256"]))

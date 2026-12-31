@@ -33,10 +33,15 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   const calls: string[] = [];
   let lostReply: number | undefined;
   const owner = "test-owner";
+  let earlierGet: Response | undefined;
+  let replayEarlierGet = false;
   const connect = (account = owner, dropReply = false) => createClient(async (url, init) => {
     const request = new Request(`https://invoices.invalid${url}`, init);
     calls.push(`${request.method} ${url}`);
+    const ownerRead = account === owner && request.method === "GET";
+    if (ownerRead && replayEarlierGet && earlierGet) return earlierGet.clone();
     const response = await handleInvoiceRequest(request, account);
+    if (ownerRead && response.status === 202) earlierGet = response.clone();
     if (dropReply) {
       lostReply = response.status;
       throw new Error("The API saved the invoice but the first reply was lost");
@@ -78,13 +83,19 @@ test("recover a dropped 202 with a new client, without submitting again", async 
   assert.deepEqual(await job.read(), completed);
   const resumed = await confirmChecked(connect(), invoice);
   assert.equal(resumed.status, "accepted");
+  // Replay the same owner's pre-pickup GET after a successful confirmation or read.
+  replayEarlierGet = true;
+  assert.deepEqual(await resumed.read(), { status: "invalid-response" });
+  assert.deepEqual(await job.read(), { status: "invalid-response" });
+  replayEarlierGet = false;
   assert.deepEqual(await resumed.read(), completed);
-  assert.deepEqual(calls, [submit, confirm, read, confirm, confirm, confirm, read, confirm, read]);
+  assert.deepEqual(calls, [submit, confirm, read, confirm, confirm, confirm, read, confirm, read, read, read]);
 
   // An intentional repeat finds the same job.
+  calls.length = 0;
   assert.equal((await submitChecked(client, invoice)).status, "accepted");
   assert.deepEqual(await submitChecked(client, reordered), { status: "conflict" });
-  assert.deepEqual(calls.slice(9), [submit, submit]);
+  assert.deepEqual(calls, [submit, submit]);
   assert.deepEqual(await earlier.read(), { status: "pending" });
   assert.deepEqual(summary(), { pending: 1, completed: 1 });
 });

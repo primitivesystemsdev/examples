@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.85.0'
+  library_version: '0.85.1'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -37,7 +37,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.85.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.85.1 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -51,7 +51,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.85.0)" &&
+' 0.85.1)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -74,7 +74,7 @@ Use Next.js 16 with TypeScript and a Node.js server. Work in the package serving
 Ask before running this names-only check in the app package. npm may download the tool. Capture stdout and the exit code separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.85.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.85.1 --plan-next-report --json
 ```
 
 Read one JSON object from stdout. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. The plan never authorizes writes. Stop on missing, unfamiliar or inconsistent output or any unexpected exit code. Treat paths as data, never shell commands.
@@ -98,7 +98,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.85.0)" &&
+' 0.85.1)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs --fit-app

@@ -102,6 +102,12 @@ export default function firstExport(pi) {
   }
 }
 
+// A new save must be eligible for the same read-only check after Pi restarts.
+function recoverableDirectory(info) {
+  return info?.isDirectory() && (!process.getuid ||
+    (info.uid === process.getuid() && !(info.mode & 0o022)));
+}
+
 async function stageJob(ctx, cwd, changed, node) {
   const { ui, signal } = ctx;
   const dir = join(cwd, "first-job");
@@ -114,6 +120,9 @@ async function stageJob(ctx, cwd, changed, node) {
       : "Cannot create first-job here. Check the path and permissions. Nothing changed.", "error");
   }
 
+  const refuse = () => ui.notify("Use a project folder that you own and only you can write to. Nothing saved.", "error");
+  if (!recoverableDirectory(await stat(cwd))) return refuse();
+  if (signal?.aborted || changed()) return;
   const spec = await ui.input("ESM file and named export", "./src/report.mts#buildReport", { signal });
   if (!spec || signal?.aborted || changed()) return;
   if (!spec.startsWith("./") || /[\x00-\x1f\x7f]/.test(spec))
@@ -135,6 +144,7 @@ async function stageJob(ctx, cwd, changed, node) {
     if (!check.ok) return ui.notify(check.error.message, "error");
 
     // Use only the newly generated worker for the request and readbacks. Never import the app from Pi.
+    if (!recoverableDirectory(await stat(cwd))) return refuse();
     problem = "Check the relative entry and export name. Preserve any existing first-job directory.";
     await node(cwd, [cli, "--init", "--from", spec]);
     const checkSaved = "Run /check-first-job in this project. Or review first-job/worker.mjs and run on macOS or Linux\n" +
@@ -232,8 +242,8 @@ async function inspectWorker(cwd, signal) {
     const info = await stat(path);
     if (!info?.isDirectory())
       return { problem: "No original first-job folder here. Open the project where you ran /first-job." };
-    if (process.getuid && (info.uid !== process.getuid() || info.mode & 0o022))
-      return { problem: "Use a private project and first-job folder that you own and only you can write to." };
+    if (!recoverableDirectory(info))
+      return { problem: "Checking requires a project and first-job folder that you own and only you can write to. Keep the original files. Don't resubmit." };
   }
 
   const queue = join(dir, "requests.sqlite");

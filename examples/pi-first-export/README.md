@@ -58,13 +58,15 @@ package patterns. Skip this block if you already have your own app.
 
 ```sh
 mkdir -m 700 pi-worker-trial &&
-cd pi-worker-trial &&
+cd ./pi-worker-trial &&
 mkdir src &&
 cp ../examples/examples/own-function/src/report.ts src/report.mts &&
 cp ../examples/examples/own-function/sample.json .
 ```
 
 For your own app, start in the trusted package that owns the function.
+On macOS and Linux, use a directory you own that only you can write to.
+A plain `mkdir` under `umask 002` can create a group-writable directory.
 Prepare a small, synthetic `sample.json` in that directory. Adjust the
 extension path below for the location of the checkout.
 
@@ -110,6 +112,10 @@ It compares the job definition and the exact bytes in `sample.json`
 with the saved request without running your function. Keep the files
 private and unchanged during the check.
 
+If Pi refuses the folder permissions, stop. Keep the original files and
+ask the project owner to verify access. Don’t move the queue, repeat
+setup or save again.
+
 To make the comparison in a terminal, use the same Node version
 in the original project. Keep all spaces and line endings.
 
@@ -147,10 +153,10 @@ node first-job/worker.mjs summary
 With one new request, expect `{"pending":1,"completed":0}` before
 pickup and `{"pending":0,"completed":1}` after it succeeds.
 
-Compare the saved result with the expected answer. The sample has 20
-requests, a p95 of 260 ms and two over budget. A pending calculation can
-repeat. Keep the code and input unchanged. See [how to check a lost
-reply](../first-job.md#did-my-request-save).
+The npm invoice trial returns `250` cents. The checkout sample has 20
+requests, a p95 of 260 ms and two over budget. Compare your own result
+with the expected answer. A pending calculation can repeat. Keep the code
+and input unchanged. See [how to check a lost reply](../first-job.md#did-my-request-save).
 
 ## Run the CSV example
 
@@ -184,7 +190,7 @@ If it succeeded, [read the CSV](../first-export/README.md).
 If it's pending, let any active worker finish and check again. Once
 you know the worker stopped, finish only November and check it again.
 
-**First Worker 0.84.0, 0.85.0 or this checkout**
+**First Worker 0.84.0, 0.85.0, 0.85.1 or this checkout**
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)

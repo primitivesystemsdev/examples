@@ -2,10 +2,12 @@
 
 **Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
 
-Keep a working queue. **Time your report first.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
+**Choosing your first worker?** [Time a Python export](../python/measure_exports.md), [size a pool from a timing log](../examples/dify/CLI.md#run-from-a-single-file) or try your TypeScript function below. Keep a working queue if it meets the deadline.
+
+**TypeScript.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 `"mode":"review"` checks the path and JSON. Read the code and imports. To run locally with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`.
@@ -70,14 +72,17 @@ Keep your existing queue if it meets the deadline. Short work can stay in the re
 
 For a new local comparison, keep the same [small synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) and standalone TypeScript export. In Bash or Zsh, start in the app package on your development machine. Get approval for downloads and a private `first-job/` on persistent disk. Skip setup if it exists.
 
+Check [the input limits](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) before creating a worker. A millisecond timestamp like `1800000000000` can work locally and still block staging. The first command checks the sample without loading your app. A refusal stops setup. For a top-level list, `"inputEnvelope":"items"` means the CLI adds the wrapper later. Keep your sample unchanged.
+
 ```sh
 entry='./src/report.mts#buildReport'
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --check-entry "$entry" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --init --from "$entry"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-stage-input < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-entry "$entry" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --from "$entry"
 ```
 
 1. Review the code before running it. Follow the printed steps through `result-checked` for **`demo-1` only**. Save once. After a lost reply, `confirm` with unchanged bytes. Run a pending job only with approval and no active worker.
-2. Skip `serve`. After success, follow **No persistent host?** in that output. Replace `primitive-first-worker` with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2`. Keep the private staging path. Verify all five files and read the three job files before approving another local run.
+2. Skip `serve`. After success, follow **No persistent host?** in that output. Replace `primitive-first-worker` with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0`. Keep the private staging path. Verify all five files and read the three job files before approving another local run.
 
 Look for `"matchesSavedResult":true` without [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Stop here. The 120-second comparison checks one answer locally. Nothing was uploaded.
 

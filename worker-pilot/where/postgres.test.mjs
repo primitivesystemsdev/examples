@@ -17,6 +17,8 @@ const recipeVersion = "0.54.0";
 // The local comparison needs --check-stage.
 const compareVersion = "0.59.0";
 const entryVersion = "0.71.0";
+// The input-only check needs --check-stage-input.
+const inputVersion = "0.82.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const COMPARE_CLI = CLI.replace(version, compareVersion);
 const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
@@ -164,6 +166,7 @@ function expectPage(page, preset, path) {
   assert.equal(page.element("workspace-compare").hidden, !compare);
   assert.equal(page.element("workspace-route").hidden, !local);
   assert.equal(prompt.includes(WORKSPACE), compare);
+  assert.equal(page.element("input-check").hidden, !compare);
   assert.equal(page.element("entry-check").hidden, !compare);
   assert.equal(prompt.includes("--check-entry"), compare);
   if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
@@ -201,7 +204,7 @@ function expectLambda(page) {
   assert.equal(page.element("lambda-trial").hidden, false);
   assert.equal(page.element("lambda-sha").textContent, LAMBDA_SHA);
   assert.equal(page.element("guide").href, LAMBDA_SOURCE);
-  for (const id of ["entry-check", "compare-local", "workspace-worker", ...CONDITIONAL_LINKS]) {
+  for (const id of ["input-check", "entry-check", "compare-local", "workspace-worker", ...CONDITIONAL_LINKS]) {
     assert.equal(page.element(id).hidden, true, id);
   }
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(LAMBDA_FACTS)}' | ${CLI} --where`);
@@ -711,6 +714,45 @@ test("choices still work without the History API", async (t) => {
   expectPage(page, "custom", "compare_hosted");
 });
 
+test("the input check and bounded comparison follow the hosted choice immediately", async (t) => {
+  assert.equal(buildElements().get("input-check").hidden, true);
+  const details = html.match(/<details id="input-check" hidden>(.*?)<\/details>/s)[1];
+  assert.match(details, /1800000000000.*trusted empty directory.*get approval.*id="input-command" tabindex="0"/s);
+  assert.ok(details.includes('<code>{"mode":"input-only","ok":true,"inputEnvelope":null}</code>'));
+  assert.match(details, /doesn’t run your function, test hosting or approve spending/);
+  assert.doesNotMatch(details, /<input|<textarea|<select/);
+  assert.ok(html.indexOf('id="check"') < html.indexOf('id="input-check"'));
+
+  const command = `printf '%s\\n' '{"units":[3,5]}' | ${CLI.replace(version, inputVersion)} --check-stage-input`;
+  const bounded = /one small synthetic input and one local run of each version\. Do not download anything for it by default\./;
+  const page = await openBuiltPage(t);
+  const text = id => page.element(id).textContent;
+  const expectInputCheck = shown => {
+    assert.equal(page.element("input-check").hidden, !shown);
+    assert.equal(text("input-command"), shown ? command : "");
+    assert.equal(bounded.test(text("prompt")), shown);
+    assert.equal(/^Unsure if an approval, save or submission.*as its owner\. Don’t retry it\..*input check/.test(text("check")), shown);
+    assert.doesNotMatch(text("prompt"), /--check-stage-input/);
+  };
+  expectInputCheck(false);
+  for (const [field, value, path] of [
+    ["sharedPrivateDisk", "true", "local_worker"],
+    ["data", "sensitive", "database_queue"],
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+  ]) {
+    page.goTo("#stateless");
+    expectInputCheck(true);
+    assert.ok(text("prompt").search(/uncertain approval or submission/) < text("prompt").search(bounded));
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    expectInputCheck(false);
+  }
+  page.goTo("#lambda");
+  expectInputCheck(false);
+  page.select("example", "custom");
+  expectInputCheck(true);
+});
+
 test("an eligible comparison starts with the same file-only check on screen and in the prompt", async (t) => {
   const details = html.match(/<details id="entry-check" hidden>(.*?)<\/details>/s)[1];
   assert.match(details, /original local request.*Never submit again.*id="entry-command" tabindex="0".*saved source digest.*--name v2/s);
@@ -1030,6 +1072,7 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 test("the terminal and setup commands retain their reviewed CLI versions", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
+  const input = html.match(/<details id="input-check" hidden>(.*?)<\/details>/s)[1];
   const entry = html.match(/<details id="entry-check" hidden>(.*?)<\/details>/s)[1];
   const compare = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
   const cherry = html.match(/<details id="cherry-disk" hidden>(.*?)<\/details>/s)?.[1];
@@ -1040,11 +1083,12 @@ test("the terminal and setup commands retain their reviewed CLI versions", () =>
   for (const [name, text, ...expected] of [
     ["PostgreSQL setup", setup, fitVersion, version],
     ["local function recipe", recipe, recipeVersion],
+    ["input-only check", input, inputVersion],
     ["file-only check", entry, entryVersion],
     ["local comparison", compare, compareVersion],
     ["Cherry Studio", cherry, "0.67.0"],
-    ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(entry, "").replace(compare, "").replace(cherry, ""), version],
-    ["viewer.mjs", read("viewer.mjs"), version, compareVersion, entryVersion],
+    ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(input, "").replace(entry, "").replace(compare, "").replace(cherry, ""), version],
+    ["viewer.mjs", read("viewer.mjs"), version, compareVersion, entryVersion, inputVersion],
     ["README.md", read("README.md"), version, compareVersion],
   ]) {
     const pins = [...text.matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);

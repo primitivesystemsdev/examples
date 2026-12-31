@@ -10,10 +10,10 @@
     },
     {
       "name": "first-fastapi-worker",
-      "description": "Compare FastAPI BackgroundTasks with a first background worker for reports and CSV or PDF downloads after restart. Covers approved payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and long-running Streamlit tasks.",
+      "description": "Compare FastAPI BackgroundTasks with a first background worker, estimate how many workers meet a deadline and check saved receipts after restart. Covers CSV, PDF, payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and Streamlit.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-5c298d598f9363b699de585d08342f0736efb3cb681c81a6aa3f54e4006816bc.zip",
-      "digest": "sha256:5c298d598f9363b699de585d08342f0736efb3cb681c81a6aa3f54e4006816bc"
+      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-2e451eebc50471f3d52a91d7ee5c7e7f3ba641171a4b3b6adedcd80050f90bad.zip",
+      "digest": "sha256:2e451eebc50471f3d52a91d7ee5c7e7f3ba641171a4b3b6adedcd80050f90bad"
     },
     {
       "name": "first-django-worker",

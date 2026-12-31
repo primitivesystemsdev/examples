@@ -4,6 +4,8 @@
 
 Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) if losing the work on restart is acceptable. Otherwise save the request before replying and let a separate worker pick it up.
 
+**Adding a worker just to speed up one calculation?** [Time two ways to match the same 100 invoices](#does-the-invoice-match-need-a-worker). No install or account needed.
+
 **Have a pure Python function?** [Save a Python file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. The test recovers 150 minutes after the source changes. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
 
 **First worker?** [Run a timesheet from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. Expect 75 minutes, 13,500 cents and one duplicate. No install or account needed. Or [edit one function](first_worker/README.md#run-your-own-function).
@@ -186,6 +188,27 @@ python3 -B python/test_forecasts.py
 The simulated service accepts the request, reserves the last available seconds and drops the response. The app closes SQLite, opens the file again, checks status without submitting, and explicitly retries. Expect two identical requests and one accepted operation. The tests also change stock from 300 to 250 and back to 300 while a result is coming in. Only a fresh revision can publish a forecast for the final 300.
 
 The offline service supplies a known answer. For an independent run of the [actual calculation](../docs/inventory.md#run-the-local-example), use the Node check. Its synthetic result for seed 41 is `{"trials":100000,"stockouts":49415,"totalShortfall":1319085}`. This exercise tests software behavior, not demand forecasting accuracy.
+
+### Does the invoice match need a worker?
+
+A customer pays $2,500. What’s the smallest set of unpaid invoices that explains the payment exactly? Each invoice can count once. Two invoices with the same amount can both count.
+
+From the repository root with Python 3.11+, review [the timing script](invoice_timing.py) and run
+
+```sh
+python3 -EBS python/invoice_timing.py
+```
+
+The [FastAPI example](first_worker/app_jobs/calculation.py) updates the minimum invoice count for each possible total in cents. The alternative tracks possible totals as bits, one integer per invoice count. Both return **32** for the synthetic month. Each pair in the fixture totals $156.25, so 16 pairs cover the payment. Even 31 copies of the largest invoice fall short.
+
+| 100 invoices, $2,500 payment | Time for one calculation |
+| --- | --- |
+| Example calculation | 1.27–1.29 s |
+| Integer bitsets | 17.71–17.88 ms |
+
+Those are the ranges from three runs on one Mac with CPython 3.14.5. Each run checked four smaller cases before timing. Your numbers will vary. The script excludes HTTP, validation, storage and contention.
+
+If the faster version fits your deadline under load and can stop with the request, keep it inline. If a customer needs the result after a restart, [save the request first](first_worker/app_jobs/README.md). Keep the old worker and `calculation.py` together until its pending jobs finish. Changing the file changes the revision the worker will accept.
 
 ### Do FastAPI BackgroundTasks survive a server restart?
 

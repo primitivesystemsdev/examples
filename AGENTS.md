@@ -17,7 +17,7 @@ Choose **one** path from a reviewed checkout unless specified. [More frameworks 
 - **Next.js 16 with live orders.** In the signed-in page’s TypeScript package use [Node and npm](#start-locally-with-nodejs). Share the PostgreSQL primary. Keep reports well under five minutes. If `postgres-worker/` exists, [check the original](#missing-http-or-tool-reply) and skip setup. Otherwise plan first.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --plan-next-report
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --plan-next-report
   ```
 
   Stop on refusal. Review [grouped pages](examples/next-postgres/README.md#keep-a-grouped-reports-page), route conflicts, rewrites, session, ownership and trusted origin. Keep `/reports` if the plan uses `/api/reports`. With approval, replace the flag with [`--init --postgres --nextjs --fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs). Keep the inactive templates’ imports. Run `node --test postgres-worker/server/route.test.mjs` and [review the mount](examples/next-postgres/README.md#add-one-app-router-route) before edits. [Offline trial](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef).
@@ -32,18 +32,20 @@ Ask before sharing [seven answers](docs/first-worker.md#where-should-a-90-second
 
 ## Run one 90-second report
 
-Use [Node and npm](#start-locally-with-nodejs) on macOS/Linux with a private persistent disk. Record `pwd -P` in the owning package. If `first-job/` exists, [check it](#missing-node-cli-reply) and skip setup. Use a pure export and synthetic `sample.json` (entry, input and result ≤256 KiB each). Use `.mts` for ESM in CommonJS packages. Run commands separately.
+On macOS/Linux use [Node and npm](#start-locally-with-nodejs) on a private persistent disk. Record `pwd -P` for the app package. If `first-job/` exists, [check it](#missing-node-cli-reply) and skip setup. Use a pure export and synthetic `sample.json` (entry, input and result ≤256 KiB each). Run commands separately.
 
-**Next.js App Router.** In Bash or Zsh quote the path with literal `(dashboard)` and `[id]`. Put synthetic IDs in `sample.json`. Use a separate file without Next.js APIs or aliases.
+**Next.js App Router.** In Bash or Zsh quote `(dashboard)` and `[id]`. Use a separate file without Next.js APIs or aliases. Use `.mts` in CommonJS.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
 ```
 
-Require `"mode":"review"` and keep `entrySha256`. This checks the path and JSON without running app code. Review the code and imports. With approval to run it, repeat with `--run-trusted --timeout-ms 120000` before `< sample.json`. This runs locally with your permissions and discards the trial queue. Require the expected `result`. Stop for setup approval.
+Require `"mode":"review"` and keep `entrySha256`. No app code runs. For hosting, replace `--try-function` and its argument with `--check-stage-input`. Require `"ok":true` for input shape and size only. Keep saved inputs unchanged.
+
+Review code and imports. With approval, rerun `--try-function` with `--run-trusted --timeout-ms 120000` before `< sample.json`. It uses your permissions and discards the trial queue. Check `result`. Ask before setup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
 ```
 
 Stop unless `spec` and `sha256` in `first-job/job.json` match the reviewed export and digest. `node first-job/worker.mjs check-module` imports the code. Require exit 0 and `{"status":"loaded"}`. Skip `demo-1`. Save once as `report-1`.
@@ -105,7 +107,7 @@ On 0.20.0+ completed jobs return the saved result. Stop on any error, missing re
 
 ## Start locally with Node.js
 
-Use [First Worker 0.82.0](examples/first-worker-package/README.md), npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish 0.6.x on Node 24 before starting a separate queue on 26. [New folder](skills/first-node-csv-worker/SKILL.md).
+Use [First Worker 0.82.1](examples/first-worker-package/README.md), npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish 0.6.x on Node 24 before starting a separate queue on 26. [New folder](skills/first-node-csv-worker/SKILL.md).
 
 [Test the same ID for two owners](examples/invoice-job/README.md) with `node examples/invoice-job/first-report.mjs` in this checkout. The offline test drops one reply.
 

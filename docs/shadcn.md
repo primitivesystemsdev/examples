@@ -4,7 +4,7 @@
 
 **Lost an AI SDK Chat decision?** [Read the original request](#recover-an-ai-sdk-chat-decision) before approving or installing anything.
 
-**Next.js App Router?** [Try a lost reply offline and choose one installer](#try-a-nextjs-report-offline).
+**Next.js App Router?** [Download an approved PDF](#download-an-approved-pdf-in-nextjs) or [try a lost report reply offline](#try-a-nextjs-report-offline).
 
 **No shared disk?** If the app and worker can reach the same database, [add a PostgreSQL worker](#add-a-postgresql-worker). It reads orders after the caller exits.
 
@@ -20,23 +20,24 @@ After a lost POST reply, use only GET with `report-route.mjs`, which checks the 
 
 ## Search GitHub without changing the project
 
-The [1.11.4 catalog](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/registry.json) has eight items, as does [1.11.3](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3). [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
+The [1.12.0 catalog](https://github.com/primitivesystemsdev/examples/blob/cf63d4a139d15895d8a35e34f308f1b4d8656eb6/registry.json) has nine items. [1.11.4](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/registry.json) and [1.11.3](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3) have eight. [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#bf01b1077551f52795b2e6cd3db666198fd28cf6"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Look up `ai-sdk-chat-route` separately. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"]`. Look up `ai-sdk-chat-route` separately. Use `view_items_in_registries` with the full names and commit to compare file counts and dependencies. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#bf01b1077551f52795b2e6cd3db666198fd28cf6' -q 'background worker'
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#bf01b1077551f52795b2e6cd3db666198fd28cf6'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#cf63d4a139d15895d8a35e34f308f1b4d8656eb6'
 ```
 
 Already have a receipt for a Next.js report? Search for `Next.js report` in that registry. [Check the saved answer and charge](#check-a-fixed-report-after-the-tab-closes) with `next-report-recovery`. Skip the worker installers.
 
 | Item | What you get | Try it |
 | --- | --- | --- |
+| `next-statement-download` | 8 files under `next-statement-download/`. Add a React button to an existing statement GET route. | [Check a PDF](#download-an-approved-pdf-in-nextjs) |
 | `next-report-recovery` | 7 files under `next-report-recovery/`. Check the result and simulated cost offline after a separate SDK install. | [Try a lost reply](#check-a-fixed-report-after-the-tab-closes) |
 | `csv-import-worker` | 11 files under `csv-import-worker/`. Validate three invoices and check their SQLite receipt after a restart. | [Try three invoices](#import-three-invoices) |
 | `csv-batch-worker` | 15 files under `csv-batch-worker/`, plus `csv-parse@7.0.3`. Preview the whole file and retry one approved batch after a lost reply. | [Find a duplicate](#choose-a-csv-importer) |
@@ -53,6 +54,33 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesyste
 ```
 
 In a fresh project, an MCP search without a registry can miss these items. Pass the repository again for a one-off lookup. The [project alias](#save-a-project-alias) below uses 1.11.3. `registry add` expects a namespace or a namespace paired with a URL.
+
+## Download an approved PDF in Next.js
+
+Already have an authenticated `GET /api/statements/[account]/[revision]/pdf`? **Check statement** reads that revision once. A `202` means check again later. **Save PDF** appears only after a `200` response passes the file checks. The button never starts a job.
+
+Need the server side? [Read an existing hosted receipt](../examples/statement-pdf/hosted.md#read-a-saved-render-from-postgresql) or [set up a route and worker on one persistent host](../examples/statement-pdf/next/README.md). After a lost reply, keep the original account, revision and receipt. Never resubmit to check.
+
+> Use `search_items_in_registries` with `{"registries":["primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"],"query":"Next.js PDF download"}`. Preview `{"items":["primitivesystemsdev/examples/next-statement-download#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"]}` with `view_items_in_registries`. Stop before installing.
+
+From a TypeScript Next.js app configured for shadcn with React 19, Node 24.24+ on 24.x and npm 11, use the 1.12.0 URL. Leave the 1.11.3 alias in place. npm may download the CLI.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6' -q 'Next.js PDF download' &&
+item='https://primitivesystemsdev.github.io/examples/r/1.12.0/next-statement-download.json' &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
+```
+
+Expect eight new files in `next-statement-download/` and no dependency changes. Stop on errors or conflicts. After approval, reserve a fresh folder and install in the same shell on macOS or Linux.
+
+```sh
+mkdir -m 700 next-statement-download &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" &&
+(cd next-statement-download && node --test status.test.mjs pickup-button.test.mjs)
+```
+
+Expect 15 passing tests with simulated HTTP and browser controls. [Connect your account page](https://github.com/primitivesystemsdev/examples/blob/cf63d4a139d15895d8a35e34f308f1b4d8656eb6/examples/statement-pdf/next/DOWNLOAD.md#connect-your-account-page). Use a fresh nonsecret `sessionKey` per sign-in. Clear the control immediately on logout, expiry or account change. The server must recheck access to every page before delivery.
 
 ## Recover an AI SDK Chat decision
 

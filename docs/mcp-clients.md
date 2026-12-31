@@ -10,7 +10,7 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
 
-[Preview in a terminal, then connect VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor), [use Cursor without a terminal](#connect-cursor-without-a-terminal) or [try one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
+[Connect VS Code with Copilot](#connect-vs-code-with-copilot), [use Cursor without a terminal](#connect-cursor-without-a-terminal) or [try one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
 
 ```text
 Call only choose_worker_placement on worker_planner. Don't read files or run commands.
@@ -24,6 +24,14 @@ Repeat with only sharedPrivateDisk changed to true. Show both paths.
 Keep an existing queue if it already meets the deadline. Already have a `/reports` page? [Plan a monthly orders route in Next.js](#where-can-a-first-monthly-worker-add-a-route).
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
+
+### Connect VS Code with Copilot
+
+Already connected? Skip setup. For a new project, the [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.8.0) lists Worker Planner 1.8.0. The npm package is `@primitivesystemsdev/first-worker@0.81.0` with `--mcp`. No Primitive key is needed.
+
+1. In an empty trusted folder, [review the download, preview the query and copy the VS Code configuration](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). To limit this example to one tool, keep only `"choose_worker_placement"` in `tools`.
+2. Save it as `.mcp.json` at the workspace root. Create the file directly if guided setup omits it. [MCP: Open Workspace Folder MCP Configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) opens a different file, `.vscode/mcp.json`. Keep the project config out of Git.
+3. Choose **Copilot** and start a new session. Under **Chat: Open Customizations → MCP Servers**, check for `worker_planner`. Stop if you can’t approve each call. [Compare the two disk options](#where-should-my-slow-report-run) and verify both calls used `choose_worker_placement`. To disconnect, remove only the entry you added.
 
 ### Connect Cursor without a terminal
 
@@ -197,6 +205,11 @@ If the wrench shows zero, open **More → MCP diagnostics** and check **Connecti
 [Check each row in the chart or terminal](../worker-pilot/README.md#when-does-each-export-start). At 23,999 ms, request 3 is due at 35,999 and finishes at 36,000. To check private timings, keep the input and the CSV on your machine.
 
 On macOS or Linux with a shared private disk and hard link support, [save November and close the terminal](../examples/first-worker-package/README.md#keep-a-worker) with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The starter handles one job at a time.
+
+**Planning a first monthly report in Next.js?** If a save is uncertain, [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) first. For a fresh trial, select `choose_worker_placement` in the same panel and paste only the JSON from the [monthly example](#where-can-a-first-monthly-worker-add-a-route).
+
+- **DeepChat 1.2.1 npm preset or standalone Planner 1.3.1** — find and remove `,"exampleFor":"nextjs_monthly"` before executing. Both reject that field. Look for “durable database”, then [review the separate plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs).
+- **Planner 1.8.0** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
 
 When done, turn off any server you enabled for the test and restore the original MCP switch setting.
 

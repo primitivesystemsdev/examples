@@ -82,7 +82,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.24");
+assert.equal(firstCfg.version, "1.0.25");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -394,6 +394,8 @@ const editorRecovery = editor.split("### Lost the save reply?")[1];
 assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]),
   ["node first-job/worker.mjs confirm editor-demo --input-file sample.json"]);
 assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
+assert.ok(skillGuide.includes("SKILL.md#try-an-app-function-before-choosing-a-queue"));
+assert.ok(skillGuide.includes("'./app/(reports)/[id]/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
 const workerPackages = skillGuide.match(/@primitivesystemsdev\/first-worker[^\s`]*/g);

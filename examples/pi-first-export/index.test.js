@@ -283,10 +283,63 @@ test("first-job stops before setup on cancellation, a trust change or invalid in
   assert.deepEqual(readdirSync(cwd).sort(), ["sample.json", "sum.mjs"]);
 });
 
+test("first-job refuses a new save in a project that check-first-job would refuse",
+  { skip: !process.getuid }, async t => {
+    const { cwd, ctx, command } = fixture(t, "first-job");
+    writeFileSync(join(cwd, "sample.json"), "[1]");
+    writeFileSync(join(cwd, "sum.mjs"), "export const sum = ([n]) => n;");
+    let message;
+    ctx.ui.notify = text => { message = text; };
+    ctx.ui.input = async () => assert.fail("Must stop before asking for an export");
+    chmodSync(cwd, 0o775);
+    await command("", ctx);
+    assert.match(message, /only you can write/);
+    assert.equal(existsSync(join(cwd, "first-job")), false);
+
+    chmodSync(cwd, 0o700);
+    ctx.ui.input = async () => "./sum.mjs#sum";
+    ctx.ui.confirm = async () => {
+      chmodSync(cwd, 0o775);
+      return true;
+    };
+    message = undefined;
+    await command("", ctx);
+    assert.match(message, /only you can write/);
+    assert.equal(existsSync(join(cwd, "first-job")), false);
+  });
+
+test("first-job stays recoverable with umask 002 in a private project",
+  { skip: !process.getuid }, async t => {
+    const { cwd, ctx, command, checkCommand } = fixture(t, "first-job");
+    writeFileSync(join(cwd, "sample.json"), "[1]");
+    writeFileSync(join(cwd, "sum.mjs"), "export const sum = ([n]) => n;");
+    let message;
+    ctx.ui.notify = text => { message = text; };
+    ctx.ui.input = async () => "./sum.mjs#sum";
+    const previous = process.umask(0o002);
+    try {
+      await command("", ctx);
+    } finally {
+      process.umask(previous);
+    }
+    assert.match(message, /1 pending and 0 completed/);
+    const queue = join(cwd, "first-job", "requests.sqlite");
+    const saved = readFileSync(queue);
+    chmodSync(cwd, 0o775);
+    await command("", ctx);
+    assert.match(message, /already exists.*check-first-job.*Don't resubmit/);
+    await checkCommand("", ctx);
+    assert.match(message, /only you can write.*Keep the original files.*Don't resubmit/);
+    chmodSync(cwd, 0o700);
+    await checkCommand("", ctx);
+    assert.match(message, /matches sample.json and is pending/);
+    assert.deepEqual(readFileSync(queue), saved);
+  });
+
 test("the unmodified sample completes as .mts under a CommonJS package", async t => {
   const { cwd: parent, ctx, command, notices } = fixture(t, "first-job");
   const cwd = join(parent, "pi-worker-trial");
-  mkdirSync(join(cwd, "src"), { recursive: true });
+  mkdirSync(join(cwd, "src"), { recursive: true, mode: 0o700 });
   writeFileSync(join(parent, "package.json"), '{"type":"commonjs"}');
   const sample = new URL("../own-function/", import.meta.url);
   copyFileSync(new URL("src/report.ts", sample), join(cwd, "src", "report.mts"));

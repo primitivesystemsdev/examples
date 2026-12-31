@@ -81,7 +81,16 @@ node first-job/worker.mjs confirm report-1 < worker-sample.json
 
 Check the ID and status even on exit 0. For `report-1` with `succeeded`, use only `result-checked`. For a matching `pending`, follow step 5 only with approval and no active worker. Otherwise stop. For a different job, follow its saved instructions.
 
-**Starting fresh?** [Verify the ZIP](#verify-before-copying) with `skill=first-typescript-worker`. It contains only the guide and license. Before disconnecting, prepare Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11, your app dependencies and `@primitivesystemsdev/first-worker@0.84.0`. Replace `npx` with `npx --offline` in the guide. Stop if npm can’t find the package locally.
+**Starting fresh?** [Verify the ZIP](#verify-before-copying) with `skill=first-typescript-worker`. It contains only the guide and license. Before disconnecting, prepare Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11, your app dependencies and `@primitivesystemsdev/first-worker@0.84.0`. If npm already has the package cached, replace `npx` with `npx --offline` in the guide. Stop if npm can’t find it locally.
+
+**Empty npm cache?** Bring the [0.84.0 npm tarball](https://registry.npmjs.org/@primitivesystemsdev/first-worker/-/first-worker-0.84.0.tgz) with the ZIP. From the package that owns your function, set the absolute path and verify the file. Stop on any error.
+
+```sh
+artifact="$HOME/Downloads/first-worker-0.84.0.tgz"
+printf '%s  %s\n' 058b1db7bbffbf284c7b90a3a4b8b0cebf11c3ded2d759ff127567381608c468 "$artifact" | shasum -a 256 -c -
+```
+
+In the same shell, replace the start of each `npx` command in steps 2–4 through `@primitivesystemsdev/first-worker@0.84.0` with `npx --offline --workspaces=false --ignore-scripts --yes --package="$artifact" -- primitive-first-worker`. Keep the remaining arguments and input redirection. npm uses its local cache without adding a dependency to your app.
 
 Open [Start fresh](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#start-fresh) in `SKILL.md`. In step 2, `--try-function` reviews `src/report.mts#buildReport` without importing it. Read the function and every import before approving step 3. It runs with your permissions. Stop if it needs a live database or network access. For `[50,75,125]`, expect `{"count":3,"total":250}`.
 

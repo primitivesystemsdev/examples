@@ -1,10 +1,25 @@
 // Server only. query(sql, values) must commit each write before resolving.
 import { ok } from "node:assert/strict";
 import { hash } from "node:crypto";
+import { parseJobInput } from "../check-job-input.mjs";
 import { stagedRun } from "../bring-a-job/hosted.mjs";
 
 const valid = id => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id);
 const where = "owner_id=$1 AND request_id=$2";
+
+// result-checked emits compact JSON and a final newline. If formatting
+// changed, validate the original bytes before using the parsed answer.
+export function parseSavedAnswer(bytes) {
+  ok(Buffer.isBuffer(bytes) && bytes.length <= 65537, "Check the original result.json.");
+  const json = bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes;
+  try {
+    const answer = JSON.parse(json);
+    if (Buffer.from(JSON.stringify(answer)).equals(json)) return answer;
+    return parseJobInput(bytes);
+  } catch {
+    throw Error("Check the original result.json.");
+  }
+}
 
 // Pure. Check the saved deployment and estimate against the expected project.
 function reviewedTarget({ id, workspaceId, projectId, deployed, preview }) {
@@ -92,14 +107,20 @@ export function reportActions(query, authorize) {
       if (typeof access?.owner !== "string" || !access.owner || !access.apiKey) return { status: "missing" };
       const { owner, apiKey } = access;
       const approving = action === "approve";
-      const fields = approving ? "receipt, original, answer" : "receipt, answer";
+      const csv = action === "csv";
+      const fields = approving || csv ? "receipt, original, answer" : "receipt, answer";
       const { rows: [row] } = await query("SELECT " + fields + " FROM report_trials WHERE " + where, [owner, id]);
       if (!row) return { status: "missing" };
       const receipt = JSON.parse(row.receipt);
       if (approving && receipt.status === "prepared" && hash("sha256", row.answer) !== receipt.plan.resultSha256) {
         return { status: "blocked" };
       }
-      const sameOwner = async () => (await authorize(id, action))?.owner === owner;
+      // Only the app can identify a review as safe to download in full.
+      const allowed = grant => grant?.owner === owner && (!csv ||
+        (typeof grant.csvReviewSha256 === "string" && grant.csvReviewSha256 === receipt.reviewSha256));
+      if (!allowed(access)) return { status: "missing" };
+      if (csv) ok(hash("sha256", row.original) === receipt.plan.inputSha256);
+      const stillAllowed = async () => allowed(await authorize(id, action));
       const trial = stagedRun({
         get: () => row.receipt,
         async swap(_owner, _id, before, after) {
@@ -115,7 +136,7 @@ export function reportActions(query, authorize) {
           };
           // Recheck permission after the estimate. Never retry the claim.
           if (claiming) {
-            if (!await sameOwner()) return false;
+            if (!await stillAllowed()) return false;
             return save();
           }
 
@@ -143,7 +164,7 @@ export function reportActions(query, authorize) {
         result = JSON.parse(row.answer);
       }
       const { status } = await trial.check(apiKey, result);
-      if (!await sameOwner()) return { status: "missing" };
+      if (!await stillAllowed()) return { status: "missing" };
       return status === "matched" ? { status, result } : { status };
     } catch {
       return { status: "unverified" };
@@ -152,5 +173,17 @@ export function reportActions(query, authorize) {
   return {
     approve: (id, reviewSha256) => act(id, "approve", reviewSha256),
     check: id => act(id, "check"),
+    async downloadCsv(id) {
+      const { status, result } = await act(id, "csv");
+      const headers = { "cache-control": "private, no-store" };
+      if (status !== "matched" || typeof result !== "string" || !result.isWellFormed()) {
+        return Response.json({ status: status === "matched" ? "unverified" : status },
+          { status: status === "missing" ? 404 : 409, headers });
+      }
+      return new Response(result, { headers: {
+        ...headers, "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="report.csv"',
+      } });
+    },
   };
 }

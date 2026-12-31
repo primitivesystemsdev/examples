@@ -29,7 +29,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Look for nine passing tests in either version. Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+Expect nine passing tests in the ZIP and ten in the checkout. The checkout also [checks a CSV download](#download-an-inline-csv). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -69,7 +69,7 @@ Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two ap
 )
 ```
 
-Expect ten passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect eleven passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -136,13 +136,13 @@ Stop if either preview fails or the checker reports a mismatch.
 
 Apply [schema.sql](schema.sql) once in a private staging database. Use your existing `pg` pool on the primary. Give both roles SELECT on `report_trials`, the operator INSERT and the app UPDATE on the `receipt` column only. Commit each statement before returning. Never wrap an action in a transaction.
 
-Save this as `prepare.mjs` at the app root. Adapt the pool import. Keep it out of Server Actions. Run `prepare` once as the trusted operator. In that shell, set `TEST_OWNER_ID` to the stable internal owner ID of one authorized test account. Keep `local_id` set to the original request ID. This stores the exact input, local answer and review in your database without calling Primitive.
+Save this as `prepare.mjs` at the app root. Adapt the pool import. Keep it out of Server Actions. Run `prepare` once as the trusted operator. In that shell, set `TEST_OWNER_ID` to the stable internal owner ID of one authorized test account. Keep `local_id` set to the original request ID. This stores the exact input, local answer and review in your database without calling Primitive. Pass the original `result.json` bytes to `parseSavedAnswer` so a restored file with repeated fields stops the check.
 
 ```js
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pool } from "./server/db.mjs";
-import { checkOriginal, prepareReport, recoverReview } from "./examples/next-hosted-report/report.mjs";
+import { checkOriginal, parseSavedAnswer, prepareReport, recoverReview } from "./examples/next-hosted-report/report.mjs";
 
 const [mode, dir, input, owner, id] = process.argv.slice(2);
 if (process.argv.length !== 7 || !["prepare", "recover", "check"].includes(mode)) {
@@ -153,7 +153,7 @@ const read = name => JSON.parse(readFileSync(join(dir, name + ".json")));
 try {
   const sample = {
     owner, id, workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
-    originalBytes: readFileSync(input), savedResult: read("result"),
+    originalBytes: readFileSync(input), savedResult: parseSavedAnswer(readFileSync(join(dir, "result.json"))),
     comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
   };
   if (mode === "check") {
@@ -215,6 +215,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pool } from "@/server/db.mjs";
 import { authorizeReview } from "@/server/access.mjs";
+import { parseSavedAnswer } from "@/examples/next-hosted-report/report.mjs";
 import { reviewTerms } from "@/examples/next-hosted-report/Review.jsx";
 
 export default async function OperatorReview() {
@@ -225,7 +226,7 @@ export default async function OperatorReview() {
       const read = name => JSON.parse(readFileSync(join(dir, name + ".json"), "utf8"));
       return {
         workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
-        originalBytes: readFileSync(input), savedResult: read("result"),
+        originalBytes: readFileSync(input), savedResult: parseSavedAnswer(readFileSync(join(dir, "result.json"))),
         comparison: read("comparison"), preview: read("preview"), deployed: read("deployed"),
       };
     },
@@ -315,6 +316,37 @@ These changes clear the old answer and discard late replies. So does hiding the 
 After 30 seconds without a reply, the panel lets you check again. The first check isn't canceled. Its reply can still appear until you click again, hide the panel or change the view. Next.js may queue the new check behind the stalled one. If it also stalls, reload the page and check the same request. Server work may continue after a reload, but `check` never submits a job.
 
 Keep session tokens, API keys, reviews and receipts off this page.
+
+### Download an inline CSV
+
+Does your function return a CSV string? The panel shows JSON with quotes and escaped newlines. To get the original UTF-8 bytes, use the same approved request. The [checkout test](report.test.mjs) saves the [November extract](../bring-a-job/CSV.md) with `save-text.mjs`, drops the simulated approval reply and checks all 61,049 bytes. The JSON answer is 63,762 bytes. For answers over 65,536 JSON bytes, stay on the [file path](../first-export/COMPARE.md).
+
+After any approval attempt, use only the original ID. For a new trial with your own function and small synthetic snapshot, [save and compare locally](../bring-a-job/CSV.md#save-one-local-answer), then [prepare once](#prepare-your-report-once) in the app. Skip terminal submission.
+
+In an unused `app/api/reports/[id]/csv/route.js`, adapt these server imports. Use a SELECT-only connection and the current checkout’s [report.mjs](report.mjs).
+
+```js
+import { pool } from "@/server/db.mjs";
+import { authorizeCsv } from "@/server/access.mjs";
+import { reportActions } from "@/examples/next-hosted-report/report.mjs";
+
+export async function GET(_request, { params }) {
+  const { id } = await params;
+  return reportActions(pool.query.bind(pool), authorizeCsv).downloadCsv(id);
+}
+```
+
+Implement `authorizeCsv(id, action)` to return `null` unless `action === "csv"` and the current session may download this entire export. The helper checks access again after the SDK read. Return `{ owner, apiKey, csvReviewSha256 }` with a **read-only** key and the `reviewSha256` recorded at approval for this CSV. Never take those values from the caller.
+
+For a known CSV on a root-mounted app, opt in on the [check-only view](#check-after-a-lost-approval-reply). Keep its `canRead` guard and use the updated [Trial.jsx](Trial.jsx).
+
+```jsx
+return <Trial id={requestId} viewKey={viewKey} checkAction={check} offerCsv />;
+```
+
+After **Check report** matches a string, **Download report.csv** links to the GET route. It reads the request again only when clicked. The check still returns the entire answer to the browser.
+
+A match downloads `report.csv`. HTTP 404 or 409 returns only a status. For `pending`, check the same URL later. Otherwise [check the original records](#wire-the-two-actions). Never approve again to get the file.
 
 ### Check the original answer after submission
 

@@ -184,7 +184,7 @@ let askOther = false;
 function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
   // Slash commands must also work when the user copies them by hand.
-  const prefix = agent.value === "kimi" ? "/skill:"
+  const prefix = ["kimi", "pi"].includes(agent.value) ? "/skill:"
     : ["github-copilot", "windsurf"].includes(agent.value) ? "/" : "";
   byId("prompt").textContent = prefix ? prefix + shownGuide + " " + question : "“" + question + "”";
   byId("example").href = link;
@@ -197,6 +197,7 @@ function render(event) {
   const example = exampleFor(guide);
   byId("zed-check").hidden = agent.value !== "zed";
   byId("kimi-check").hidden = agent.value !== "kimi";
+  byId("pi-check").hidden = agent.value !== "pi";
   resetCopy();
   resetCheck();
   byId("source").href = selected.source;

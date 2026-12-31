@@ -4,32 +4,39 @@ Choose **/first-job** to queue a request for an existing TypeScript or
 JavaScript function. Exit Pi before running your code. **/first-export**
 runs a complete synthetic CSV example instead.
 
-For a new project, [install the npm package in this project](../first-worker-package/README.md#try-a-local-worker-in-pi).
-It includes the three commands and six skills. Load only one copy of the extension.
+**Already tried to save a request?** Keep the original project, sample and
+extension version. [Check the saved job](#check-the-save-after-reopening-pi)
+or [look up November](#check-an-interrupted-csv-export) before setting anything up.
+
+- **Just want advice?** [Choose a project guide for Pi](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/pi).
+  This installs Markdown. The three local commands require an extension.
+- **Want to run it?** [Install First Worker in this project](../first-worker-package/README.md#try-a-local-worker-in-pi).
+  It includes all three commands and six skills. Load only one copy of the extension.
 
 You can also load the extension from a pinned Git commit or from
 [a checkout of this repository](#try-it-in-an-empty-project). The pinned
 commit uses npm `first-worker` 0.54.0. The checkout uses its own
-`first-worker.mjs`. If Pi closed before the reply, [check the original
-save](#check-the-save-after-reopening-pi) with **/check-first-job**.
+`first-worker.mjs`.
 
 ## Use the pinned Git extension
 
 Choose this if your app already has a trusted local function and a small,
 synthetic `sample.json`. Use the npm build of Pi 1.11.0 and Node 24.24.0+ on
-the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/8b91faf465d4213169e595485bcd60b114555e90)
+the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/cc245ec70cf798257cb01345ff607dc3d102d4d1)
 first. Replace the path below with the package directory that owns the
 function and contains `sample.json`. Run the block in Bash or Zsh with Git and npm 11.
 
 ```sh
 cd "/path/to/your-app" &&
-npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@8b91faf465d4213169e595485bcd60b114555e90
+npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@cc245ec70cf798257cb01345ff607dc3d102d4d1
 ```
 
 The first load fetches the Git repository and installs its one npm
 dependency. npm install scripts are off, but the extension still runs with
 your permissions as soon as Pi loads it. Pi can also make its own network
-requests. If the pinned commit fails to load, stop. Keep the commit in the command.
+requests. If Pi is offline and the extension isn't cached, the commands
+won't appear. If the pinned commit fails to load, stop. Keep the commit
+in the command.
 
 Trust the project in Pi only if you trust its files. The commands require
 that trust, then ask before creating a worker in your project. Select **/first-job** in the
@@ -158,10 +165,38 @@ node worker.mjs status november &&
 node --test worker.test.mjs
 ```
 
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes. If interrupted after
-confirmation, inspect the directory first. For a complete starter with a
-pending November request, run `node worker.mjs work-next` inside it.
-[Read the CSV and adapt the worker](../first-export/README.md).
+Expect `succeeded`, 100,000 rows and 2,377,880 bytes.
+
+## Check an interrupted CSV export
+
+Do not repeat `/first-export`. Keep the SQLite files together. From the
+original project, check that `first-export/` is the folder Pi created.
+Stop if it's a link. Review `worker.mjs` and check for the matching
+`first-export.sqlite` before running this.
+
+```sh
+(cd first-export && node worker.mjs status november)
+```
+
+Stop on an error or any ID or month other than `november` and `2026-11`.
+If it succeeded, [read the CSV](../first-export/README.md).
+If it's pending, let any active worker finish and check again. Once
+you know the worker stopped, finish only November and check it again.
+
+**First Worker 0.84.0 or this checkout**
+
+```sh
+(cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)
+```
+
+**Pinned Git extension with First Worker 0.54.0**
+
+That version has no `work-checked` command. Only after confirming both
+the ID and month above, in the same unchanged private folder, run
+
+```sh
+(cd first-export && node worker.mjs work november && node worker.mjs status november)
+```
 
 ## Keep the commands in this project
 

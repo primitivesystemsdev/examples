@@ -35,6 +35,7 @@ const clientRows = [
   ["gemini-cli", "Gemini CLI", ".agents"],
   ["zed", "Zed", ".agents", "universal"],
   ["kimi", "Kimi Code CLI", ".agents", "universal"],
+  ["pi", "Pi", ".agents", "universal"],
 ];
 
 const build = () => execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { encoding: "utf8" });
@@ -132,6 +133,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
   assert.equal(get("zed-check").hidden, client !== "zed");
   assert.equal(get("kimi-check").hidden, client !== "kimi");
+  assert.equal(get("pi-check").hidden, client !== "pi");
   for (const id of ["devin-check", "devin-legacy"]) assert.equal(get(id).hidden, client !== "windsurf");
   assert.equal(get("copilot-check").hidden, client !== "github-copilot");
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
@@ -183,6 +185,38 @@ test("Kimi invokes the selected project skill and clears its prefix on a client 
   ui.pickClient("codex");
   assert(ui.get("kimi-check").hidden);
   assert(!ui.get("prompt").textContent.includes("/skill:"));
+});
+
+test("Pi copies the selected skill command from a deep link and clears it on a client switch", async () => {
+  const [, tip] = page.match(/<p id="pi-check" class="path" hidden>([\s\S]*?)<\/p>/);
+  assert.match(tip, /\/reload.*Before sending.*confirm Pi finds the guide.*synthetic data only.*just Markdown, no extension/);
+  const copied = [];
+  const ui = openPage("#first-fastapi-worker/pi", { writeText: text => copied.push(text) });
+  assert.equal(ui.get("agent").value, "pi");
+  assert.equal(ui.get("ask").textContent, "Pi");
+  for (const guide of ["first-fastapi-worker", "first-node-csv-worker"]) {
+    ui.pickGuide(guide);
+    assert.equal(ui.location.hash, "#" + guide + "/pi");
+    // Copy both questions, then return to the first.
+    for (let i = 0; i < 2; i++) {
+      await ui.copyButton("prompt").onclick();
+      assert(copied.at(-1).startsWith("/skill:" + guide + " "));
+      assert.equal(copied.at(-1), ui.get("prompt").textContent);
+      ui.get("other-question").onclick();
+    }
+  }
+  const command = ui.get("prompt").textContent;
+  ui.pickClient("kimi");
+  assert.equal(ui.get("prompt").textContent, command);
+  assert.equal(ui.get("pi-check").hidden, true);
+  ui.pickClient("codex");
+  assert.equal(ui.location.hash, "#first-node-csv-worker/codex");
+  assert.equal(ui.get("pi-check").hidden, true);
+  await ui.copyButton("prompt").onclick();
+  assert.equal(copied.at(-1), command.slice("/skill:first-node-csv-worker ".length));
+  ui.pickLink("#first-node-csv-worker/pi");
+  assert.equal(ui.get("prompt").textContent, command);
+  assert.equal(ui.get("pi-check").hidden, false);
 });
 
 test("Devin Local opens the verified ZIP and invokes the selected guide by name", async () => {
@@ -781,7 +815,7 @@ test("keeps the selected AI SDK question and checklist across clients, then rese
       assert.equal(get("example").href, approvalBase + "SKILL.md#" + (recovery ? "connect-an-existing-app" : "run-one-local-forecast"));
       assert.equal(get("zip-checks").textContent, folder + "/skills/" + approval + "/references/acceptance.md");
       await copyButton("prompt").onclick();
-      const prefix = client === "kimi" ? "/skill:" + approval + " "
+      const prefix = ["kimi", "pi"].includes(client) ? "/skill:" + approval + " "
         : ["windsurf", "github-copilot"].includes(client) ? "/" + approval + " " : "";
       assert.equal(get("prompt").textContent, prefix ? copied : "“" + copied + "”");
       if (prefix) assert(copied.startsWith(prefix));

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.87.0]
+
+- Keep your Next.js reports page in its route group. If `app/(dashboard)/reports/page.tsx` is the only entry in that reports folder, [plan a new worker](https://github.com/primitivesystemsdev/examples/blob/main/examples/next-postgres/README.md#keep-a-grouped-reports-page) at `/api/reports`. Stop if another route could serve the same path.
+- In Pi, `/check-first-job` still confirms the saved request after an incomplete restore. If the timeout helper is missing or changed, the command shows the pending status and holds back the pickup command.
+
 ## [0.86.0]
 
 - Check a TypeScript report before you start a worker. In OpenCode or Worker Planner 1.10.0, ask for `exampleFor: "typescript_function"`. The checklist now works when the app and worker share a private disk.

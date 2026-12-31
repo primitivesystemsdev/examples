@@ -26,26 +26,26 @@ For example, `apps/api` and `apps/app` can both return `"ok":true`, `"code":"PLA
 
 Use `.` only if the Git root serves the page. For `apps/web/src/app/reports/page.tsx`, expect **Keep the existing /reports page. Review /api/reports**. The helper checks names only and prints a short decision. Aider can add both command and output to chat. For private paths or results, run the command in a terminal without `/run`. Stop on a refusal or existing worker. For a new worker, review the route and get approval before fitting templates from the chosen package.
 
-**New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup.
+**New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup. For [the 15-minute report](#run-a-15-minute-report-from-nextjs), use `0.73.0` in both commands here. That version refuses a grouped reports page.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --plan-next-report --json
 ```
 
 The planner lists names without loading app code or writing files. It prints one JSON object. Omit `--json` to read the plan as text. Every JSON plan has `"stop":true` and `"setupAuthorized":false`, so get approval before setup.
 
 - **Exit 0, `"nextStep":"REVIEW_BEFORE_SETUP"`.** `workerStatus` is `missing`. Review `route`, `panel`, `client`, `access` and every `review` item. Reserve `reportPath` and everything under it. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps an existing reports page and uses `/api/reports`.
 - **Exit 0, `"nextStep":"REVIEW_EXISTING_WORKER"`.** `workerStatus` is `existing`. Keep the original worker, database and report path. Skip setup. After a lost reply, [confirm the original request](#check-an-existing-report-in-your-app).
-- **Exit 2, `"ok":false`.** Stop on this `REFUSED_*` code. Read `message` and inspect the conflict by hand. For `(dashboard)/reports/page.tsx`, see [Keep a grouped reports page](#keep-a-grouped-reports-page).
+- **Exit 2, `"ok":false`.** Stop on this `REFUSED_*` code. Read `message` and inspect the conflict by hand. If `reports` is inside a route group, see [which layouts work](#keep-a-grouped-reports-page).
 
 Stop on any other output or exit code. Review configuration, middleware and ownership yourself. `routeImports` already includes the path adjustments below.
 
-The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total, and stops at grouped `reports` or `api` folders and groups under `api`.
+The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 groups and 256 entries total. It accepts [one grouped reports page](#keep-a-grouped-reports-page) within the same entry limit. It stops at any other grouped `reports` folder, grouped `api` folders and groups under `api`.
 
 For a new worker, get permission to create files, then fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --init --postgres --nextjs --fit-app
 ```
 
 Stop on refusal or error. Review the files, then test the handler offline.
@@ -58,24 +58,11 @@ Expect two tests with simulated storage. **Skip manual placement below.** [Conne
 
 ### Keep a grouped reports page
 
-`app/(dashboard)/reports/page.tsx` already serves `/reports`. The planner can return `REFUSED_UNCERTAIN_ROUTE` before checking the rest of the app. Stop automatic setup. Never move the page to make the check pass.
+For a **new worker**, keep one grouped page such as `app/(dashboard)/reports/page.tsx` or `src/app/(team)/reports/page.jsx` where it is. The group must sit directly under `app/`, and `reports` must contain only one `page.js`, `page.jsx`, `page.ts` or `page.tsx`.
 
-Continue by hand only for a **new worker** when the app owner confirms this page is the sole conflict. Check routes (including groups and catch-alls), public files, config and proxy rules. Reserve all of `/api/reports`. Keep existing handlers, workers and requests on their original paths. Stop on any other refusal, occupied destination or uncertainty.
+Expect exit 0, `PLAN_API_REPORTS` and `app/api/reports/[[...path]]/route.ts`, with a `src/` prefix for `src/app/`. Reserve all of `/api/reports`. Review the plan and get approval before running the `--fit-app` command above.
 
-With separate approval, download First Worker and generate **unfitted** templates in the app package. This creates only `postgres-worker/`.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --postgres --nextjs &&
-  node --test postgres-worker/server/route.test.mjs
-```
-
-After both tests pass, review `postgres-worker/nextjs/` and edit only the app copies.
-
-1. Put the panel in `app/NovemberReport.tsx`, the client in `lib/order-report.ts` and the handler in `app/api/reports/[[...path]]/route.ts`. [Set `reportPath` to `"/api/reports"` in the client and pass it to the handler](../postgres-worker/route.md#keep-an-existing-reports-page).
-2. For `src/app`, prefix all three paths and `lib/report-access.ts` with `src/`. Keep `postgres-worker/` at the package root. Only the worker import needs another level, `../../../../../postgres-worker/server/route.mjs`.
-3. [Connect report access](#connect-report-access). The dashboard layout doesn't protect the API. Recheck the session and report permission on every request.
-
-In the existing signed-in page, use your live view key.
+[Connect report access](#connect-report-access) before copying the templates. The dashboard layout doesn't protect the API. Recheck the session and report permission on every request. Then add the panel to the existing signed-in page with your live view key.
 
 ```tsx
 import { NovemberReport } from "../../NovemberReport";
@@ -84,7 +71,9 @@ import { NovemberReport } from "../../NovemberReport";
 <NovemberReport viewKey={viewKey} />
 ```
 
-This only offers **Check report**. To [rehearse one save](#lose-the-reply-on-purpose) on an empty demo queue, use this page and `/api/reports` throughout. Skip the next setup section and keep these files in place.
+This only offers **Check report**. After a lost reply, use it to confirm the original request and never save again on another path. To [rehearse one save](#lose-the-reply-on-purpose) on an empty demo queue, use `/api/reports` throughout.
+
+**Stop on exit 2.** `REFUSED_UNCERTAIN_ROUTE` covers unclear grouped layouts, such as a second `reports` folder, nested groups around `reports`, different capitalization, catch-alls, a grouped `api` or extra files beside the page like `layout.tsx` or `route.ts`. Links are refused too. Never move or delete app files to get a plan.
 
 ### Manual template placement
 

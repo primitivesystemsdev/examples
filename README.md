@@ -7,7 +7,7 @@ For a 90-second report, save the request and owner before returning `202` with a
 **Try a local CSV export.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.82.1 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.87.0 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
@@ -301,7 +301,7 @@ In your app package, choose a pure function that takes and returns plain JSON. U
 **Considering hosting?** Check the shape and size of a small synthetic `sample.json` before setup. This runs no app code and creates no queue.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --check-stage-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --check-stage-input < sample.json
 ```
 
 For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If the function expects numbers, try `7` without quotes in a fresh sample. Expect `"ok":true`. Keep saved inputs unchanged. A pass doesn’t test your code. Local workers can accept inputs that hosting rejects.
@@ -309,7 +309,7 @@ For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If th
 **Create a local worker** with your own file and export.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --init --from './src/report.ts#buildReport'
 ```
 
 Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.

@@ -142,6 +142,13 @@ use its original terminal commands. Workers generated before 0.11.0
 only have `node first-job/worker.mjs status report-1` to check the ID.
 Stop if you can't establish that the input matches.
 
+**Did Pi show a warning about `first-job/_serve.mjs`?** The request
+can be pending even when a restore left out part of the worker. Stop
+before running the pickup command. Keep the queue, restore the original
+helper and matching extension, then run **/check-first-job** again.
+First Worker 0.87.0 checks this helper before suggesting a timed run.
+A completed job needs no rerun.
+
 **Pending.** Review your module and imports. Only if no worker is active,
 pick up this request. This runs your code with your normal permissions.
 The timeout is two minutes.
@@ -199,7 +206,7 @@ If it succeeded, [read the CSV](../first-export/README.md).
 If it's pending, let any active worker finish and check again. Once
 you know the worker stopped, finish only November and check it again.
 
-**First Worker 0.84.0, 0.85.0, 0.85.1, 0.86.0 or this checkout**
+**First Worker 0.84.0, 0.85.0, 0.85.1, 0.85.2, 0.86.0, 0.87.0 or this checkout**
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)

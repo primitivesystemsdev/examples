@@ -18,30 +18,51 @@ function requestInput(originalBytes, inputEnvelope) {
   return input;
 }
 
+// Only these local checks can explain a refusal. Never forward SDK or storage errors.
+class PreflightBlock extends Error {
+  constructor(reason) {
+    super();
+    this.reason = reason;
+  }
+}
+const guidance = {
+  sdk: "Check that the server SDK supports runs.snapshot.",
+  "development-key": "Check the development key's workspace, project and expiry.",
+  "key-scopes": "Check that the development key has exactly Read and run access.",
+  estimate: "Compare the current estimate with the reviewed reservation and credit limit.",
+  "workspace-credit": "Check available workspace seconds against the full reservation.",
+  "project-limit": "Check remaining project seconds against the full reservation.",
+  "active-version": "Compare the active job version and bundle with the original review.",
+};
+function requireReady(condition, reason) {
+  if (!condition) throw new PreflightBlock(reason);
+}
+
 async function connect(apiKey, target, submit) {
   const jobs = new Jobs({ baseUrl: target.baseUrl, apiKey, retries: 0 });
   // Older SDKs can start a run but cannot verify the result against the same snapshot.
-  ok(typeof jobs.runs.snapshot === "function");
+  requireReady(typeof jobs.runs.snapshot === "function", "sdk");
   const me = await jobs.me();
-  ok(me.backend === target.backend && me.environment === target.environment &&
+  requireReady(me.backend === target.backend && me.environment === target.environment &&
     me.workspaceId === target.workspaceId && me.projectId === target.projectId &&
-    (me.expiresAt === null || Date.parse(me.expiresAt) > Date.now()));
-  ok(same(me.scopes.toSorted(), ["read", "run"]) || (!submit && same(me.scopes, ["read"])));
+    (me.expiresAt === null || Date.parse(me.expiresAt) > Date.now()), "development-key");
+  requireReady(same(me.scopes.toSorted(), ["read", "run"]) || (!submit && same(me.scopes, ["read"])), "key-scopes");
   if (!submit) return jobs;
 
   const { timeoutSeconds, maxAttempts } = target;
   const quote = await jobs.estimate({ timeoutSeconds, maxAttempts });
   const usage = await jobs.usage();
-  ok(quote.reservedSeconds === target.reservedSeconds && Number.isSafeInteger(quote.maxCreditMicroUsd) &&
-    quote.maxCreditMicroUsd >= 0 && quote.maxCreditMicroUsd <= target.maxCreditMicroUsd &&
-    usage.currency === "USD" && [usage.availableSeconds, usage.remainingProjectSeconds]
-      .every(n => Number.isSafeInteger(n) && n >= quote.reservedSeconds));
+  requireReady(quote.reservedSeconds === target.reservedSeconds && Number.isSafeInteger(quote.maxCreditMicroUsd) &&
+    quote.maxCreditMicroUsd >= 0 && quote.maxCreditMicroUsd <= target.maxCreditMicroUsd, "estimate");
+  ok(usage.currency === "USD" && [usage.availableSeconds, usage.remainingProjectSeconds].every(Number.isSafeInteger));
+  requireReady(usage.availableSeconds >= quote.reservedSeconds, "workspace-credit");
+  requireReady(usage.remainingProjectSeconds >= quote.reservedSeconds, "project-limit");
   const matches = (await jobs.jobs.list()).items.filter(job => job.name === target.name);
-  ok(matches.length === 1 && matches[0].activeVersionId === target.versionId);
+  requireReady(matches.length === 1 && matches[0].activeVersionId === target.versionId, "active-version");
   const active = matches[0].versions.filter(v => v.active === true);
   const [v] = active;
-  ok(active.length === 1 && v.name === target.name && v.id === target.versionId &&
-    v.digest === target.digest && v.timeoutSeconds === timeoutSeconds && v.maxAttempts === maxAttempts);
+  requireReady(active.length === 1 && v.name === target.name && v.id === target.versionId &&
+    v.digest === target.digest && v.timeoutSeconds === timeoutSeconds && v.maxAttempts === maxAttempts, "active-version");
   return jobs;
 }
 
@@ -131,7 +152,7 @@ export function stagedRun(store, owner, id, target) {
     return review;
   }
 
-  async function submit(apiKey, approvedSha256, originalBytes) {
+  async function submit(apiKey, approvedSha256, originalBytes, options) {
     let status = "blocked";
     try {
       const { text, row } = await load();
@@ -158,7 +179,10 @@ export function stagedRun(store, owner, id, target) {
       const binding = digest([approvedSha256, runId, createdAt]);
       ok(await swap(JSON.stringify(claimed), { ...row, status: "accepted", runId, createdAt, binding }));
       return { status: "accepted", runId };
-    } catch {
+    } catch (error) {
+      if (status === "blocked" && error instanceof PreflightBlock && options?.explainBlocked === true) {
+        return { status, reason: error.reason, next: guidance[error.reason] };
+      }
       return { status };
     }
   }

@@ -103,7 +103,7 @@ export async function runTrial(args, env, bytes) {
     if (row.status === "prepared" && savedAnswer(resultSha256) === undefined) {
       return { status: "blocked", reason: "saved-result" };
     }
-    return trial.submit(key, approval, bytes);
+    return trial.submit(key, approval, bytes, { explainBlocked: true });
   }
   ok(action === "read" && arg === undefined);
   const accepted = row.status === "accepted";

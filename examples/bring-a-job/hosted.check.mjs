@@ -306,6 +306,7 @@ test("an SDK without snapshot cannot claim or send the reviewed request", async 
   const older = await import(pathToFileURL(file));
   const trial = older.stagedRun(store, "shop", "batch-7", target);
   assert.deepEqual(await trial.submit("fixture", reviewSha256, originalBytes), { status: "blocked" });
+  assert.equal((await trial.submit("fixture", reviewSha256, originalBytes, { explainBlocked: true })).reason, "sdk");
   assert.deepEqual(calls, []);
   assert.equal(store.get("shop", "batch-7"), before);
   assert.equal((await app().submit("fixture", reviewSha256, originalBytes)).status, "accepted");
@@ -400,19 +401,29 @@ test("require exact bytes, review, project, reservation and active bundle", asyn
   assert.deepEqual(await app().submit("fixture", "unapproved", originalBytes), { status: "blocked" });
   assert.deepEqual(await app().submit("fixture", reviewSha256, changed), { status: "blocked" });
   assert.deepEqual(calls, []);
-  for (const [record, field, value] of [
-    [api.me, "projectId", "other"], [api.me, "environment", "production"], [api.me, "scopes", ["read"]],
-    [api.version, "active", false], [api.quote, "maxCreditMicroUsd", 9001],
-    [api.usage, "remainingProjectSeconds", 89], [api.version, "digest", "other"],
+  const explain = () => app().submit("fixture", reviewSha256, originalBytes, { explainBlocked: true });
+  const before = current();
+  for (const [record, field, value, reason] of [
+    [api.me, "projectId", "other", "development-key"], [api.me, "environment", "production", "development-key"],
+    [api.me, "scopes", ["read"], "key-scopes"], [api.quote, "maxCreditMicroUsd", 9001, "estimate"],
+    [api.usage, "availableSeconds", 89, "workspace-credit"], [api.usage, "remainingProjectSeconds", 89, "project-limit"],
+    [api.version, "active", false, "active-version"], [api.version, "digest", "other", "active-version"],
   ]) {
     const saved = record[field];
     record[field] = value;
     assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "blocked" });
+    const { next, ...refusal } = await explain();
+    assert.deepEqual(refusal, { status: "blocked", reason });
+    assert.match(next, /^(Check|Compare) /);
     record[field] = saved;
   }
+  api.onEstimate = () => { throw new Error("private details"); };
+  assert.deepEqual(await explain(), { status: "blocked" });
+  delete api.onEstimate;
+  assert.deepEqual(current(), before);
   assert.equal(posts.length, 0);
   api.receipt.versionId = "other";
-  assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "unknown" });
+  assert.deepEqual(await explain(), { status: "unknown" });
   assert.equal(current().reconcileId, api.receipt.id);
   assert.deepEqual(await app().check("fixture", savedResult), { status: "unknown" });
   assert.equal(posts.length, 1);
@@ -535,6 +546,14 @@ for (const lost of [false, true]) {
     assert.deepEqual(calls, []);
 
     restore();
+    api.me.scopes = ["read"];
+    assert.deepEqual(await submit(originalBytes), {
+      status: "blocked", reason: "key-scopes", next: "Check that the development key has exactly Read and run access.",
+    });
+    assert.deepEqual(calls, ["GET /me"]);
+    assert.deepEqual(await read(), plan);
+    assert.deepEqual(readFileSync(ledgerFile), before);
+    api.me.scopes = ["read", "run"];
     api.onEstimate = () => rmSync(answer);
     assert.deepEqual(await submit(originalBytes), { status: "blocked" });
     assert.ok(calls.includes("POST /estimates"));

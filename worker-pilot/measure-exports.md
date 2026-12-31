@@ -97,3 +97,39 @@ All six export receipts matched on ID, month, row count, byte count and SHA-256 
 3. Run the two-worker setup repeatedly and record the last finish and late count.
 4. Add the steps we left out, including request insertion, authentication, retries, the web server and delivery.
 5. Add the worker only if those measured runs meet your deadline.
+
+## Record your own queue
+
+Already have a Node worker in the same process as your queue? Call
+`arrive()` before the job waits. When a slot opens, call `run()` with
+a function that finishes only after the work is done. Give each retry its
+own arrival. This example has two requests waiting for one slot.
+
+```sh
+node --input-type=module <<'JS'
+import { createWindow } from './worker-pilot/observe.mjs';
+import { buildExport } from './examples/first-export/worker.mjs';
+
+const window = createWindow();
+const january = window.arrive();
+const february = window.arrive();
+await january.run(() => buildExport('2026-01'));
+await february.run(() => buildExport('2026-02'));
+process.stdout.write(window.timingLog());
+JS
+```
+
+The first arrival is zero. The three fields give arrival, start and finish
+in milliseconds. Only those numbers leave the recorder. The caller still gets
+the job result or error. Each finished attempt counts, even if it failed.
+An incomplete window refuses to print. Use one process, a single clock and
+at most 10,000 arrivals.
+
+The recorder rounds arrival and start down. It rounds run time up to at
+least 1 ms, like `csv()`, then adds that duration to the start. Two jobs
+can appear to overlap by 1 ms. Use a longer sample for short jobs.
+
+Save the lines to a new private file. Pass it to the CLI with
+`--size 200 4 --timing-log` on standard input, or
+[check a release in Kestra](../examples/kestra/README.md). Keep the timing
+file private, even when it contains no identifiers.

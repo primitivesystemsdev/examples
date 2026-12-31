@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { logTrace } from './log-trace.mjs';
 import { createWindow } from './observe.mjs';
 import { parseTrace, replay } from './replay.mjs';
 
@@ -164,4 +165,118 @@ test('a broken clock spoils the window but not the task', async () => {
     assert.equal(await w.arrive().run(() => 'done'), 'done');
     assert.throws(() => w.csv(), /did not return a bigint/);
   }
+});
+
+test('timing log keeps tied arrivals in order and records queue delay', async () => {
+  const clock = fakeClock();
+  const w = createWindow(clock);
+  const gateA = Promise.withResolvers();
+  const gateB = Promise.withResolvers();
+
+  const a = w.arrive();
+  const b = w.arrive();
+  clock.advance(10_900_000n);
+  const c = w.arrive(); // 10.9 ms, rounds down to 10
+  clock.advance(9_100_000n);
+  const runB = b.run(() => gateB.promise); // 20 ms
+  clock.advance(5n * MS);
+  const runA = a.run(() => gateA.promise); // 25 ms
+  clock.advance(5n * MS);
+  gateB.resolve();
+  await runB; // 30 ms
+  clock.advance(10_500_000n);
+  await c.run(() => clock.advance(2n * MS)); // 40.5 to 42.5 ms
+  clock.advance(7_500_000n);
+  gateA.resolve();
+  await runA; // 50 ms
+
+  const text = w.timingLog();
+  assert.equal(text, [
+    '{"arrivedAtMs":0,"startedAtMs":25,"finishedAtMs":50}\n',
+    '{"arrivedAtMs":0,"startedAtMs":20,"finishedAtMs":30}\n',
+    '{"arrivedAtMs":10,"startedAtMs":40,"finishedAtMs":42}\n',
+  ].join(''));
+  const { rows, observed } = logTrace(text);
+  assert.deepEqual(rows, [[0, 25], [0, 10], [10, 2]]);
+  assert.deepEqual(rows, parseTrace(w.csv()));
+  assert.deepEqual(observed, { maxWaitMs: 30, maxTotalMs: 50, lastFinishMs: 50 });
+});
+
+test('timing log run times match csv after rounding', async () => {
+  const clock = fakeClock();
+  const w = createWindow(clock);
+  for (const elapsed of [0n, 1n, MS, MS + 1n]) {
+    await w.arrive().run(() => clock.advance(elapsed));
+  }
+  clock.advance(899_998n);
+  const queued = w.arrive(); // 2.9 ms
+  clock.advance(100_000n);
+  await queued.run(() => clock.advance(MS)); // A 0.1 ms wait crosses a millisecond and reads as 1.
+
+  const { rows, observed } = logTrace(w.timingLog());
+  assert.deepEqual(rows, [[0, 1], [0, 1], [0, 1], [1, 2], [2, 1]]);
+  assert.deepEqual(rows, parseTrace(w.csv()));
+  assert.deepEqual(observed, { maxWaitMs: 1, maxTotalMs: 2, lastFinishMs: 4 });
+});
+
+test('timing log counts failed jobs once and adds no clock reads', async () => {
+  const clock = fakeClock();
+  let reads = 0;
+  const w = createWindow(() => { reads++; return clock(); });
+  const [first, second] = [w.arrive(), w.arrive()];
+  const error = new Error('private');
+  const isError = (thrown) => thrown === error;
+
+  await assert.rejects(first.run(() => { clock.advance(2n * MS); throw error; }), isError);
+  await assert.rejects(second.run(async () => { clock.advance(3n * MS); throw error; }), isError);
+  await assert.rejects(first.run(() => {}), /already been run/);
+
+  const text = w.timingLog();
+  assert.equal(text, [
+    '{"arrivedAtMs":0,"startedAtMs":0,"finishedAtMs":2}\n',
+    '{"arrivedAtMs":0,"startedAtMs":2,"finishedAtMs":5}\n',
+  ].join(''));
+  assert.deepEqual(logTrace(text).rows, [[0, 2], [0, 3]]);
+  assert.equal(reads, 6); // Arrival, start and finish for each job.
+});
+
+test('timing log refuses empty, unfinished, badly timed and oversized windows', async () => {
+  const empty = createWindow(fakeClock());
+  assert.throws(() => empty.timingLog(), /no arrivals/);
+  empty.arrive();
+  assert.throws(() => empty.timingLog(), /unfinished/);
+
+  const broken = createWindow(() => 1);
+  await broken.arrive().run(() => {});
+  assert.throws(() => broken.timingLog(), /did not return a bigint/);
+
+  for (const [step, reason] of [[-1n, /clock went backward/], [DAY + 1n, /a run took more than/]]) {
+    const clock = fakeClock();
+    const w = createWindow(clock);
+    await w.arrive().run(() => clock.advance(step));
+    assert.throws(() => w.timingLog(), reason);
+  }
+
+  const full = createWindow(fakeClock());
+  for (let i = 0; i < 10_000; i++) await full.arrive().run(() => {});
+  assert.equal(logTrace(full.timingLog()).rows.length, 10_000);
+  await full.arrive().run(() => {});
+  assert.throws(() => full.timingLog(), /more than 10000 arrivals/);
+});
+
+test('timing log refuses an unsafe finish time without affecting csv', async () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const clock = fakeClock();
+  const w = createWindow(clock);
+  const last = w.arrive();
+  clock.advance(BigInt(max - 1) * MS);
+  await last.run(() => {});
+  assert.equal(logTrace(w.timingLog()).observed.lastFinishMs, max);
+
+  const late = createWindow(clock);
+  const job = late.arrive();
+  clock.advance(BigInt(max) * MS);
+  await job.run(() => {});
+  assert.throws(() => late.timingLog(), /not a safe integer/);
+  assert.equal(late.csv(), '0,1\n');
 });

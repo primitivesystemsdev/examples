@@ -90,13 +90,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.8.0");
+assert.equal(registry.version, "1.8.1");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.81.0",
+  version: "0.81.2",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -105,7 +105,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e",
+  fileSha256: "6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -219,7 +219,8 @@ for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker
 // Keep the previous download and the current registry instructions independently verifiable.
 for (const [version, archive, helper] of [
   ["1.7.0", "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8", "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d"],
-  [registry.version, registry.packages[1].fileSha256, "ed9cdaf0d1e61fed6c746dfb882bc2b0c9fc0e60bd38b1f1d4bb118c2d1c3831"],
+  ["1.8.0", "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e", "ed9cdaf0d1e61fed6c746dfb882bc2b0c9fc0e60bd38b1f1d4bb118c2d1c3831"],
+  [registry.version, registry.packages[1].fileSha256, "b9e3d49920cb590396e2cf371ac1fb28f7c3c82e2e37f8a842036b9d1e4ad6be"],
 ]) {
   const title = `## Connect Worker Planner ${version}`;
   const parts = plannerSetup.split(`\n${title}\n`);

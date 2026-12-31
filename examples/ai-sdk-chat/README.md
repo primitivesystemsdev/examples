@@ -21,6 +21,8 @@ In your app, use **Check saved request**. The chat can still show a local decisi
 
 Serve the panel on an uncached GET page that reopens the same action when reloaded. Keep the decision POST separate. Each panel transport sends at most one decision. After an error, reload before deciding again. If the request is still open, check for an in-flight decision first. Give a new proposal its own message ID and transport.
 
+To check a refresh in your app, open the same proposal in two tabs. Approve it in one and refresh the saved message in the other. The second panel should show `queued` or the result without asking you to approve again. Once you see the result, a late `queued` reply should leave it in place.
+
 ## Add it to an existing app
 
 Use Node 24.20 or later on 24.x, npm, Git and a React app with a `tsconfig.json`. Tested with React 19.3.1, TypeScript 5.9.3, Node types 24.19.5, `ai@7.1.18`, `@ai-sdk/react@4.0.214` and `zod@4.6.7`. Use `@types/react` and `@types/node` in TypeScript apps. If the SDK and Zod are missing and these versions fit your app, install them explicitly.

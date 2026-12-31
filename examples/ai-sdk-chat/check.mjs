@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { Chat } from "@ai-sdk/react";
 import { convertToModelMessages } from "ai";
-import { approvalTransport } from "./approval.ts";
+import { approvalTransport, latestDecision } from "./approval.ts";
 import { demoModel, sample } from "./demo.mjs";
 import { inventoryChat, setup, workNext } from "./inventory.ts";
 
@@ -175,4 +175,33 @@ test("a denied action stays closed while another chat waits", async t => {
   assert.equal(server.workSaved(), false);
   assert.equal(server.read().parts[0].state, "output-denied");
   assert.equal(waiting.read().parts[0].output.state, "queued");
+});
+
+test("a late read cannot reopen a decision or replace a finished simulation", async t => {
+  const { db, server } = session(t);
+  const open = await server.propose(demoModel(), sample);
+  const chat = new Chat({ id: open.id, messages: [open] });
+  const id = open.parts[0].approval.id;
+  await chat.addToolApprovalResponse({ id, approved: true });
+  const local = chat.messages.at(-1);
+  assert.equal(local.parts[0].state, "approval-responded");
+  assert.equal(latestDecision(local, open), local);
+
+  server.decide({ id, approved: true });
+  const queued = server.read();
+  assert.equal(latestDecision(local, queued), queued);
+  assert.equal(latestDecision(queued, open), queued);
+  assert.equal(workNext(db), true);
+  const done = server.read();
+  assert.deepEqual(done.parts[0].output, expected);
+  assert.equal(latestDecision(queued, done), done);
+  assert.equal(latestDecision(done, queued), done);
+
+  const other = session(t).server;
+  const next = await other.propose(demoModel(), sample);
+  other.decide({ id: next.parts[0].approval.id, approved: false });
+  const declined = other.read();
+  assert.equal(latestDecision(next, declined), declined);
+  assert.equal(latestDecision(declined, next), declined);
+  assert.equal(latestDecision(done, next), next);
 });

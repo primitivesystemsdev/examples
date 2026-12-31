@@ -822,6 +822,10 @@ Use the templates above. Skip the setup command in the TanStack Start guide.
 ${postgresGuides}/tanstack-postgres/README.md#add-one-server-route`);
 }
 
+const queryRecovery = "Keep the existing postgres-worker folder. Changing the query or export selects a different queue. " +
+  "For a lost reply, confirm with the original worker, database, owner, ID and input. Do not resubmit. " +
+  'For the local bills demo, see "Check the request" in the original worker README.';
+
 const csvRecovery = "A new directory starts a separate queue. If you lost a reply, do not resubmit. " +
   "Find the original trusted worker and matching SQLite files. Run node worker.mjs status ID there with your ID. " +
   "Stop on any error or a different ID or month.";
@@ -1313,10 +1317,17 @@ If you installed the npm package, reinstall it.`);
   try {
     // Reopening a generated sample in an editor makes it the new working directory.
     const markers = example ? ["report.mts", "route.md", "openapi.json"] : ["forecast.ts", "route-demo.mjs"];
-    if ((example || forecast) &&
-        ["first-job", "sample.json", ...markers].every(name => lstatSync(name, { throwIfNoEntry: false }))) {
+    const entry = name => lstatSync(name, { throwIfNoEntry: false });
+    const queryFiles = dir => ["job.json", "query.mts", "queue.mjs", "schema.sql"].every(name => entry(join(dir, name)));
+    const insideQuery = () => queryFiles(".") || (entry("server")?.isDirectory() && queryFiles("server"));
+    if ((example || forecast) && ["first-job", "sample.json", ...markers].every(entry)) {
       console.error("This looks like the sample app. A nested copy starts a separate queue. " +
         "Do not resubmit. For a CLI save, use confirm on the original trusted worker with the same ID and input bytes.");
+      process.exitCode = 1;
+    } else if (postgres && !fitApp && (((appReport || bills) && entry("postgres-worker")) || insideQuery())) {
+      // An editor may reopen the generated worker or its server directory.
+      // Plain and framework setup would create sample orders inside a live query worker.
+      console.error(queryRecovery);
       process.exitCode = 1;
     } else if (postgres && (appReport || bills)) {
       const { installBills, installReport } = await import("./postgres-report/install.mjs");
@@ -1326,10 +1337,11 @@ If you installed the npm package, reinstall it.`);
     else if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {
-    if (error.code === "EEXIST" && postgres && bills) {
-      console.error("Keep the existing postgres-worker folder. For a lost reply, confirm with the original worker, database, owner, ID and input. Do not resubmit.");
+    if (error.code === "EEXIST" && postgres && (bills || appReport)) {
+      console.error(queryRecovery);
     } else if (error.code === "EEXIST" && postgres) {
-      console.error("postgres-worker already exists. Keep it intact and choose another working directory.");
+      console.error("postgres-worker already exists. Keep it intact. For a lost reply, recheck access and " +
+        "confirm the original owner, ID and input with the same worker, schema and primary. Do not resubmit.");
     } else if (postgres && appReport) {
       console.error("Check ./path/to/report.mts#exportName, the regular file (256 KiB max) and any partial files in postgres-worker/.");
     } else if (error.code === "EEXIST" && (example || forecast)) {

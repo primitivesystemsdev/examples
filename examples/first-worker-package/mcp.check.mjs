@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.8.0");
+  equal(hello.serverInfo.version, "1.8.1");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -70,6 +70,16 @@ try {
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
   deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast"]);
+  const fixed = await callResult(chooser.name, {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false,
+    mayRunInBrowser: false, sharedPrivateDisk: false,
+    calculation: "other", jobSize: "unknown", data: "sensitive",
+  });
+  equal(fixed.structuredContent.path, "database_queue");
+  const next = fixed.structuredContent.nextCheck;
+  match(next, /^If a save is uncertain, skip setup and do not resubmit.*approved statement.*immutable.*unchanged.*Only if later edits.*live PostgreSQL/);
+  ok(fixed.content[0].text.includes(next));
+
   const monthly = await call(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,

@@ -2,7 +2,7 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
-**Using `npx skills`?** [Preview six guides and choose one](../README.md#preview-six-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
+**Using `npx skills`?** [Preview seven guides and choose one](../README.md#preview-seven-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
 
 **Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
@@ -312,20 +312,25 @@ To remove the guide, remove only `.opencode/skills/add-background-job/SKILL.md` 
 
 <a id="load-the-five-worker-guides-in-opencode-v2"></a>
 
-## Load the six worker guides in OpenCode V2
+<a id="load-the-six-worker-guides-in-opencode-v2"></a>
 
-For a single example, [install just the invoice guide](#add-a-first-worker-in-opencode-v2). The catalog adds six guides to OpenCode. Pick Node.js for an invoice on one machine or PostgreSQL for a report that reads live rows across machines. The others cover FastAPI, Django, Pydantic AI and approval in Vercel AI SDK. This installs no tools or servers.
+## Load the seven worker guides in OpenCode V2
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2/skills/index.json) and its files. Use a trusted project and check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence). OpenCode downloads the listed files. In the project’s `opencode.json`, add the [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills`. Keep existing settings.
+Use `first-typescript-worker` for a pure function on one machine with a persistent disk. If the report needs live rows across machines, use `first-postgres-worker`. For just the invoice example, [install one guide](#add-a-first-worker-in-opencode-v2).
+
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/index.json) and its files. In a trusted project, check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence) and add this [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills` in `opencode.json`. Replace an older URL for this catalog instead of loading both. Keep other settings.
 
 ```json
 {
-  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2/skills/"]
+  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/"]
 }
 ```
 
-Start a new session and wait for skills to load. Try one of these prompts.
+OpenCode downloads instructions. It doesn’t install a worker or run a job. Start a new session and wait for skills to load.
 
+**Already tried saving the TypeScript sample?** [Check the original request](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure) before setup or another save.
+
+- `@first-typescript-worker` Can `./src/report.mts#buildReport` run outside the request? Show me how to check that `[50,75,125]` gives a count of 3 and a total of 250, then time it. Ask before downloading or running anything.
 - `@first-node-csv-worker` Save an invoice and show me how to finish it from a new terminal without submitting it twice.
 - `@first-postgres-worker` Our Next.js app lost the response to `POST /reports`. How do I check that request without saving it again?
 - `@first-fastapi-worker` Return a job ID from my route and check the same request if the client loses its reply.
@@ -337,11 +342,13 @@ Review proposed downloads and commands before running them. Keep your project’
 
 The catalog loads the Pydantic AI guide as instructions for your agent. The [forecast demo](../python/CHAT.md) has the Python code to run and is a separate download.
 
-**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. On a connected machine, [verify the guide ZIPs](offline-skills.md) from [the same release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.60.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
+**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. On a connected machine, [verify the guide ZIPs](offline-skills.md) from [the same release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.61.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
 
 To remove the source, delete only the entry you added and start a fresh session. No worker or queue files need to change.
 
 ## Try a first worker in Copilot CLI
+
+Have a slow, pure TypeScript function and no queue? [Choose the standalone TypeScript guide for Copilot](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker/github-copilot) and skip the plugin below. After installing, run `/skills reload` and check `/skills get first-typescript-worker` (or `/skills info first-typescript-worker` if your CLI lists `info` instead). Confirm Copilot found the project copy you reviewed before running any code.
 
 Review the [catalog](../.github/plugin/marketplace.json) and [add-background-job skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). This plugin adds one skill and no hooks or MCP servers. Installation downloads files from GitHub.
 
@@ -451,7 +458,7 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
 | [Vercel AI SDK guide and acceptance checks](#did-the-approved-job-start) copied from the checkout | `--approval-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
-| A project copy from the [six-guide catalog](../README.md#preview-six-worker-guides-without-cloning) | Check the catalog digest and files below |
+| A project copy from the [seven-guide catalog](../README.md#preview-seven-worker-guides-without-cloning) | Check the catalog digest and files below |
 | A worker guide from a release ZIP | [Compare every file with the ZIP](offline-skills.md#add-the-reviewed-copy) |
 
 **Catalog copy.** Find your guide in `skills-lock.json`. Expect `sourceType` to be `well-known` and `installMode` to be `copy`. Match `wellKnownDigest` to the guide’s [catalog digest](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json) at install time. Keep `LICENSE` even though the source checks reject that extra file.

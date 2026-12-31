@@ -2,7 +2,7 @@
 
 If a request might already be running, [check the original request](AGENTS.md#recover-a-request) before trying any example. For new work, [choose where to run it](AGENTS.md#choose-a-first-worker) first. Ask before downloads, writes or running commands. Review the [hosting](AGENTS.md#compare-before-hosting) and [payment instructions](AGENTS.md#public-tools-and-payment) before using a live service.
 
-[Preview six guides for your coding agent](README.md#preview-six-worker-guides-without-cloning). For a TypeScript report, choose Node.js for saved input on persistent disk or PostgreSQL for live orders.
+[Preview seven guides for your coding agent](README.md#preview-seven-worker-guides-without-cloning). For a pure TypeScript function with no queue, [time a sample and recover one saved job](skills/first-typescript-worker/SKILL.md). Choose Node.js for a CSV on persistent disk or PostgreSQL for live orders.
 
 In Spec Kit, [check where the report belongs](https://github.com/primitivesystemsdev/spec-kit-first-worker/blob/v1.0.0/references/trial.md#check-a-placement). Change one fact to see when to keep an existing queue. The offline check needs only Node.js.
 

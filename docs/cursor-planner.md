@@ -5,6 +5,35 @@ Can the customer close the tab if there's no queue or shared disk?
 
 **Using SvelteKit?** [Check an existing latency report or choose a planner connection](mcp-clients.md) and skip the setup below.
 
+**TypeScript calculation, no queue?** [Time it before adding a server](#does-my-typescript-calculation-need-a-worker).
+
+## Does my TypeScript calculation need a worker?
+
+**Might the request have saved?** Keep its ID and check the original first. Never resubmit to check.
+
+Time your largest synthetic input in the app with a second request in flight. Stay in the request
+if both return the right answer on time and the work can stop with the request. Otherwise, review
+[First Worker 0.84.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.84.0?activeTab=code) for Worker Planner 1.9.0. Use Bash or Zsh, npm 11 and
+Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting.
+
+```sh
+printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.84.0 --where
+```
+
+These facts assume small, non-sensitive JSON and no shared disk. Expect `path` to be `compare_hosted`.
+No job runs. Fill in this prompt for Cursor and leave out code, IDs and real data.
+
+```text
+My TypeScript calculation took [seconds]. My request limit is [seconds]. I have no queue.
+If the request may have saved, tell me to keep its ID, check the original and stop.
+If the work fits the limit and can stop with the request, tell me to keep it there and stop.
+Otherwise explain this planner output and give me one timed local test with synthetic input.
+Don't read files, run commands, call tools or start jobs. [paste planner output]
+```
+
+For the timed run, use the [project guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker/cursor) or review the [skill](../skills/first-typescript-worker/SKILL.md). The Next.js steps below use 1.4.0 separately.
+
 ## Choose a first monthly Next.js worker
 
 **Already clicked?** [Check the original report][original] with the same

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, mock, test } from 'node:test';
 import { inspect } from 'node:util';
-import type { Target } from './inventory-tools.ts';
+import { input, output, propose } from './approval-fixture.ts';
+import { inventoryRequest, prepare, readSavedInventory, type Target } from './inventory-tools.ts';
 import { verifyTarget, type ExpectedTarget } from './verify-target.ts';
 
 const apiKey = 'synthetic-key';
@@ -231,4 +236,74 @@ test('stops waiting when a read hangs', { timeout: 5_000 }, async (t) => {
     t.mock.timers.tick(10_000);
     await pending;
   }
+});
+
+test('reopen a receipt after deployment with a read-only key and database', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'saved-inventory-'));
+  const path = join(dir, 'requests.db');
+  let db = new DatabaseSync(path);
+  t.after(() => {
+    if (db.isOpen) db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const { jobs, target } = await verifyTarget(apiKey, expected);
+  const receipt = { job: 'inventory', versionId: version.id, id: 'run_' + 'a'.repeat(32) };
+  const submit = jobsUrl + '/inventory/runs';
+  const runUrl = 'https://primitivesystems.dev/v1/runs/' + receipt.id;
+  const run = { ...receipt, status: 'succeeded', output };
+  respond = (url) => {
+    if (url === submit) return Response.json({ ...receipt, status: 'queued' });
+    if (url === runUrl) return Response.json(run);
+    return healthy(url);
+  };
+  const id = prepare(db, 'owner', target, input);
+  const unsent = prepare(db, 'owner', target, input);
+  const uncertain = prepare(db, 'owner', target, input);
+  // A worker may have started, but the app never got a receipt.
+  db.prepare('UPDATE inventory_bound_requests SET attempted = 1 WHERE id = ?').run(uncertain);
+  const resume = await propose(inventoryRequest(db, jobs, 'owner', id, () => target));
+  await resume(true, id); // Discard the reply to the browser.
+  assert.deepEqual(requests, [...reads, `POST ${submit} Bearer ${apiKey}`]);
+  db.close();
+
+  db = new DatabaseSync(path, { readOnly: true });
+  list = { items: [] }; // The original version is no longer deployed.
+  const { workspaceId, projectId } = expected;
+  const key = { workspaceId, projectId, readKey: 'synthetic-reader' };
+  const check = () => readSavedInventory(db, 'owner', id, key);
+  requests = [];
+  assert.deepEqual(await readSavedInventory(db, 'owner', unsent, key), { state: 'not_sent' });
+  assert.deepEqual(await readSavedInventory(db, 'owner', uncertain, key), {
+    state: 'submission_unknown',
+  });
+  assert.deepEqual(await readSavedInventory(db, 'owner', id, { ...key, readKey: '' }), {
+    state: 'read_error',
+  });
+  await assert.rejects(readSavedInventory(db, 'other', id, key), /unavailable/);
+  await assert.rejects(
+    readSavedInventory(db, 'owner', id, { ...key, projectId: 'prj_' + '9'.repeat(32) }),
+    /unavailable/,
+  );
+  assert.deepEqual(requests, []);
+
+  const reader = { ...identity, scopes: ['read'] };
+  const identityGet = `GET ${meUrl} Bearer ${key.readKey}`;
+  for (const wrong of [
+    identity,
+    { ...reader, workspaceId: 'other' },
+    { ...reader, projectId: 'other' },
+    { ...reader, environment: 'production' },
+  ]) {
+    me = wrong;
+    requests = [];
+    assert.deepEqual(await check(), { state: 'read_error' });
+    assert.deepEqual(requests, [identityGet]);
+  }
+  me = reader;
+  requests = [];
+  assert.deepEqual(await check(), { state: 'succeeded', result: output });
+  run.versionId = 'ver_' + '4'.repeat(32);
+  assert.deepEqual(await check(), { state: 'version_mismatch' });
+  const gets = [identityGet, `GET ${runUrl} Bearer ${key.readKey}`];
+  assert.deepEqual(requests, [...gets, ...gets]);
 });

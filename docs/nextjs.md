@@ -6,6 +6,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 | You used | Check the original |
 | --- | --- |
+| Approved PDF for an account | [Check the original revision](../examples/statement-pdf/hosted.md#check-a-statement-from-the-account-page). A pending 202 has no file. |
 | PostgreSQL query for a billing statement | [Check the saved count from another device](../examples/next-postgres/bills/README.md#check-from-another-tab-or-device) with `checkBills(id)`. Keep the same cutoff, owner, query and worker. |
 | Support ticket report | [Use GET for the original report ID](../examples/next-postgres/backlog/README.md#check-the-request). Keep the same account, cutoff and worker. |
 | Monthly PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
@@ -17,6 +18,11 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | `submitDemo` below | Look up its saved run ID. If you have none, [follow the lost-response rules](#submit-and-recover). |
 
 ## Choose where to start
+
+**Does the PDF have to match what the customer approved?** Keep that revision
+when rows change. [Try the route and a 50-page statement](https://github.com/primitivesystemsdev/examples/releases/tag/statement-button-cfba2bea)
+locally, or [add the React button](../examples/statement-pdf/next/DOWNLOAD.md)
+if the app already has the GET route.
 
 **Does a slow Server Action import a helper?** [Time just the calculation](#time-the-calculation-in-your-app) before choosing a queue. If the calculation is fast, measure the query and the rest of the request.
 

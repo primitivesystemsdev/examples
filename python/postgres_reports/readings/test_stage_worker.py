@@ -21,10 +21,41 @@ EXPECTED = {
     ".python-version": "postgres_reports/readings/railway/.python-version",
     "requirements.txt": "postgres_reports/readings/railway/requirements.txt",
 }
+RENDER_SOURCE = "postgres_reports/readings/render-worker.yaml"
+RENDER_EXPECTED = {
+    "postgres_reports/__init__.py": "postgres_reports/__init__.py",
+    "postgres_reports/service.py": "postgres_reports/service.py",
+    "postgres_reports/db.py": "postgres_reports/db.py",
+    "postgres_reports/readings/__init__.py": "postgres_reports/readings/__init__.py",
+    "postgres_reports/readings/worker.py": "postgres_reports/readings/worker.py",
+    "postgres_reports/readings/service.py": "postgres_reports/readings/service.py",
+    "LICENSE": "LICENSE",
+    "render.yaml": RENDER_SOURCE,
+    ".python-version": "postgres_reports/readings/railway/.python-version",
+    "requirements.txt": "postgres_reports/readings/railway/requirements.txt",
+}
+# Everything in the real Blueprint except its comments.
+RENDER_CONFIG = """\
+services:
+  - type: worker
+    name: readings-worker
+    runtime: python
+    region: oregon
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: "off"
+    maxShutdownDelaySeconds: 300
+    buildCommand: "python -m pip install --only-binary=:all: -r requirements.txt"
+    startCommand: python -EB -m postgres_reports.readings.service
+    envVars:
+      - key: REPORT_DSN
+        sync: false
+"""
 UNLISTED = (
     "postgres_reports/worker.py",
     "postgres_reports/readings/routes.py",
     "postgres_reports/readings/railway/notes.txt",
+    RENDER_SOURCE,  # Listed only with --render.
 )
 
 
@@ -48,8 +79,21 @@ class StageWorkerTest(unittest.TestCase):
             path.write_bytes(prefix + name.encode() + b"\r\n")
         return root
 
-    def assert_staged(self, root):
-        expected = {target: (root / source).read_bytes() for target, source in EXPECTED.items()}
+    def command_fixture(self):
+        root = self.fixture()
+        script = root / "postgres_reports/readings/stage_worker.py"
+        script.write_bytes(Path(stage_worker.__file__).read_bytes())
+
+        def run(*args):
+            return subprocess.run(
+                [sys.executable, "-EBS", "-m", "postgres_reports.readings.stage_worker", *args],
+                cwd=root, capture_output=True, text=True, timeout=30,
+            )
+
+        return root, run
+
+    def assert_staged(self, root, files=EXPECTED):
+        expected = {target: (root / source).read_bytes() for target, source in files.items()}
         self.assertEqual(snapshot(root / "readings-worker"), expected)
 
     def test_copies_only_the_allowlist(self):
@@ -101,19 +145,11 @@ class StageWorkerTest(unittest.TestCase):
                 self.assertEqual(output.is_symlink(), kind == "dangling symlink")
 
     def test_command(self):
-        root = self.fixture()
-        script = root / "postgres_reports/readings/stage_worker.py"
-        script.write_bytes(Path(stage_worker.__file__).read_bytes())
-
-        def run(*args):
-            return subprocess.run(
-                [sys.executable, "-EBS", "-m", "postgres_reports.readings.stage_worker", *args],
-                cwd=root, capture_output=True, text=True, timeout=30,
-            )
-
+        root, run = self.command_fixture()
         shown = run("--help")
         self.assertEqual(shown.returncode, 0, shown.stderr)
-        self.assertIn("readings-worker/", shown.stdout)
+        for text in ("readings-worker/", "--render", "paid worker", "starts polling", "separate approval"):
+            self.assertIn(text, shown.stdout)
         self.assertNotEqual(run("elsewhere").returncode, 0)
         self.assertFalse((root / "readings-worker").exists())
 
@@ -125,6 +161,62 @@ class StageWorkerTest(unittest.TestCase):
         self.assertNotEqual(repeated.returncode, 0)
         self.assertIn("left in place", repeated.stderr)
         self.assert_staged(root)
+
+    def test_render_command(self):
+        root, run = self.command_fixture()
+        before = snapshot(root)
+        staged = run("--render")
+        self.assertEqual(staged.returncode, 0, staged.stderr)
+        self.assert_staged(root, RENDER_EXPECTED)
+        after = snapshot(root)
+        self.assertEqual({name: after[name] for name in before}, before)
+
+        # Neither layout may replace the other.
+        for args in (("--render",), ()):
+            with self.subTest(args):
+                repeated = run(*args)
+                self.assertNotEqual(repeated.returncode, 0)
+                self.assertIn("left in place", repeated.stderr)
+                self.assertEqual(snapshot(root), after)
+
+    def test_invalid_arguments_write_nothing(self):
+        root, run = self.command_fixture()
+        before = snapshot(root)
+        for args in (
+            ("--rend",), ("--render=true",), ("--Render",), ("",),
+            ("--render", "--render"), ("--render", "elsewhere"),
+            ("--render", "--help"), ("--unknown", "--render"),
+        ):
+            with self.subTest(args):
+                refused = run(*args)
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn("See --help.", refused.stderr)
+                self.assertFalse((root / "readings-worker").exists())
+                self.assertEqual(snapshot(root), before)
+
+    def test_render_refuses_missing_or_symlinked_blueprint(self):
+        for problem in ("missing", "symlink"):
+            with self.subTest(problem):
+                root = self.fixture()
+                source = root / RENDER_SOURCE
+                real = source.rename(root / "real")
+                if problem == "symlink":
+                    source.symlink_to(real)
+                with self.assertRaisesRegex(ValueError, problem):
+                    stage_worker.stage(root, render=True)
+                self.assertFalse((root / "readings-worker").exists())
+                stage_worker.stage(root)  # Railway staging does not need it.
+                self.assert_staged(root)
+
+    def test_blueprint_is_exact_and_has_no_values(self):
+        text = Path(stage_worker.__file__).with_name("render-worker.yaml").read_bytes().decode()
+        lines = text.splitlines(keepends=True)
+        self.assertEqual("".join(line for line in lines if not line.startswith("#")), RENDER_CONFIG)
+        comments = "".join(line for line in lines if line.startswith("#"))
+        for phrase in ("paid worker", "starts polling", "separate approval"):
+            self.assertIn(phrase, comments)
+        for secret in ("://", "password", "REPORT_DSN="):
+            self.assertNotIn(secret, comments)
 
 
 if __name__ == "__main__":

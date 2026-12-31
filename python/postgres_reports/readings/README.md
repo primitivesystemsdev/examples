@@ -9,7 +9,7 @@ query in the request when it already finishes in time.
 
 [Try the interruption in your browser](https://primitivesystemsdev.github.io/examples/fastapi/resume/) with synthetic data, or [download the one-shot worker and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-readings-169bbb16) to run it on PostgreSQL.
 
-**Ready for automatic pickup?** [Run a separate Python service](RAILWAY.md) on your machine or stage a worker for Railway from the current checkout. It also cleans up expired exports.
+**Ready for automatic pickup?** [Test the worker locally](RAILWAY.md#check-pickup-locally), then stage a service for [Railway](RAILWAY.md) or [Render](RENDER.md) from the same checkout. It also cleans up expired exports.
 
 ## Try a lost response
 

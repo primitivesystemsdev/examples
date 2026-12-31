@@ -355,7 +355,7 @@ You can stop here or [get the terminal helper](../bring-a-job/TERMINAL.md#get-th
 Return here after verifying the ZIP. Use your tools path if you changed it.
 
 ```sh
-trial="$HOME/hosted-trial-tools-49893afe/hosted-trial/examples/bring-a-job/terminal.mjs"
+trial="$HOME/hosted-trial-tools-893f532f/hosted-trial/examples/bring-a-job/terminal.mjs"
 test -f "$trial" && test -x "${cli:?}" &&
   node "${trial%/*}/check-answer.mjs" "$stage" "$input_file" --rehearse < "$records/result.json"
 ```

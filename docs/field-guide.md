@@ -20,9 +20,11 @@ Use the saved run ID if you have it. Otherwise a retry can recover a retained re
 
 For a small JSON report, [the Next.js example](../examples/next-hosted-report/README.md) records the claim before submitting. **Already tried to approve?** [Check the original](../examples/next-hosted-report/README.md#check-after-a-lost-approval-reply) with `check(id)` as the same owner. If the upstream receipt is missing, the app reports `unknown`. Stop and investigate without approving again.
 
-For an offline test, download the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-d89b4eea). Verify SHA-256 `370f3cd7530d4ee10ac0e1325091aa412cc6e35cf49321f4841087040ceb4e45`, extract it outside your app and follow `next-rehearsal/START.md`. Keep the included `node_modules/`. No clone, install or account is needed.
+For an offline test, download the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/next-rehearsal-8e45f58f). Verify SHA-256 `7d49ebf49a4204bd8e5624524045388e5f5ab07340b62ffc3630956163ddf2f6`, extract it into an empty private folder outside your app and follow `next-rehearsal/START.md`. Keep the included `node_modules/`. No clone, install, account or payment is needed.
 
-Expect nine passing tests. Two approval attempts send one request to a local stub. The app recovers the answer after a lost browser reply. Compare the simulated hold of 1.8 US cents with the settlement of 0.6 cents. Incomplete evidence gives no verified amount.
+Expect **12 passing tests**. Before approval, the app can [read the prepared review](../examples/next-hosted-report/README.md#review-without-a-shared-disk) without mounting the operator’s disk. This view cannot start a run.
+
+In the lost-reply test, two approval attempts send one request to a local stub. The app recovers the answer after a lost browser reply. Compare the simulated hold of 1.8 US cents with the settlement of 0.6 cents. Incomplete evidence gives no verified amount.
 
 **Ready to use your own calculation?** This trial covers one small synthetic input, one attempt, a timeout of 30 to 120 seconds and a non-null inline JSON answer up to 64 KiB. For a CSV file, use the [private download example](nextjs.md#try-the-private-csv-app-locally).
 

@@ -1,0 +1,20 @@
+# Keep this file as render.yaml at the root of a private repo.
+# Applying this Blueprint creates one paid worker that starts polling at once.
+# Get separate approval before applying. Staging these files is not approval.
+# Check that the name is unused and the region suits the database.
+# Set REPORT_DSN privately in Render. Never write its value here.
+# The worker runs no migrations. Apply the schema through the app first.
+services:
+  - type: worker
+    name: readings-worker
+    runtime: python
+    region: oregon
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: "off"
+    maxShutdownDelaySeconds: 300
+    buildCommand: "python -m pip install --only-binary=:all: -r requirements.txt"
+    startCommand: python -EB -m postgres_reports.readings.service
+    envVars:
+      - key: REPORT_DSN
+        sync: false

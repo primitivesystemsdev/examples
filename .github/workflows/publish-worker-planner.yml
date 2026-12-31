@@ -1,4 +1,4 @@
-name: Publish Worker Planner 1.7.0
+name: Publish Worker Planner 1.8.0
 on:
   workflow_dispatch:
 permissions: {}
@@ -27,26 +27,26 @@ jobs:
             curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 9000000 "$1" -o "$2"
           }
           download_public_file "https://raw.githubusercontent.com/primitivesystemsdev/examples/$GITHUB_SHA/examples/worker-planner/server.json" server.json
-          echo "7bfd5412cc68fedb4b36fabcb5f2899022b386243f13e0771d1b0abab6dc35f2  server.json" | sha256sum -c -
+          echo "34887a3ccdbd3b35e9ef72fb1de5efbacdf73a7e6f4ef3c7b05a194e17acfede  server.json" | sha256sum -c -
           jq -e '
-            .name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.7.0" and
+            .name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.8.0" and
             (.packages | length) == 2 and
             (.packages[0] | .registryType == "npm" and .identifier == "@primitivesystemsdev/first-worker" and
-              .version == "0.79.0" and .transport.type == "stdio" and
+              .version == "0.81.0" and .transport.type == "stdio" and
               .packageArguments == [{"type":"positional","value":"--mcp"}]) and
             (.packages[1] | .registryType == "mcpb" and .transport.type == "stdio" and
-              .identifier == "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.7.0/primitive-worker-planner-1.7.0.mcpb" and
-              .fileSha256 == "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8")
+              .identifier == "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.0/primitive-worker-planner-1.8.0.mcpb" and
+              .fileSha256 == "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e")
           ' server.json
-          download_public_file "https://registry.npmjs.org/@primitivesystemsdev%2ffirst-worker/0.79.0" npm.json
+          download_public_file "https://registry.npmjs.org/@primitivesystemsdev%2ffirst-worker/0.81.0" npm.json
           jq -e --slurpfile record server.json '
             .mcpName == $record[0].name and .name == $record[0].packages[0].identifier and
             .version == $record[0].packages[0].version and
-            .dist.tarball == "https://registry.npmjs.org/@primitivesystemsdev/first-worker/-/first-worker-0.79.0.tgz" and
-            .dist.integrity == "sha512-607mN+EBlDYIP9+5zarE1jsoCKOcrD/u1TcGAP+oHmYtRWIPgJGjcDCd9WF28YSCehlUNK/6Xgt8J1LplXvHdg=="
+            .dist.tarball == "https://registry.npmjs.org/@primitivesystemsdev/first-worker/-/first-worker-0.81.0.tgz" and
+            .dist.integrity == "sha512-0FdLeVMVVkuASinNwLDgn7t5HU7vS2beKpIljT9w8FLK1AbqJOPbW01znet9igEZfEQFrS81k2rXGORaTpR6zQ=="
           ' npm.json
           download_public_file "$(jq -r '.dist.tarball' npm.json)" worker.tgz
-          echo "bf92d4a3c6eed8ead9e9666c1037d51417a916a631634f0b3c03917984aa7ff3  worker.tgz" | sha256sum -c -
+          echo "e4c0b1a639b66b65c13ce2032f73ba02a7752d8528e92fd77cc181bd7be80faf  worker.tgz" | sha256sum -c -
           download_public_file "$(jq -r '.packages[1].identifier' server.json)" planner.mcpb
           echo "$(jq -r '.packages[1].fileSha256' server.json)  planner.mcpb" | sha256sum -c -
 

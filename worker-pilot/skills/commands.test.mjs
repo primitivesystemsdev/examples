@@ -798,7 +798,8 @@ test("checks only the pinned GitHub CLI files for the selected guide and agent",
     "first-pydantic-ai-worker": "5f4f60391f4c9db9b4324f502041de3b8a5ceec375f17ef2fbb153465e9d9e3c",
     "first-postgres-worker": "a75cbda268bf95eb35cd5483288d4ac77a0a4bf055a1315dd1e14c8edec772f2",
   };
-  const reference = readFileSync(pinnedAcceptance);
+  // The picker still links to the 1.57.0 release until the new downloads are verified.
+  const reference = readFileSync(new URL("../../examples/fixtures/approved-job-receipt-acceptance-1.57.0.txt", import.meta.url));
   const acceptance = createHash("sha256").update(reference).digest("hex");
   let copied;
   const ui = openPage("#first-postgres-worker", { writeText: async value => { copied = value; } });

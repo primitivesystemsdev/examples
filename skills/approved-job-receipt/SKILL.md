@@ -6,11 +6,11 @@ description: Add a first long-running calculation to Vercel AI SDK Chat with hum
 
 # Finish an approved calculation after the chat closes
 
-**Already clicked?** Read the original request before setup or retry. [Check the app action](#connect-an-existing-app) as the signed-in owner. Only in the original demo folder, run `node inventory-chat/demo.mjs read`. For a [remote submission](#did-the-job-start), also read the attempt and receipt. A lost reply can hide a successful write.
+**Already clicked?** A lost or partial reply can hide a saved decision. Skip setup. Don’t replay the POST or call `sendMessage()` again. In the app, use **Check saved request** as the [signed-in owner](#connect-an-existing-app), even if Chat still shows `approval-responded`. Only in the original demo folder, run `node inventory-chat/demo.mjs read`. For a [remote submission](#did-the-job-start), also read the attempt and receipt.
 
 ## Run one local forecast
 
-On a single host with persistent private storage, try the [AI SDK Chat example](https://github.com/primitivesystemsdev/examples/tree/73cca6a4f49a8f84ef3447b7687b9dc824446d61/examples/ai-sdk-chat). It uses a scripted model, the real Chat approval transport and a SQLite row. A separate Node process calculates 30 days of simulated demand. No account, API key, web server or paid worker is needed.
+On a single host with persistent private storage, try the [AI SDK Chat example](https://github.com/primitivesystemsdev/examples/tree/5b8f932d59ef3b677dc0ce80eba417338d32afb4/examples/ai-sdk-chat). It uses a scripted model, the real Chat approval transport and a SQLite row. A separate Node process calculates 30 days of simulated demand. No account, API key, web server or paid worker is needed.
 
 For a new trial, get permission for downloads, local files and execution. [Set up the verified copy](references/acceptance.md#start-in-a-clean-folder), keep its path, then run this from the new folder.
 
@@ -32,7 +32,7 @@ node inventory-chat/demo.mjs read
 
 Match the message ID and input. On a failed read or mismatch, stop. Locate the original `inventory-chat/chat-demo.sqlite` and keep its journal or WAL files with it. A new copy cannot recover a missing request.
 
-- `approval-requested` still needs a decision. `output-denied` is final.
+- For `approval-requested`, rule out an in-flight decision and review the input before asking again. `output-denied` is final.
 - For `output-available`, check `parts[0].output.state`. If `done`, read the result. If `queued`, skip approval.
 
 Run the worker only for this queued action, with permission and no other worker active.
@@ -52,7 +52,7 @@ Inspect the app's tool, sign-in, database and queue first. Keep short, safely ca
 
 1. Open a private, persistent `DatabaseSync` file with `node:sqlite`. With permission, call `setup(db)` from `inventory-chat/inventory.ts` once to create `inventory_requests`. Keep autocommit on. The server and worker must open the same file.
 2. Check chat and action access on every request. Use the authenticated owner. Save a stable action ID and validated input. Only for a new explicit request, use `const proposal = await panel.propose(model, input)` and save `proposal.id` as `action.messageId`. A live model can receive the input and incur charges. Changed input needs a new action and approval. For a new test use `await panel.propose(demoModel(), sample)` with the exports from `demo.mjs`.
-3. Compare with the original `action.messageId` and `action.input` on the server. If missing, stop. Never take them from the client or the row being checked. Import `{ isDeepStrictEqual }` from `node:util`. Render on an uncached page.
+3. Compare with the original `action.messageId` and `action.input` on the server. If missing, stop. Never take them from the client or the row being checked. Import `{ isDeepStrictEqual }` from `node:util`. Render on an uncached GET page. **Check saved request** reloads that same action.
 
 ```tsx
 const panel = inventoryChat(db, { owner: session.user.id, chat: chat.id, action: action.id });
@@ -67,7 +67,7 @@ return (
 );
 ```
 
-4. In the protected POST handler, read and validate the JSON body first. Reject more than 1,024 actual bytes. Accept only `{ id, approved }` with no duplicate fields. Here `id` is `parts[0].approval.id`, distinct from `proposal.id`. Then recheck the session, chat and action access, and CSRF headers. With no further `await`, repeat step 3’s check on a writable connection and return the stream from `panel.decide(body)`. One write queues or denies a matching pending action. Return a generic error for stale or invalid decisions. On uncertainty use **Check saved request**.
+4. In the protected POST handler, read and validate the JSON body first. Reject more than 1,024 actual bytes. Accept only `{ id, approved }` with no duplicate fields. Here `id` is `parts[0].approval.id`, distinct from `proposal.id`. Then recheck the session, chat and action access, and CSRF headers. With no further `await`, repeat step 3’s check on a writable connection and return the stream from `panel.decide(body)`. One write queues or denies a matching pending action. Return a generic error for stale or invalid decisions. Keep one transport per proposal across renders. It sends once. Another tab can still send, so keep the server check.
 5. In a separate process, repeat that check on the same writable file for the authorized action. Only for `output-available` with `output.state === "queued"`, call `panel.workSaved()`. If it returns `false`, this call saved nothing. Read again. Reserve `workNext(db)` for a general worker allowed to take the oldest job across chats. Interrupted or overlapping workers can repeat this pure arithmetic. Only the first matching completion saves.
 
 ## Keep an existing queue or provider

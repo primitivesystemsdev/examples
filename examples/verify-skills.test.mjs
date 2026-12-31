@@ -44,11 +44,13 @@ const ref154 = "8967ff467900ed97158f72746c2a035e652755b9";
 const ref155 = "2844f9a65b415b469fcde20057f1b53e01878ded";
 const ref156 = "07dcf8139bfa14a3fd50f174980e72bed6ba1d0b";
 const ref157 = "47d9889ee033aaef69d38627491bc24dd8dd6709";
-const guide157 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide157 = name => name === "approved-job-receipt"
+  ? new URL("./fixtures/approved-job-receipt-1.57.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const frozen156 = ["first-django-worker", "first-fastapi-worker"];
 const guide156 = name => frozen156.includes(name)
   ? new URL("./fixtures/" + name + "-1.56.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide157(name);
 const guide155 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/" + name + "-1.55.0.txt", import.meta.url)
   : guide156(name);
@@ -1460,6 +1462,8 @@ const receipt = "approved-job-receipt";
 const receiptRef = ref129;
 const receiptTag = "skills-v1.29.0";
 const receiptTree = "9b5f54dbedb20269c19f07a2c6769bef74b2f74a";
+const receiptTree157 = "977e9e3d0b31f681643cecac7e939bd2f6b20feb";
+const receiptAcceptance157 = new URL("./fixtures/approved-job-receipt-acceptance-1.57.0.txt", import.meta.url);
 const receiptSource = guide148(receipt);
 const receiptAcceptance = new URL("./fixtures/approved-job-receipt-acceptance-1.48.0.txt", import.meta.url);
 const receiptForms = () => ({
@@ -1469,10 +1473,10 @@ const receiptForms = () => ({
 });
 const sha256 = text => createHash("sha256").update(text).digest("hex");
 
-function installReceipt(project, text) {
+function installReceipt(project, text, checks = receiptAcceptance) {
   for (const dir of [".agents", ".claude"]) {
     writeFileSync(join(project, dir, "skills", receipt, "SKILL.md"), text);
-    cpSync(receiptAcceptance, join(project, dir, "skills", receipt, "references", "acceptance.md"));
+    cpSync(checks, join(project, dir, "skills", receipt, "references", "acceptance.md"));
   }
 }
 
@@ -1549,6 +1553,8 @@ test("the approval index and raw install require the current guide and its own c
   const raw = () => spawnSync(process.execPath,
     [verify, "--offline", "--approval-source", project, "codex"], { encoding: "utf8" });
   assert.equal(raw().status, 0);
+  cpSync(receiptAcceptance157, join(dir, "references", "acceptance.md"));
+  assert.match(raw().stderr, /acceptance\.md differ/);
   cpSync(receiptAcceptance, join(dir, "references", "acceptance.md"));
   assert.match(raw().stderr, /acceptance\.md differ/);
   cpSync(receiptSource, join(dir, "SKILL.md"));
@@ -1742,7 +1748,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   checkPickerGuide(name, tree146, "1.46.0", ref146, ref145, guide146(name));
   checkPickerGuide(name, tree147, "1.47.0", ref147, ref146, guide147(name));
   checkPickerGuide(name, tree148, "1.48.0", ref148, ref147, guide148(name));
-  const tree149 = name === receipt ? "977e9e3d0b31f681643cecac7e939bd2f6b20feb" : tree148;
+  const tree149 = name === receipt ? receiptTree157 : tree148;
   checkPickerGuide(name, tree149, "1.49.0", ref149, ref148, guide149(name));
   checkRepoId(name, tree148, ref148, "skills-v1.48.0", guide148);
   checkRepoId(name, tree149, ref149, "skills-v1.49.0", guide149);
@@ -1872,6 +1878,7 @@ function checkRepoId(name, tree, commit, tag, guide) {
       const current = legacy.replace("    github-tree-sha:", '    github-repo-id: "1502382555"\n    github-tree-sha:');
       const verify = () => run(name + "@" + version);
       if (name === receipt && tree === receiptTree) installReceipt(project, legacy);
+      else if (name === receipt && tree === receiptTree157) installReceipt(project, legacy, receiptAcceptance157);
       else writeFileSync(claude, legacy);
       writeFileSync(codex, current);
       const result = verify();
@@ -1905,6 +1912,7 @@ function checkPickerGuide(name, tree, version, ref, previous, source) {
     const tag = () => run(name + "@" + release);
     assert.notEqual(pin().status, 0, "A raw source copy has no installation metadata");
     if (name === receipt && tree === receiptTree) installReceipt(project, pinned);
+    else if (name === receipt && tree === receiptTree157) installReceipt(project, pinned, receiptAcceptance157);
     else {
       writeFileSync(file, pinned);
       writeFileSync(claude, pinned);

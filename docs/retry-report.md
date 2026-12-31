@@ -26,6 +26,10 @@ The PostgreSQL test creates and removes a temporary cluster with a private local
 
 For a file you can inspect, [export the two PostgreSQL traces](retry-trace.md). The [retry inspector](https://primitivesystems.dev/tools/retry-inspector) reads the receipts locally and can save a summary without the original identifiers.
 
+## Did my request save if the other server timed out?
+
+[Run two API processes against one PostgreSQL database](../examples/postgres-worker/SHARED.md) from the examples checkout. One loses its `202`. The other times out on the same insert. Check the original ID in a fresh process before saving again. Both clients should find the same five orders, with one request and one worker attempt.
+
 ## Can an old worker overwrite the retry?
 
 [Run two workers](../examples/postgres-worker/competing.mjs) against the [real queue](../examples/postgres-worker/queue.mjs) on a **private, disposable PostgreSQL 17 server**. Use a local Unix socket, a role that can create databases without a password prompt and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From this checkout in Bash or Zsh, copy the three files to a fresh directory and install the driver there.

@@ -97,6 +97,41 @@ test("the bundled bills trial uses the same queue as the guide without reading t
   assert.equal(read(root, file), "// local edit");
 });
 
+test("reopening a live query points back to the original receipt without creating a nested worker", t => {
+  const root = project(t);
+  run(root, 0, ...init, entry);
+  const worker = join(root, "postgres-worker");
+  const server = join(worker, "server");
+  const job = read(server, "job.json");
+  rmSync(join(root, "src/bills.mts"));
+  for (const [cwd, ...args] of [
+    [worker, "--bills"],
+    [worker],
+    [server],
+    [worker, "--nextjs"],
+    [server, "--tanstack"],
+    [server, "--report", "./query.mts#secondReport"],
+    [root, "--report", entry],
+  ]) {
+    const retry = spawnSync(process.execPath, [...init.slice(0, -1), ...args], {
+      cwd, env: {}, encoding: "utf8", timeout: 10000,
+    });
+    assert.equal(retry.status, 1, retry.stderr);
+    assert.equal(retry.stdout, "");
+    assert.match(retry.stderr, /different queue.*confirm.*original worker, database, owner, ID and input.*Do not resubmit/);
+    assert.doesNotMatch(retry.stderr, /choose another working directory/);
+  }
+  const plain = spawnSync(process.execPath, init.slice(0, -1), { cwd: root, env: {}, encoding: "utf8", timeout: 10000 });
+  assert.equal(plain.status, 1, plain.stderr);
+  assert.equal(plain.stdout, "");
+  assert.match(plain.stderr, /Keep it intact.*confirm the original owner, ID and input.*same worker, schema and primary.*Do not resubmit/);
+  assert.doesNotMatch(plain.stderr, /choose another working directory/);
+  assert.equal(existsSync(join(worker, "postgres-worker")), false);
+  assert.equal(existsSync(join(server, "postgres-worker")), false);
+  assert.equal(existsSync(join(server, "events")), false);
+  assert.equal(read(server, "job.json"), job);
+});
+
 test("the SQL and queue share a schema specific to both source and export", t => {
   function installSchema(code, spec) {
     const root = project(t, code);

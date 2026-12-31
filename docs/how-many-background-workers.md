@@ -84,11 +84,13 @@ If you schedule both reports, you can set that gap yourself. Holding back a cust
 
 **Need the report after the terminal closes?** If you already sent a request, [check the original ID and file](../examples/first-worker-package/README.md#did-my-request-save). The two timing trials discard their queues. To keep a result, you'll run the calculation once more.
 
-Use the same app, npm cache and synthetic `sample.json` you used for the two trials. Keep them on a private, persistent disk. If you haven’t created `first-job/` yet, run this from the app folder. The quotes protect the `#` in Zsh.
+Use the same app, npm cache and synthetic `sample.json` as the timing trials. Keep the app and queue on private, persistent disk. If `first-job/` is absent, run this from the app folder with permission to create it. Keep the quotes around your entry point.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.62.0 --init --from './src/report.ts#buildReport'
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.0 --init --from './src/report.ts#buildReport'
 ```
+
+On `ENOTCACHED`, don’t rerun the timing trials. Check that `first-job/` is still absent. Only with permission to download First Worker 0.79.0, repeat the setup command without `--offline`.
 
 On success, skip `demo-1` and [continue from the module check](../examples/first-worker-package/README.md#check-the-module-and-save-one-report). Save `report-1` once and close the terminal. If you lose the reply from `request` or `work-checked`, use `confirm` with the same ID and file. For `succeeded`, read the saved answer with `result-checked`. For `pending`, only start work after confirming no worker is active and you have approval. Stop on any other outcome.
 

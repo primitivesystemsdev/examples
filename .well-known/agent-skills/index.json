@@ -26,8 +26,8 @@
       "name": "approved-job-receipt",
       "description": "Add a first long-running calculation to Vercel AI SDK Chat with human approval and a result the owner can read after closing the tab. Try a local Node and SQLite worker, adapt an existing queue, or recover a missing approval or submission reply.",
       "type": "archive",
-      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/approved-job-receipt-f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343.zip",
-      "digest": "sha256:f2fcd4ef3bc831796430755b1c5b2228e370b15ca78bb9ef8634b5e90c7cc343"
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/approved-job-receipt-412002b07f0338f8938772817df73acb580822a09c94a32d88472bc4e6982129.zip",
+      "digest": "sha256:412002b07f0338f8938772817df73acb580822a09c94a32d88472bc4e6982129"
     },
     {
       "name": "first-pydantic-ai-worker",

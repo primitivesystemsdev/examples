@@ -79,10 +79,12 @@ export default function firstExport(pi) {
         ctx.ui.notify("first-export: 100000 rows. Retry returned the same SHA-256. Queue idle.\n" +
           "Inspect with cd first-export && node worker.mjs status november", "info");
       } catch {
-        if (signal?.aborted) return ctx.ui.notify("Stopped. Inspect first-export before retrying.", "warning");
-        ctx.ui.notify(created
-          ? "Could not verify the export. Check first-export/README.md."
-          : "Could not create first-export. Use a fresh private directory.", "error");
+        const recovery = "If you tried to save November, do not resubmit. Keep the original SQLite files together. " +
+          "In the original trusted worker folder with its matching database, run node worker.mjs status november. " +
+          "Stop on an error or any ID or month other than november and 2026-11.";
+        if (signal?.aborted) return ctx.ui.notify("Stopped. " + recovery, "warning");
+        const problem = created ? "Could not verify the export. " : "Could not create first-export. Check for partial files. ";
+        ctx.ui.notify(problem + recovery, "error");
       }
     }
   }
@@ -90,12 +92,21 @@ export default function firstExport(pi) {
 
 async function stageJob(ctx, cwd, changed, node) {
   const { ui, signal } = ctx;
+  const dir = join(cwd, "first-job");
+  // A retry after a lost reply must not ask for a new function or sample.
+  const existing = await lstat(dir).catch(error => error.code === "ENOENT" ? undefined : null);
+  if (signal?.aborted || changed()) return;
+  if (existing !== undefined) {
+    return ui.notify(existing?.isDirectory()
+      ? "first-job already exists. Keep it and the original sample.json. If you tried to save report-1, use /check-first-job. Don't resubmit."
+      : "Cannot create first-job here. Check the path and permissions. Nothing changed.", "error");
+  }
+
   const spec = await ui.input("ESM file and named export", "./src/report.mts#buildReport", { signal });
   if (!spec || signal?.aborted || changed()) return;
   if (!spec.startsWith("./") || /[\x00-\x1f\x7f]/.test(spec))
     return ui.notify("Use ./src/report.mts#buildReport or a named .ts or .mjs export.", "warning");
 
-  const dir = join(cwd, "first-job");
   const hint = /\.ts#[^#]*$/.test(spec)
     ? '\nIf the nearest package.json sets "type": "commonjs", cancel and use an .mts file.' : "";
   const yes = await ui.confirm("Save one pending request?",

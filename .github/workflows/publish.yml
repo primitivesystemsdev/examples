@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.83.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.83.0.tgz
+  VERSION: '0.84.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.84.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -96,6 +96,7 @@ jobs:
           mkdir "$stage" "$out"
           payload=(
             opencode/job-input/index.js
+            examples/pi-first-export/index.js
             examples/first-worker-package/fastify/index.mjs
             examples/first-worker-package/fastify/index.d.mts
             examples/first-worker-package/nuxt/index.mjs

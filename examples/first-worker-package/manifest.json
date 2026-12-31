@@ -1,11 +1,12 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.83.0",
+  "version": "0.84.0",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
-  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, OpenCode and MCP. Try npx --ignore-scripts @primitivesystemsdev/first-worker@0.83.0 --where --demo lambda",
+  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --ignore-scripts @primitivesystemsdev/first-worker@0.84.0 --where --demo lambda",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "mcp", "sveltekit", "nuxt", "fastify"],
+  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "pi-package", "mcp", "sveltekit", "nuxt", "fastify"],
   "type": "module",
+  "pi": { "extensions": ["./examples/pi-first-export/index.js"], "skills": ["./skills"] },
   "exports": {
     "./server": "./opencode/job-input/index.js",
     "./fastify": {
@@ -34,6 +35,7 @@
   },
   "files": [
     "opencode/job-input/index.js",
+    "examples/pi-first-export/index.js",
     "skills/primitive-local-forecast/SKILL.md",
     "skills/primitive-compare-forecast/SKILL.md",
     "skills/primitive-tanstack-postgres/SKILL.md",

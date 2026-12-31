@@ -4,7 +4,10 @@ Choose **/first-job** to queue a request for an existing TypeScript or
 JavaScript function. Exit Pi before running your code. **/first-export**
 runs a complete synthetic CSV example instead.
 
-Load the extension from a pinned Git commit or from
+For a new project, [install the npm package in this project](../first-worker-package/README.md#try-a-local-worker-in-pi).
+It includes the three commands and six skills. Load only one copy of the extension.
+
+You can also load the extension from a pinned Git commit or from
 [a checkout of this repository](#try-it-in-an-empty-project). The pinned
 commit uses npm `first-worker` 0.54.0. The checkout uses its own
 `first-worker.mjs`. If Pi closed before the reply, [check the original

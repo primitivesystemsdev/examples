@@ -1,5 +1,7 @@
 # Will my CSV fit in a hosted job’s reply?
 
+Finished the five-row grid demo? [Compare the complete 1,001-row CSV](POSTS.md) with the original saved export.
+
 Suppose you only need November balances up to 26 cents. [This function](small-balances.mts) regenerates the [monthly worker’s](../first-export/worker.mjs) 100,000 synthetic rows and returns just that extract. The hosted comparison accepts **up to 65,536 bytes of JSON**, including quotes and escaped newlines. Check the worker receipt’s `bytes` before building anything.
 
 | Maximum | Data rows | CSV bytes | JSON bytes | Can stage? |

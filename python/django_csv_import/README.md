@@ -11,15 +11,16 @@ together. Stop the worker before commit and the database rolls back both
 writes. The original upload is still pending.
 
 **Already sent the file?** [Check the original request](#check-the-original-request).
+Lost the request ID? [Find the original upload](#find-an-import-after-closing-the-tab) with your CSV.
 If you saved the two lines from the [upload page](#upload-five-invoices),
 paste them on that page and use **Check receipt**. Keep the original file.
 For a preview, go back to `/imports/preview/` instead.
 
 **Starting without a project?** For a fresh trial, download
-[`django-invoice-import.zip`](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7cd2856c/django-invoice-import.zip)
-and verify its [SHA-256](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7cd2856c/SHA256SUMS)
+[`django-invoice-import.zip`](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7143c6d0/django-invoice-import.zip)
+and verify its [SHA-256](https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-import-7143c6d0/SHA256SUMS)
 before extracting. Expect
-`34c5f3f39ff1173d7fe6d684f1fdd49611f9b075e23a7c6d8ff84b940a050d45`.
+`dcd0bf6dc0a4b3dd387c6a61fcd0941c792447e325130a29d409db59fdf40648`.
 Extract into a new private folder and open `django-invoice-import/README.md`.
 Older copies without `try_local/` still support [the restart exercise](#try-a-restart).
 

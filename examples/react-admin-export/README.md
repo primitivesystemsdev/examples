@@ -24,6 +24,8 @@ Expect `1 POST, 4 checks, 1 completed export. Recovered 1,001 rows after a lost 
 
 For a fresh trial, [download `react-admin-export.zip` and `SHA256SUMS`](https://github.com/primitivesystemsdev/examples/releases/tag/react-admin-export-be95466f). Verify the ZIP and follow the README inside. After a one-time npm setup, the terminal demo simulates a five-row page. Save once, close the terminal, then reopen it to check the request and run the worker. The final read verifies all 1,001 matching posts in descending ID order.
 
+Already saved `posts.csv`? [Compare all 21,824 bytes with a standalone job](../bring-a-job/POSTS.md) before considering a hosted run. The comparison runs locally and leaves the first queue in place.
+
 ## Wire it into an app
 
 **Already using Express 5?** [Mount the reports alongside your existing routes](EXPRESS.md). Keep the same queue. The adapter checks for an account switch before it returns a pending receipt or a finished CSV.

@@ -28,11 +28,11 @@ The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-work
 Connecting is optional. [Connect Worker Planner 1.8.0](#connect-worker-planner-180) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
 
 - [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
-- [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
+- [Claude Desktop](#use-the-desktop-bundle) or [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
 - [Compare two deadlines in Emacs](../../docs/worker-in-emacs.md). See which report still misses the deadline with four workers.
 - [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
 - [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Earlier manual setup for 1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [Desktop 1.3.1](#use-the-desktop-bundle), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
+- [Earlier manual setup for 1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
 
 Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.8.0) before installing. For Worker Planner 1.8.0, look for First Worker 0.81.0 over npm or the unsigned 1.8.0 bundle. Use one connection. Existing connections keep their own pins.
 
@@ -201,20 +201,31 @@ beside `worker-planner-1.4.0/`. From the script directory, run
 
 ## Use the desktop bundle
 
-[Download the 1.3.1 MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
+For Claude Desktop, check that your organization permits unsigned extensions and the runtime supports Node 22.24.0 or newer. Leave signature requirements in place. [Review the server and download the 1.8.0 bundle](#connect-worker-planner-180). Skip the helper and keep the MCPB intact.
+
+In the download folder, check the SHA-256 on macOS or use `Get-FileHash .\primitive-worker-planner-1.8.0.mcpb -Algorithm SHA256` in PowerShell. Stop unless the hash matches, ignoring case.
+
+```sh
+shasum -a 256 primitive-worker-planner-1.8.0.mcpb
+# 1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e
+```
+
+In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the verified file and review the permissions. If the planner is already connected, check its tools before adding another copy.
+
+In a new session, use synthetic facts and review each call. [Try the Lambda forecast](#check-a-lambda-forecast-after-a-lost-reply) if the planner offers `lambda_forecast`, or [compare worker counts](#try-the-example).
+
+For the [older 1.3.1 examples](#get-the-files), keep the [original bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb) and check its hash separately. It lacks the Lambda option.
 
 ```sh
 shasum -a 256 primitive-worker-planner-1.3.1.mcpb
 # ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1
 ```
 
-In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, [choose where a job runs](#choose-where-a-job-runs) or [compare worker counts](#try-the-example).
-
 ## Connect a coding agent
 
-For a new connection, [get 1.5.0](#connect-worker-planner-150). The manual download below keeps the earlier 1.3.1 examples reproducible.
+For a new connection, [get 1.8.0](#connect-worker-planner-180). The manual download below keeps the earlier 1.3.1 examples reproducible.
 
-Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) with `--mcp`? It runs Planner 1.3.1. Keep it for placement and sizing. For monthly Next.js guidance, [connect one 1.4.0 server](#connect-worker-planner-140).
+Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker-package/README.md#choose-a-worker-with-mcp) with `--mcp`? It runs Planner 1.3.1. Keep it for placement and sizing. It lacks the monthly and Lambda selectors.
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
@@ -314,10 +325,10 @@ Start a new session. Check that the host lists both `compare_worker_counts` and 
 
 ### Try a query in VS Code or Cursor
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker.mjs) before running this in a trusted project terminal. npm can download and run the package without prompting.
+No app needed. Open an empty private folder you trust. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before running this in that folder. npm can download and run it without prompting.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.81.0 --where --demo query
 ```
 
 Expect `database_queue`. The sample needs live PostgreSQL rows after the tab closes. It opens no database. You can stop here.
@@ -332,7 +343,7 @@ To compare a shared disk in chat, choose **one** project file below. Check your 
     "worker_planner": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.66.0", "--mcp"],
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.81.0", "--mcp"],
       "tools": ["choose_worker_placement", "compare_worker_counts"]
     }
   }
@@ -346,7 +357,7 @@ To compare a shared disk in chat, choose **one** project file below. Check your 
   "mcpServers": {
     "worker_planner": {
       "command": "npx",
-      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.66.0", "--mcp"]
+      "args": ["--offline", "--no", "--workspaces=false", "--ignore-scripts", "@primitivesystemsdev/first-worker@0.81.0", "--mcp"]
     }
   }
 }

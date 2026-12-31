@@ -10,7 +10,7 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
 
-[Connect VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) or [try Worker Planner for one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
+[Preview in a terminal, then connect VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor), [use Cursor without a terminal](#connect-cursor-without-a-terminal) or [try one Claude Code session](#claude-code). Already connected? Use the name of your existing planner in the prompt. The planner starts no jobs. Your editor may send prompts and results to a model, so use only these synthetic facts.
 
 ```text
 Call only choose_worker_placement on worker_planner. Don't read files or run commands.
@@ -24,6 +24,12 @@ Repeat with only sharedPrivateDisk changed to true. Show both paths.
 Keep an existing queue if it already meets the deadline. Already have a `/reports` page? [Plan a monthly orders route in Next.js](#where-can-a-first-monthly-worker-add-a-route).
 
 [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner. In Cursor, [choose where to run a live query](cursor-planner.md) with the same local server. In a terminal, [choose where a 90-second report runs with MCPorter](../examples/worker-planner/README.md#call-worker-planner-with-mcporter).
+
+### Connect Cursor without a terminal
+
+Already connected? Use the existing planner. Otherwise, review [cursor.json](../examples/worker-planner/cursor.json) and [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before saving anything. Cursor needs npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Starting the server lets `npx --yes` download and run the package without another prompt. To prevent downloads from Cursor, use the [offline settings after a terminal preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) instead.
+
+With permission, save the JSON unchanged as [`.cursor/mcp.json`](https://cursor.com/guides/coding-agent-mcp) in an empty trusted project. Keep it out of Git. If the file exists, merge only `worker_planner` under `mcpServers` and stop on a name conflict. Keep tool approvals on. Check for `choose_worker_placement`, then [compare the two disk options](#where-should-my-slow-report-run). Remove only the entry you added to disconnect.
 
 ### Plan a Python worker with npm
 
@@ -496,7 +502,7 @@ Look for `node worker.mjs status november`. In Replit Shell, use the [status che
 
 Already tried saving? Check the original request and skip setup. Already connected? Use your existing server name and skip the command.
 
-For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.7.0 folder](../examples/worker-planner/README.md#connect-worker-planner-170) in Bash or Zsh, run
+For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.8.0 folder](../examples/worker-planner/README.md#connect-worker-planner-180) in Bash or Zsh, run
 
 ```sh
 planner="$(node connect.mjs copilot)" &&
@@ -511,7 +517,7 @@ Try one [Python export or invoice match](../examples/worker-planner/README.md#tr
 
 **AWS Lambda behind API Gateway?** If Start timed out in the Lambda example, use only `GET /reports/{id}` as the original owner in the same app. Stop on an error, including 404 or 409. Never submit again.
 
-For a new synthetic Lambda forecast, run `node examples/first-worker.mjs --where --demo lambda` from the examples checkout root without connecting a client. Read `nextCheck` for the [offline test](../examples/lambda-forecast/README.md#try-it-without-aws). The command prints a plan and starts no job.
+If your planner lists `lambda_forecast`, [try the synthetic forecast](../examples/worker-planner/README.md#check-a-lambda-forecast-after-a-lost-reply). Otherwise, run `node examples/first-worker.mjs --where --demo lambda` from the examples checkout root without connecting a client. Read `nextCheck` for the [offline test](../examples/lambda-forecast/README.md#try-it-without-aws). The command prints a plan and starts no job.
 
 Suppose a stock forecast takes 20 seconds and the request times out after five. Closing the tab can cancel a preview. Once the user clicks **Save**, the forecast must finish.
 
@@ -583,7 +589,7 @@ Your Next.js 16 TypeScript app already serves an orders page at `/reports`. Wher
 
 **Already tried saving, or unsure?** Stop here and [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Keep any existing `postgres-worker/` or queue that meets the deadline.
 
-For a new worker, check that your [Worker Planner 1.4.0](../examples/worker-planner/README.md#connect-worker-planner-140) connection lists `exampleFor`. Use your server name. Copilot may send the prompt and result to a model, so keep these sample facts.
+Check that `choose_worker_placement` lists `nextjs_monthly` under `inputSchema.properties.exampleFor.enum`. If absent, skip this prompt. For a new connection, use [VS Code or Cursor](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) or [Copilot CLI](#plan-a-saved-report-in-copilot-cli). Use your server name. Copilot may send the prompt and result to a model, so keep these sample facts.
 
 ```text
 Call only choose_worker_placement on worker_planner, once. Don't read files or run commands.

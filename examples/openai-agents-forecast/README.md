@@ -159,7 +159,7 @@ creates a temporary SQLite worker and deletes its own files on exit.
 node --test examples/openai-agents-forecast/after-response.test.mjs
 ```
 
-Expect two passing tests and `{"recovered":"pending","pending":0,"completed":1,"stockouts":623}`.
+Expect three passing tests and `{"recovered":"pending","pending":0,"completed":1,"stockouts":623}`.
 The first app process saves the job and exits without a usable reply. A read
 finds it pending. A poll and webhook redelivery find the same job. A separate
 worker runs the calculation. Even removing a newline from the approved input
@@ -187,10 +187,21 @@ model text or delivery IDs choose either. Only a completed response with a
 matching approval can queue work. On success, `saved.receipt.status` is
 `pending` or `succeeded`. Run the worker separately for pending work.
 
-Lost the reply? After authorizing the read, call
-`worker.readJobStatusChecked(key, input)` on the same disk. Stop on any
-`!ok` result. An unknown outcome can hide a successful save. For a succeeded
-receipt use `worker.readJobResult(receipt)`. One saved job can still be
+Lost the reply or restarted the app? Load the same stored response and owner
+on your server, then check the original job on the same disk.
+
+```js
+import { recoverForecast } from "./after-response.mjs";
+import * as worker from "./forecast-worker/first-job/client.mjs";
+
+const found = await recoverForecast({ owner, response, loadApproval, worker });
+```
+
+`loadApproval` supplies the saved key and bytes, so the browser and agent never
+carry them. This call only reads and still requires current approval. It returns
+the worker’s status reply unchanged. Stop on any `!ok` result. An unknown
+outcome can hide a successful save. For a succeeded receipt use
+`worker.readJobResult(found.receipt)`. One saved job can still be
 calculated more than once after a crash. Use a repeatable calculation.
 
 ## Connect your own app

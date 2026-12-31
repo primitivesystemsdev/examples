@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { queueForecast } from "./after-response.mjs";
+import { queueForecast, recoverForecast } from "./after-response.mjs";
 
 const response = { object: "response", id: "resp_week1", status: "completed" };
 const event = {
@@ -21,7 +21,8 @@ const approval = { owner, responseId: response.id, approved: true, key, input };
 if (process.argv[2] === "--deliver") {
   const worker = await import(pathToFileURL(join(process.cwd(), "first-job/client.mjs")));
   const stored = JSON.parse(readFileSync("approved.json", "utf8"));
-  const reply = await queueForecast({
+  const call = process.argv[3] === "recover" ? recoverForecast : queueForecast;
+  const reply = await call({
     owner, worker, response: stored.response,
     event: process.argv[3] === "webhook" ? event : undefined,
     async loadApproval(who, id) {
@@ -48,6 +49,36 @@ if (process.argv[2] === "--deliver") {
     assert.equal(await attempt({ loadApproval: async () => ({ ...approval, responseId: "resp_other" }) }), "denied");
   });
 
+  test("recovery only reads the approved job and returns the worker's reply", async () => {
+    const reads = [];
+    const reply = { ok: false, outcome: "unknown" };
+    // This worker cannot save. An attempted save throws.
+    const worker = {
+      async readJobStatusChecked(...args) {
+        reads.push(args);
+        return reply;
+      },
+    };
+    const recover = (change) => recoverForecast({
+      owner, response, worker, loadApproval: async () => approval, ...change,
+    });
+    for (const [change, outcome] of [
+      [{ response: { ...response, status: "in_progress" } }, "wait"],
+      [{ response: { ...response, status: "failed" } }, "stopped"],
+      [{ response: { ...response, object: "other" } }, "unmatched"],
+      [{ owner: "shop-2" }, "denied"],
+      [{ loadApproval: async () => null }, "denied"],
+      [{ loadApproval: async () => ({ ...approval, approved: false }) }, "denied"],
+    ]) assert.deepEqual(await recover(change), { ok: false, outcome });
+    assert.equal(reads.length, 0);
+
+    assert.equal(await recover(), reply);
+    assert.equal(reads.length, 1);
+    assert.equal(reads[0].length, 2);
+    assert.equal(reads[0][0], key);
+    assert.equal(reads[0][1], input);
+  });
+
   test("a lost reply, a poll and a repeated webhook leave one recoverable forecast", async (t) => {
     const dir = mkdtempSync(join(tmpdir(), "response-forecast-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -71,6 +102,8 @@ if (process.argv[2] === "--deliver") {
       { ...options, stdio: ["ignore", "ignore", "pipe"] });
     const pending = await confirm();
     assert.deepEqual(pending, { ok: true, receipt: { id: key, status: "pending" } });
+    assert.deepEqual(deliver("recover"), pending);
+    assert.deepEqual(summary(), { pending: 1, completed: 0 });
     assert.deepEqual(deliver("poll"), pending);
     assert.deepEqual(deliver("webhook"), pending);
     assert.deepEqual(summary(), { pending: 1, completed: 0 });
@@ -79,10 +112,17 @@ if (process.argv[2] === "--deliver") {
     assert.deepEqual(await queueForecast({
       response, owner, worker, loadApproval: async () => ({ ...approval, input: changed }),
     }), { ok: false, outcome: "conflict" });
+    const mismatch = await recoverForecast({
+      response, owner, worker, loadApproval: async () => ({ ...approval, input: changed }),
+    });
+    assert.equal(mismatch.ok, false);
+    assert.deepEqual(mismatch, await worker.readJobStatusChecked(key, changed));
+    assert.deepEqual(summary(), { pending: 1, completed: 0 });
     run(["first-job/worker.mjs", "work-checked", key, "--timeout-ms", "10000"], input);
     const done = await confirm();
     assert.equal(done.ok, true);
     assert.equal(done.receipt.status, "succeeded");
+    assert.deepEqual(deliver("recover"), done);
     assert.deepEqual(deliver("webhook"), done);
     const result = await worker.readJobResult(done.receipt);
     assert.deepEqual(result, {

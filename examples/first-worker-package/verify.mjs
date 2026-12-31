@@ -50,9 +50,10 @@ const tanstackRoute = "examples/tanstack-postgres/reports.$.ts";
 const nextjs = ["route.ts", "client.ts", "NovemberReport.tsx"];
 const nextSource = name => "examples/next-postgres/" + name;
 const plugin = "opencode/job-input/index.js";
+const piExtension = "examples/pi-first-export/index.js";
 const fastify = "examples/first-worker-package/fastify/index";
 const files = [
-  plugin,
+  plugin, piExtension,
   fastify + ".mjs", fastify + ".d.mts",
   ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
   cli, "examples/try-function.mjs", "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
@@ -89,6 +90,9 @@ assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgr
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
+assert(pkg.keywords.includes("pi-package"));
+// An explicit Pi manifest replaces conventional discovery. Keep the six guides visible.
+assert.deepEqual(pkg.pi, { extensions: ["./" + piExtension], skills: ["./skills"] });
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
 assert.deepEqual(pkg.exports, {
   "./fastify": { types: "./" + fastify + ".d.mts", default: "./" + fastify + ".mjs" },
@@ -176,6 +180,46 @@ try {
     assert.equal(types, import.meta.resolve("@primitivesystemsdev/first-worker/${fastify}.d.mts"));
     assert(existsSync(new URL(types)));
   `);
+  // Model Pi's project-local package layout. Run only the installed extension and CLI.
+  {
+    const cwd = join(dir, "pi project");
+    const managed = join(cwd, ".pi", "npm", "node_modules", pkg.name);
+    mkdirSync(join(managed, ".."), { recursive: true });
+    renameSync(installedRoot, managed);
+    try {
+      const readme = readFileSync(join(managed, "README.md"), "utf8");
+      assert(readme.includes(`pi install --local npm:${pkg.name}@${pkg.version}`));
+      const { pathToFileURL } = await import("node:url");
+      const { default: register } = await import(pathToFileURL(join(managed, pkg.pi.extensions[0])));
+      const commands = new Map();
+      register({ registerCommand: (name, { handler }) => commands.set(name, handler) });
+      assert.deepEqual([...commands.keys()].sort(), ["check-first-job", "first-export", "first-job"]);
+      const notices = [];
+      const ctx = { cwd, hasUI: true, mode: "tui", isProjectTrusted: () => true, ui: {
+        input: async () => "./report.mts#total", confirm: async () => true,
+        notify: (message, level) => notices.push({ message, level }),
+      } };
+      await commands.get("first-export")("", ctx);
+      assert.equal(notices.at(-1).level, "info");
+      assert.match(notices.at(-1).message, /100000 rows.*Retry returned the same SHA-256/);
+      writeFileSync(join(cwd, "report.mts"), 'throw Error("must not import"); export const total = () => 19;');
+      writeFileSync(join(cwd, "sample.json"), '{"orders":[7,12]}');
+      await commands.get("first-job")("", ctx);
+      assert.equal(notices.at(-1).level, "info");
+      assert.match(notices.at(-1).message, /1 pending and 0 completed/);
+      const queue = join(cwd, "first-job", "requests.sqlite");
+      const before = readFileSync(queue);
+      await commands.get("check-first-job")("", ctx);
+      assert.equal(notices.length, 3);
+      assert.equal(notices.at(-1).level, "info");
+      assert.match(notices.at(-1).message, /work-checked report-1/);
+      assert.deepEqual(readFileSync(queue), before);
+      // Ordinary CLI commands must not load Pi.
+      writeFileSync(join(managed, piExtension), "process.exit(96);\n");
+    } finally {
+      renameSync(managed, installedRoot);
+    }
+  }
   // Register the installed OpenCode plugin with a host that offers only tool registration.
   run(process.execPath, "--input-type=module", "-e", `
     import assert from "node:assert/strict";

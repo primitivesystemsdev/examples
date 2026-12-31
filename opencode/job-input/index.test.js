@@ -100,6 +100,7 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   const runtime = manifest.files.filter(file => file !== "examples/check-job-input.d.mts");
   // The Git package omits the released planner bundle and npm integrations.
   const npmOnly = [
+    "examples/pi-first-export/index.js",
     "examples/worker-planner/dist/server.mjs",
     "examples/worker-planner/dist/comparison.html",
     "examples/worker-planner/dist/THIRD-PARTY-NOTICES.txt",

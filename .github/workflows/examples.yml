@@ -23,7 +23,7 @@ jobs:
           node "$GITHUB_WORKSPACE/examples/own-function/systemd/unit.mjs" > report-worker.service
           XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify "$root/report-worker.service"
       - run: npm test
-      - run: node --test examples/hosted-export.test.mjs
+      - run: node --test examples/hosted-export.test.mjs examples/pi-first-export/index.test.js
       - run: node examples/compare-cost.mjs
       - name: Verify the retry on a disposable PostgreSQL cluster
         run: |

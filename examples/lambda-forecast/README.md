@@ -10,7 +10,16 @@ This example is for an existing AWS HTTP API with a JWT authorizer, a DynamoDB t
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. No AWS account, Primitive key or payment is needed. Review the [dependencies](runtime/package.json) and [lockfile](runtime/package-lock.json) first. Ask before downloading packages. The tests use real SDKs, replace the network calls and run the [stock calculation](../netlify-forecast/jobs/stock-year.ts) locally.
 
-From the examples checkout on macOS or Linux, copy the files to a new private folder. If you have a prepared ZIP, follow its root README instead.
+**No checkout?** [Download lambda-forecast.zip](https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip) and verify its SHA-256 before extracting.
+
+```sh
+shasum -a 256 lambda-forecast.zip
+# ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314
+```
+
+Stop if the hash differs. Extract into a new private folder and follow the README inside `lambda-forecast/`.
+
+**Using the examples checkout?** On macOS or Linux, copy the files to a new private folder.
 
 ```sh
 (

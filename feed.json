@@ -13,6 +13,82 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9dc46b41ac733d34b372fc104637f201064129e6",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9dc46b41ac733d34b372fc104637f201064129e6/python/README.md",
+      "title": "Can Python save the sample CSV after a trial returns 429?",
+      "content_text": "Stop submitting jobs. In a fresh examples checkout on macOS or Linux, run python3 -ISB python/free_export.py --local-sample --save-csv sample.csv. Expect 200 synthetic rows and 1,593 bytes. This local file can’t tell you whether a hosted job finished.",
+      "date_published": "2026-12-31T00:29:04Z",
+      "tags": [
+        "python",
+        "sqlite",
+        "csv",
+        "offline"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3bab90e114b1f809fcbbf2661249e331a05e9bc4",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3bab90e114b1f809fcbbf2661249e331a05e9bc4/examples/lambda-forecast/README.md",
+      "title": "Did my stock forecast start before the Lambda request timed out?",
+      "content_text": "Drop the HTTP 202 reply in an offline test. As the same signed-in owner, use GET with the original report ID to recover the result in a fresh invocation. If the worker service accepted the job but its reply never reached Lambda, GET returns unknown. It never starts another job.",
+      "date_published": "2026-12-31T00:20:42Z",
+      "tags": [
+        "aws-lambda",
+        "api-gateway",
+        "dynamodb",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/6283b07b461a16564b9dc092bedb7b97e639932a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/6283b07b461a16564b9dc092bedb7b97e639932a/examples/invoice-openapi/ORVAL.md",
+      "title": "Can an Orval client recover the right invoice after a lost reply?",
+      "content_text": "Alice and Carol use the same invoice number. Confirm the owner and ordered amounts before reading the invoice. If the two status replies disagree, stop. Run the demo to recover Alice’s 250 cents and leave Carol’s older request pending.",
+      "date_published": "2026-12-31T00:12:31Z",
+      "tags": [
+        "orval",
+        "openapi",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a2c8466c7c2977687017185daf57317934ee650c",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a2c8466c7c2977687017185daf57317934ee650c/README.md",
+      "title": "Can I get the 200 sample rows when the trial is full?",
+      "content_text": "Stop submitting jobs. Follow “get the same rows locally”, choose Use synthetic totals, then Download local CSV. Your browser builds sample-200.csv on your device. It can’t tell you whether a hosted job finished.",
+      "date_published": "2026-12-30T23:23:00Z",
+      "tags": [
+        "csv",
+        "browser",
+        "offline"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/8e7f7576e7c35beaff2eee3d29b7282cba55ef2e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/8e7f7576e7c35beaff2eee3d29b7282cba55ef2e/examples/react-admin-export/table/README.md",
+      "title": "Can I still get November’s CSV after I change the filters in TanStack Table?",
+      "content_text": "Sign back into the same account in the same browser and choose Check export. The app reads the saved ID with GET, even if the table now shows October. Try the adapter from the repo root with node --test examples/react-admin-export/table/export.test.mjs.",
+      "date_published": "2026-12-30T22:43:46Z",
+      "tags": [
+        "tanstack-table",
+        "csv",
+        "pagination"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/968a2d42f7c66ac309865a893a7d9b1522ba6019",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/968a2d42f7c66ac309865a893a7d9b1522ba6019/examples/react-admin-export/mui/README.md",
+      "title": "How do I export all 1,001 posts when my MUI grid shows five?",
+      "content_text": "Run node examples/react-admin-export/check.mjs from the repo root. The local check drops the save reply, opens a fresh client and verifies every row in the month. Expect one POST, four checks and one completed export.",
+      "date_published": "2026-12-30T21:52:27Z",
+      "tags": [
+        "mui",
+        "data-grid",
+        "csv",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/7a3074c19f8302bb48ddd2fdae49395f7e06d8a4",
       "url": "https://github.com/primitivesystemsdev/examples/blob/7a3074c19f8302bb48ddd2fdae49395f7e06d8a4/examples/stock-report/EVENTS.md",
       "title": "How do I show a stock report when someone comes back to the tab?",

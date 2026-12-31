@@ -48,6 +48,7 @@
           <select id="example" autocomplete="off">
             <option value="report" selected>90-second report, same server</option>
             <option value="stateless">Same report, no shared disk</option>
+            <option value="lambda">Lambda stock forecast behind API Gateway</option>
             <option value="queue">Existing queue, on time</option>
             <option value="browser">Work that can stop with the tab</option>
             <option value="short">Quick lookup, safe to cancel</option>
@@ -64,6 +65,13 @@
             <h3>Try this first</h3>
             <p id="check"></p>
           </div>
+          <details id="lambda-trial" hidden>
+            <summary>New work? Try the forecast offline</summary>
+            <p>No AWS account, credentials or deployment needed. Get approval before downloading the ZIP, installing packages or running the tests.</p>
+            <p>Review the <a id="lambda-source" href="https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md">pinned source</a>. Then download <a id="lambda-zip" href="https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip">lambda-forecast.zip</a> and check its SHA-256 before extracting. Stop on a mismatch.</p>
+            <pre id="lambda-sha" tabindex="0"></pre>
+            <p>Extract into a new private folder and follow the README inside <code>lambda-forecast/</code>. Expect <strong>379 stockouts</strong> in 1,000 years after a simulated lost reply. Stop after the tests. They don’t check a live API or hosted job.</p>
+          </details>
           <details id="entry-check" hidden>
             <summary>Check your TypeScript file without running it</summary>
             <p>Lost a reply? Check the <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#did-my-request-save">original local request</a> with the same worker, ID and input. For a hosted attempt, check the terminal receipt below. Never submit again to check.</p>

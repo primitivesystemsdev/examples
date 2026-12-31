@@ -19,6 +19,8 @@ Check the message ID and the first tool part in `parts[0]`.
 
 In your app, use **Check saved request**. The chat can still show a local decision after the reply is lost. [Check the original message and input on the server](#wire-the-panel-into-a-chat) before showing a result or retrying. If either is missing or different, stop and check the saved action and database path.
 
+Serve the panel on an uncached GET page that reopens the same action when reloaded. Keep the decision POST separate. Each panel transport sends at most one decision. After an error, reload before deciding again. If the request is still open, check for an in-flight decision first. Give a new proposal its own message ID and transport.
+
 ## Add it to an existing app
 
 Use Node 24.20 or later on 24.x, npm, Git and a React app with a `tsconfig.json`. Tested with React 19.3.1, TypeScript 5.9.3, Node types 24.19.5, `ai@7.1.18`, `@ai-sdk/react@4.0.214` and `zod@4.6.7`. Use `@types/react` and `@types/node` in TypeScript apps. If the SDK and Zod are missing and these versions fit your app, install them explicitly.

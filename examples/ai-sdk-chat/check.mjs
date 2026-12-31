@@ -63,9 +63,11 @@ test("recover after dropping the response and reopening the database twice", asy
   const server = inventoryChat(db, scope);
   const saved = await server.propose(model, sample);
   const id = saved.parts[0].approval.id;
+  let posts = 0;
   const chat = new Chat({
     id: saved.id, messages: [saved],
     transport: approvalTransport("/approval", async (_url, init) => {
+      posts++;
       const reply = server.decide(JSON.parse(init.body));
       await reply.body.cancel();
       throw new Error("Lost reply");
@@ -75,6 +77,11 @@ test("recover after dropping the response and reopening the database twice", asy
   await chat.sendMessage();
   assert.equal(chat.error?.message, "Lost reply");
   assert.equal(chat.messages.at(-1).parts[0].state, "approval-responded");
+  // Clearing the chat error leaves the original decision in the message.
+  chat.clearError();
+  await chat.sendMessage();
+  assert.equal(posts, 1);
+  assert.match(chat.error?.message, /Check the saved request/);
   const observer = new DatabaseSync(file, { readOnly: true });
   try {
     const receipt = inventoryChat(observer, scope).read();

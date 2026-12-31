@@ -55,6 +55,29 @@ function matchedRequest(db: DatabaseSync, scope: Scope) {
   return { panel, saved };
 }
 
+// Run on the server for every document GET, including a reload after an uncertain decision.
+// Pass the outgoing HTML response headers. The app owns the mapping from page to action.
+export async function loadApprovalPage(
+  db: DatabaseSync,
+  request: Request,
+  responseHeaders: Headers,
+  authorizePage: (request: Request) => Promise<(Scope & { approvalPath: string }) | null>,
+) {
+  responseHeaders.set("Cache-Control", "private, no-store");
+  if (request.method !== "GET") return null;
+  try {
+    const action = await authorizePage(request);
+    if (!action) return null;
+    const api = action.approvalPath;
+    if (!api.startsWith("/") || api.startsWith("//") ||
+        new URL(api, "https://app.invalid").pathname !== api) return null;
+    const match = matchedRequest(db, action);
+    return match ? { saved: match.saved, api } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Recheck the original record in the separate worker before selecting this action.
 export function workApproved(db: DatabaseSync, scope: Scope): boolean {
   return matchedRequest(db, scope)?.panel.workSaved() ?? false;

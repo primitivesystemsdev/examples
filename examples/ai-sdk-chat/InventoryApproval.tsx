@@ -1,17 +1,29 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { useState } from "react";
 import type { UIMessage } from "ai";
 import { approvalTransport } from "./approval";
 
-export function InventoryApproval({ saved, api }: { saved: UIMessage; api: string }) {
+type Props = { saved: UIMessage; api: string };
+
+export function InventoryApproval({ saved, api }: Props) {
+  return <Decision key={JSON.stringify([api, saved.id])} saved={saved} api={api} />;
+}
+
+function Decision({ saved, api }: Props) {
+  // useChat reads the latest transport on each send. Keep the decision guard across renders.
+  const [transport] = useState(() => approvalTransport(api));
   const { messages, addToolApprovalResponse, sendMessage, status, error } = useChat({
     id: saved.id,
     messages: [saved],
-    transport: approvalTransport(api),
+    transport,
   });
   const part = messages.at(-1)?.parts[0];
-  if (part?.type !== "tool-simulateInventory") return null;
+  const check = <button type="button" onClick={() => window.location.reload()}>Check saved request</button>;
+  if (part?.type !== "tool-simulateInventory") {
+    return <div role="alert">Could not read the decision. {check}</div>;
+  }
 
   async function decide(id: string, approved: boolean) {
     await addToolApprovalResponse({ id, approved });
@@ -33,8 +45,8 @@ export function InventoryApproval({ saved, api }: { saved: UIMessage; api: strin
       )}
       {part.state === "output-denied" && <p>Declined</p>}
       {part.state === "output-available" && <pre>{JSON.stringify(part.output, null, 2)}</pre>}
-      {error && <p role="alert">Could not confirm the decision. Check the saved request before trying again.</p>}
-      <button type="button" onClick={() => window.location.reload()}>Check saved request</button>
+      {error && <p role="alert">Could not confirm the decision. Check the saved request before taking another action.</p>}
+      {check}
     </section>
   );
 }

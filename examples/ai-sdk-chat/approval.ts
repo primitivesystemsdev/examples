@@ -2,6 +2,8 @@ import { DefaultChatTransport } from "ai";
 
 // Use a dedicated approval panel so ordinary chat messages never submit decisions.
 export function approvalTransport(api: string, request?: typeof fetch) {
+  // One transport per saved action. A lost response can hide a committed decision.
+  let sent = false;
   return new DefaultChatTransport({
     api,
     ...(request ? { fetch: request } : {}),
@@ -9,6 +11,8 @@ export function approvalTransport(api: string, request?: typeof fetch) {
       const part = messages.at(-1)?.parts[0];
       if (trigger !== "submit-message" || part?.type !== "tool-simulateInventory" ||
           part.state !== "approval-responded") throw new Error("Decide on this forecast first");
+      if (sent) throw new Error("Check the saved request before deciding again");
+      sent = true;
       const { id, approved } = part.approval;
       return { body: { id, approved } };
     },

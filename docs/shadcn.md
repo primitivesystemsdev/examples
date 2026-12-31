@@ -20,22 +20,24 @@ After a lost POST reply, use only GET with `report-route.mjs`, which checks the 
 
 ## Search GitHub without changing the project
 
-The [1.11.3 catalog](https://github.com/primitivesystemsdev/examples/blob/5b8f932d59ef3b677dc0ce80eba417338d32afb4/registry.json) has eight items. [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
+The [1.11.4 catalog](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/registry.json) has eight items, as does [1.11.3](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3). [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#5b8f932d59ef3b677dc0ce80eba417338d32afb4"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Look up `ai-sdk-chat-route` separately. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#bf01b1077551f52795b2e6cd3db666198fd28cf6"]`. Compare `next-report-recovery`, `csv-import-worker`, `csv-batch-worker`, `postgres-worker`, `forecast-job`, `report-worker` and `ai-sdk-chat`. Look up `ai-sdk-chat-route` separately. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#5b8f932d59ef3b677dc0ce80eba417338d32afb4' -q 'background worker'
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#5b8f932d59ef3b677dc0ce80eba417338d32afb4'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#bf01b1077551f52795b2e6cd3db666198fd28cf6' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#bf01b1077551f52795b2e6cd3db666198fd28cf6'
 ```
+
+Already have a receipt for a Next.js report? Search for `Next.js report` in that registry. [Check the saved answer and charge](#check-a-fixed-report-after-the-tab-closes) with `next-report-recovery`. Skip the worker installers.
 
 | Item | What you get | Try it |
 | --- | --- | --- |
-| `next-report-recovery` | 7 files under `next-report-recovery/`. Check a saved receipt offline after a separate SDK install. | [Try a lost reply](#check-a-fixed-report-after-the-tab-closes) |
+| `next-report-recovery` | 7 files under `next-report-recovery/`. Check the result and simulated cost offline after a separate SDK install. | [Try a lost reply](#check-a-fixed-report-after-the-tab-closes) |
 | `csv-import-worker` | 11 files under `csv-import-worker/`. Validate three invoices and check their SQLite receipt after a restart. | [Try three invoices](#import-three-invoices) |
 | `csv-batch-worker` | 15 files under `csv-batch-worker/`, plus `csv-parse@7.0.3`. Preview the whole file and retry one approved batch after a lost reply. | [Find a duplicate](#choose-a-csv-importer) |
 | `postgres-worker` | 17 files under `postgres-worker/`, plus `pg` and its types. Run a report in another process, on a schedule or with a polling worker. | [Preview the files](#add-a-postgresql-worker) |
@@ -155,14 +157,14 @@ Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, 
 
 ### Check a fixed report after the tab closes
 
-Suppose your server saved the receipt but the browser never got the reply. Try the read side of the Next.js Server Action with a synthetic receipt, in-memory SQLite and simulated HTTP responses. This adds no page or worker.
+If submission is uncertain, keep the original request and reconcile it in Runs. Never resubmit to check. This rehearsal starts with a saved receipt for an accepted run. Try the read side of the Next.js Server Action with a synthetic receipt, in-memory SQLite and simulated HTTP responses. This adds no page or worker.
 
-> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#5b8f932d59ef3b677dc0ce80eba417338d32afb4"]}`. Check the file count and dependencies. Stop before installing.
+> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#bf01b1077551f52795b2e6cd3db666198fd28cf6"]}`. Check the file count and dependencies. Stop before installing.
 
-Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. From the app root, use the [1.11.3 alias](#save-a-project-alias) below. If you have no alias or yours points elsewhere, replace the first line with `item='https://primitivesystemsdev.github.io/examples/r/1.11.3/next-report-recovery.json'`. Leave your settings alone.
+Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. For a fresh install, use the 1.11.4 URL from the app root. Leave the [1.11.3 alias](#save-a-project-alias) unchanged.
 
 ```sh
-item='@primitive-systems/next-report-recovery'
+item='https://primitivesystemsdev.github.io/examples/r/1.11.4/next-report-recovery.json'
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
@@ -174,13 +176,17 @@ mkdir -m 700 next-report-recovery &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Already have the [1.11.2 item](https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json)? Keep its original files together. After review, with permission, follow the [one-time SDK setup](../examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
+Already installed [1.11.3](https://primitivesystemsdev.github.io/examples/r/1.11.3/next-report-recovery.json) or the [1.11.2 item](https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json)? Keep its files together and use a separate app for 1.11.4.
+
+For the new install, after review and approval, follow the [one-time SDK setup](../examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
 
 ```sh
 env -i PATH="$PATH" node --no-global-search-paths next-report-recovery/bring-a-job/recover-report.mjs
 ```
 
-Expect `missing` for a different owner, then `pending` and `matched` for the original owner. The report total is 750 cents. No job is submitted.
+Expect `missing` for a different owner, then `pending` and `matched` for the original owner. The sales total is 750 cents. The simulated operator check shows a $0.009000 approved hold and a $0.006000 settled cost. No job is submitted or money charged.
+
+Only a trusted operator should [check the saved charge](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/examples/next-hosted-report/README.md#check-the-saved-app-record) with `checkRecorded`, the separate approval record and a SELECT-only connection to the primary. Recheck access every time. Keep billing details out of the browser. For `pending`, check later. An absent cost does not mean zero.
 
 For a fixed, non-sensitive snapshot, [prepare a hosted report once](../examples/next-hosted-report/README.md#prepare-your-report-once). This separate path can cost money. Use a private durable database and [check the session and access on every action](../examples/next-hosted-report/README.md#wire-the-two-actions). Keep the review read-only by default. Only for a new trial nobody has tried to approve, the [optional spend button](../examples/next-hosted-report/README.md#optional-spend-button-for-the-test-operator) lets the test operator approve the exact input and cost. Never enable it to recover a result.
 

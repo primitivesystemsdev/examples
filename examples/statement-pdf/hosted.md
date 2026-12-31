@@ -94,3 +94,44 @@ export const GET = nextStatementDownload({
 Use the server modules together and supply your own primary pool, fresh session lookup and read-only client. The example assumes Cache Components are off. Each permission check gets the original request, including when the app has a base path. For a plain Node app serving `/statements/:account/:revision`, pass the same options to [postgresStatementRoute](postgres/route.mjs). Mount only GET.
 
 A successful pickup reads the saved run and verifies the file before delivery. It makes no submission. Keep this example for reports with a trusted reference digest and a PDF of at most 256 KiB.
+
+## Check a statement from the account page
+
+A download button that saves every successful response can turn a pending
+`202` into an empty PDF. After the first request, keep the same account and
+revision. **Check statement** makes one GET. Only a PDF that passes
+the checks below gets a **Save PDF** link.
+
+Use the [button](next/pickup-button.mjs) and [reader](next/status.mjs)
+together on a signed-in page for the Next.js GET route above. These two files
+need no server imports or SDK. Give the control an empty element of its own.
+
+```js
+import { mountPickup } from "./next/pickup-button.mjs";
+
+const dispose = mountPickup(document.querySelector("#statement"), {
+  account: "AC-00102", revision: "r1", basePath: "/portal",
+});
+```
+
+Use the approved identifiers from your app. Omit `basePath` at the site root.
+Call `dispose()` **before** changing accounts or revisions, signing out or
+removing the view. Revoke the previous link on session expiry too. The link
+points to bytes already in the browser. The timer clears it after one minute.
+Revoking access blocks the next GET but cannot recall a delivered file.
+
+The reader checks the response type, byte limit, PDF header and final marker.
+The server checks the actual digest and current permissions. If the reply
+goes missing, check the same statement. Stop at `409` and reconcile the
+attempt. No button starts a job.
+
+From `examples/statement-pdf`, run
+
+```sh
+node --test --test-concurrency=1 next/status.test.mjs next/pickup-button.test.mjs
+```
+
+These tests use synthetic responses and a small DOM stand-in. The PostgreSQL
+pickup test above also passes those GETs through the route, checks the
+original 50 pages and revokes access during a download. Try a real download
+and sign-out in your own app before rollout.

@@ -12,6 +12,8 @@ import manifest from "../jobs/statements.json" with { type: "json" };
 import { render } from "../jobs/statements.ts";
 import { hostedPickup } from "./pickup.mjs";
 import { postgresStatementRoute } from "./route.mjs";
+import { nextStatementDownload } from "./next-download.mjs";
+import { getStatement } from "../next/status.mjs";
 
 const origin = "https://statements.invalid";
 const me = { workspaceId: "ws_" + "a".repeat(32), projectId: "prj_" + "b".repeat(32),
@@ -99,7 +101,37 @@ test("pickup reads only the saved run and checks every site again before returni
     readSession: async () => ({ accountId, viewerId: "reader", sessionId: "s1" }),
   })(new Request("https://billing.example/statements/" + target + "/" + revision, { method }));
 
-  assert.equal((await visit(account)).status, 409); // Outcome unknown, no receipt.
+  // One explicit click. Pass the same Request to the mounted Next handler.
+  const basePath = "/portal";
+  let session = { accountId: account, viewerId: "reader", sessionId: "s1" };
+  const GET = nextStatementDownload({
+    client, readSession: () => session, statementResponse: hostedPickup(client, reader),
+  });
+  async function click(status, state, lost = false) {
+    const requests = [];
+    let attempts = 0;
+    const result = await getStatement({ account, revision, basePath,
+      async fetchImpl(path, init) {
+        attempts++;
+        const request = new Request(new URL(path, "https://billing.example"), init);
+        const response = await GET(request, { params: Promise.resolve({ account, revision }) });
+        requests.push([request.method, request.url, response.status, response.body === null,
+          response.headers.get("cache-control")]);
+        if (lost) throw new TypeError("Lost reply");
+        return response;
+      },
+    });
+    assert.equal(attempts, 1);
+    assert.equal(typeof result.message, "string");
+    assert.doesNotMatch(result.message, /run_|art_|%PDF-/);
+    assert.deepEqual(requests, [["GET",
+      `https://billing.example/portal/api/statements/${account}/${revision}/pdf`, status, status !== 200, "private, no-store"]]);
+    assert.equal(result.state, state);
+    if (state !== "ready") assert.deepEqual(Object.keys(result).sort(), ["message", "state"]);
+    return result;
+  }
+
+  await click(409, "review"); // Outcome unknown, no receipt.
   const receipt = { id, versionId, job };
   await assert.rejects(recordReceipt(db, { ...saved, account: other }, receipt));
   await assert.rejects(recordReceipt(db, saved, { ...receipt, versionId: "ver_" + "9".repeat(32) }));
@@ -111,27 +143,29 @@ test("pickup reads only the saved run and checks every site again before returni
   assert.deepEqual(calls, []);
 
   const lookup = ["GET " + origin + "/v1/me", "GET " + origin + "/v1/runs/" + id];
-  assert.equal((await visit(account)).status, 503);
+  await click(503, "unverified");
   assert.deepEqual(calls.splice(0), [lookup[0]]); // No retry after a lost GET.
   offline = false;
-  assert.equal((await visit(account)).status, 202);
+  await click(202, "unknown", true);
+  assert.deepEqual(calls.splice(0), lookup);
+  await click(202, "pending");
   assert.deepEqual(calls.splice(0), lookup);
   Object.assign(run, { status: "succeeded", finishedAt: new Date().toISOString(), artifacts: [file],
     output: { pages: 50, receipt: "commit-1", artifactId: file.id } });
   const download = [...lookup, "GET " + origin + "/v1/artifacts/" + file.id + "/download"];
-  const reply = await visit(account);
-  assert.equal(reply.status, 200);
-  assert.equal(reply.headers.get("cache-control"), "private, no-store");
-  const bytes = new Uint8Array(await reply.arrayBuffer());
+  const { blob, filename } = await click(200, "ready");
+  assert.equal(filename, `statement-${account}-${revision}.pdf`);
+  assert.equal(blob.type, "application/pdf");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
   assert.deepEqual(bytes, pdf);
   assert.equal((await PDFDocument.load(bytes)).getPageCount(), 50);
   assert.deepEqual(calls.splice(0), download);
 
   revoke = true;
-  const denied = await visit(account);
-  assert.equal(denied.status, 404);
-  assert.equal(denied.body, null);
+  await click(404, "unavailable"); // Access changed while fetching the PDF.
   assert.deepEqual(calls.splice(0), download);
-  assert.equal((await visit(account)).status, 404);
+  await click(404, "unavailable");
+  session = null;
+  await click(401, "signin");
   assert.deepEqual(calls, []);
 });

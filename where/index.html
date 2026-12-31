@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-otzWffQAKK5SP2WFK1HViAnNS8V7dsH5vlgFABXmX1o='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-p+i6mjKg+xC7xtlMh5roEuHP1xU+PD5rpr1/SlDtepg='; script-src 'sha256-tOeRCdmRqPzsBBurR+TzPIiy7y3HRQ3ByUxFMBlGniA='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
@@ -172,6 +172,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <select id="example" autocomplete="off">
             <option value="report" selected>90-second report, same server</option>
             <option value="stateless">Same report, no shared disk</option>
+            <option value="lambda">Lambda stock forecast behind API Gateway</option>
             <option value="queue">Existing queue, on time</option>
             <option value="browser">Work that can stop with the tab</option>
             <option value="short">Quick lookup, safe to cancel</option>
@@ -188,6 +189,13 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <h3>Try this first</h3>
             <p id="check"></p>
           </div>
+          <details id="lambda-trial" hidden>
+            <summary>New work? Try the forecast offline</summary>
+            <p>No AWS account, credentials or deployment needed. Get approval before downloading the ZIP, installing packages or running the tests.</p>
+            <p>Review the <a id="lambda-source" href="https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md">pinned source</a>. Then download <a id="lambda-zip" href="https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip">lambda-forecast.zip</a> and check its SHA-256 before extracting. Stop on a mismatch.</p>
+            <pre id="lambda-sha" tabindex="0"></pre>
+            <p>Extract into a new private folder and follow the README inside <code>lambda-forecast/</code>. Expect <strong>379 stockouts</strong> in 1,000 years after a simulated lost reply. Stop after the tests. They don’t check a live API or hosted job.</p>
+          </details>
           <details id="entry-check" hidden>
             <summary>Check your TypeScript file without running it</summary>
             <p>Lost a reply? Check the <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#did-my-request-save">original local request</a> with the same worker, ID and input. For a hosted attempt, check the terminal receipt below. Never submit again to check.</p>
@@ -514,6 +522,8 @@ const KEYS = Object.keys(FACTS);
 const INVALID_INPUT =
   `Invalid input. Provide exactly these fields: ${KEYS.map((key) => `${key} (${FACTS[key].join(", ")})`).join("; ")}.`;
 
+const RECOVER = "If a save is uncertain, skip setup and do not resubmit. Check the original owner, ID and input in the original store and stop. ";
+
 const ROUTES = {
   inline: {
     reason: "Keep the work in the request. It fits the time budget and can stop with the request.",
@@ -531,13 +541,13 @@ const ROUTES = {
     guide: "where-will-the-worker-run",
   },
   local_worker: {
-    reason: "Keep the queue in a private directory on persistent local disk that both processes can write to. Save the request and its owner before returning 202. Run the worker in a separate process.",
-    nextCheck: "Save one synthetic job locally, stop the app and start the worker. Restart the app and expect one result under the original ID.",
+    reason: "The app and a separate worker need the same machine and a private directory on persistent local disk that both processes can write to. The request and owner must be saved before returning 202.",
+    nextCheck: RECOVER + "For a new trial with approval, save one synthetic job locally, stop the app and start the worker. Restart the app and expect one result under the original ID.",
     guide: "where-will-the-worker-run",
   },
   database_queue: {
-    reason: "Save the request and its owner in a durable database. A worker can claim jobs from that table. Check that the worker can handle the data, size and dependencies.",
-    nextCheck: "Save a synthetic job in a local test database. Stop the app, run a worker and check that only the owner can read the result.",
+    reason: "A durable database holds the request and its owner. A separate worker claims jobs from that table. Check that the worker can handle the data, size and dependencies.",
+    nextCheck: RECOVER + "For a new trial with approval, save a synthetic job in a local test database. Stop the app, run a worker and check that only the owner can read the result.",
     guide: "will-the-job-finish-if-the-customer-never-retries",
   },
   compare_hosted: {
@@ -617,6 +627,8 @@ const fields = Object.keys(report);
 const examples = {
   report,
   stateless: { ...report, sharedPrivateDisk: false },
+  // Same facts as the CLI's Lambda demo. Only the preset name adds the Lambda steps.
+  lambda: { ...report, sharedPrivateDisk: false },
   queue: { ...report, existingQueueMeetsDeadline: true },
   browser: { ...report, mayRunInBrowser: true, sharedPrivateDisk: false },
   private: { ...report, sharedPrivateDisk: false, data: "sensitive" },
@@ -738,6 +750,30 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
   ].filter(Boolean).join("\n\n");
 }
 
+// Keep these in sync with lambdaForecast in placement-example.mjs. The links are in the template.
+const lambdaSha = "ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314";
+const lambdaReason = "This preset assumes a 90-second synthetic stock forecast outlasted an API Gateway request. ";
+const lambdaCheck = "Missing a reply? In the original app, check the same report as the original owner with GET /reports/{id}. " +
+  "Never repeat the POST. Stop on an error, 404 or 409 unknown. For new work, use the offline trial below.";
+
+function lambdaPrompt(facts, path, reason) {
+  return [
+    "Help me with one AWS Lambda stock report in at most five steps. Do not run commands, download files, send requests or read project files without my permission.",
+    JSON.stringify(facts, null, 2),
+    `The first-worker chooser suggests ${path}. ${reason}`,
+    "First, ask whether a report may already exist. If so, or if a reply went missing, have me check it in the original app as the original owner. Use only GET /reports/{id} with the original ID. " +
+      "Never repeat the POST. Stop on an error, 404 or 409 unknown. None proves a new submission is safe. Do not ask me to paste the ID here.",
+    "If I already have a queue that meets the deadline, keep it and stop.",
+    "Only if I confirm this is new work, describe the offline trial below. It needs no AWS account, credentials or deployment. " +
+      "Ask for permission before downloading the ZIP, installing packages and running the tests.",
+    `ZIP\n${element("lambda-zip").href}`,
+    `SHA-256\n${lambdaSha}`,
+    `Pinned source\n${element("lambda-source").href}`,
+    "The SHA-256 must match before anyone extracts the ZIP. Stop on a mismatch. Review README.md, package.json and package-lock.json before asking to install.",
+    "Expect 379 stockouts in 1,000 years after a simulated lost reply, with no new submission. A pass does not test a live API or hosted job. Stop there. Hosting needs separate approval.",
+  ].join("\n\n");
+}
+
 function resetCopy() {
   element("copy-prompt").disabled = !canCopy;
   element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
@@ -793,11 +829,14 @@ function refresh() {
     return [key, value === "true" ? true : value === "false" ? false : value];
   }));
   const choice = choose(facts);
-  const { path, reason, nextCheck, guide } = choice;
+  const { path, nextCheck, guide } = choice;
   const [title, label] = choices[path];
+  // Any edited answer selects "custom" first, which clears the Lambda steps here.
+  const lambda = example.value === "lambda";
+  const reason = lambda ? lambdaReason + choice.reason : choice.reason;
   element("verdict").textContent = title;
   element("reason").textContent = reason;
-  const compare = path === "compare_hosted";
+  const compare = path === "compare_hosted" && !lambda;
   const query = path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
   let first = nextCheck;
   if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
@@ -807,9 +846,12 @@ function refresh() {
       : "For a new worker, try sample orders in a disposable database. Check that only the owner can read the result.";
     first = `Confirm any uncertain save with the original owner, ID and input before setup. ${start}`;
   }
+  if (lambda) first = lambdaCheck;
   element("check").textContent = first;
-  element("guide").textContent = label;
-  element("guide").href = guide;
+  element("guide").textContent = lambda ? "Read the Lambda guide" : label;
+  element("guide").href = lambda ? element("lambda-source").href : guide;
+  element("lambda-trial").hidden = !lambda;
+  element("lambda-sha").textContent = lambda ? lambdaSha : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;
@@ -840,7 +882,7 @@ function refresh() {
     "Call it again changing only sharedPrivateDisk to true. Show both paths and explain what must survive a restart.",
   ].join("\n") : "";
   element("summary").textContent = title;
-  element("prompt").textContent = promptFor(facts, choice);
+  element("prompt").textContent = lambda ? lambdaPrompt(facts, path, reason) : promptFor(facts, choice);
   resetCopy();
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
@@ -872,7 +914,9 @@ ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);
 showComparison();
 example.addEventListener("change", () => {
-  showExample(example.value);
+  // "My own answers" keeps the facts but must drop any preset-only steps.
+  if (example.value === "custom") refresh();
+  else showExample(example.value);
   linkPreset(example.value === "custom" ? "" : example.value);
 });
 for (const field of fields) {

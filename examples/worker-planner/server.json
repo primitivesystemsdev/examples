@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.primitivesystemsdev/worker-planner",
   "title": "Background Worker Planner",
-  "description": "Plan a background worker for AWS Lambda, FastAPI, NiceGUI or Next.js and compare queue delays.",
-  "version": "1.8.1",
+  "description": "Plan a first background worker for TypeScript or Python reports and compare queue delays.",
+  "version": "1.9.0",
   "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
   "repository": {
     "url": "https://github.com/primitivesystemsdev/examples",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@primitivesystemsdev/first-worker",
-      "version": "0.81.2",
+      "version": "0.83.0",
       "transport": {
         "type": "stdio"
       },
@@ -27,8 +27,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.1/primitive-worker-planner-1.8.1.mcpb",
-      "fileSha256": "6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.9.0/primitive-worker-planner-1.9.0.mcpb",
+      "fileSha256": "3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb",
       "transport": {
         "type": "stdio"
       }

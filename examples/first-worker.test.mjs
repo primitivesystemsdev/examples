@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const command = fileURLToPath(new URL("./first-worker.mjs", import.meta.url));
 const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
@@ -1901,6 +1901,39 @@ test("--run-free-sample runs the hosted client exactly once", (t) => {
   assert.equal(result.stdout, JSON.stringify(sample, null, 2) + "\n");
   assert.equal(readFileSync(log, "utf8"), "import\nrun with terminal progress\n");
   assert.equal(existsSync(marker), false);
+});
+
+test("npx admission 429 offers the installed sample offline without running it", (t) => {
+  const { script, marker } = withStandIn(t);
+  const dir = dirname(script), cwd = realpathSync(tempDir(t));
+  const calls = join(dir, "requests"), preload = join(dir, "offline.mjs");
+  copyFileSync(new URL("./hosted-export.mjs", import.meta.url), join(dir, "hosted-export.mjs"));
+  writeFileSync(join(dir, "../package.json"), JSON.stringify({
+    name: "@primitivesystemsdev/first-worker", version: "1.2.3",
+  }));
+  writeFileSync(preload, `
+    import { appendFileSync } from "node:fs";
+    globalThis.fetch = async (url, { method }) => {
+      appendFileSync(${JSON.stringify(calls)}, method + " " + new URL(url).pathname + "\\n");
+      return new Response("${canary}", { status: 429 });
+    };
+  `);
+  const args = ["--import", pathToFileURL(preload).href, script, "--run-free-sample"];
+  if (["darwin", "linux"].includes(process.platform)) args.push("--save-csv", "report.csv");
+  const result = spawnSync(process.execPath, args, {
+    cwd, encoding: "utf8", timeout: 10_000, env: { npm_lifecycle_event: "npx", INIT_CWD: cwd },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /HTTP 429.*sent no job request.*Stop submitting jobs/);
+  assert.deepEqual(result.stderr.split("\n").filter(line => line.startsWith("npx ")), [
+    "npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@1.2.3 --local-sample",
+  ]);
+  assert.doesNotMatch(result.stderr, /--run-free-sample|report\.csv/);
+  assert.ok(!result.stderr.includes(canary));
+  assert.equal(readFileSync(calls, "utf8"), "POST /v1/trials\n");
+  assert.equal(existsSync(marker), false);
+  assert.deepEqual(readdirSync(cwd), []);
 });
 
 // run() also checks that the raw error, which contains the canary, stays hidden.

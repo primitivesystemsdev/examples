@@ -11,7 +11,7 @@ import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
 import worker from "../../examples/first-worker-package/manifest.json" with { type: "json" };
 import { choose } from "../../examples/worker-planner/placement.mjs";
-import { fastapiCsv, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
+import { fastapiCsv, lambdaForecast, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
 
 test("the Git package exposes the same tool and includes its shared checker", () => {
   assert.equal(packaged, plugin);
@@ -272,7 +272,7 @@ test("the worker chooser requires seven facts and offers two mutually exclusive 
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
-    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv"] },
+    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast"] },
   });
 });
 
@@ -459,6 +459,33 @@ test("Python selectors never override a working queue, inline, browser or TypeSc
   }
 });
 
+test("the Lambda forecast is opt-in and only extends a matching hosted comparison", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  assert.match(chooser.description, /Only on request.*lambda_forecast.*AWS Lambda/);
+  assert.match(chooser.input.properties.exampleFor.description,
+    /lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive/);
+  const select = async input => (await chooser.execute({ ...input, exampleFor: "lambda_forecast" }, call)).content;
+  const decision = choose(facts);
+  assert.equal(decision.path, "compare_hosted");
+  const selected = JSON.parse(await select(facts));
+  assert.deepEqual(selected, { ...decision, example: lambdaForecast });
+  assert.match(selected.example.existingJob, /GET .*Never POST again/);
+  for (const change of [
+    { existingQueueMeetsDeadline: true }, { mayRunInRequest: true }, { mayRunInBrowser: true },
+    { sharedPrivateDisk: true }, { calculation: "other" }, { jobSize: "large" },
+    { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" },
+  ]) {
+    const input = { ...facts, ...change };
+    assert.equal(await select(input), JSON.stringify(choose(input)));
+  }
+  assert.equal((await chooser.execute(facts, call)).content, JSON.stringify(decision));
+  const general = await chooser.execute({ ...facts, includeExample: true }, call);
+  assert.doesNotMatch(general.content, /lambda-forecast|AWS Lambda/);
+});
+
 test("the approved Fastify trial requires an explicit local fit and never selects a monthly plan", async (t) => {
   const { ctx, call, chooser } = await fixture(t);
   delete ctx.location;
@@ -602,6 +629,9 @@ test("the worker chooser hides invalid input and respects cancellation", async (
     { ...missing, get data() { throw new Error("hidden"); } },
     { ...facts, includeExample: "true" },
     { ...facts, exampleFor: "hidden" },
+    { ...facts, exampleFor: "lambda_forecast", includeExample: false },
+    { ...facts, exampleFor: "lambda_forecast", includeExample: true },
+    { ...facts, exampleFor: "lambda_forecast", id: "hidden" },
     { ...facts, exampleFor: "mui_x_csv", includeExample: false },
     { ...facts, exampleFor: "tanstack_table_csv", id: "hidden" },
     { ...facts, exampleFor: "fastapi_csv", includeExample: false },

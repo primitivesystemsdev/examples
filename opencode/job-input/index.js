@@ -3,7 +3,7 @@ import { lstat, open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { checkJobInput } from "../../examples/check-job-input.mjs";
 import { choose } from "../../examples/worker-planner/placement.mjs";
-import { fastapiCsv, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
+import { fastapiCsv, lambdaForecast, niceguiInvoice } from "../../examples/worker-planner/placement-example.mjs";
 
 const sample = "primitive-input.example.json";
 const unavailable = {
@@ -208,7 +208,7 @@ function gridExport(table) {
   };
 }
 
-const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv"];
+const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast"];
 
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
@@ -236,7 +236,7 @@ function splitOptions(input) {
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, lambda_forecast for an offline AWS Lambda forecast, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
@@ -244,6 +244,7 @@ const chooseWorker = {
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
       exampleFor: label([...exampleNames], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. " +
         "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. " +
+        "lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive. " +
         "mui_x_csv (MUI X) and tanstack_table_csv (TanStack Table v8 with Express 5) need local_worker, calculation other and small jobSize. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
@@ -270,6 +271,10 @@ const chooseWorker = {
           "For a new synthetic trial, get approval, save North's request once, stop the app and run the worker. Reopen North and expect a minimum of two invoices.";
         result.example = niceguiInvoice;
       }
+      if (options.exampleFor === "lambda_forecast" && result.path === "compare_hosted" &&
+          options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
+          options.input.data === "non_sensitive")
+        result.example = lambdaForecast;
       if (result.path === "local_worker" && options.exampleFor === "fastify_approved" &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
           options.input.data === "non_sensitive")

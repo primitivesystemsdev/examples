@@ -92,10 +92,20 @@ test("default saved-job plans separate a lost reply from a fresh trial", () => {
   assert.match(database.nextCheck, /local test database.*only the owner/);
 });
 
+test("check lost replies before choosing between approved revisions and live rows", () => {
+  const facts = { ...HOSTED, calculation: "other", data: "sensitive", jobSize: "unknown" };
+  const decision = choose(facts);
+  assert.equal(decision.path, "database_queue");
+  assert.match(decision.nextCheck, /^If a save is uncertain, skip setup and do not resubmit.*original store and stop/);
+  assert.match(decision.nextCheck, /approved statement.*immutable.*revision.*ordered inputs.*unchanged.*access.*Only if later edits.*live PostgreSQL/);
+  assert.ok(describePlacement(decision).includes(decision.nextCheck));
+});
+
 test("live queries get a conditional next step before the sample orders preview", () => {
   for (const facts of ALL) {
     const decision = choose(facts);
     const eligible = decision.path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
+    assert.equal(decision.nextCheck.includes("approved statement"), eligible);
     assert.equal(decision.nextCheck.includes("live PostgreSQL"), eligible);
   }
   const decision = choose({ ...HOSTED, calculation: "other", data: "sensitive", jobSize: "unknown" });

@@ -157,6 +157,14 @@ async function expectPlacement(client, input, path) {
   return { content, structuredContent };
 }
 
+test("a seven-fact client sees recovery before the approved statement and live query choices", async () => {
+  await session({}, async client => {
+    const reply = await expectPlacement(client, { ...facts, ...notHosted }, "database_queue");
+    assert.match(reply.structuredContent.nextCheck,
+      /^If a save is uncertain, skip setup and do not resubmit.*original store and stop.*approved statement.*immutable.*unchanged.*Only if later edits.*live PostgreSQL/);
+  });
+});
+
 test("placement uses only declared facts and is identical with and without UI support", { timeout: 60_000 }, async () => {
   const seen = [];
   for (const capabilities of [uiSupport, {}]) {

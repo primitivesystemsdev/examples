@@ -89,12 +89,14 @@ export function choose(input) {
   const path = selectPath(facts);
   const { reason, nextCheck, guide } = ROUTES[path];
   const decision = { path, reason, nextCheck, guide: GUIDE + guide };
-  // "other" covers more than SQL. Offer the same conditional choice as the page.
+  // A report may need the approved rows even when the underlying tables change.
   if (path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large") {
-    decision.nextCheck = "If a save is uncertain, confirm the original owner, ID and input before setup or pickup. " +
-      "For a new read-only TypeScript query on live PostgreSQL tables, follow the guide’s slow query link. " +
-      "Use the same primary. Each attempt reads current rows, so a retry can see newer rows. Check the result fits 64 KiB. " +
-      "In a disposable database, save a synthetic request and change one matching row before pickup. " +
+    decision.nextCheck = RECOVER +
+      "For an approved statement, save an immutable snapshot of the owner, revision and ordered inputs before returning 202. " +
+      "With approval, edit a synthetic draft after saving. Expect an unchanged PDF on retry. Recheck access to every page on download. " +
+      "Only if later edits should appear, use the guide’s slow query link for a read-only TypeScript query on live PostgreSQL. " +
+      "Use one primary. Retries can see newer rows. Keep results within 64 KiB. " +
+      "With approval, save a synthetic request in a disposable database and change one matching row before pickup. " +
       "Stop the app and run the worker. Only the owner should see the updated result.";
   }
   return decision;

@@ -62,7 +62,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "e4ce54b9fcb737fb926d63ce982a5ca79caa1e13478a45b84a88d9c2ee76e74e";
+const forecastSource = "9401b1c889442a48aade2fb9b4c390c0227c84473d87347da05c035a381d39df";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -3254,7 +3254,9 @@ const githubCopies = new Map([
 // PostgreSQL 1.44.0 through 1.47.0 share the 1.47.0 source.
 // PostgreSQL 1.53.0 through 1.55.0 share the 1.55.0 source.
 // FastAPI 1.55.0 and Django 1.51.0 through 1.55.0 each share their 1.56.0 source.
+// FastAPI 1.57.0 and 1.58.0 share the same guide.
 const sharedFixtures = new Map([
+  ["e4ce54b9fcb737fb926d63ce982a5ca79caa1e13478a45b84a88d9c2ee76e74e", "1.58.0"],
   ["287ab814147255e9b4e6febaf593dc76331212017c8e518cc6a0c9f5d49fce4d", "1.56.0"],
   ["fe70a0185217f73034f6be8f7ef91296d97782abdb772a2f6801b1fa083382bd", "1.56.0"],
   ["a26d6e77934f12f0e8a14a27947669983f5dfa0d2b2419ad4d00d5b505685266", "1.55.0"],

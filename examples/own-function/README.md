@@ -508,6 +508,8 @@ A match covers one input. Keep the worker local if it meets your deadline. If th
 The CLI requires `jobs/latency.ts` and a matching [manifest](src/latency.json).
 Its local source imports must stay inside `jobs/`. Copy the three adjacent
 files together so `./report.ts` resolves without changing the calculation.
+Keep the [same SDK installed beside the app](#compare-the-same-report-with-the-typescript-sdk)
+that you used for the local comparison.
 
 Use Bash or Zsh on macOS or Linux (x64 or arm64). In a separate npm project, [install and verify CLI 0.2.0](https://primitivesystems.dev/docs/install). In that project's root set
 `cli="$PWD/node_modules/.bin/primitivectl"`. Return to `examples/own-function`
@@ -520,13 +522,18 @@ printf '%s\n' '{"private":true,"type":"module"}' > "$stage/package.json" &&
 mkdir "$stage/jobs" &&
 cp src/report.ts src/latency.ts src/latency.json "$stage/jobs/" &&
 npm install --prefix "$stage" --ignore-scripts --include=optional --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.2 esbuild@0.28.2 &&
-(cd "$stage" && "$cli" validate jobs/latency.ts --json > local.json && cat local.json)
+(cd "$stage" && "$cli" validate jobs/latency.ts --json > local.json) &&
+node review-upload.mjs --local "$stage"
 ```
 
-After the npm download, `validate` builds locally without uploading anything.
-Expect `mode` to be `offline` and `status` to be `preview`. Check the files
-listed in the output, including `jobs/report.ts`. Ignore the validation plan ID
-and suggested command. Keep `$stage` for the next step or discard it to stop here.
+After the npm download, both commands run offline without login. Expect four
+matching files and an estimate of up to $0.018 at the validation rate. This
+checks the SDK bytes your app will use against the staged copy. If they differ,
+check the [app SDK](#compare-the-same-report-with-the-typescript-sdk) and
+rebuild a fresh stage with the same version before continuing.
+
+Keep `$stage` for the next step or stop here. This checks no destination and
+authorizes no upload or run.
 
 ## Run the same report on Primitive
 
@@ -536,7 +543,7 @@ Need a report after your server stops? From `examples/own-function`, [complete `
 node --test --test-concurrency=1 review-upload.check.mjs hosted-report.check.mjs
 ```
 
-Expect 13 passes with a [simulated service](hosted-report.check.mjs). Stop here to avoid using an account. Continuing requires a **verified workspace with credit**, a development project and permission to deploy. Use synthetic data. Project readers can see run details and output.
+Expect 14 passes with a [simulated service](hosted-report.check.mjs). Stop here to avoid using an account. Continuing requires a **verified workspace with credit**, a development project and permission to deploy. Use synthetic data. Project readers can see run details and output.
 
 ### Review the upload
 

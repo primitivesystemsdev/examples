@@ -179,7 +179,9 @@
         <li><code>primitive-tanstack-postgres</code> reports on live PostgreSQL orders in a TanStack Start React app.</li>
       </ul>
       <p>In a trusted project, start in the app folder whose <code>package.json</code> lists <code>@primitivesystemsdev/first-worker</code>. Stay there even if npm hoisted the package or pnpm linked it. The workspace root can show different guides.</p>
-      <p>Missing First Worker or Intent? A one-off <code>npx</code> run doesn’t install a project dependency. With permission to download both tools, <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">try a separate project</a>.</p>
+      <p>For a fresh trial, use an empty private folder outside any workspace with Node 24.24+ on 24.x and npm 11. Save <code>{"private":true}</code> as <code>package.json</code>. With permission to download both tools, run this once. Stop on error. Keep existing apps and queues unchanged.</p>
+      <div class="terminal"><code>npm install --prefix . --ignore-scripts --save-exact @primitivesystemsdev/first-worker@0.81.2 @tanstack/intent@0.5.7</code></div>
+      <p>The <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">separate forecast walkthrough</a> uses its own pinned version. Follow one trial throughout.</p>
       <ol>
         <li>
           <h3>Check the app’s permissions</h3>

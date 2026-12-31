@@ -1032,12 +1032,13 @@ test("offers the installed guides in a closed disclosure without scripts", () =>
   const skill = "@primitivesystemsdev/first-worker#primitive-local-forecast";
   const intent = "npx --offline --no --ignore-scripts @tanstack/intent@0.5.7";
   const commands = [...body.matchAll(/<div class="terminal"><code>([^<]*)<\/code><\/div>/g)].map(match => match[1]);
+  const manifest = JSON.parse(readFileSync(new URL("../../examples/first-worker-package/manifest.json", import.meta.url), "utf8"));
   assert.deepEqual(commands, [
+    `npm install --prefix . --ignore-scripts --save-exact ${manifest.name}@${manifest.version} @tanstack/intent@0.5.7`,
     JSON.stringify({ intent: { skills: [skill] } }),
     `${intent} list --json`,
     `${intent} load '${skill}'`,
   ]);
-  const manifest = JSON.parse(readFileSync(new URL("../../examples/first-worker-package/manifest.json", import.meta.url), "utf8"));
   const [name, slug] = skill.split("#");
   const file = `skills/${slug}/SKILL.md`;
   assert.equal(manifest.name, name);

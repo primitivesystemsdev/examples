@@ -14,6 +14,7 @@ When the report can take longer than the chat request, save the approved job and
 | A Python tool runs again after the chat lost the reply | [Replay the call before and after a save](../python/INVOICE-CHAT.md#what-if-the-agent-repeats-the-call) with Python alone or Pydantic AI |
 | LangGraph.js graph using an interrupt | [LangGraph.js tool](../examples/own-function/langgraph/README.md) |
 | AgentOS tool that needs a first worker | [AgentOS stock forecast](#try-a-first-worker-with-agentos) |
+| TypeScript MCP client that needs the report after reconnecting | [Save once and read from a new process](../examples/mcp-tasks/README.md#call-it-from-typescript) |
 | Coding agent checking status only through MCP | [Approved status check](../examples/agent-job/WALKTHROUGH.md#recover) |
 | A second agent reading the stockout percentage over A2A 1.0 | [A2A `GetTask`](../examples/a2a-forecast/README.md) |
 

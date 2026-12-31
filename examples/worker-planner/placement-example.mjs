@@ -195,6 +195,35 @@ export const lambdaForecast = {
     "Stop after the tests. Hosting is not part of this trial and needs separate approval.",
 };
 
+const functionCli = cli("0.82.1");
+const reportFunction = "'./src/report.mts#buildReport'";
+
+// Checks an existing function in place. No step creates a worker.
+export const typescriptFunction = {
+  existingJob: "Could this report already have been submitted? Stop and skip every step below. " +
+    "As the original owner, use only a read-only check in the original app with the original ID. Do not submit again. " +
+    "Never send IDs, files, code, real inputs or secrets through this tool.",
+  before: "Open the private app package. Ask permission to download the CLI and run two local checks. " +
+    "Each command may download it. --yes skips the npm prompt. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.",
+  setup: `${reportFunction} and sample.json are only illustrations. Use your real local paths, a standalone TypeScript export and a synthetic, non-sensitive input you know. ` +
+    "Write down the correct answer. Keep the entry, input and local JSON result within 256 KiB each.",
+  checkInput: `${functionCli} --check-stage-input < sample.json`,
+  inputResult: "Expect ok true. This checks input limits. It cannot check privacy or your function. " +
+    "On any failure, stop. For JSON errors inspect the original bytes with --check-input. " +
+    "For mismatched items, compare the item named in the error with item 1. Fix only a new sample and check again. Leave a top-level list unwrapped.",
+  checkFunction: `${functionCli} --try-function ${reportFunction} < sample.json`,
+  functionResult: "Expect mode review, entrySha256 and inputBytes. This never loads or runs your code. " +
+    "It cannot check that the export exists or that imports work. Stop on any error. The digest covers only the entry.",
+  review: "Review the function and all its imports. Does it need the network, files, secrets, native code, framework APIs or side effects? Stop. " +
+    "Otherwise get separate explicit approval to run it. Review changes again before execution. " +
+    "--run-trusted executes top-level code with your permissions. It uses a temporary local queue. A timeout cannot undo side effects.",
+  run: `${functionCli} --try-function ${reportFunction} --run-trusted --timeout-ms 120000 < sample.json`,
+  expected: "Use the same unchanged synthetic input. Expect before pending, after succeeded and one completed job. " +
+    "Compare result with the answer you wrote down, then stop. Never use try-1 to recover a real job. A hard stop may leave .first-worker-try-* behind.",
+  limits: "A local match does not test recovery, hosting or the hosted trial’s 64 KiB limit for a non-null inline result. " +
+    "This check requires no worker setup, saved job, staging, upload, network job, account or spending. Ask separately before any of those.",
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

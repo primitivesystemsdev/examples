@@ -283,7 +283,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -562,6 +562,69 @@ test("a Lambda forecast opt-in adds the offline trial only to an unchanged hoste
       assert.match(example.expected, /14 tests to pass offline.*one read recovers 379 stockouts.*run ID is missing.*409 unknown/);
       assert.match(example.limits, /no AWS or service credentials and deploy nothing.*does not prove a live API.*Hosting is not part.*separate approval/);
       assert.doesNotMatch(exampleText, /npx |--submit|--deploy|--upload|package\.mjs|API_KEY/);
+    });
+  }
+});
+
+test("a TypeScript function opt-in adds a check-first list only to a hosted comparison", { timeout: 60_000 }, async () => {
+  const exampleFor = "typescript_function";
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1 ";
+  const tryFunction = cli + "--try-function './src/report.mts#buildReport'";
+  const labels = [{}, { calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }];
+  const misfits = [
+    [{ existingQueueMeetsDeadline: true }, "existing_queue"], [{ mayRunInRequest: true }, "inline"],
+    [{ mayRunInBrowser: true }, "browser"], [{ sharedPrivateDisk: true }, "local_worker"],
+  ].flatMap(([change, path]) => labels.map(label => [{ ...change, ...label }, path]));
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const args = { ...facts, exampleFor };
+      for (const change of [{}, { data: "sensitive" }, { sharedPrivateDisk: true }]) {
+        for (const includeExample of [false, true]) {
+          const refused = await client.callTool({ name: placementName, arguments: { ...args, ...change, includeExample } });
+          assert.equal(refused.isError, true);
+          assert.equal(refused.structuredContent, undefined);
+          assert.deepEqual(refused.content, [{ type: "text", text: "Provide either exampleFor or includeExample, never both." }]);
+        }
+      }
+      for (const extra of [
+        { id: "demo" }, { file: "./src/report.mts" }, { code: "export {}" }, { input: {} }, { apiKey: "demo" }, { example: {} },
+        { data: undefined }, { jobSize: undefined }, { exampleFor: null }, { exampleFor: true }, { exampleFor: "typescript_function_v2" },
+      ]) await expectRefused(client, { ...args, ...extra }, placementName);
+
+      // Every other choice ignores the option. placements covers unsuitable labels on the database path.
+      for (const [change, path] of [...placements, ...misfits]) {
+        if (path === "compare_hosted") continue;
+        const input = { ...facts, ...change };
+        assert.deepEqual(await expectPlacement(client, { ...input, exampleFor }, path), await expectPlacement(client, input, path));
+      }
+
+      // expectPlacement also proves that omitting the option adds no example.
+      const plain = await expectPlacement(client, facts, "compare_hosted");
+      const reply = await client.callTool({ name: placementName, arguments: args });
+      assert.ok(!reply.isError);
+      const { example, nextCheck, ...decision } = reply.structuredContent;
+      const { path, reason, guide } = plain.structuredContent;
+      assert.deepEqual(decision, { path, reason, guide });
+      assert.match(nextCheck, /^If a submission is uncertain, check the original request and stop\..*before running any code/);
+      assert.deepEqual(Object.keys(example), [
+        "existingJob", "before", "setup", "checkInput", "inputResult", "checkFunction", "functionResult", "review", "run", "expected", "limits",
+      ]);
+      const text = [example.existingJob, "", reason, nextCheck, guide, "", ...Object.values(example).slice(1)].join("\n");
+      assert.deepEqual(reply.content, [{ type: "text", text }]);
+
+      assert.match(example.existingJob, /Stop and skip every step.*original owner.*read-only.*original app.*original ID.*Do not submit again.*Never send IDs, files, code/);
+      assert.match(example.before, /private app package.*Ask permission to download.*npm 11 and Node 24\.24\+ on 24\.x or 26\.15\.1\+ on 26\.x/);
+      assert.match(example.setup, /only illustrations.*real local paths.*synthetic, non-sensitive input you know.*correct answer/);
+      assert.equal(example.checkInput, cli + "--check-stage-input < sample.json");
+      assert.match(example.inputResult, /ok true.*cannot check.*any failure, stop.*--check-input.*item 1.*unwrapped/);
+      assert.equal(example.checkFunction, tryFunction + " < sample.json");
+      assert.match(example.functionResult, /never loads or runs your code.*cannot check that the export exists.*Stop on any error/);
+      assert.match(example.review, /all its imports.*side effects.*Stop.*separate explicit approval.*top-level code.*with your permissions.*temporary local queue/);
+      assert.equal(example.run, tryFunction + " --run-trusted --timeout-ms 120000 < sample.json");
+      assert.match(example.expected, /same unchanged synthetic input.*after succeeded.*answer you wrote down, then stop.*Never use try-1/);
+      assert.match(example.limits, /no worker setup, saved job, staging, upload, network job, account or spending/);
+      assert.equal(text.split("npx ").length, 4);
+      assert.doesNotMatch(text, /--init|--stage-job|--compare-job|--run-free-sample|--submit|--deploy|--upload|API_KEY/);
     });
   }
 });

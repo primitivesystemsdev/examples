@@ -1,5 +1,5 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "66c57734a4958932611ff93790f4c15fbd9ab8c7";
+export const revision = "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -24,6 +24,7 @@ export const clients = Object.freeze([
   Object.freeze({ id: "cline", label: "Cline" }),
   Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
   Object.freeze({ id: "zed", label: "Zed" }),
+  Object.freeze({ id: "kimi", label: "Kimi Code CLI" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -53,14 +54,15 @@ const folders = new Map([
   ["cline", ".agents"],
   ["gemini-cli", ".agents"],
   ["zed", ".agents"],
+  ["kimi", ".agents"],
 ]);
 
 export function choose(guideId, clientId) {
   if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
   const { repository, commit } = sources.get(guideId);
-  // Both editors read .agents/skills. Newer GitHub CLI versions dropped --agent windsurf.
-  const target = clientId === "zed" || clientId === "windsurf" ? "universal" : clientId;
+  // These clients read .agents/skills. Newer GitHub CLI versions dropped --agent windsurf.
+  const target = ["zed", "windsurf", "kimi"].includes(clientId) ? "universal" : clientId;
   const skill = `skills/${guideId}`;
   return {
     preview: `gh skill preview ${repository} ${skill}@${commit}`,

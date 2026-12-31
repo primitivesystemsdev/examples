@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "66c57734a4958932611ff93790f4c15fbd9ab8c7",
-  tag: "skills-v1.59.0",
-  version: "1.59.0",
+  commit: "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2",
+  tag: "skills-v1.60.0",
+  version: "1.60.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,23 +16,23 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "9d05d66664b51f5893ad8d8785d641206ecb61de3a45123ca1241b86c6cd1259",
-    withRepoId: "cad9c5bd8496482bb32d7a0d8dce654abc7513bf9b0a3515d2e749b33d25729e",
-    pinned: "6784e972cedc584fb776f514c761e1e75b8dcae10ac529fd7ea6e9ca5382fa5e" }],
+    withRepoId: "7bbdb5c662ba05ea49fc5509618108fe4436ff6f0b16d9c2ebc71db2b01977f3",
+    pinned: "851cf70ff91d489d6fe27386abbca4262bd244c85c531246b2dde498a9271375" }],
   ["first-postgres-worker", { ...examplesZip, sha: "31626bd62f69e439535911d370cda448c86b1e72a15acc54244574ff0aadce9d",
-    withRepoId: "bfaa35851eb6224864827c545ddd95775eee3fa2846147b586ee6acc29794ff4",
-    pinned: "ea637ef6568d0ffc8bd5eac417cb69260bbf1ea6136a0f401e14c0f36e402702" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "26e9a617c3c41ab27e6c4be3c5be4f25035241f38ae619d376665e6bf390dd1e",
-    withRepoId: "dc73933e20570b801410a4524d4ca89311a0e150286cdd046babec97b5d73087",
-    pinned: "03b13028fd5bd97e65d87cf6e52c5f113a6f89310ee657e666686a8b7c4a2072" }],
+    withRepoId: "644338bf4bd8de1a3b8e19f2efb300c9478a9055f672a591e994c13efabac517",
+    pinned: "3462a72ba8b65e2cddd605163e9fc4dd68bb2008e1e795dab5c870f33be0e491" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "4442adb10a313d5cb6a923dd958b9b451ab7bba169418a9403f2db1e31622790",
+    withRepoId: "ed32b7a39a7c109cfe4d43dd76be2095269bb6084f376e061cf5bcf2234c0d2a",
+    pinned: "a3d36279d3e7179e39a43a244f8d148a4d671977cf97ddfe873fc5bf53107809" }],
   ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
-    withRepoId: "065bc933b644acb078809baa98d85a0e1953c81c7282caee8f4d94c24575e9e7",
-    pinned: "d15c15897641384cd643ad29da5a57a79e8f50afaf2472b38f32e07525512b8d" }],
+    withRepoId: "82a1e6c2078259a9a9ae4756f50f08996dbd4a41eb07eadf5b3533b20ad01d0c",
+    pinned: "d7643d922f0ffdf3dd0ef2b0d76f678754bfc8bc51af0e0a9b2c8f3fa1162014" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "1cbdc16ee53298a2f86e9be993bef556e72385048c4dff9d14c5f213e28981af",
-    pinned: "1d232587c366c2170ef8260c2df43547ff2f2b43f526dbbaef115f9838ab6f43" }],
+    withRepoId: "25b7361effb376f2af156cee53794990d8fbddece1bd86b187a058ced8c2213b",
+    pinned: "2b61003e36ac6d9b5c8677d70a33fc86cce3a243fb8ef1c24d998b509d8836a5" }],
   ["approved-job-receipt", { ...examplesZip, sha: "313ea78057af65ef66a05bdb2f7ad6fa97650969f6fab1791b851ab3d29ab98d",
-    withRepoId: "477bbd98238d87eaf77674f003f06c449f21e9f414d47f56c0cf0c8802272c3c",
-    pinned: "60b85dc54b8cc1e9abe40489c0cf02a51e70ffac10ecd36e672a564bce11fc11",
+    withRepoId: "aa76328975b18188ca0842e8ffecf12a3daab2cc56aa3ffda57cb04616ef8958",
+    pinned: "9fd11e899e9906a5426cab309b15d3e9cdcb58cea8e8ac39d5851ef890e8fe1e",
     acceptance: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
@@ -68,7 +68,7 @@ const examples = {
     },
   },
   "first-fastapi-worker": {
-    summary: "To resume a daily CSV export, choose the PostgreSQL example under “Run the sample”. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
+    summary: "For an offline estimate, open “How many workers do I need?” in the guide. To resume a daily CSV export, choose the PostgreSQL example under “Run the sample”. For an invoice match after a restart, save the approved amounts in PostgreSQL before 202. SQLite needs one machine with a persistent disk.",
     question: "My FastAPI route returns 202. If the app stops, can we afford to lose the BackgroundTasks callback? If we need a worker on another machine, how can we save approved invoice amounts in PostgreSQL and check a lost reply without submitting twice? Review our setup before making changes.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
@@ -184,9 +184,9 @@ let askOther = false;
 function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
   // Slash commands must also work when the user copies them by hand.
-  byId("prompt").textContent = agent.value === "github-copilot" || agent.value === "windsurf"
-    ? "/" + shownGuide + " " + question
-    : "“" + question + "”";
+  const prefix = agent.value === "kimi" ? "/skill:"
+    : ["github-copilot", "windsurf"].includes(agent.value) ? "/" : "";
+  byId("prompt").textContent = prefix ? prefix + shownGuide + " " + question : "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
   byId("other-question").textContent = (askOther ? example.ask : example.other?.ask) ?? "";
@@ -196,6 +196,7 @@ function render(event) {
   const selected = choose(guide, agent.value);
   const example = exampleFor(guide);
   byId("zed-check").hidden = agent.value !== "zed";
+  byId("kimi-check").hidden = agent.value !== "kimi";
   resetCopy();
   resetCheck();
   byId("source").href = selected.source;

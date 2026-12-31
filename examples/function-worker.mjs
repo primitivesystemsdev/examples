@@ -208,17 +208,23 @@ function checkNewRequest(config) {
   }
 }
 
+export const workspaceHint =
+  " If you import a workspace package, check its link and the file selected by exports or main on this machine.";
+
 async function loadFunction(config) {
   const entry = reviewedEntry(config);
   // Import runs top-level code with the caller's permissions, even for check-module.
   let module;
   try {
     module = await import(pathToFileURL(entry.path).href);
-  } catch {
+  } catch (error) {
     const reason =
       "Node could not load the job module. Check ESM, dependencies and explicit file extensions. " +
       "Node ignores tsconfig paths and bundler aliases.";
-    const hint = moduleHint(config.spec, config.state === "separate");
+    // App code can throw the same codes. Offer a conditional check without reading a getter or printing the error.
+    const code = Error.isError(error) && Object.getOwnPropertyDescriptor(error, "code")?.value;
+    const hint = ["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ERR_PACKAGE_PATH_NOT_EXPORTED"].includes(code)
+      ? workspaceHint : moduleHint(config.spec, config.state === "separate");
     throw new Problem(`${reason} Check the saved status before retrying.${hint}`, reason + hint);
   }
   const fn = module[entry.name];

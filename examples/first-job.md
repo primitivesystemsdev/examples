@@ -54,6 +54,37 @@ Review pending IDs before switching. Finish them only with the code intended for
 
 Installing a new worker leaves existing workers unchanged. Each directory has its own queue. Keep the directory, ID and original input bytes together for retries. The same ID in another queue starts independent work.
 
+### When a workspace package changes
+
+Two differently named workers can still load the same rebuilt `@shop/pricing`. Keep each release and its dependencies read-only during checks and execution, including while requests wait.
+
+For a **new local worker** that uses one self-contained ESM pricing file, you can check that file before importing it. From the pricing package, record the SHA-256 of the reviewed output once.
+
+```sh
+node -p 'require("node:crypto").hash("sha256", require("node:fs").readFileSync("dist/net.js"))'
+```
+
+Replace the import of `net` in your ESM entry with this check. Paste those 64 hex digits before setup.
+
+```js
+import { hash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+const approved = "PASTE_REVIEWED_SHA256";
+const pricing = new URL(import.meta.resolve("@shop/pricing"));
+if (hash("sha256", readFileSync(pricing)) !== approved) {
+  throw new Error("Pricing build changed");
+}
+const { net } = await import(pricing.href);
+```
+
+This checks only the resolved file's bytes. It doesn't pin links, other imports or data. Saving skips the check. A mismatch stops pickup. `check-module` reports a generic load error.
+
+After a failed or uncertain pickup, run `confirm` with the original ID and input. Don't save again.
+
+- `pending` — Make sure the worker has stopped. Restore the approved build and run `check-module` before another pickup.
+- `succeeded` — Inspect the saved result with `result-checked`. Restoring a build won't recalculate it.
+
 ## Use a file in an editor task
 
 Open the original project on the same disk. Check the save task’s worker,

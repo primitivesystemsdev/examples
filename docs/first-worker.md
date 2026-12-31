@@ -14,10 +14,10 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Check `result`. `calculationMs` covers one call including waits. Stay inline if it fits under load and can stop with the request. The trial discards its queue. Never recover using `try-1`.
 
-- **One machine, private persistent disk?** [Save a report](../examples/first-worker-package/README.md#create-the-worker) and [connect the route](#return-202-from-a-node-route). Skip setup if `first-job/` exists. Save owner, stable ID and input before 202. Authorize every read.
+- **One machine, private persistent disk?** Skip setup if `first-job/` exists. Otherwise [save a report](../examples/first-worker-package/README.md#create-the-worker) using the same export you reviewed (`--from './src/report.mts#buildReport'` here). When you [connect the route](#return-202-from-a-node-route), save the owner, stable ID and input before 202. Authorize every read.
 - **No shared disk?** [Compare Primitive locally](#where-should-a-90-second-report-run) for small, non-sensitive standalone TypeScript jobs. [Use PostgreSQL for live queries](#preview-a-live-query).
 
-**Lost the `demo-1` reply?** From the original package and disk, run only `node first-job/worker.mjs confirm demo-1 < sample.json` with unchanged input.
+**Lost the terminal reply?** If you tried to save `report-1`, run only `node first-job/worker.mjs confirm report-1 --input-file sample.json` in the original package on the same disk with the unchanged file. Use `demo-1` only for the separate example printed by setup.
 
 <details>
 <summary>Scheduled jobs, hosted trials and older starters</summary>

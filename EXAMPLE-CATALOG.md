@@ -111,6 +111,7 @@
 
 | Goal | Start here |
 | --- | --- |
+| Which outages could stop dispatch on a Miro process map? | [Audit one-way arrows and recover a saved result](examples/miro-process-map/README.md) · [32-second demo](examples/miro-process-map/process-map.mp4) |
 | Close Jupyter before a forecast finishes | [Check a saved batch](python/PACKING.md#open-the-lesson) or [download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-d3375a52) to price two orders from one forecast. |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |

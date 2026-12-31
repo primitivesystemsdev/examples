@@ -488,7 +488,22 @@ test("check-first-job recovers a lost reply and its terminal commands finish the
     assert.doesNotMatch(done.message, /work-checked|820004|[0-9a-f]{64}/);
     const [read] = blocks(done.message);
     assert.deepEqual(JSON.parse(shell(read)), { total: 820004 });
+    unlinkSync(join(cwd, "first-job", "_serve.mjs"));
+    assert.deepEqual(await check(), done);
   });
+
+test("check-first-job confirms pending but withholds pickup until the original helper is restored", async t => {
+  const { dir, check, refuses } = await lostReply(t);
+  const helper = join(dir, "_serve.mjs");
+  const original = readFileSync(helper);
+  const blocked = /report-1 matches sample\.json and is pending.*Don't resubmit.*_serve\.mjs.*\/check-first-job/;
+  unlinkSync(helper);
+  assert.equal((await refuses(blocked)).level, "warning");
+  writeFileSync(helper, "// incomplete restore");
+  await refuses(blocked);
+  writeFileSync(helper, original);
+  assert.match((await check()).message, /work-checked report-1 --timeout-ms 120000/);
+});
 
 test("check-first-job stops on different, invalid or missing input and a changed plan", async t => {
   const { dir, sample, refuses } = await lostReply(t);

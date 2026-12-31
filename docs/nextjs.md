@@ -81,7 +81,7 @@ Both checks read names only. Stop on error or `REFUSED_*` (exit 2). An existing 
 
 With permission to create files, run the linked guide’s `--fit-app` command in the same package. It checks the layout again and creates only `postgres-worker/`.
 
-Stop on error or if the destinations differ from the plan. For `src/app/reports/page.tsx`, expect the route template to point to `src/app/api/reports/[[...path]]/route.ts`. Keep the existing page. The three templates stay inactive. Leave the imports and `reportPath` as generated.
+Stop on error or if the destinations differ from the plan. For `src/app/reports/page.tsx` or [one grouped page](../examples/next-postgres/README.md#keep-a-grouped-reports-page) like `src/app/(team)/reports/page.tsx`, expect the route template to point to `src/app/api/reports/[[...path]]/route.ts`. Keep the existing page. The three templates stay inactive. Leave the imports and `reportPath` as generated.
 
 Review the files, then run `node --test postgres-worker/server/route.test.mjs` from the same package. Expect two passing tests with simulated storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before copying files. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
 

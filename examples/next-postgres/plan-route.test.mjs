@@ -245,6 +245,71 @@ test("unrelated route groups leave both plans and all imports unchanged", (t) =>
   }
 });
 
+test("one grouped reports page matches a direct page exactly", (t) => {
+  const workerFiles = ["postgres-worker/server/route.mjs", "postgres-worker/check-job-input.mjs"];
+  for (const [app, group, page] of [["app", "(dashboard)", "page.tsx"], ["src/app", "(team)", "page.jsx"]]) {
+    for (const worker of [[], workerFiles]) {
+      const roots = ["", `${group}/`].map(prefix => fixture(t, [
+        "package.json", `${app}/${prefix}reports/${page}`, `${app}/api/health/route.ts`,
+        `${app}/(marketing)/(landing)/(content)/news/[slug]/page.tsx`, ...worker,
+      ]));
+      const [directFit, groupedFit] = roots.map(root => fit(root));
+      assert.equal(directFit.ok, worker.length === 0);
+      assert.deepEqual(groupedFit, directFit);
+      for (const args of worker.length ? [jsonArgs] : [jsonArgs, ["--plan-next-report"]]) {
+        const [direct, grouped] = roots.map(root => run(root, args, cli));
+        for (const key of ["status", "stdout", "stderr"]) assert.equal(grouped[key], direct[key]);
+        assert.equal(grouped.status, 0);
+        assert.match(grouped.stdout, worker.length ? /"nextStep":"REVIEW_EXISTING_WORKER"/ : /PLAN_API_REPORTS/);
+      }
+    }
+  }
+  for (const page of ["page.js", "page.ts"]) {
+    assert.equal(fit(fixture(t, ["package.json", `app/(team)/reports/${page}`])).reportPath, "/api/reports");
+  }
+});
+
+const privateReports = "app/(private-name)/reports";
+const privatePage = `${privateReports}/page.tsx`;
+
+test("refuses ambiguous grouped reports and keeps the other checks", (t) => {
+  const uncertain = [
+    ...["", "route.ts", "Page.tsx", "page.TSX", "page.mdx", "page.tsx/", "[[...path]]/page.tsx"]
+      .map(name => [`${privateReports}/${name}`]),
+    ...["route.ts", "layout.tsx", "page.js", "notes.csv", "monthly/", "[id]/", "[...slug]/", "[[...path]]/", "(list)/", "@modal/"]
+      .map(name => [privatePage, `${privateReports}/${name}`]),
+    ...["app/reports/", "app/reports/page.tsx", "app/(other)/reports/page.tsx", "app/(private-name)/api/",
+      "app/(other)/api/", "app/(other)/[slug]/", "app/[...slug]/", "app/api/(v1)/", "app/api/[slug]/", "app/api/[...slug]/"]
+      .map(path => [privatePage, path]),
+    ["app/(private-name)/Reports/page.tsx"],
+    ["app/(outer)/(private-name)/reports/page.tsx"],
+  ];
+  for (const [code, paths, link] of [
+    ...uncertain.map(paths => ["UNCERTAIN_ROUTE", paths]),
+    ...["app/api/reports/", "public/api/reports", "app/NovemberReport.tsx", "lib/order-report.ts"]
+      .map(path => ["OCCUPIED", [privatePage, path]]),
+    ["WORKER_UNCERTAIN", [privatePage, "postgres-worker/server/"]],
+    ["LINK", [], privateReports],
+    ["LINK", [], privatePage],
+    ...[`${privateReports}/private-name.csv`, "app/reports", "app/api/reports"].map(link => ["LINK", [privatePage], link]),
+  ]) {
+    const result = fit(fixture(t, ["package.json", ...paths], link));
+    assert.equal(result.ok, false, `${paths} ${link}`);
+    assert.equal(result.message.split("\n")[0], `REFUSED_${code}`, `${paths} ${link}`);
+    assert.ok(!result.message.includes("private-name"));
+  }
+});
+
+test("a grouped reports page shares the entry and group limits", (t) => {
+  // The reports folder and its page use two of the 256 entries.
+  for (const [count, path] of [[254, i => `app/(other)/p${i}/`], [15, i => `app/(other-${i})/`]]) {
+    const [allowed, refused] = [count, count + 1].map(length =>
+      fit(fixture(t, ["package.json", privatePage, ...Array.from({ length }, (_, i) => path(i))])));
+    assert.equal(allowed.reportPath, "/api/reports");
+    assert.match(refused.message, /^REFUSED_UNCERTAIN_ROUTE\nRoute groups exceed the inspection limit/);
+  }
+});
+
 test("fitting refuses incomplete or changed sources without exposing their contents", (t) => {
   const root = fixture(t, ["package.json", "src/app/reports/page.tsx"]);
   const refused = {
@@ -291,7 +356,6 @@ const refusals = [
   ["both app folders", "APP_AMBIGUOUS", ["app/", "src/app/"]],
   ["root pages", "PAGES_ROUTER", ["app/", "pages/"]],
   ["src pages", "PAGES_ROUTER", ["src/app/", "src/pages/"]],
-  ["a top-level group", "UNCERTAIN_ROUTE", ["app/(private-name)/reports/page.tsx"]],
   ["a nested grouped report", "UNCERTAIN_ROUTE", ["src/app/(outer)/(private-name)/Reports/page.tsx"]],
   ["a grouped API", "UNCERTAIN_ROUTE", ["app/(private-name)/api/reports/route.ts"]],
   ["a grouped API report when /reports is free", "UNCERTAIN_ROUTE", ["src/app/api/(private-name)/reports/route.ts"]],
@@ -408,6 +472,15 @@ test("does not name an unreadable route group", {
       refusedRecord("UNREADABLE", "Could not inspect a route group."));
   } finally {
     chmodSync(dir, 0o755);
+  }
+  const reports = join(dir, "reports");
+  mkdirSync(reports, { mode: 0 });
+  try {
+    const result = launch(root);
+    assertRefused(result, "UNREADABLE");
+    assert.ok(!result.stderr.includes("private-name"));
+  } finally {
+    chmodSync(reports, 0o755);
   }
 });
 

@@ -191,12 +191,26 @@ async function checkJob(ctx, cwd, changed, node) {
 
     const { stdout } = await node(cwd, ["first-job/worker.mjs", "confirm", "report-1"], input);
     const status = readStatus(stdout);
+    // Only a pending job needs the helper imported by work-checked --timeout-ms.
+    const blocked = status === "pending" && !await matchesPickupHelper(cwd, signal);
     assert.ok(await unchanged());
     if (interrupted()) return stop();
+    if (blocked)
+      return ui.notify("report-1 matches sample.json and is pending. Keep the queue. Don't resubmit or run the job. " +
+        "Check first-job/_serve.mjs. Restore the original helper and matching extension version, then use /check-first-job again.", "warning");
     ui.notify(guidance(cwd, status), status === "conflict" ? "warning" : "info");
   } catch {
     if (interrupted()) return stop();
     ui.notify("Could not confirm report-1. Keep first-job and sample.json. Don't resubmit or run the job.", "error");
+  }
+}
+
+async function matchesPickupHelper(cwd, signal) {
+  try {
+    const { bytes } = await readRegular(join(cwd, "first-job", "_serve.mjs"), 1_048_576, signal);
+    return bytes?.equals(await readFile(join(dirname(cli), "own-function", "serve.mjs")));
+  } catch {
+    return false;
   }
 }
 

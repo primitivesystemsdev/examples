@@ -44,30 +44,30 @@ function checkSegments(entries, path, allowParam = false) {
   }
 }
 
-// A group consumes no URL segment. Stop at the first ordinary folder, and
-// never use a name supplied by the app in a diagnostic.
+// A group consumes no URL segment. Stop at the first ordinary folder, except for
+// one reports page directly inside a top-level group. Return whether it exists.
+// Never use a name supplied by the app in a diagnostic.
 function checkAppRoutes(routes, app) {
   const group = entry => entry.isDirectory() && /^\([\w-]+\)$/.test(entry.name);
   checkSegments(routes.filter(entry => !group(entry)), app);
   let groups = 0;
   let entries = 0;
+  let groupedPage = false;
   function limit() {
     refuse("UNCERTAIN_ROUTE", "Route groups exceed the inspection limit (3 levels, 16 groups, 256 entries).");
   }
-  function visit(path, depth) {
-    if (depth > 3 || ++groups > 16) limit();
+  function uncertain() {
+    refuse("UNCERTAIN_ROUTE", "A route group could affect /reports or /api/reports.");
+  }
+  // Every folder scanned here shares one entry budget.
+  function scan(path, inspect) {
     let dir;
     try {
       dir = opendirSync(path);
       for (let entry; (entry = dir.readSync()) !== null;) {
         if (++entries > 256) limit();
         if (entry.isSymbolicLink()) refuse("LINK", "A route group contains a link.");
-        if (entry.isFile()) continue;
-        if (group(entry)) {
-          visit(`${path}/${entry.name}`, depth + 1);
-        } else if (!entry.isDirectory() || !/^[\w-]+$/.test(entry.name) || /^(reports|api)$/i.test(entry.name)) {
-          refuse("UNCERTAIN_ROUTE", "A route group could affect /reports or /api/reports.");
-        }
+        inspect(entry);
       }
     } catch (error) {
       if (error instanceof Refusal) throw error;
@@ -76,9 +76,35 @@ function checkAppRoutes(routes, app) {
       dir?.closeSync();
     }
   }
+  // Finish the scan before refusing extras, so a link is always reported as a link.
+  function checkReportsPage(path) {
+    let pages = 0;
+    let extras = 0;
+    scan(path, entry => {
+      if (entry.isFile() && /^page\.[jt]sx?$/.test(entry.name)) pages++;
+      else extras++;
+    });
+    if (pages !== 1 || extras) uncertain();
+  }
+  function visit(path, depth) {
+    if (depth > 3 || ++groups > 16) limit();
+    scan(path, entry => {
+      if (entry.isFile()) return;
+      if (group(entry)) {
+        visit(`${path}/${entry.name}`, depth + 1);
+      } else if (depth === 1 && !groupedPage && entry.isDirectory() && entry.name === "reports") {
+        checkReportsPage(`${path}/reports`);
+        groupedPage = true;
+      } else if (!entry.isDirectory() || !/^[\w-]+$/.test(entry.name) || /^(reports|api)$/i.test(entry.name)) {
+        uncertain();
+      }
+    });
+  }
   for (const entry of routes) {
     if (group(entry)) visit(`${app}/${entry.name}`, 1);
   }
+  if (groupedPage && routes.some(({ name }) => name.toLowerCase() === "reports")) uncertain();
+  return groupedPage;
 }
 
 function layout() {
@@ -98,7 +124,7 @@ function layout() {
   const base = srcApp ? "src/" : "";
   const app = `${base}app`;
   const routes = list(app);
-  checkAppRoutes(routes, app);
+  const groupedPage = checkAppRoutes(routes, app);
 
   const api = has(routes, `${app}/api`) ? list(`${app}/api`) : [];
   if (has(api, `${app}/api/reports`)) {
@@ -111,7 +137,8 @@ function layout() {
   }
 
   let mount = "reports";
-  if (has(routes, `${app}/reports`)) {
+  const directPage = has(routes, `${app}/reports`);
+  if (directPage) {
     const reports = list(`${app}/reports`);
     if (reports.some(({ name }) => /^(\[{1,2}\.\.\.|route\.)/i.test(name))) {
       refuse("OCCUPIED", `${app}/reports may already have a report route. Keep its route and database.`);
@@ -122,6 +149,8 @@ function layout() {
         reports.some(entry => entry.name.toLowerCase() === "requests")) {
       refuse("REPORTS_UNCERTAIN", `${app}/reports needs one direct page and no existing requests path.`);
     }
+  }
+  if (directPage || groupedPage) {
     checkSegments(api, `${app}/api`);
     mount = "api/reports";
   }

@@ -11,34 +11,54 @@ import { describeJob } from "../function-worker.mjs";
 
 // These are trial limits, not a guess at the application's business rules.
 const number = { type: "number", minimum: -1_000_000_000, maximum: 1_000_000_000 };
-function isStagedNumber(value) {
-  if (typeof value !== "number") return false;
-  if (value >= number.minimum && value <= number.maximum) return true;
-  // A numeric list outside the bounds must not fall through to the record checks.
-  step = `Staged input numbers must be between ${number.minimum} and ${number.maximum} inclusive. Keep any saved request. Use a new ID for a different sample.`;
-  throw new Error();
+const shapeLimits = "The sample does not fit the staged shape limits.";
+const nullValue = "A value is null. Null is not allowed in fields, records or lists.";
+const mixedList = "A list item has a different type from item 1. Use one type throughout the list.";
+
+// Only --check-stage-input prints this message. Staging prints step instead.
+// Pass fixed advice and a one-based item number, never a field name, value or other error text.
+class ShapeRefusal extends Error {
+  constructor(advice, item) {
+    super(item ? `${advice} Check list item ${item}.` : advice);
+  }
 }
 
-function scalar(value, access) {
+function refuse(advice, item) {
+  throw new ShapeRefusal(`${shapeLimits} ${advice}`, item);
+}
+
+function scalar(value, access, item) {
   if (typeof value === "boolean") return [{ type: "boolean" }, `typeof ${access} === "boolean"`];
   // Match the hosted validator, which counts UTF-16 code units.
   if (typeof value === "string" && value && value.length <= 100) {
     return [{ type: "string", minLength: 1, maxLength: 100 },
       `typeof ${access} === "string" && ${access}.length > 0 && ${access}.length <= 100`];
   }
-  if (isStagedNumber(value)) return [number, `inRange(${access})`];
-  throw new Error();
+  if (typeof value === "number") {
+    if (value >= number.minimum && value <= number.maximum) return [number, `inRange(${access})`];
+    step = `Staged input numbers must be between ${number.minimum} and ${number.maximum} inclusive. Keep any saved request. Use a new ID for a different sample.`;
+    throw new ShapeRefusal(step, item);
+  }
+  if (value === null) refuse(nullValue, item);
+  if (value === "") refuse("A string is empty. Use 1–100 UTF-16 code units.", item);
+  if (typeof value === "string") refuse("A string is too long. Use 1–100 UTF-16 code units.", item);
+  refuse("A flat record contains another object or list. Use only booleans, strings and numbers inside it.", item);
 }
 
-function shape(sample, row, describe) {
-  if (!sample || typeof sample !== "object" || Array.isArray(sample)) throw new Error();
+function shape(sample, row, describe, item) {
+  if (sample === null) refuse(nullValue, item);
+  if (Array.isArray(sample)) refuse("A list contains another list. Use booleans, strings, numbers or flat records as items.", item);
+  if (typeof sample !== "object") refuse(mixedList, item);
   const keys = Object.keys(sample);
-  if (!keys.length || keys.length > 16) throw new Error();
+  if (!keys.length) refuse("An object has no fields. Use 1–16 fields.", item);
+  if (keys.length > 16) refuse("An object has too many fields. Use 1–16 fields.", item);
   const properties = {};
   const checks = [];
   for (const key of keys) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key)) throw new Error();
-    const [schema, test] = describe(sample[key], `${row}.${key}`);
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key)) {
+      refuse("A field name is not allowed. Start with an ASCII letter, then use up to 39 ASCII letters, digits or underscores.", item);
+    }
+    const [schema, test] = describe(sample[key], `${row}.${key}`, item);
     properties[key] = schema;
     checks.push(`Object.hasOwn(${row}, "${key}") && ${test}`);
   }
@@ -59,24 +79,30 @@ function field(value, access) {
       `((item: Record<string, unknown>) => ${recordCheck(record)})(${access} as Record<string, unknown>)`];
   }
   if (!Array.isArray(value)) return scalar(value, access);
-  if (!value.length || value.length > 1000) throw new Error();
-  let items = number;
-  let predicate = "inRange";
-  if (typeof value[0] === "string" || typeof value[0] === "boolean") {
-    const [schema, test] = scalar(value[0], "item");
-    for (const item of value.slice(1)) {
-      if (scalar(item, "item")[0].type !== schema.type) throw new Error();
+  if (!value.length) refuse("A list is empty. Use 1–1,000 items.");
+  if (value.length > 1000) refuse("A list has too many items. Use 1–1,000 items.");
+  let items, predicate;
+  if (typeof value[0] !== "object") {
+    const [schema, test] = scalar(value[0], "item", 1);
+    for (let i = 1; i < value.length; i++) {
+      if (value[i] !== null && typeof value[i] === "object") refuse(mixedList, i + 1);
+      if (scalar(value[i], "item", i + 1)[0].type !== schema.type) refuse(mixedList, i + 1);
     }
     items = schema;
-    predicate = `item => ${test}`;
-  } else if (!value.every(isStagedNumber)) {
+    predicate = schema.type === "number" ? "inRange" : `item => ${test}`;
+  } else {
     // Check each record, including its scalar limits. Field order can differ.
-    const first = shape(value[0], "item", scalar);
+    const first = shape(value[0], "item", scalar, 1);
     items = first.schema;
-    for (const item of value.slice(1)) {
-      const { schema } = shape(item, "item", scalar);
-      if (schema.required.length !== items.required.length || items.required.some(key =>
-        !Object.hasOwn(schema.properties, key) || schema.properties[key].type !== items.properties[key].type)) throw new Error();
+    for (let i = 1; i < value.length; i++) {
+      const { schema } = shape(value[i], "item", scalar, i + 1);
+      if (schema.required.length !== items.required.length ||
+          items.required.some(key => !Object.hasOwn(schema.properties, key))) {
+        refuse("A record has different field names from item 1. Use the same names in every record. Order can differ.", i + 1);
+      }
+      if (items.required.some(key => schema.properties[key].type !== items.properties[key].type)) {
+        refuse("A field has a different type from the same field in item 1. Use the same field types in every record.", i + 1);
+      }
     }
     predicate = `item => ${recordCheck(first)}`;
   }
@@ -209,15 +235,13 @@ async function checkStageInput(extra) {
   try {
     if (extra.length || process.stdin.isTTY) throw new Error();
     const { inputEnvelope, sample } = await readStagedInput();
-    step = "The sample does not fit the staged shape limits. Use 1–16 fields. Start each name with an ASCII letter, " +
-      "then up to 39 ASCII letters, digits or underscores. Values can be booleans, strings of 1–100 UTF-16 code units, " +
-      "numbers within the trial range, a flat record or a list of 1–1,000 matching values or flat records.";
+    step = shapeLimits;
     const { schema: inputSchema } = shape(sample, "row", field);
     // The job settings are not known yet. The shortest ones reject only samples that no job name could fit.
     manifestText({ name: "a", timeoutSeconds: 30, maxAttempts: 1, inputSchema });
     console.log(JSON.stringify({ mode: "input-only", ok: true, inputEnvelope: inputEnvelope ?? null }));
-  } catch {
-    console.error(step);
+  } catch (error) {
+    console.error(error instanceof ShapeRefusal ? error.message : step);
     process.exitCode = 1;
   }
 }

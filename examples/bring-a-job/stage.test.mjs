@@ -278,7 +278,9 @@ test("reject unsupported input and a calculation that depends on its location", 
   const code = "export function buildReport(value: unknown) { return import.meta.filename.endsWith('report.ts'); }";
   const nested = fixture(t, { code, input: '{"user":{"team":{"id":42}}}' });
   nested.finish();
-  nested.make(false);
+  // Staging keeps its general advice. Only --check-stage-input names the first refusal.
+  assert.equal(nested.make(false), "Use numbers, short strings or booleans. A field can also hold a flat record " +
+    "of 1–16 such values or a list of 1–1,000 matching values or records.\n");
   assert(!existsSync(nested.stage));
   const moved = fixture(t, { code, input: '{"preview":true}' });
   moved.finish();
@@ -429,7 +431,7 @@ test("keep local reports when numbers exceed the inclusive staging limits", t =>
     const saved = readFileSync(f.database);
     const error = f.make(false);
     assert.match(error, /between -1000000000 and 1000000000 inclusive/);
-    assert.doesNotMatch(error, /fromMs|period|cents|1800000000000|1000000001/);
+    assert.doesNotMatch(error, /fromMs|period|cents|1800000000000|1000000001|list item/);
     assert(!existsSync(f.stage));
     assert.deepEqual(readFileSync(f.database), saved);
   }
@@ -835,6 +837,68 @@ test("check a sample for staging from stdin alone without leaks, writes or execu
   const moved = run(empty, [cli, "--check-stage-input"], '{"n":1}', { npm_lifecycle_event: "npx", INIT_CWD: trapped });
   assert.equal(moved.stdout, pass("null"), moved.stderr);
   assert.deepEqual([snapshot(empty), snapshot(trapped)], before);
+});
+
+const checkInput = value => spawnSync(process.execPath, [join(here, "stage.mjs"), "--check-stage-input"], {
+  env: {}, input: JSON.stringify(value), encoding: "utf8", timeout: 15000,
+});
+
+// The synthetic field names, strings and numbers below include distinctive markers.
+function assertRefusal(value, advice, item) {
+  const { status, stdout, stderr } = checkInput(value);
+  assert.equal(status, 1, stderr);
+  assert.equal(stdout, "");
+  assert.match(stderr, advice);
+  assert.equal(stderr.match(/ Check list item (\d+)\.\n$/)?.[1], item && String(item), stderr);
+  assert.doesNotMatch(stderr, /secret|hidden|4242/i);
+}
+
+test("name the first shape refusal without repeating the sample", () => {
+  const row = { secretId: 4242 };
+  const long = "hidden".repeat(17);
+  const crowded = Object.fromEntries(Array.from({ length: 17 }, (_, i) => ["secret" + i, 4242]));
+  for (const [value, advice, item] of [
+    [{}, /limits\. An object has no fields\. Use 1–16/],
+    [crowded, /limits\. An object has too many fields\. Use 1–16/],
+    [{ "secret-id": 4242 }, /limits\. A field name is not allowed\. Start with an ASCII letter/],
+    [{ secretId: null }, /limits\. A value is null\./],
+    [{ secretId: "" }, /limits\. A string is empty\. Use 1–100/],
+    [{ secretId: long }, /limits\. A string is too long\. Use 1–100/],
+    [{ secretId: { secretInner: [4242] } }, /limits\. A flat record contains another object or list\./],
+    [{ secretId: [] }, /limits\. A list is empty\. Use 1–1,000/],
+    // The mismatch is past the size limit, so no item number appears.
+    [[...Array(1000).fill(4242), "hidden"], /limits\. A list has too many items\. Use 1–1,000/],
+    [[...Array(999).fill(4242), "hidden"], /limits\. A list item has a different type from item 1\./, 1000],
+    [[[4242]], /limits\. A list contains another list\./, 1],
+    [["hidden", row], /limits\. A list item has a different type from item 1\./, 2],
+    [[row, "hidden"], /limits\. A list item has a different type from item 1\./, 2],
+    [[true, { secretId: 4242 }], /limits\. A list item has a different type from item 1\./, 2],
+    [[true, false, "hidden"], /limits\. A list item has a different type from item 1\./, 3],
+    [[{ secretId: 4242 }, 4242], /limits\. A list item has a different type from item 1\./, 2],
+    [[null, 4242], /limits\. A value is null\./, 1],
+    [["hidden", long], /limits\. A string is too long\./, 2],
+    [["hidden", null], /limits\. A value is null\./, 2],
+    [[4242, null], /limits\. A value is null\./, 2],
+    [["hidden", 4242e9], /^Staged input numbers must be between -1000000000 and 1000000000 inclusive\./, 2],
+  ]) assertRefusal(value, advice, item);
+});
+
+test("accept records with matching fields in a different order", () => {
+  const { status, stdout, stderr } = checkInput([{ secretId: 4242, secretName: "hidden" }, { secretName: "hidden", secretId: 4242 }]);
+  assert.equal(status, 0, stderr);
+  assert.equal(stdout, '{"mode":"input-only","ok":true,"inputEnvelope":"items"}\n');
+  assert.equal(stderr, "");
+});
+
+test("number the first record that differs after correct rows", () => {
+  const rows = [{ secretId: 4242, secretName: "hidden" }, { secretName: "hidden", secretId: 4242 }];
+  for (const [bad, advice] of [
+    [{ secretId: 4242 }, /limits\. A record has different field names from item 1\./],
+    [{ secretId: 4242, secretLabel: "hidden" }, /limits\. A record has different field names from item 1\./],
+    [{ secretId: "hidden", secretName: "hidden" }, /limits\. A field has a different type from the same field in item 1\./],
+    [{ secretId: 4242e9, secretName: "hidden" }, /^Staged input numbers must be between -1000000000 and 1000000000 inclusive\./],
+    [null, /limits\. A value is null\./],
+  ]) assertRefusal({ secretRows: [...rows, bad, bad] }, advice, 3);
 });
 
 test("count the items wrapper toward the hosted request size", t => {

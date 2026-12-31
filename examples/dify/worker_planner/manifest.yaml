@@ -1,0 +1,33 @@
+version: 0.0.1
+type: plugin
+author: primitivesystemsdev
+name: worker_planner
+repo: https://github.com/primitivesystemsdev/examples
+contact: https://github.com/primitivesystemsdev/examples/issues
+label:
+  en_US: Worker Planner
+  zh_Hans: 后台任务并发规划
+description:
+  en_US: Compare worker counts against a deadline. See whether jobs finish late because they wait in line or take too long to run.
+  zh_Hans: 比较不同并发数下的任务完成时间，判断超时是由排队还是任务本身耗时过长造成的。
+tags:
+  - utilities
+icon: icon.svg
+resource:
+  memory: 268435456
+  permission: {}
+plugins:
+  tools:
+    - provider/worker_planner.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+created_at: 2026-12-31T10:07:00Z
+privacy: PRIVACY.md
+verified: false

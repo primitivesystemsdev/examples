@@ -1,0 +1,32 @@
+identity:
+  name: compare_worker_counts
+  author: primitivesystemsdev
+  label:
+    en_US: Compare worker counts
+    zh_Hans: 比较并发数
+description:
+  human:
+    en_US: Estimate how many workers can finish every job on time. The deadline includes waiting and running.
+    zh_Hans: 估算所有任务按时完成所需的并发数。时限包括排队和执行时间。
+  llm: Replay one queue in arrival order using non-sensitive timings. Report the estimate and whether any job takes longer than its deadline even without waiting. No work is submitted.
+parameters:
+  - name: trace
+    type: string
+    required: true
+    label:
+      en_US: Queue timings (JSON)
+      zh_Hans: 队列耗时（JSON）
+    human_description:
+      en_US: 'Paste JSON text (up to 8192 characters). Try {"source":"example","deadlineMs":60000,"maxWorkers":4}. For "timings", add jobs in arrival order with arrivalMs and runMs only.'
+      zh_Hans: '粘贴 JSON 文本（最多 8192 个字符）。示例 {"source":"example","deadlineMs":60000,"maxWorkers":4}。使用 "timings" 时，按到达顺序提供 jobs，每项仅含 arrivalMs 和 runMs。'
+    llm_description: 'One JSON string, at most 8192 characters. Use source "example" or "timings", deadlineMs 1–86400000 and maxWorkers 1–64. Only "timings" takes jobs, 1–128 records ordered by arrivalMs (0–86400000), each with runMs (1–86400000). Whole numbers only. Omit identifiers and job content.'
+    form: llm
+output_schema:
+  type: object
+  properties:
+    decision:
+      type: string
+      description: Branch on fits, add_workers, shorten_job or invalid.
+extra:
+  python:
+    source: tools/compare_worker_counts.py

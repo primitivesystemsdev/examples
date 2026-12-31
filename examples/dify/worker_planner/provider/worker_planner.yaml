@@ -1,0 +1,16 @@
+identity:
+  author: primitivesystemsdev
+  name: worker_planner
+  label:
+    en_US: Worker Planner
+    zh_Hans: 后台任务并发规划
+  description:
+    en_US: Replay a queue locally using example or measured timings. No jobs are submitted.
+    zh_Hans: 使用示例或实测耗时在本地模拟队列，不会提交任务。
+  icon: icon.svg
+credentials_for_provider: {}
+tools:
+  - tools/compare_worker_counts.yaml
+extra:
+  python:
+    source: provider/worker_planner.py

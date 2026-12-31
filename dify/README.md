@@ -1,5 +1,7 @@
 # Collect a Primitive job in Dify
 
+**Still choosing your first worker?** [Replay six reports in Dify](../examples/dify/README.md) to see why two workers miss a deadline and three meet it. This starts no jobs and needs no plugin, model or project key.
+
 **Start with the [importable workflow](workflows/README.md)** if you want to check one receipt without a custom plugin. It uses Dify’s built-in nodes. Keep the workflow private and use a dedicated synthetic project. Its traces may contain the full response even if you only return the status.
 
 ## Reuse a tool across workflows

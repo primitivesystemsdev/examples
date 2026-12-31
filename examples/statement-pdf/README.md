@@ -113,6 +113,10 @@ app.all("/statements/:revision", async (req, res) => {
 
 POST once, then GET the same revision. Expect `202` until the separate worker finishes, then `200` with `application/pdf` and `Cache-Control: private, no-store`. Buffering here relies on the worker's 256 KiB JSON limit.
 
+### Load an approved statement from PostgreSQL
+
+[Reopen the original PDF after an edit](postgres/README.md) with a full checkout. The example drops a POST reply, inserts a correction and checks that the old link returns the original two pages. Then it revokes one site. A new download must return no pages.
+
 ### Load an approved statement from SQLite
 
 An index can change the order of a [query without `ORDER BY`](https://www.sqlite.org/lang_select.html#orderby). That can change the request ID even when the rows are identical. A later GET can miss the saved PDF.

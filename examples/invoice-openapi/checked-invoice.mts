@@ -26,11 +26,13 @@ export async function confirmChecked(client: Client, draft: unknown) {
   const reply = await client.confirmInvoice(invoice.data).catch(() => null);
   const receipt = ConfirmInvoice200Response.safeParse(reply?.data);
   const statusUrl = reply?.status === 200 && receipt.success ? receipt.data.statusUrl : null;
-  return openJob(client, invoice.data, reply, statusUrl);
+  return openJob(client, invoice.data, reply, statusUrl, receipt.success && receipt.data.status === "succeeded");
 }
 
 // Makes no request itself. Only a matching receipt gives the caller read().
-function openJob(client: Client, { id, cents }: Invoice, reply: Reply | null, statusUrl: string | null) {
+function openJob(
+  client: Client, { id, cents }: Invoice, reply: Reply | null, statusUrl: string | null, succeeded = false,
+) {
   if (reply?.status === 409) return { status: "conflict" } as const;
   if (reply && [400, 401, 413, 415].includes(reply.status)) {
     return { status: "rejected", code: reply.status } as const;
@@ -49,7 +51,8 @@ function openJob(client: Client, { id, cents }: Invoice, reply: Reply | null, st
     if (job.status === 401 || job.status === 404) {
       return { status: "rejected", code: job.status } as const;
     }
-    if (job.status === 202) {
+    // A delayed pending reply cannot undo a confirmed or observed success.
+    if (job.status === 202 && !succeeded) {
       const pending = GetInvoice202Response.safeParse(job.data);
       if (pending.success) return pending.data;
     }
@@ -60,6 +63,7 @@ function openJob(client: Client, { id, cents }: Invoice, reply: Reply | null, st
         if (result.count !== cents.length || result.total !== total) {
           return { status: "mismatch" } as const;
         }
+        succeeded = true;
         return done.data;
       }
     }

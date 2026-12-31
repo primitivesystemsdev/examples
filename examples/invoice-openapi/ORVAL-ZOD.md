@@ -74,6 +74,9 @@ check and never submits. Both functions return the same statuses.
   different inputs.
 - Display a result only for `succeeded`. Treat `invalid-response` or `mismatch`
   as errors. Never show a cached total in their place.
+- Once confirmation or a read says `succeeded`, a later `pending` on the
+  same handle returns `invalid-response`. Stop pickup. Check that the API
+  and worker share the original queue. Do not submit again.
 
 Use a same-origin client or expose `Location` to your trusted web origin.
 Authenticate every request on the server. On account changes, discard the

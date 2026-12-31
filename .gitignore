@@ -16,4 +16,5 @@ __pycache__/
 *.sqlite3-*
 
 /examples/statement-pdf/statements.pdf
+/examples/statement-pdf/next-statement.pdf
 /stock-reports.xlsx

@@ -1,4 +1,4 @@
-"""Finish one approved report from one JSON approval on stdin. See README.md."""
+"""Finish one approved report, or use --check to read its state. See README.md."""
 
 import json
 import os
@@ -57,14 +57,40 @@ def read_approval(stream):
     return typed_owner(item["owner"]), key, revision, batch
 
 
+def checked_state(jobs, owner, key, revision, batch):
+    from report_jobs.jobs import Conflict, encode, owner_key
+
+    if jobs.revision != revision:
+        raise Conflict
+    # SQLite can create WAL sidecars even in mode=ro. Require the scaffold's
+    # rollback format (write/read versions at offsets 18 and 19) before opening.
+    with jobs.path.open("rb") as source:
+        if source.read(20)[18:20] != b"\x01\x01":
+            raise Conflict
+    # Jobs.read can reopen for rollback. A terminal check must stop instead.
+    with jobs.connect("ro") as db:
+        row = db.execute("""
+            SELECT result FROM app_jobs
+            WHERE owner=? AND request_id=? AND revision=? AND payload=?
+        """, (owner_key(owner), key, revision, encode(batch))).fetchone()
+    if row is None:
+        raise Conflict
+    if row[0] is None:
+        return "pending"
+    if encode(json.loads(row[0])) != row[0]:
+        raise ValueError("Invalid saved result.")
+    return "succeeded"
+
+
 def main():
+    check = sys.argv[1:] == ["--check"]
     try:
-        if len(sys.argv) != 1:
-            raise ValueError("Arguments are not accepted.")
+        if not check and len(sys.argv) != 1:
+            raise ValueError("Unexpected arguments.")
         approval = read_approval(sys.stdin.buffer)
     except Exception:
         # Never echo the reason, which could quote the input.
-        print("Refused. Expected one valid approval on stdin and no arguments. "
+        print("Refused. Use one valid approval on stdin. The only option is --check. "
               "The queue was not opened.", file=sys.stderr)
         return 2
 
@@ -73,14 +99,25 @@ def main():
         with (open(os.devnull, "w", encoding="utf-8") as quiet,
               redirect_stdout(quiet), redirect_stderr(quiet)):
             from report_jobs.jobs import Jobs
-            saved = Jobs(os.environ["REPORT_DB"]).work_approved(*approval)
+            jobs = Jobs(os.environ["REPORT_DB"])
+            if check:
+                state = checked_state(jobs, *approval)
+            else:
+                saved = jobs.work_approved(*approval)
     except BaseException as error:
+        if check:
+            print("Stop. Cannot verify this approval against the original queue and release. "
+                  "Do not retry the work.", file=sys.stderr)
+            return 1
         # Include Ctrl-C and SystemExit. A commit may already have happened.
         print(f"Stop ({type(error).__name__}). Could not confirm the result. "
               "GET the original report URL as the same owner. Then check the approval, "
               "REPORT_DB and worker release. Do not retry automatically.", file=sys.stderr)
         return 1
 
+    if check:
+        print(state)
+        return 0 if state == "succeeded" else 3
     print("Saved. This run saved the result." if saved else
           "Already finished. The matching result was saved earlier. Nothing ran.")
     return 0

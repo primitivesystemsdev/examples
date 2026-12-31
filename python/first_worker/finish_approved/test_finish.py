@@ -94,6 +94,48 @@ class FinishTest(unittest.TestCase):
         self.assert_finished(self.finish(other), "Saved")
         self.assertEqual(self.jobs.read(OTHER, KEY)["result"], {"total": 40})
 
+    def test_check_before_and_after_losing_the_worker_reply(self):
+        self.jobs.submit(OTHER, KEY, self.batch)
+        self.jobs.submit(1, KEY, self.batch)
+        approval = self.approval()
+        other = self.approval(owner={"type": "uuid", "value": str(OTHER)})
+        before = self.path.read_bytes()
+        self.assertEqual(self.finish(approval, "--check"), (3, "pending\n", ""))
+        self.assertEqual(self.path.read_bytes(), before)
+
+        self.finish(approval)  # Discard the worker's reply.
+        after = self.path.read_bytes()
+        self.assertEqual(self.finish(approval, "--check"), (0, "succeeded\n", ""))
+        self.assertEqual(self.finish(other, "--check"), (3, "pending\n", ""))
+        self.assertEqual(self.path.read_bytes(), after)
+
+    def test_check_refuses_missing_or_changed_approval_without_disclosing_state(self):
+        self.jobs.submit(1, KEY, self.batch)
+        self.assert_finished(self.finish(self.approval()), "Saved")
+        before = self.path.read_bytes()
+        absent = self.path.with_name("absent.sqlite")
+        refusal = self.finish(self.approval(), "--check", database=absent)
+        self.assertEqual(refusal[:2], (1, ""))
+        self.assertTrue(refusal[2].startswith("Stop."))
+        self.assertFalse(absent.exists())
+        for change in (
+            {"key": "private-june"}, {"owner": {"type": "int", "value": 2}},
+            {"revision": "0" * 64}, {"batch": {"amounts": [23, 17]}},
+            {"batch": {"amounts": [17.0, 23]}},
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(self.finish(self.approval(**change), "--check"), refusal)
+        self.assertEqual(self.finish(self.approval(), "--check", "extra")[0], 2)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_check_refuses_wal_without_creating_sidecars(self):
+        self.jobs.submit(1, KEY, self.batch)
+        with self.jobs.connect() as db:
+            self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone(), ("wal",))
+        before = {path.name: path.read_bytes() for path in self.path.parent.iterdir()}
+        self.assertEqual(self.finish(self.approval(), "--check")[:2], (1, ""))
+        self.assertEqual({path.name: path.read_bytes() for path in self.path.parent.iterdir()}, before)
+
     def test_conflicts_leave_both_owners_pending(self):
         self.jobs.submit(OTHER, KEY, self.batch)
         self.jobs.submit(1, KEY, self.batch)

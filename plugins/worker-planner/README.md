@@ -4,17 +4,19 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 **Lambda forecast taking too long?** [Check a lost reply or plan a new forecast](#plan-a-lambda-forecast).
 
+**First statement PDF?** [Decide whether later edits belong](#plan-a-monthly-statement-pdf).
+
 **First Python worker?** [Compare a FastAPI CSV export with a NiceGUI invoice match](#plan-a-first-python-worker). You can read both plans before installing.
 
 ## Review first
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.0/examples/worker-planner/server.mjs). The [1.8.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.0/primitive-worker-planner-1.8.0.mcpb) has SHA-256 `1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-180) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.8.1/examples/worker-planner/server.mjs). The [1.8.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.8.1/primitive-worker-planner-1.8.1.mcpb) has SHA-256 `6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-181) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
-**Did a save time out?** It may have succeeded. Skip setup and check the original [Lambda forecast](#plan-a-lambda-forecast), [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), [Fastify report](#plan-a-fastify-build-report) or [bills report](#plan-an-overdue-bills-report) first.
+**Did a save time out?** It may have succeeded. Skip setup and check the original [Lambda forecast](#plan-a-lambda-forecast), [statement PDF](#plan-a-monthly-statement-pdf), [FastAPI export](https://github.com/primitivesystemsdev/examples/blob/5271473f691507f1d05b9ce0a156b50e9afcb824/python/postgres_reports/readings/README.md#save-once-and-check-by-id), [NiceGUI invoice match](https://github.com/primitivesystemsdev/examples/tree/69663cf16634b474feedec5cbfff9f76c20ab1ac/python/nicegui_invoice), [Fastify report](#plan-a-fastify-build-report) or [bills report](#plan-an-overdue-bills-report) first.
 
 If you connected the planner another way, skip this install. Version 1.7.0 added the FastAPI export and NiceGUI invoice examples. [Version 1.6.0](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-160) added the Fastify build and overdue bills examples. [Version 1.0.0](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for [comparing worker counts](#try-six-synthetic-jobs). Version 1.1.0 also answers placement questions. Version 1.2.0 added local examples. Version 1.3.0 distinguishes your own PostgreSQL query from the sample report. [Version 1.3.1](https://github.com/primitivesystemsdev/examples/blob/59108107fe8eff59243ef6dc05358e12154e813e/plugins/worker-planner/README.md) keeps the forecast’s recovery command pointed at the worker that saved it.
 
@@ -24,15 +26,15 @@ In a trusted project, check `node --version` and `claude plugin list --json`. If
 claude plugin marketplace add --scope local https://github.com/primitivesystemsdev/examples.git
 ```
 
-**Already installed?** In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
+**Already installed?** An upgrade is optional. In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.8.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.8.1` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-Check `claude plugin list --json` for **installed** version `1.8.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+After a new install, check `claude plugin list --json` for **installed** version `1.8.1`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
 
@@ -50,6 +52,21 @@ Call only choose_worker_placement once. Show path and example.existingJob first.
 ```
 
 Expect `compare_hosted` and a plan to rehearse a lost 202 offline. Changing only `existingQueueMeetsDeadline` to `true` gives `existing_queue` without the trial. Get separate approval before downloading, installing or running tests. The trial needs no AWS account or paid run.
+
+## Plan a monthly statement PDF
+
+**Save reply lost?** Don’t submit again. As the original owner, use only GET with the original revision URL, then stop. Keep IDs out of chat.
+
+For a new statement, say the app and worker share PostgreSQL but no disk. There’s no queue.
+
+```text
+Call only choose_worker_placement once. Show nextCheck first, then path. Don't read files, download anything or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"unknown","data":"sensitive"}
+```
+
+Expect `database_queue`. Save an immutable revision with its owner and ordered inputs before returning 202. Later edits must leave the PDF unchanged. Query live rows only when edits should appear.
+
+Next, review the [no-shared-disk example](https://github.com/primitivesystemsdev/examples/blob/e352d0f269801f62aea912197b6a0ac2bc9169f5/examples/statement-pdf/shared/README.md). Running it needs separate approval.
 
 ## Plan a first Python worker
 

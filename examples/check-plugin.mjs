@@ -114,8 +114,8 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.8.0";
-const pluginSha = "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e";
+const plannerVersion = "1.8.1";
+const pluginSha = "6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -156,7 +156,9 @@ assert.equal(plannerLock.packages[""].version, sourceVersion);
 assert.deepEqual(plannerManifest.tools.map(tool => tool.name), ["compare_worker_counts", "choose_worker_placement"]);
 assert.ok(plannerGuide.includes("**unsigned**"));
 assert.ok(plannerGuide.includes(planner.mcpServers));
-// The Claude plugin still uses its separately reviewed release.
+// Existing installs can stay on 1.8.0. A new install uses the reviewed registry bundle.
+assert.equal(planner.mcpServers, registry.packages[1].identifier);
+assert.equal(pluginSha, registry.packages[1].fileSha256);
 assert.ok(plannerGuide.includes(pluginSha));
 assert.ok(plannerGuide.includes(`**installed** version \`${planner.version}\``));
 const monthlyPrompt = plannerGuide.match(/^\{.*"exampleFor":"nextjs_monthly".*\}$/m);

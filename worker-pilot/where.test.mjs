@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 
+import { lambdaForecast } from "../examples/worker-planner/placement-example.mjs";
 import { choose } from "../examples/worker-planner/placement.mjs";
 import { runPlacement } from "./where.mjs";
 
@@ -21,7 +22,7 @@ const FACTS = {
 };
 const JSON_FACTS = JSON.stringify(FACTS);
 
-const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast or --demo csv.";
+const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast, --demo csv or --demo lambda.";
 const READ = "Could not read JSON bytes from stdin. Check the source and try again.";
 const TOO_LARGE = "Input exceeds 4 KiB. Provide only the placement facts.";
 const SYNTAX = "Use one JSON value without a byte order mark or trailing commas.";
@@ -136,17 +137,50 @@ test("the CSV demo uses commands from the first export README", async () => {
   }
 });
 
-test("the CLI lists and runs the forecast and CSV demos and rejects bad suffixes", async () => {
+test("the lambda demo checks the original report before offering the offline rehearsal", async () => {
+  const result = await runPlacement(["--demo", "lambda"], untouchable);
+  const facts = { ...FACTS, sharedPrivateDisk: false };
+  assert.deepEqual(Object.keys(result), ["path", "reason", "nextCheck", "guide"]);
+  assert.equal(result.path, "compare_hosted");
+  assert.match(result.reason, /90-second standalone TypeScript.*API Gateway HTTP API.*already be saved.*no queue or shared disk.*1,000-year example.*inline/);
+  assert(result.reason.endsWith(choose(facts).reason));
+  assert.equal(result.guide, "https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md");
+
+  const fields = ["existingJob", "before", "review", "setup", "test", "expected", "limits"].map((key) => lambdaForecast[key]);
+  assert(fields.every((text) => typeof text === "string" && text));
+  const [recovery, ...rehearsal] = fields;
+  for (const pattern of [/\bowner\b/, /GET \/reports\/\{id\}/, /\bPOST\b/, /\b409\b/, /\bunknown\b/]) {
+    assert.match(recovery, pattern);
+  }
+  assert(result.nextCheck.startsWith(recovery + "\nFor a new trial, ask permission"));
+  assert.match(result.nextCheck, /pinned source\. It needs no AWS, access keys, uploads or paid job\./);
+  assert(result.nextCheck.endsWith("\n" + rehearsal.join("\n")));
+});
+
+test("piped facts never get the lambda demo output", async () => {
+  const demo = await runPlacement(["--demo", "lambda"], untouchable);
+  const facts = { ...FACTS, sharedPrivateDisk: false };
+  for (const [change, path] of [[{}, "compare_hosted"], [{ mayRunInRequest: true }, "inline"]]) {
+    const piped = { ...facts, ...change };
+    const plain = await runPlacement([], pipe(JSON.stringify(piped)));
+    assert.equal(plain.path, path);
+    assert.deepEqual(plain, choose(piped));
+    for (const key of ["reason", "nextCheck", "guide"]) assert.notEqual(plain[key], demo[key]);
+  }
+});
+
+test("the CLI lists and runs the forecast, CSV and lambda demos and rejects bad suffixes", async () => {
   const cli = fileURLToPath(new URL("../examples/first-worker.mjs", import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000,
   });
   const help = run("--help");
   assert.equal(help.status, 0);
-  assert.equal(help.stdout.split("--where [--demo [query | forecast | csv]]").length - 1, 2);
+  assert.equal(help.stdout.split("--where [--demo [query | forecast | csv | lambda]]").length - 1, 2);
   assert.match(help.stdout, /--demo csv.*first CSV export/);
+  assert.match(help.stdout, /--demo lambda.*API Gateway/);
 
-  for (const name of ["forecast", "csv"]) {
+  for (const name of ["forecast", "csv", "lambda"]) {
     const demo = run("--where", "--demo", name);
     assert.equal(demo.status, 0, demo.stderr);
     assert.deepEqual(JSON.parse(demo.stdout), await runPlacement(["--demo", name], untouchable));
@@ -218,6 +252,8 @@ test("rejects other arguments before touching stdin", async () => {
     ["csv"], ["csv", "--demo"], ["--demo=csv"], ["--demo", "--csv"],
     ["--demo", "CSV"], ["--demo", "csvs"], ["--demo", "csv "],
     ["--demo", "csv", "forecast"], ["--demo", "csv", "private-value"],
+    ["lambda"], ["--demo=lambda"], ["--demo", "LAMBDA"], ["--demo", "lambda "],
+    ["--demo", "lambda", "private-value"],
   ];
   // Pass null for undefined so the helper's default does not apply.
   for (const args of cases) await refuses(untouchable, USAGE, args ?? null);

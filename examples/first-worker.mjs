@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv | lambda]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -27,7 +27,7 @@ then repeats the exercise with a changed ID.
 Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
   --json  Print one JSON observation for CI
-  --where [--demo [query | forecast | csv]]
+  --where [--demo [query | forecast | csv | lambda]]
           Check where a job can run. Print a suggestion and next test as JSON.
           Try --demo for a report on shared disk, or --demo query for a
           90-second PostgreSQL report with no queue or shared disk.
@@ -35,6 +35,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           with no queue or shared disk. It shows the first step to a local match.
           Use --demo csv to check a first CSV export on one persistent private
           disk, including how to recover the original request or saved file.
+          Use --demo lambda if a stock report timed out behind an API Gateway
+          HTTP API. It shows how to check for a saved report before a new trial.
           These demos use sample answers. None writes files or connects to a database.
           Or pipe the seven answers from https://primitivesystemsdev.github.io/examples/where/
           as one UTF-8 JSON object (4 KiB max). No code or customer data.
@@ -1022,6 +1024,20 @@ function localSample(output) {
   }));
 }
 
+// Only suggest the installed release. Never replay caller arguments or print local paths.
+function showCachedSample() {
+  if (process.env.npm_lifecycle_event !== "npx") return;
+  try {
+    const { name, version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    if (name !== "@primitivesystemsdev/first-worker" || typeof version !== "string" ||
+        !/^\d+\.\d+\.\d+$/.test(version)) return;
+    console.error("Optional local check using npm’s cache only. Stop on ENOTCACHED.\n" +
+      `npx --offline --workspaces=false --ignore-scripts ${name}@${version} --local-sample`);
+  } catch {
+    // Keep the original failure and flag guidance if package metadata is unavailable.
+  }
+}
+
 async function hostedSample(output) {
   const problem = output && csvDestinationError(output);
   if (problem) {
@@ -1041,6 +1057,7 @@ async function hostedSample(output) {
     console.error(hosted
       ? hosted.failureMessage(error, { workerCli: true })
       : "Could not load the hosted sample. No request was sent.");
+    if (hosted && error?.stage === "admission" && error.status === 429) showCachedSample();
     process.exitCode = 1;
     return;
   }

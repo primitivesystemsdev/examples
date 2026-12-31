@@ -1,4 +1,5 @@
 import { parseJobInput } from "../examples/check-job-input.mjs";
+import { lambdaForecast } from "../examples/worker-planner/placement-example.mjs";
 import { choose } from "../examples/worker-planner/placement.mjs";
 
 const MAX_BYTES = 4 * 1024;
@@ -72,6 +73,26 @@ function csvDemo() {
   };
 }
 
+// Only this preset assumes a timed-out API Gateway request and a larger forecast.
+function lambdaDemo() {
+  const plan = choose({ ...DEMO, sharedPrivateDisk: false });
+  const { existingJob, before, review, setup, test, expected, limits } = lambdaForecast;
+  return {
+    ...plan,
+    reason: "This synthetic demo assumes a larger 90-second standalone TypeScript stock forecast outlasted " +
+      "an API Gateway HTTP API request. The report may already be saved. The input is small and non-sensitive. " +
+      "The app has no queue or shared disk. The supplied 1,000-year example is fast enough to run inline. " + plan.reason,
+    // Recovery stays first. Separate lines keep punctuation out of the commands.
+    nextCheck: [
+      existingJob,
+      "For a new trial, ask permission to rehearse offline from the pinned source. " +
+        "It needs no AWS, access keys, uploads or paid job.",
+      before, review, setup, test, expected, limits,
+    ].join("\n"),
+    guide: "https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md",
+  };
+}
+
 async function readFacts(input) {
   if (input.isTTY) throw new Error("Pipe or redirect one JSON object to stdin, or use --demo.");
 
@@ -107,6 +128,7 @@ export async function runPlacement(args, input = process.stdin) {
     if (args.length === 2 && args[0] === "--demo" && args[1] === "query") return queryDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "forecast") return forecastDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "csv") return csvDemo();
+    if (args.length === 2 && args[0] === "--demo" && args[1] === "lambda") return lambdaDemo();
   }
-  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast or --demo csv.");
+  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast, --demo csv or --demo lambda.");
 }

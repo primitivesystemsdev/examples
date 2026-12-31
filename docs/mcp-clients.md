@@ -509,6 +509,10 @@ Try one [Python export or invoice match](../examples/worker-planner/README.md#tr
 
 ### Does my forecast need a background job?
 
+**AWS Lambda behind API Gateway?** If Start timed out in the Lambda example, use only `GET /reports/{id}` as the original owner in the same app. Stop on an error, including 404 or 409. Never submit again.
+
+For a new synthetic Lambda forecast, run `node examples/first-worker.mjs --where --demo lambda` from the examples checkout root without connecting a client. Read `nextCheck` for the [offline test](../examples/lambda-forecast/README.md#try-it-without-aws). The command prints a plan and starts no job.
+
 Suppose a stock forecast takes 20 seconds and the request times out after five. Closing the tab can cancel a preview. Once the user clicks **Save**, the forecast must finish.
 
 The app has no queue or persistent disk. A standalone TypeScript function takes 2 KiB of synthetic JSON including the wrapper and returns 1 KiB. It runs in a browser and users can see the code and data.

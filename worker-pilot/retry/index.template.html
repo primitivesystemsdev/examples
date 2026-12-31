@@ -145,7 +145,7 @@ console.log(JSON.stringify(summarize(totals)))'</code></pre>
     <section class="explain" id="python">
       <h2>Replay a CSV write in Python</h2>
       <p>The page above models 100,000 rows in memory. This script saves a smaller export of 200 rows in SQLite, discards the reply and retries the write. Use Python 3.11+ with SQLite. No package install or account required.</p>
-      <p><a href="https://github.com/primitivesystemsdev/examples/blob/3d7627448bf1404311268eee2ac41b4eb0420df3/python/free_export.py">Review the script</a>, then <a download="free_export.py" href="data:application/octet-stream;base64,PYTHON_BASE64">download free_export.py</a> into an empty folder.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/2f55be92328aaab5bf4c33df2e23cea1f2d2b480/python/free_export.py">Review the script</a>, then <a download="free_export.py" href="data:application/octet-stream;base64,PYTHON_BASE64">download free_export.py</a> into an empty folder.</p>
       <details>
         <summary>Verify the download</summary>
         <p>Run <code>shasum -a 256 free_export.py</code> on macOS or <code>sha256sum free_export.py</code> on Linux. Stop if the SHA-256 differs.</p>
@@ -154,6 +154,9 @@ console.log(JSON.stringify(summarize(totals)))'</code></pre>
       <p>From that folder, run the local check. It uses temporary files and sends nothing.</p>
       <pre><code>python3 -ISB free_export.py --check-local</code></pre>
       <p>With the same request ID, expect <code>"sameIdWrites": 1</code>. With a new ID, expect <code>"changedIdWrites": 2</code>.</p>
+      <p>To save all 200 synthetic rows offline, use macOS or Linux on a local drive that supports hard links. Use a folder you own where only you can write. Choose a new filename. The script won’t overwrite a file.</p>
+      <pre><code>python3 -ISB free_export.py --local-sample --save-csv sample.csv</code></pre>
+      <p>Use the CSV only if the command exits with 0 and prints <code>"csvSaved": true</code> and <code>"hosted": false</code>. This doesn’t check or finish a hosted request.</p>
       <p>Want to keep the 200 rows from a hosted retry? Choose whether to save a file before starting the trial. <a href="https://github.com/primitivesystemsdev/examples/blob/main/python/README.md#verify-a-free-hosted-export-from-python">Check the file on Primitive</a>. That separate step sends one synthetic job to shared capacity. Get permission first.</p>
     </section>
     <section class="explain">

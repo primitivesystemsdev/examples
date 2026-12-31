@@ -30,6 +30,7 @@ try {
     ["skills/primitive-period-report/SKILL.md", "./period-skill.md"],
     ["skills/primitive-period-report/orders.mts", "../bring-a-job/orders.mts"],
     ["skills/primitive-period-report/november.json", "../bring-a-job/november.json"],
+    ["CHANGELOG.md", "./CHANGELOG.md"],
   ]);
   for (const path of manifest.files) {
     const guide = guides.get(path);

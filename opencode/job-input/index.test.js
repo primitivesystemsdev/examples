@@ -98,8 +98,9 @@ test("the Git and npm packages ship the same worker runtime and OpenCode plugin"
   assert.ok(worker.keywords.includes("opencode-plugin"));
   // Only the Git package includes the type declaration for the input checker.
   const runtime = manifest.files.filter(file => file !== "examples/check-job-input.d.mts");
-  // The Git package omits the released planner bundle and npm integrations.
+  // Only npm ships the First Worker changelog, released planner and integrations.
   const npmOnly = [
+    "CHANGELOG.md",
     "examples/pi-first-export/index.js",
     "examples/worker-planner/dist/server.mjs",
     "examples/worker-planner/dist/comparison.html",

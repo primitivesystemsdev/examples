@@ -13,6 +13,15 @@ or [look up November](#check-an-interrupted-csv-export) before setting anything 
 - **Want to run it?** [Install First Worker in this project](../first-worker-package/README.md#try-a-local-worker-in-pi).
   It includes all three commands and six skills. Load only one copy of the extension.
 
+[Watch the 24-second invoice walkthrough](https://primitivesystemsdev.github.io/examples/skills/pi-first-worker-0851.mp4).
+In this offline replay, Pi 1.11.0 runs the First Worker 0.85.1 commands
+with scripted prompts and approvals. The demo hides the save notice.
+To follow along with the [npm invoice sample](../first-worker-package/README.md#try-a-local-worker-in-pi),
+select **/first-job** and enter `./invoice.mts#total`. After you approve,
+quit Pi normally. You can [check the save](#check-the-save-after-reopening-pi)
+even if you saw the notice. Expect `report-1` to be pending. After a
+separate worker runs it, the total is `250` cents.
+
 You can also load the extension from a pinned Git commit or from
 [a checkout of this repository](#try-it-in-an-empty-project). The pinned
 commit uses npm `first-worker` 0.54.0. The checkout uses its own
@@ -190,7 +199,7 @@ If it succeeded, [read the CSV](../first-export/README.md).
 If it's pending, let any active worker finish and check again. Once
 you know the worker stopped, finish only November and check it again.
 
-**First Worker 0.84.0, 0.85.0, 0.85.1 or this checkout**
+**First Worker 0.84.0, 0.85.0, 0.85.1, 0.85.2 or this checkout**
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)

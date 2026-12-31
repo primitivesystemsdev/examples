@@ -4,6 +4,8 @@ A customer requests a two-page statement and closes the tab. Someone approves a 
 
 Save the **account and revision** in the link before you submit. In this example, `/statements/AC-00102/r1` still selects the original two pages after `r2` exists. If the customer has since lost access to either site, the download returns `404`.
 
+**App and worker on different hosts?** [Save the request and PDF in PostgreSQL](../shared/README.md) for up to 16 pages. On one host, the local queue below handles up to 50.
+
 ## Try it without a database server
 
 Use a fresh checkout of the [examples repository](https://github.com/primitivesystemsdev/examples) on a private, writable disk. From its root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, run the route tests. These need no installation.

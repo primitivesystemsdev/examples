@@ -1,0 +1,6 @@
+{
+  "name": "approved-statement-demo",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "pg": "8.23.1" }
+}

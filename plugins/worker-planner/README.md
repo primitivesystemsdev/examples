@@ -14,7 +14,7 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.9.0/examples/worker-planner/server.mjs). The [1.9.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.9.0/primitive-worker-planner-1.9.0.mcpb) has SHA-256 `3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-181) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.10.0/examples/worker-planner/server.mjs). The [1.10.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.10.0/primitive-worker-planner-1.10.0.mcpb) has SHA-256 `9c94f95904a8a81a3e8933a8b8b50dc2f0df949a61c98b26fc804e3c25da728d`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-181) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
@@ -30,13 +30,13 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** An upgrade is optional. In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.9.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.10.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-After a new install, check `claude plugin list --json` for **installed** version `1.9.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+After a new install, check `claude plugin list --json` for **installed** version `1.10.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
 
@@ -51,7 +51,7 @@ Call choose_worker_placement once with the facts below. Show path and example.ex
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
 ```
 
-Expect `compare_hosted`. Ask before using the local checks. Write down what a synthetic input should produce, check its shape and inspect the function path. Neither check loads your code. Review the entry and imports, then get separate approval to run the code. The temporary trial leaves no receipt to recover.
+Expect `compare_hosted`. If the app and worker can both write to one private directory on the same machine’s persistent disk, change only `sharedPrivateDisk` to `true`. Expect `local_worker`. Worker Planner 1.10.0 includes the same checklist for both. Ask before using the local checks. Write down what a synthetic input should produce, check its shape and inspect the function path. Neither check loads your code. Review the entry and imports, then get separate approval to run the code. The temporary trial leaves no receipt to recover.
 
 ## Plan a Lambda forecast
 

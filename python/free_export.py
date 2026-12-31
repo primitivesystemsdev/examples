@@ -21,6 +21,7 @@ OFFLINE_NOTE = (
     "Offline by default. Use --check-local to retry a synthetic CSV write in temporary SQLite files. "
     "With permission, --run-free-sample sends one 200-row synthetic job to Primitive, verifies "
     "the download and requests trial deletion. Append --save-csv report.csv to keep the verified CSV. "
+    "--local-sample --save-csv sample.csv saves the same rows offline and is not a hosted check. "
     "Saving needs macOS or Linux, local hard links, a folder that only you can write to and a new .csv "
     "name without a path. Start the name with an ASCII letter or digit and use only ASCII letters, "
     "digits, dots, underscores and hyphens, up to 128 characters."
@@ -369,6 +370,35 @@ def run_local_check():
     }
 
 
+def emit(text):
+    """Write and flush stdout. On failure, discard buffered text so exit does not fail again."""
+    try:
+        if sys.stdout.write(text) != len(text):
+            raise OSError("Incomplete receipt")
+        sys.stdout.flush()
+    except (Exception, KeyboardInterrupt):
+        with contextlib.suppress(Exception), open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        raise
+
+
+def local_sample(name):
+    """Save the sample CSV offline, then print the local proof."""
+    try:
+        problem = destination_problem(name)
+        if problem:
+            warn(problem + " Nothing was sent.")
+            return 1
+        proof = {**run_local_check(), "exercise": "local-sample", "hosted": False, "csvSaved": True}
+        save_csv(name, EXPECTED_CSV)
+        emit(json.dumps(proof) + "\n")
+        return 0
+    except (Exception, KeyboardInterrupt):
+        warn("Local sample incomplete. Nothing was sent. Do not trust a CSV with that name. "
+             "Temporary files may remain.")
+        return 1
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if args == ["--check-local"]:
@@ -378,11 +408,13 @@ def main(argv=None):
         except (Exception, KeyboardInterrupt):
             print("Local check incomplete. Nothing was sent. Temporary files may remain.", file=sys.stderr)
             return 1
-    saving = (len(args) == 3 and args[:2] == ["--run-free-sample", "--save-csv"]
-              and CSV_NAME.fullmatch(args[2]) is not None)
+    saving = (len(args) == 3 and args[0] in ("--run-free-sample", "--local-sample")
+              and args[1] == "--save-csv" and CSV_NAME.fullmatch(args[2]) is not None)
     if args != ["--run-free-sample"] and not saving:
         print(OFFLINE_NOTE)
         return 0 if args in ([], ["-h"], ["--help"]) else 2
+    if args[0] == "--local-sample":
+        return local_sample(args[2])
     try:
         problem = destination_problem(args[2]) if saving else None
         if problem:
@@ -396,15 +428,9 @@ def main(argv=None):
     code = 0
     try:
         # Flush now, so a broken pipe or full disk is reported before the save.
-        text = json.dumps(receipt, indent=2) + "\n"
-        if sys.stdout.write(text) != len(text):
-            raise OSError("Incomplete receipt")
-        sys.stdout.flush()
+        emit(json.dumps(receipt, indent=2) + "\n")
     except (Exception, KeyboardInterrupt) as error:
         code, stopped = 1, isinstance(error, KeyboardInterrupt)
-        # Discard buffered text so Python does not fail again when it flushes at exit.
-        with contextlib.suppress(Exception), open(os.devnull, "wb") as sink:
-            os.dup2(sink.fileno(), sys.stdout.fileno())
         warn("Hosted verification succeeded but the JSON receipt may be missing or incomplete. Do not rerun."
              + (" No CSV was saved." if saving and stopped else ""))
         if stopped:

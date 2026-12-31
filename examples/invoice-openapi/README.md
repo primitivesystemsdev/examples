@@ -24,6 +24,8 @@ calls its Web handler, runs the real worker and reads the saved result. It
 checks the response examples, headers and data shapes without starting a server,
 installing packages or opening an existing queue.
 
+Only have fetch? [Recover the original amounts after losing the 202](#my-client-dropped-the-location-header).
+
 Using Orval? [Generate a typed fetch client](ORVAL.md) and check a lost POST reply without submitting twice.
 [Validate the receipt, confirmation and result with Zod](ORVAL-ZOD.md) before showing either to a customer.
 
@@ -32,6 +34,39 @@ Using Kubb? [Generate a typed client and drop the submit reply](KUBB.md). On res
 Already use TanStack Query and openapi-fetch? [Switch accounts during a status check](TANSTACK.md). Confirm the original request after a timeout and keep a late reply out of the next user’s view.
 
 Calling from Python? [Generate a Python client](../python-invoice-client/README.md) and try a 1,000-item invoice over a private Unix socket.
+
+### My client dropped the Location header
+
+Can you prove which invoice was saved if two drafts have the same total?
+Try [one submission across a restart](fetch-demo.mjs). Use the same Node
+versions as above. No generator, database setup or network is needed.
+
+```sh
+node examples/invoice-openapi/fetch-demo.mjs
+```
+
+The submitter exits without returning the 202. A second process checks the
+amounts in reverse order. The API returns 409. The original order matches.
+After one pickup the client reads three amounts totaling 250 cents.
+
+In an app, save the original ID and ordered amounts together under the
+authenticated account before submitting. If the client exposes a raw
+response, [captureReceipt](client-receipt.mjs) checks its `Location`
+against the body and that ID. If you lost the entire reply or only got the
+body, omit `receipt` and use the same read-only check.
+
+```js
+import { checkInvoice } from "./client-receipt.mjs";
+
+const checked = await checkInvoice({ id, invoice, fetch, receipt });
+```
+
+Use a same-origin session bound to the original account. Discard pending
+reads when it changes. Confirmation checks the exact input even with a
+saved receipt. For `pending`, keep the receipt and wait before checking
+again. For `succeeded`, the helper has also fetched and checked the count
+and total. On error, stop and inspect the original request. Never submit
+again to check its status.
 
 ## Generate a TypeScript client
 

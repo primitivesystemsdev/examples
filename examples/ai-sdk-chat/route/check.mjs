@@ -9,7 +9,7 @@ import { Chat } from "@ai-sdk/react";
 import { approvalTransport } from "../approval.ts";
 import { demoModel, sample } from "../demo.mjs";
 import { inventoryChat, setup } from "../inventory.ts";
-import { createApprovalHandler, workApproved } from "./handler.ts";
+import { createApprovalHandler, loadApprovalPage, workApproved } from "./handler.ts";
 
 const api = "https://example.invalid/chats/warehouse/actions/month-one";
 const scope = { owner: "alice", chat: "warehouse", action: "month-one" };
@@ -24,6 +24,21 @@ function expectStatus(response, status) {
   assert.equal(response.status, status);
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   return response;
+}
+
+const pageUrl = "https://example.invalid/reports/month-one";
+const approvalPath = new URL(api).pathname;
+
+async function pageProps(db, action, request = new Request(pageUrl)) {
+  const headers = new Headers();
+  const seen = [];
+  const props = await loadApprovalPage(db, request, headers, async current => {
+    seen.push(current);
+    return action && { ...action, approvalPath };
+  });
+  assert.deepEqual(seen, request.method === "GET" ? [request] : []);
+  assert.equal(headers.get("Cache-Control"), "private, no-store");
+  return props;
 }
 
 test("close the chat after approval and finish only that owner's action in a new process", async t => {
@@ -67,13 +82,15 @@ test("close the chat after approval and finish only that owner's action in a new
   assert.equal(chat.messages.at(-1).parts[0].state, "approval-responded");
 
   // A reload seeds a new Chat from GET, never from the abandoned client's decision.
-  async function restore(get) {
+  async function restore(get, connection) {
     const receipt = await expectStatus(await get(new Request(api)), 200).json();
     assert.equal(receipt.id, action.messageId);
     assert.deepEqual(receipt.parts[0].input, action.input);
+    const page = await pageProps(connection, action);
+    assert.deepEqual(page, { saved: receipt, api: approvalPath });
     let posts = 0;
     const restored = new Chat({
-      id: receipt.id, messages: [receipt],
+      id: page.saved.id, messages: [page.saved],
       transport: approvalTransport(api, async (url, init) => {
         posts++;
         return get(new Request(url, init));
@@ -86,7 +103,7 @@ test("close the chat after approval and finish only that owner's action in a new
     assert.deepEqual(restored.messages.at(-1), receipt);
     return receipt;
   }
-  const queued = await restore(handle);
+  const queued = await restore(handle, db);
   assert.deepEqual(queued.parts[0].output, { state: "queued" });
   expectStatus(await handle(submitted), 409);
   db.close();
@@ -102,7 +119,7 @@ test("close the chat after approval and finish only that owner's action in a new
   const reopened = new DatabaseSync(file, { readOnly: true });
   t.after(() => reopened.close());
   const get = createApprovalHandler(reopened, authorize);
-  const done = await restore(get);
+  const done = await restore(get, reopened);
   assert.deepEqual(done.parts[0].output, {
     state: "done", trials: 100000, stockouts: 49415, totalShortfall: 1319085,
   });
@@ -110,6 +127,7 @@ test("close the chat after approval and finish only that owner's action in a new
   assert.equal(model.doGenerateCalls.length, 1);
   allowed = false;
   expectStatus(await get(new Request(api)), 404);
+  assert.equal(await pageProps(reopened, null), null);
 });
 
 test("the app controls access and the client can send only one decision", async t => {
@@ -122,12 +140,15 @@ test("the app controls access and the client can send only one decision", async 
   const id = saved.parts[0].approval.id;
   const body = JSON.stringify({ id, approved: false });
   for (const access of [null, { ...action, owner: "bob" }, { ...action, chat: "other" }, { ...action, action: "other" }]) {
+    assert.equal(await pageProps(db, access), null);
     const denied = createApprovalHandler(db, async () => access);
     for (const request of [new Request(api), decision(body)]) {
       assert.equal(await expectStatus(await denied(request), 404).text(), "Not found");
     }
   }
   const handle = createApprovalHandler(db, async () => action);
+  assert.deepEqual(await pageProps(db, action), { saved, api: approvalPath });
+  assert.equal(await pageProps(db, action, decision(body)), null);
   const getOnly = createApprovalHandler(db, async r => r.method === "GET" ? action : null);
   expectStatus(await getOnly(decision(body)), 404);
   const unsupported = await handle(new Request(api, { method: "PUT" }));
@@ -171,6 +192,7 @@ test("the same chat and action cannot substitute a different message or input", 
     ]) {
       replace.run(id, JSON.stringify(parameters), proposal.parts[0].approval.id);
       const before = panel.read();
+      assert.equal(await pageProps(db, action), null);
       for (const response of [await read(), await handle(decision(body))]) {
         assert.equal(await expectStatus(response, 404).text(), "Not found");
       }

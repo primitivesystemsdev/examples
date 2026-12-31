@@ -53,6 +53,35 @@
       "docs": "Use Node 24.20+ on 24.x. For an existing request, run node inventory-chat/demo.mjs read in the original app. For a new request, use ask, inspect the input and choose approve or deny. Use work to finish that approved action. See inventory-chat/README.md for the React panel."
     },
     {
+      "name": "ai-sdk-chat-route",
+      "type": "registry:item",
+      "title": "Recover a saved AI SDK Chat approval after a lost reply",
+      "description": "Optional server route for the matching ai-sdk-chat panel. Recheck access and reopen the saved SQLite request before taking another action. Requires the eight base files and a new inventory-chat/route/ folder.",
+      "files": [
+        {
+          "path": "examples/ai-sdk-chat/route/README.md",
+          "type": "registry:file",
+          "target": "~/inventory-chat/route/README.md"
+        },
+        {
+          "path": "examples/ai-sdk-chat/route/handler.ts",
+          "type": "registry:file",
+          "target": "~/inventory-chat/route/handler.ts"
+        },
+        {
+          "path": "examples/ai-sdk-chat/route/check.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/route/check.mjs"
+        },
+        {
+          "path": "examples/ai-sdk-chat/route/loopback.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/route/loopback.mjs"
+        }
+      ],
+      "docs": "Keep the existing inventory-chat/ folder and database. Add this route only beside the matching ai-sdk-chat base. Run node --test inventory-chat/check.mjs inventory-chat/route/check.mjs for the offline rehearsal. Follow inventory-chat/route/README.md for your app's access checks and GET page. No app route is mounted automatically."
+    },
+    {
       "name": "report-worker",
       "type": "registry:item",
       "title": "Queue a TypeScript report from a Node route",

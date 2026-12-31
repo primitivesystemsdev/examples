@@ -199,7 +199,7 @@ If it succeeded, [read the CSV](../first-export/README.md).
 If it's pending, let any active worker finish and check again. Once
 you know the worker stopped, finish only November and check it again.
 
-**First Worker 0.84.0, 0.85.0, 0.85.1, 0.85.2 or this checkout**
+**First Worker 0.84.0, 0.85.0, 0.85.1, 0.86.0 or this checkout**
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)

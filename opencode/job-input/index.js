@@ -244,7 +244,7 @@ const chooseWorker = {
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
       exampleFor: label([...exampleNames], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. " +
         "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. " +
-        "lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive. typescript_function needs the same facts. " +
+        "lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive. typescript_function returns a checklist for your own TypeScript report. It needs local_worker or compare_hosted, standalone_typescript, small and non_sensitive. " +
         "mui_x_csv (MUI X) and tanstack_table_csv (TanStack Table v8 with Express 5) need local_worker, calculation other and small jobSize. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
@@ -275,11 +275,15 @@ const chooseWorker = {
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
           options.input.data === "non_sensitive")
         result.example = lambdaForecast;
-      if (options.exampleFor === "typescript_function" && result.path === "compare_hosted" &&
+      if (options.exampleFor === "typescript_function" && ["local_worker", "compare_hosted"].includes(result.path) &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
           options.input.data === "non_sensitive") {
-        result.nextCheck = "If a submission is uncertain, check the original request and stop. " +
-          "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
+        result.nextCheck = result.path === "local_worker"
+          ? "If a save is uncertain, make only a read-only check of the original request and stop. " +
+            "For a fresh case, check the input and function path below, then stop before running any code. " +
+            "The app and worker must share a private directory on persistent local disk. Get separate permission before any worker setup."
+          : "If a submission is uncertain, check the original request and stop. " +
+            "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
         result.example = typescriptFunction;
       }
       if (result.path === "local_worker" && options.exampleFor === "fastify_approved" &&

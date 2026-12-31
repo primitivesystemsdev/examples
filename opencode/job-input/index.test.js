@@ -479,13 +479,70 @@ test("review an existing TypeScript function without receiving code, paths or fi
   assert.match(example.run, /--run-trusted --timeout-ms 120000/);
   for (const change of [
     { existingQueueMeetsDeadline: true }, { mayRunInRequest: true }, { mayRunInBrowser: true },
-    { sharedPrivateDisk: true }, { calculation: "other" }, { jobSize: "large" },
+    { calculation: "other" }, { jobSize: "large" },
     { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" },
   ]) {
     const input = { ...facts, ...change };
     assert.equal(await select(input), JSON.stringify(choose(input)));
   }
   assert.deepEqual(JSON.parse((await chooser.execute(facts, call)).content), { ...plain, nextCheck: plainCheck });
+});
+
+test("the TypeScript function check is opt-in for a matching local or hosted worker", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  assert.match(chooser.input.properties.exampleFor.description,
+    /typescript_function returns a checklist for your own TypeScript report\. It needs local_worker or compare_hosted, standalone_typescript, small and non_sensitive/);
+  const reply = async input => (await chooser.execute(input, call)).content;
+  const select = input => reply(Object.freeze({ ...input, exampleFor: "typescript_function" }));
+  const local = { ...facts, sharedPrivateDisk: true };
+  const original = structuredClone(typescriptFunction);
+
+  for (const [input, path, nextCheck] of [
+    [local, "local_worker", "If a save is uncertain, make only a read-only check of the original request and stop. " +
+      "For a fresh case, check the input and function path below, then stop before running any code. " +
+      "The app and worker must share a private directory on persistent local disk. Get separate permission before any worker setup."],
+    [facts, "compare_hosted", "If a submission is uncertain, check the original request and stop. " +
+      "For a fresh case, check the input and function path below before running any code. Stop before choosing a host."],
+  ]) {
+    const decision = choose(input);
+    assert.equal(decision.path, path);
+    const plain = JSON.stringify(decision);
+    assert.equal(await reply(input), plain);
+    const general = await reply({ ...input, includeExample: true });
+
+    // Comparing strings also checks key order.
+    const expected = JSON.stringify({ ...decision, nextCheck, example: original });
+    const content = await select(input);
+    assert.equal(content, expected);
+    const { example } = JSON.parse(content);
+    assert.equal(Object.keys(example)[0], "existingJob");
+    assert.match(example.existingJob, /Stop and skip every step below.*read-only check.*Do not submit again/);
+    const commands = Object.values(example).filter(value => value.startsWith("npx "));
+    assert.deepEqual(commands, [original.checkInput, original.checkFunction, original.run]);
+    assert.deepEqual(commands.map(command => command.includes("--run-trusted")), [false, false, true]);
+
+    // A caller changing its reply must not affect later replies.
+    example.existingJob = "changed";
+    delete example.run;
+    assert.equal(await select(input), expected);
+    assert.equal(await reply(input), plain);
+    assert.equal(await reply({ ...input, includeExample: false }), plain);
+    assert.equal(await reply({ ...input, includeExample: true }), general);
+    assert.doesNotMatch(general, /--try-function|--check-stage-input/);
+  }
+
+  for (const change of [
+    { existingQueueMeetsDeadline: true }, { mayRunInRequest: true }, { mayRunInBrowser: true },
+    { calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" },
+    { data: "sensitive" }, { data: "unknown" },
+  ]) {
+    const input = { ...local, ...change };
+    assert.equal(await select(input), JSON.stringify(choose(input)));
+  }
+  assert.deepEqual(typescriptFunction, original);
 });
 
 test("the Lambda forecast is opt-in and only extends a matching hosted comparison", async (t) => {

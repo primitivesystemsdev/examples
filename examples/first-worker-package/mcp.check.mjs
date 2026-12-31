@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.9.0");
+  equal(hello.serverInfo.version, "1.10.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -182,6 +182,14 @@ try {
   equal(steps.checkFunction, trialCli + " --try-function './src/report.mts#buildReport' < sample.json");
   match(steps.review, /separate explicit approval/);
   equal(steps.run, trialCli + " --try-function './src/report.mts#buildReport' --run-trusted --timeout-ms 120000 < sample.json");
+  const localFacts = { ...forecast, sharedPrivateDisk: true };
+  const localTrial = await callResult(chooser.name, { ...localFacts, exampleFor: "typescript_function" });
+  equal(localTrial.structuredContent.path, "local_worker");
+  match(localTrial.structuredContent.nextCheck, /read-only check.*private directory.*separate permission/);
+  deepEqual(localTrial.structuredContent.example, steps);
+  ok(localTrial.content[0].text.startsWith(steps.existingJob));
+  equal((await call(chooser.name, localFacts)).example, undefined);
+  equal((await call(chooser.name, { ...localFacts, data: "sensitive", exampleFor: "typescript_function" })).example, undefined);
   deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "typescript_function" }), existing);
 
   // The Python examples are instructions only. Never run them.

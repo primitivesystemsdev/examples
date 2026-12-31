@@ -11,6 +11,17 @@ python3 -EBS python/export_timings.py
 
 The sample matches six synthetic payments. It prints one JSON line with
 measured run times and simulated arrival times, all in milliseconds.
+To get a worker count directly, run both steps together.
+
+```sh
+set -o pipefail
+python3 -EBS python/export_timings.py | python3 -EBS examples/dify/plan.py
+```
+
+Read `plan.firstOnTimeSlots` in the output. The result can vary with machine
+load. Exit 1 with a plan means the tested counts all missed a deadline.
+[Compare a recorded wait with the replay](../examples/dify/CLI.md) if your
+app already logs when jobs arrive, start and finish.
 
 ## Try your own calculation
 

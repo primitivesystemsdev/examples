@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "47d9889ee033aaef69d38627491bc24dd8dd6709",
-  tag: "skills-v1.57.0",
-  version: "1.57.0",
+  commit: "d3375a5286f49f19b29100d28a09fa6e4e60cb09",
+  tag: "skills-v1.58.0",
+  version: "1.58.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,24 +16,24 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "9d05d66664b51f5893ad8d8785d641206ecb61de3a45123ca1241b86c6cd1259",
-    withRepoId: "263ebf6b546aacca807649492f3ee90f91c54eb33725f73c55b2c40b36cc6283",
-    pinned: "343a17d30122e907392ff1478f7ed3048657dcdf1b76b1b8d758eb64113fac47" }],
+    withRepoId: "f79e01d8dbb68ad098ccf77b008f0021e13d7e451e6e4cd17b3dfeea4e00ca1f",
+    pinned: "4e896ff2067347957d7e0b0787e7b1e9ea98b7d4724c4d913bd4720df4d47c8f" }],
   ["first-postgres-worker", { ...examplesZip, sha: "31626bd62f69e439535911d370cda448c86b1e72a15acc54244574ff0aadce9d",
-    withRepoId: "6ae71c8a52b523de68509a25c1320d1bbf1687efe4bc74cb089a8344784b736c",
-    pinned: "a75cbda268bf95eb35cd5483288d4ac77a0a4bf055a1315dd1e14c8edec772f2" }],
+    withRepoId: "025a29c61b3eed7cc6b680c3f3d263c56cd70c6f0c49403a30d776c92b5a2744",
+    pinned: "e592cfc4da6fac7944697222232c07f43cd446e54318b1efc8322e4b70fdad90" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "defa3352cbc8cfb712f5f5c716df617aa85ad562000346e22f237778b3e9a5a6",
-    withRepoId: "48f97c5e003cb16d075a224bc95fc6acb68581a982247056c632b0e588e2feb1",
-    pinned: "4f0125878a4f410bd8805a80446034b17b665405d49c164643db97b36d0971a3" }],
+    withRepoId: "8ee48db2df43074afb488c4e8295b4d6be1ac8bdd10716791f2146eec8c993d4",
+    pinned: "7dacb203a266932e1a4f1f472aff1e40edc7f8a3682e850ff08f513443576264" }],
   ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
-    withRepoId: "a5e13c22ba50057c6e180235f6e05ebe8b4718de77b1d3602f029ce6051b34e1",
-    pinned: "40daa3a1192a486636f51ee2d113586571f4bbaa06e1a7c93e0bccf21e174e45" }],
+    withRepoId: "8f5f7103ed804cc41deafe3c890e8724c207b6b672fd01253617aa16e7dfa58a",
+    pinned: "9372582afba0f0f448eca1e75062c427c3629a69b1c07912bd874146115b2f20" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "9e9948abe27d6b2bd4ef64a8d05773bdc2ca0198c2880853336c5d2bf8d79ed5",
-    pinned: "5f4f60391f4c9db9b4324f502041de3b8a5ceec375f17ef2fbb153465e9d9e3c" }],
-  ["approved-job-receipt", { ...examplesZip, sha: "18f82a9c5a01d51cb0b30d2f4d18245637836f7e6271debe63598438077c005b",
-    withRepoId: "81c250a1b45bfc0622588d572a34029fafef8300341839ef41b02e81480839bc",
-    pinned: "97027974f70b80d8bb31d6720a086a9c89a94608b7cb8a22457d48def4d6de2d",
-    acceptance: "fff8fffa1702231fd5d9ffc2dc22c515842e8d30a9cdcf932db87665ba88dfba" }],
+    withRepoId: "d1480bf4ae226ddd5e1c1c66318b01619bfe18bfc763ec78fc17f492651c692b",
+    pinned: "42895ee5f459617e77d5c30b70b0002d2162809d9d0926d8394834f05188ad8f" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "313ea78057af65ef66a05bdb2f7ad6fa97650969f6fab1791b851ab3d29ab98d",
+    withRepoId: "580fb8e61d39193d7813c5afcf12173c630e5afdedd6cc64cf6bfe1db5c2595b",
+    pinned: "8fe1a87dec137ac0d901c9a2a32a8bdbdf9a063f825cf89521e9bce8db4b7dac",
+    acceptance: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {

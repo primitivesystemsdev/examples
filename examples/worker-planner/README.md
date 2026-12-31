@@ -10,6 +10,8 @@ npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0
 
 Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
 
+**Already started a Lambda forecast?** [Read the original report before trying a new worker](#check-a-lambda-forecast-after-a-lost-reply).
+
 **First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source).
 
 **First SvelteKit report?** [Check what happens after the tab closes](#check-a-sveltekit-latency-report).
@@ -517,6 +519,23 @@ For example, ask for a read-only recommendation before setting up a worker.
 > Call only `choose_worker_placement` once with `exampleFor` set to `fastify_approved`. A 90-second build report must outlive a 10-second request and the browser tab. There’s no queue. The app and worker share a private, persistent local disk. The calculation is small, standalone TypeScript on a non-sensitive snapshot. Recommend where it should run and show the recovery step. Stop before setup. Don’t read files or run commands.
 
 Use the actual facts for your app. If the requested steps are absent, follow `nextCheck`. The planner runs nothing. Ask before downloading, saving or starting work.
+
+### Check a Lambda forecast after a lost reply
+
+**Already clicked Start?** In the original app as the same owner, use only `GET /reports/{id}` with the original ID. Keep the ID out of chat. On `409 unknown`, [reconcile the claim](../lambda-forecast/README.md#what-gets-saved). Never repeat the POST to check.
+
+The sample is fast enough to run inline. Suppose a larger forecast outlasts the HTTP API request and must finish after the tab closes. There’s no queue or shared disk. The TypeScript calculation needs only a small, non-sensitive snapshot. Keep access checks and DynamoDB in the app.
+
+Use a [source build](#build-from-source) of this checkout. Planner 1.7.0 and earlier lack this selector. In `tools/list`, check `choose_worker_placement` → `inputSchema.properties.exampleFor.enum`. If `lambda_forecast` is absent, omit `exampleFor` or use the [rehearsal ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/lambda-forecast-f91d82dc) directly. If listed, omit `includeExample`.
+
+```text
+Call choose_worker_placement once. Show path and example.existingJob first. Don't download anything, run commands or change files.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"lambda_forecast"}
+```
+
+Expect `compare_hosted` with instructions in `example`. Other placements omit the Lambda steps. The planner runs nothing.
+
+For a separate trial, ask before downloading, installing or running tests. Verify the ZIP’s SHA-256 against `ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314` before extracting. Follow the root README. The offline tests simulate a lost 202 and recover 379 stockouts in 1,000 years without a second submission. No AWS account, deployment or paid run is involved.
 
 ### Check a SvelteKit latency report
 

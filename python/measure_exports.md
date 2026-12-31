@@ -72,3 +72,54 @@ To compare in Dify, use only the JSON line from either example with the
 [importable workflow](../examples/dify/README.md) or [planner plugin](../examples/dify/worker_planner/README.md).
 
 If the report must survive a restart, [save it before returning 202](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+
+## Measure how long exports wait in your app
+
+One customer might wait 85 seconds for a 90-second report. Timing only
+the calculation hides almost half the customer's wait. To measure both
+pieces, use [observe_exports.py](observe_exports.py) with a small batch of
+synthetic requests on one event loop.
+
+This example runs three exports through one slot. Run it at the checkout
+root with Bash or Zsh. It prints the plan without saving a log.
+
+```sh
+python3 -EBS - <<'PY' | python3 -EBS examples/dify/plan.py --timing-log 100 3
+import asyncio
+from python.observe_exports import ExportWindow
+
+async def main():
+    window = ExportWindow()
+    slot = asyncio.Semaphore(1)
+
+    async def export():
+        job = window.arrive()
+        async with slot:
+            with job:
+                await asyncio.sleep(0.04)
+
+    await asyncio.gather(export(), export(), export())
+    print(window.timing_log(), end="")
+
+asyncio.run(main())
+PY
+```
+
+The third export usually waits about 80 ms before starting. Check
+`observed.maxWaitMs` and `observed.maxTotalMs` against the 100 ms deadline.
+Two slots can usually finish this sample in time. Your measured times
+can change the answer.
+
+In your app call `window.arrive()` **before** waiting for a slot. Keep your
+existing limit and wrap the actual work with `with job:`. For a blocking
+function, see the [thread example](observe_exports.py). Once every attempt
+has finished, pass the timing lines to the [offline planner](../examples/dify/CLI.md).
+Only arrival, start and finish times leave the helper. The first arrival is
+zero. Durations round up to at least one millisecond.
+
+Count each attempt, including failures. A short failure can make capacity
+look better than it is. Check the failure rate separately. Start a fresh
+window after 128 arrivals or an interrupted wait. An unfinished job
+prevents a partial result. For multiple processes or hosts, use
+[recorded timings from a shared clock](../docs/how-many-background-workers.md#start-from-completed-attempt-logs)
+instead. An event loop blocked by CPU work can miss the start of the wait.

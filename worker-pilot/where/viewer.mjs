@@ -62,8 +62,10 @@ const plans = {
   },
   compare_hosted: {
     steps: "Show a comparison that stays on this machine. Use example names and synthetic JSON. Explain how each option keeps the owner and request ID after restart.",
-    recovery: lostReply,
-    proof: "Show how to time both versions. Their outputs must match the same known answer.",
+    recovery: `${lostReply} Do the same for an uncertain approval or submission. Only its original owner should check.`,
+    proof: "Show how to time both versions. Their outputs must match the same known answer. " +
+      "Limit this to one small synthetic input and one local run of each version. Do not download anything for it by default. " +
+      "Flag numbers beyond plus or minus 1 billion, such as millisecond timestamps. They can work locally and fail hosted preparation. Stop after the comparison.",
   },
 };
 
@@ -85,6 +87,8 @@ const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesyst
 
 // Use the same literal example on screen and in the optional agent prompt.
 const entryCommand = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './src/report.mts#buildReport'";
+// This check reads only the fixed sample from stdin.
+const inputCommand = `printf '%s\\n' '{"units":[3,5]}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-stage-input`;
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
@@ -262,7 +266,10 @@ function refresh() {
   const database = path === "database_queue" && !statement;
   const query = database && facts.calculation === "other" && facts.jobSize !== "large";
   let first = nextCheck;
-  if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
+  if (compare) {
+    first = "Unsure if an approval, save or submission went through? Stop and check the original request as its owner. Don’t retry it. " +
+      "For a new calculation, try the input check below, then check the file’s imports.";
+  }
   if (database) {
     const start = query
       ? "For live rows, use your own read-only query on the same primary. Retries can see changes. Keep results within 64 KiB."
@@ -278,6 +285,8 @@ function refresh() {
   element("lambda-sha").textContent = lambda ? lambdaSha : "";
   element("statement-pickup").hidden = !statement;
   element("statement-sha").textContent = statement ? statementSha : "";
+  element("input-check").hidden = !compare;
+  element("input-command").textContent = compare ? inputCommand : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;

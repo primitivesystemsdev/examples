@@ -80,6 +80,14 @@
             <pre id="statement-sha" tabindex="0"></pre>
             <p>Extract into a new private folder and follow <code>statement-pickup/README.md</code>. Setup downloads packages with npm 11. Expect six local checks to pass with PGlite and a simulated SDK. They need no account and submit nothing.</p>
           </details>
+          <details id="input-check" hidden>
+            <summary>First calculation? Check an input before setup</summary>
+            <p>Some inputs work locally but fail when you prepare a hosted job. A top-level timestamp field set to <code>1800000000000</code> fails this check because numbers must be between −1 billion and 1 billion.</p>
+            <p>Start with this synthetic sample in a trusted empty directory. Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.82.0">First Worker 0.82.0</a> and get approval before npm downloads it.</p>
+            <pre id="input-command" tabindex="0"></pre>
+            <p>Expect <code>{"mode":"input-only","ok":true,"inputEnvelope":null}</code>. The check needs no app files, account or queue and uploads nothing. A pass doesn’t run your function, test hosting or approve spending.</p>
+            <p>To try another shape, save fresh synthetic data in <code>sample.json</code>. Run the part after the pipe with <code>&lt; sample.json</code> at the end. Use an ISO date string only if your function accepts it. Leave any saved request alone.</p>
+          </details>
           <details id="entry-check" hidden>
             <summary>Check your TypeScript file without running it</summary>
             <p>Lost a reply? Check the <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/first-worker-package/README.md#did-my-request-save">original local request</a> with the same worker, ID and input. For a hosted attempt, check the terminal receipt below. Never submit again to check.</p>

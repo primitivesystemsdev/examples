@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.8.1");
+  equal(hello.serverInfo.version, "1.9.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -69,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function"]);
   const fixed = await callResult(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -171,6 +171,18 @@ try {
   equal(existing.structuredContent.path, "existing_queue");
   equal(existing.structuredContent.example, undefined);
   deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "lambda_forecast" }), existing);
+
+  const trial = await callResult(chooser.name, { ...forecast, exampleFor: "typescript_function" });
+  const steps = trial.structuredContent.example;
+  equal(trial.structuredContent.path, "compare_hosted");
+  match(steps.existingJob, /only a read-only check/);
+  ok(trial.content[0].text.startsWith(steps.existingJob));
+  const trialCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1";
+  equal(steps.checkInput, trialCli + " --check-stage-input < sample.json");
+  equal(steps.checkFunction, trialCli + " --try-function './src/report.mts#buildReport' < sample.json");
+  match(steps.review, /separate explicit approval/);
+  equal(steps.run, trialCli + " --try-function './src/report.mts#buildReport' --run-trusted --timeout-ms 120000 < sample.json");
+  deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "typescript_function" }), existing);
 
   // The Python examples are instructions only. Never run them.
   const python = [{

@@ -662,7 +662,7 @@ The receipt counts 28 bytes of JSON. The file has 23 bytes, including the final 
 
 ### Return 202 from a Node route
 
-**Can two shops use the same URL?** [Queue the same month for two shops](https://github.com/agentskillexchange/skills/blob/af7d05c25381c0af0a507bc13961497a75e786be/skills/queue-a-node-report-for-two-shops/SKILL.md). Both open `/reports/restock/2026-11`. The server gives each shop a separate key. When only North’s report is ready, North gets 11 units and South still gets 202. [Check the saved requests](#did-souths-request-save) if either shop gets 503. The [Hono example](../examples/hono-forecast/README.md) checks the signed-in user before loading an approved revision.
+**Can two shops use the same URL?** [Queue the same month for two shops](https://github.com/agentskillexchange/skills/blob/dc585f292302ba3083f4299a8f6d2fcacec153ef/skills/queue-a-node-report-for-two-shops/SKILL.md). Both open `/reports/restock/2026-11`. The server gives each shop a separate key. When only North’s report is ready, North gets 11 units and South still gets 202. [Check the saved requests](#did-souths-request-save) if either shop gets 503. The [Hono example](../examples/hono-forecast/README.md) checks the signed-in user before loading an approved revision.
 
 On one machine with persistent disk, import `createJobHandler` from `./first-job/route.mjs`. A worker generated with 0.22.0 or later includes the [handler and types](../examples/first-job.md#let-a-web-request-start-work). If that file is missing, keep the old worker and queue. Try the [forecast walkthrough](../examples/first-worker-package/README.md#return-202-for-your-own-function) in a new folder.
 
@@ -681,7 +681,15 @@ node shops.mjs input south | node first-job/worker.mjs confirm south-2026-11-v1
 
 After a lost reply, `pending` or `succeeded` confirms the save. Don’t POST again. If GET still returns 503 for a completed job, check `selectResult`. For `conflict` or an error, stop and verify the original files and queue. Even a missing ID can mean you opened the wrong copy.
 
-**Try it in a fresh demo.** Follow the two-shop setup through worker generation. Save only North with `node shops.mjs save north`. Expect 202. Reading South now prints `south 503 {"status":"unknown"}` and exits 1. Run both checks above. Expect North `pending` and South `No saved request has this ID.` with exit 1. Only in this trial, where you deliberately skipped South and still have approval, run `node shops.mjs save south` once. Expect 202, then [check each shop](https://github.com/agentskillexchange/skills/blob/af7d05c25381c0af0a507bc13961497a75e786be/skills/queue-a-node-report-for-two-shops/SKILL.md#check-each-shop).
+**Try it in a fresh demo.** Follow the two-shop setup through worker generation. Save only North with `node shops.mjs save north`. Expect 202. Reading South now prints `south 503 {"status":"unknown"}` and exits 1. Run both checks above. Expect North `pending` and South `No saved request has this ID.` with exit 1. Only in this trial, where you deliberately skipped South and still have approval, run `node shops.mjs save south` once. Expect 202, then [check each shop](https://github.com/agentskillexchange/skills/blob/dc585f292302ba3083f4299a8f6d2fcacec153ef/skills/queue-a-node-report-for-two-shops/SKILL.md#check-each-shop).
+
+A successful `read` can still mean pending. After pickup, check both totals in the original folder.
+
+```sh
+node shops.mjs verify north && node shops.mjs verify south
+```
+
+This read-only check exits zero only when North has 11 units and South has 4. If your copy of `shops.mjs` predates `verify`, keep it and the original queue. Use `read` for each shop and check both 200 responses and totals yourself.
 
 ### What if the app loads the module but Node can't?
 

@@ -63,6 +63,8 @@ node demo.mjs confirm
 
 Only run the worker if confirmation returns `pending`. If it’s already `succeeded`, read the result with `node demo.mjs status`. On `missing`, `conflict` or a connection error, stop and check the database and original request.
 
+Still `pending` after a worker stopped? [Check its lease without claiming it](#check-a-pending-report-without-claiming-it).
+
 Choose one worker for this queue. For orders that can still change, run the single query below. For the same demo with fixed data, you can substitute [the closed-month worker](#when-the-report-takes-more-than-five-minutes).
 
 ```sh
@@ -115,6 +117,40 @@ try {
 The initial five-minute lease renews after two minutes and again two minutes after each reply. Each claim has **30 minutes total**, including the final save. Leave room for database delays. Index the page query for your data and bound the number of payments per order. Paging limits the order count per read. It doesn't limit the size of one order.
 
 If a renewal fails, the worker signals the calculation to stop. Check `key.signal.throwIfAborted()` between reads in your own report. An active query can still finish. Synchronous work can block the timer. PostgreSQL checks the current claim and its expiry before accepting the result. On `lost` or a database error, check the original request with `confirm` before deciding what to do next. Use one worker mode per queue.
+
+## Check a pending report without claiming it
+
+`pending` covers waiting, running and abandoned work. A restarted worker waits for the old claim on this job to expire. Connect to the original primary with a role that already has read access. A replica can lag. The variables below select the demo request. Use only an owner and ID you’re authorized to check.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -v owner=demo-alice -v id=november <<'SQL'
+WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS checked_at)
+SELECT CASE
+    WHEN status <> 'pending' THEN status
+    WHEN lease_until IS NULL THEN 'eligible'
+    WHEN lease_until > checked_at THEN 'leased'
+    WHEN attempts = 3 THEN 'exhausted'
+    ELSE 'expired'
+  END AS state,
+  attempts,
+  CASE WHEN lease_until > checked_at
+    THEN ceil(extract(epoch FROM lease_until - checked_at))::integer
+  END AS seconds_left
+FROM primitive_reports.jobs CROSS JOIN clock
+WHERE owner = :'owner' AND id = :'id';
+SQL
+```
+
+- `eligible` has no lease. `expired` means claim one or two ran out. A worker pass can start another attempt for either.
+- `leased` has a live claim, even if its process died.
+- `exhausted` means claim three ran out. A pass can mark it `failed` without calculating.
+- `succeeded` and `failed` are terminal. Stop checking.
+
+`seconds_left` rounds up and isn’t a completion estimate. The closed-month lease can renew, so it may rise, within 30 minutes per claim.
+
+No row means no match in this database. Check the connection, owner and ID. A connection or permission error leaves the state unknown. Don’t resubmit after either outcome.
+
+`node demo.mjs work` can claim the oldest available job, which could be a different one. Run it only when all queued work is approved.
 
 ## Return 202 from your app
 

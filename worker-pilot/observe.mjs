@@ -1,4 +1,5 @@
 // Times one busy window in one process, in memory, as "arrivalMs,runMs" lines for --size.
+// timingLog() also keeps start times, as NDJSON for --size with --timing-log.
 // Keep the window in one process and count each attempt separately.
 // Arrival order matters: call arrive() when each request arrives, before it waits for a worker.
 
@@ -8,10 +9,11 @@ const MAX_MS = 86_400_000;
 const NS_PER_MS = 1_000_000n;
 
 export function createWindow(now = process.hrtime.bigint) {
-  const rows = []; // [arrivalMs, runMs] in arrival order. runMs is null until the task settles.
+  // [arrivalMs, runMs, startMs] in arrival order. runMs is null until the task settles.
+  const rows = [];
   let firstNs = null;
   let lastNs = null;
-  let problem = null; // The first timing failure. It is permanent and makes csv() refuse.
+  let problem = null; // The first timing failure. It is permanent and makes both outputs refuse.
 
   const fail = (reason) => { problem ??= reason; };
 
@@ -25,7 +27,7 @@ export function createWindow(now = process.hrtime.bigint) {
     }
     if (typeof ns !== 'bigint') {
       fail('the clock did not return a bigint');
-      return 0n; // Never reported, because csv() now refuses.
+      return 0n; // Never reported, because both outputs now refuse.
     }
     if (lastNs !== null && ns < lastNs) fail('the clock went backward');
     lastNs = ns;
@@ -55,20 +57,38 @@ export function createWindow(now = process.hrtime.bigint) {
           const runMs = Math.max(1, Number((elapsedNs + NS_PER_MS - 1n) / NS_PER_MS)); // Rounds up.
           if (runMs > MAX_MS) fail(`a run took more than ${MAX_MS} ms`);
           row[1] = runMs;
+          row[2] = Number((startedNs - firstNs) / NS_PER_MS); // Rounds down.
         }
       },
     };
   }
 
   // Refuse partial data. Every arrival must have run and settled.
-  function csv() {
+  function settledRows() {
     if (problem) throw new Error(`timings refused: ${problem}`);
     if (rows.length === 0) throw new Error('timings refused: no arrivals');
     if (rows.some(([, runMs]) => runMs === null)) {
       throw new Error('timings refused: an arrival is unfinished');
     }
-    return rows.map(([arrivalMs, runMs]) => `${arrivalMs},${runMs}\n`).join('');
+    return rows;
   }
 
-  return { arrive, csv };
+  function csv() {
+    return settledRows().map(([arrivalMs, runMs]) => `${arrivalMs},${runMs}\n`).join('');
+  }
+
+  // Arrivals and starts round down, so a wait can be off by just under 1 ms either way.
+  // Finish is start plus the csv() run time, so back-to-back jobs can appear to overlap by 1 ms.
+  function timingLog() {
+    return settledRows().map(([arrivedAtMs, runMs, startedAtMs]) => {
+      const finishedAtMs = startedAtMs + runMs;
+      // Finish is the largest of the three, so this covers them all.
+      if (!Number.isSafeInteger(finishedAtMs)) {
+        throw new Error('timings refused: a finish time is not a safe integer');
+      }
+      return JSON.stringify({ arrivedAtMs, startedAtMs, finishedAtMs }) + '\n';
+    }).join('');
+  }
+
+  return { arrive, csv, timingLog };
 }

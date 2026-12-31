@@ -15,7 +15,8 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES = ("first-node-csv-worker", "first-fastapi-worker", "first-django-worker",
-          "approved-job-receipt", "first-pydantic-ai-worker", "first-postgres-worker")
+          "approved-job-receipt", "first-pydantic-ai-worker", "first-postgres-worker",
+          "first-typescript-worker")
 SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
 
 
@@ -72,7 +73,7 @@ def build(destination, *, site=False):
     write_index(output, entries)
 
     if site:
-        # Resolve from the project index to the same six immutable archives.
+        # Resolve from the project index to the same seven immutable archives.
         root = destination / catalog_dir
         root.mkdir(parents=True, exist_ok=False)
         prefix = "../../skills/.well-known/agent-skills/"

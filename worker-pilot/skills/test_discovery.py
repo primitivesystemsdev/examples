@@ -23,10 +23,11 @@ class CatalogTest(unittest.TestCase):
         project = self.site / INDEX
         picker = self.site / "skills" / INDEX
         self.assertEqual(list(project.parent.iterdir()), [project])
-        self.assertEqual(len(list(picker.parent.glob("*.zip"))), 6)
+        self.assertEqual(len(list(picker.parent.glob("*.zip"))), 7)
         root = json.loads(project.read_bytes())
         child = json.loads(picker.read_bytes())
-        self.assertEqual(len(root["skills"]), 6)
+        self.assertEqual(len(root["skills"]), 7)
+        self.assertIn("first-typescript-worker", [skill["name"] for skill in root["skills"]])
         base = "https://example.org/examples/"
         for a, b in zip(root["skills"], child["skills"], strict=True):
             entry = a.pop("url")

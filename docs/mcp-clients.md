@@ -74,7 +74,7 @@ Start in a trusted project where [Tuff](https://tuffcli.dev/primitives/mcp-serve
 tuff mcp search worker-planner --json
 ```
 
-Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) with `installable: true`. Tuff 0.21.1 resolves the latest registry entry when you add it. Check the version before continuing. Its `npx -y` command can download and run code without prompting. For the earlier [offline launch after a preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor), skip the commands below.
+Look for [`io.github.primitivesystemsdev/worker-planner`](https://registry.modelcontextprotocol.io/?q=worker-planner) with `installable: true`. Tuff 0.21.1 resolves the latest registry entry when you add it. Find that version in the table below before you add it. `npx -y` can download and run code without prompting. For the earlier [offline launch after a preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor), skip the commands below.
 
 Close Cursor and run these commands from the project root.
 
@@ -87,6 +87,7 @@ Expect `worker-planner` with status `ok`. This checks local files only. Tuff upd
 
 | Registry | Cursor command | Planner |
 | --- | --- | --- |
+| 1.8.1 | `npx -y @primitivesystemsdev/first-worker@0.81.2 --mcp` | 1.8.1 |
 | 1.5.0 | `npx -y @primitivesystemsdev/first-worker@0.75.0 --mcp` | 1.5.0 |
 | 1.4.0 | `npx -y @primitivesystemsdev/first-worker@0.72.0 --mcp` | 1.4.0 |
 | 1.3.2 | `npx -y @primitivesystemsdev/first-worker@0.66.0 --mcp` | 1.3.1 |

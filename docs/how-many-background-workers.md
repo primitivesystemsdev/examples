@@ -19,6 +19,8 @@ To compare these workers inside a chat, [run the local MCP App](../examples/work
 
 **Two reports in Hermes?** [Compare a 90-second report with a 45-second one](../examples/hermes/report_slots/README.md). With a 100-second deadline, one worker can finish both on time if the second request arrives at least 35 seconds later. The command uses the numbers you supply. [Time the pair together](#how-long-do-two-real-runs-take) to see whether the estimate holds.
 
+**Have a Python export?** [Measure two CSVs and a total](../python/measure_exports.md) with the standard library. Change the functions to see whether a second worker helps. [Use the same timings in Dify](../examples/dify/README.md).
+
 ## Follow report F
 
 A slot runs one export at a time. Reports start in arrival order, with ties in input order.

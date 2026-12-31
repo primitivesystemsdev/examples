@@ -11,9 +11,16 @@ the same private disk. A disposable serverless filesystem cannot keep this queue
 ## Try one statement
 
 Lose the reply to a POST, then get the original PDF without sending another.
-In a fresh examples checkout with npm 11 and Bash or Zsh, review the
-[walkthrough](try.mjs) and [renderer](../jobs/statements.ts). From the repository
-root, download the locked runtime dependencies and run it.
+If you already requested a real statement, check the same account and
+revision with GET. This demo always starts a new local job.
+
+[Download `statement-local.zip` and `SHA256SUMS`](https://github.com/primitivesystemsdev/examples/releases/tag/statement-local-ccc7c658)
+into a new private folder. Run `shasum -a 256 -c SHA256SUMS` on macOS or
+`sha256sum -c SHA256SUMS` on Linux. Stop on a mismatch. Extract the ZIP
+and start in `statement-local/`. A fresh examples checkout works too.
+
+With npm 11 and Bash or Zsh, review the [walkthrough](try.mjs) and
+[renderer](../jobs/statements.ts). Download the locked dependencies and run it.
 
 ```sh
 (cd examples/statement-pdf &&

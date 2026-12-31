@@ -20,8 +20,10 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 ## Choose where to start
 
 **Does the PDF have to match what the customer approved?** Keep that revision
-when rows change. [Try the route and a 50-page statement](https://github.com/primitivesystemsdev/examples/releases/tag/statement-button-cfba2bea)
-locally, or [add the React button](../examples/statement-pdf/next/DOWNLOAD.md)
+when rows change. With [the local SQLite demo](https://github.com/primitivesystemsdev/examples/releases/tag/statement-local-ccc7c658),
+lose the POST reply, find the same job and open its 50-page PDF.
+For a hosted worker, [try the PostgreSQL route and download button](https://github.com/primitivesystemsdev/examples/releases/tag/statement-button-cfba2bea)
+with a simulated job, or [add just the React button](../examples/statement-pdf/next/DOWNLOAD.md)
 if the app already has the GET route.
 
 **Does a slow Server Action import a helper?** [Time just the calculation](#time-the-calculation-in-your-app) before choosing a queue. If the calculation is fast, measure the query and the rest of the request.

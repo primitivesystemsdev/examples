@@ -86,13 +86,19 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys()].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys(), "CHANGELOG.md"].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
 assert(pkg.keywords.includes("pi-package"));
+assert(pkg.keywords.includes("pi-extension"));
+assert(pkg.keywords.includes("pi-skill"));
 // An explicit Pi manifest replaces conventional discovery. Keep the six guides visible.
-assert.deepEqual(pkg.pi, { extensions: ["./" + piExtension], skills: ["./skills"] });
+// This pins the video URL offline. Check the live file before release.
+assert.deepEqual(pkg.pi, {
+  extensions: ["./" + piExtension], skills: ["./skills"],
+  video: "https://primitivesystemsdev.github.io/examples/skills/pi-first-worker-0851.mp4",
+});
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
 assert.deepEqual(pkg.exports, {
   "./fastify": { types: "./" + fastify + ".d.mts", default: "./" + fastify + ".mjs" },
@@ -131,6 +137,7 @@ try {
   const expected = new Map([
     ["package.json", new URL("./manifest.json", import.meta.url)],
     ["README.md", new URL("./README.md", import.meta.url)],
+    ["CHANGELOG.md", new URL("./CHANGELOG.md", import.meta.url)],
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
     [comparisonGuide, new URL("./compare-forecast-skill.md", import.meta.url)],
@@ -152,6 +159,8 @@ try {
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
   const installedRoot = join(dir, "node_modules", pkg.name);
+  assert(readFileSync(join(installedRoot, "CHANGELOG.md"), "utf8").includes(`\n## [${pkg.version}]\n`),
+    "Missing changelog heading for " + pkg.version);
   run(process.execPath, join(import.meta.dirname, "mcp.check.mjs"), join(installedRoot, cli));
   // Every non-MCP command below must work without loading the server.
   writeFileSync(join(installedRoot, "examples/worker-planner/dist/server.mjs"), "process.exit(98);\n");

@@ -1,12 +1,12 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.85.1",
+  "version": "0.85.2",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
-  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --ignore-scripts @primitivesystemsdev/first-worker@0.85.1 --where --demo lambda",
+  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --ignore-scripts @primitivesystemsdev/first-worker@0.85.2 --where --demo lambda",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "pi-package", "mcp", "sveltekit", "nuxt", "fastify"],
+  "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "pi-package", "pi-extension", "pi-skill", "mcp", "sveltekit", "nuxt", "fastify"],
   "type": "module",
-  "pi": { "extensions": ["./examples/pi-first-export/index.js"], "skills": ["./skills"] },
+  "pi": { "extensions": ["./examples/pi-first-export/index.js"], "skills": ["./skills"], "video": "https://primitivesystemsdev.github.io/examples/skills/pi-first-worker-0851.mp4" },
   "exports": {
     "./server": "./opencode/job-input/index.js",
     "./fastify": {
@@ -129,6 +129,7 @@
     "examples/postgres-worker/route.md",
     "examples/postgres-worker/route.mjs",
     "examples/postgres-worker/route.test.mjs",
-    "examples/postgres-worker/schema.sql"
+    "examples/postgres-worker/schema.sql",
+    "CHANGELOG.md"
   ]
 }

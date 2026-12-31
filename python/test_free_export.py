@@ -394,6 +394,7 @@ class FreeExportTest(unittest.TestCase):
 @unittest.skipUnless(sys.platform in ("darwin", "linux"), "CSV saving requires macOS or Linux")
 class SaveCsvTest(unittest.TestCase):
     flags = ["--run-free-sample", "--save-csv"]
+    local = ["--local-sample", "--save-csv"]
     target = "report.csv"
 
     def setUp(self):
@@ -522,6 +523,95 @@ class SaveCsvTest(unittest.TestCase):
                     self.assertEqual(Path(self.target).read_bytes(), CSV)
                     Path(self.target).unlink()
                 self.assertFalse(os.listdir())
+
+    def test_local_sample_saves_exact_bytes_without_network(self):
+        with mock.patch("socket.socket") as network, mock.patch("http.client.HTTPSConnection") as connection, \
+                mock.patch.object(fe, "run_free_sample_with_csv") as hosted:
+            code, text, message, events = self.invoke(self.local + ["sample.csv"])
+        for route in (network, connection, hosted):
+            route.assert_not_called()
+        self.assertEqual((code, message, events, text.count("\n")), (0, "", [], 1))
+        self.assertEqual(json.loads(text), {
+            "exercise": "local-sample", "hosted": False, "csvSaved": True, "rows": 200, "bytes": 1593,
+            "sha256": DIGEST, "sameIdWrites": 1, "changedIdWrites": 2})
+        self.assertEqual(os.listdir(), ["sample.csv"])
+        self.assertEqual(Path("sample.csv").read_bytes(), CSV)
+        self.assertEqual(os.stat("sample.csv").st_mode & 0o777, 0o600)
+
+    def test_local_sample_validates_before_work(self):
+        Path("taken.csv").write_bytes(b"keep")
+        os.symlink("absent", "dangling.csv")
+        usage = [["--local-sample"], self.local, [*self.local, "new.csv", "x"],
+                 ["--local-sample", *self.flags, "new.csv"], ["--check-local", *self.local, "new.csv"],
+                 *[self.local + [name] for name in ("", "bad", ".a.csv", "a/b.csv", "../a.csv", "a.csv\n")]]
+        taken = [self.local + [name] for name in ("taken.csv", "dangling.csv")]
+        for args in usage + taken:
+            with self.subTest(args=args), mock.patch.object(fe, "run_local_check") as proof, \
+                    mock.patch.object(fe, "save_csv") as save:
+                code, text, message, events = self.invoke(args)
+                expected = ((1, "", "The CSV name is already in use. Nothing was sent.\n") if args in taken
+                            else (2, fe.OFFLINE_NOTE + "\n", ""))
+                self.assertEqual((code, text, message, events), (*expected, []))
+                proof.assert_not_called()
+                save.assert_not_called()
+        self.assertCountEqual(os.listdir(), ["taken.csv", "dangling.csv"])
+        self.assertEqual(Path("taken.csv").read_bytes(), b"keep")
+
+    def fail_local(self, **options):
+        code, text, message, events = self.invoke(self.local + ["private.csv"], **options)
+        self.assertEqual((code, events), (1, []))
+        self.assertEqual(message, "Local sample incomplete. Nothing was sent. Do not trust a CSV with that name. "
+                                  "Temporary files may remain.\n")
+        return text
+
+    def test_local_sample_failures_are_safe(self):
+        for step in ("run_local_check", "save_csv"):
+            for error in (OSError, KeyboardInterrupt):
+                with self.subTest(step=step, error=error), \
+                        mock.patch.object(fe, step, side_effect=error(SECRET + "private.csv")):
+                    self.assertEqual(self.fail_local(), "")
+                    self.assertEqual(os.listdir(), [])
+
+        path, real_check = Path("private.csv"), fe.run_local_check
+
+        def collide():
+            path.write_bytes(b"keep")
+            return real_check()
+
+        with mock.patch.object(fe, "run_local_check", collide):
+            self.assertEqual(self.fail_local(), "")
+        self.assertEqual((os.listdir(), path.read_bytes()), (["private.csv"], b"keep"))
+
+    def test_local_sample_interrupted_during_save(self):
+        # The temporary file exists but the destination does not.
+        with mock.patch.object(fe.os, "fsync", side_effect=OSError(SECRET)) as sync:
+            self.assertEqual(self.fail_local(), "")
+        sync.assert_called_once()
+        self.assertEqual(os.listdir(), [])
+
+        # The link succeeded just before interruption. Keep the file but claim no success.
+        link = os.link
+
+        def interrupted(source, destination):
+            link(source, destination)
+            raise KeyboardInterrupt()
+
+        with mock.patch.object(fe.os, "link", interrupted):
+            self.assertEqual(self.fail_local(), "")
+        self.assertEqual(os.listdir(), ["private.csv"])
+        self.assertEqual(Path("private.csv").read_bytes(), CSV)
+
+    def test_local_sample_reports_lost_output(self):
+        broken = mock.Mock(side_effect=BrokenPipeError(SECRET))
+        interrupted = mock.Mock(side_effect=KeyboardInterrupt())
+        for options in ({"on_flush": broken}, {"on_flush": interrupted}, {"short": True}):
+            with self.subTest(options=options):
+                self.fail_local(**options)
+                self.assertEqual(os.listdir(), ["private.csv"])
+                self.assertEqual(Path("private.csv").read_bytes(), CSV)
+                Path("private.csv").unlink()
+        broken.assert_called_once_with()
+        interrupted.assert_called_once_with()
 
 
 if __name__ == "__main__":

@@ -496,7 +496,7 @@ before setting a deadline.
 
 You sent the export. SQLite committed it. Then the caller lost the reply. What happens if it tries again with a different request ID?
 
-Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/3d7627448bf1404311268eee2ac41b4eb0420df3/python/free_export.py) needs no package install or account.
+Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/2f55be92328aaab5bf4c33df2e23cea1f2d2b480/python/free_export.py) needs no package install or account.
 
 **Without a checkout**, [download the script from the retry demo](https://primitivesystemsdev.github.io/examples/retry/#python) and check its SHA-256 there. Or use Bash or Zsh on macOS or Linux with curl and shasum. This downloads the same file to a new folder and checks it. Stop on any error.
 
@@ -504,9 +504,9 @@ Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesys
 trial_dir=$(mktemp -d) &&
 cd "$trial_dir" &&
 curl -qfsS --max-time 30 --max-filesize 20000 \
-  'https://raw.githubusercontent.com/primitivesystemsdev/examples/3d7627448bf1404311268eee2ac41b4eb0420df3/python/free_export.py' \
+  'https://raw.githubusercontent.com/primitivesystemsdev/examples/2f55be92328aaab5bf4c33df2e23cea1f2d2b480/python/free_export.py' \
   -o free_export.py &&
-printf '%s  free_export.py\n' a79ff7f0edebc26381e50f65bd35eda6c65efb013ebd3c070e452737a8fa0cbf | shasum -a 256 -c - &&
+printf '%s  free_export.py\n' b64c5504008b5e1d5a8aaaa504634aec2f6a71102255a964480283f8c0ee5b3e | shasum -a 256 -c - &&
 pwd
 ```
 
@@ -532,6 +532,22 @@ Each case starts with its own empty database. The script saves a 200-row CSV, ig
 Both cases use the same 1,593-byte file. The output says `"exercise": "local-retry"`. The unique request ID protects writes to this table. Sending an email or writing to another service needs its own protection.
 
 To see how the same CSV fares when a real worker exits after writing it, [review the hosted sample](#verify-a-free-hosted-export-from-python). You can stop here if you only wanted to check the retry.
+
+### Save the 200 rows offline
+
+**Trial full or HTTP 429?** Stop submitting jobs. You can still make the same CSV locally. It won’t tell you if a hosted request finished.
+
+Use Python 3.11+ with SQLite on macOS or Linux. Choose a private folder on a local disk that supports hard links. Keep the sample separate from any hosted download. Use a new filename each time.
+
+From the folder with the [checked download](#compare-two-csv-retries-with-python), run
+
+```sh
+python3 -ISB free_export.py --local-sample --save-csv sample.csv
+```
+
+With a checkout, use `python3 -ISB python/free_export.py --local-sample --save-csv sample.csv` from the repository root instead.
+
+Look for exit code 0, `"csvSaved": true` and `"hosted": false`. Expect 200 synthetic rows and 1,593 bytes. The script won’t overwrite a file. You can also [download the same rows in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample).
 
 ## Verify a free hosted export from Python
 

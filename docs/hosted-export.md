@@ -2,7 +2,7 @@
 
 The worker saves an export and crashes before it can acknowledge the request. Did the retry write a second copy?
 
-**Need your own CSV?** The free trial runs a fixed example. [Check your report locally](#check-your-report-without-a-hosted-job) without starting a trial.
+**Have your own CSV?** The free trial runs a fixed example. [Try up to 20 of your totals offline](#try-your-own-totals-offline) or [check your own report function](#check-your-report-without-a-hosted-job) without starting a trial.
 
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
@@ -328,6 +328,95 @@ run_totals_worker --compare-job review < sample.json
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This [comparison](../examples/bring-a-job/README.md) checks one input locally. It uploads nothing and starts no trial.
 
+## Try your own totals offline
+
+The 200-row checker accepts only the fixed sample. For a separate local job,
+take **1–20 approved rows** from your own export. Keep the full dataset in
+your app. This example adds invoice amounts in cents. Use a sum this small
+to check the handoff, then keep it inline in a real app.
+
+**Already tried saving `totals-1`?** Reopen the original folder on the
+same disk and skip to `confirm` below. Never repeat setup to recover a reply.
+
+Start in an empty private folder on persistent disk with Bash or Zsh,
+Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Stop on any error.
+If npm needs the package, remove `--offline` only with download permission,
+before bringing in any rows. No command here contacts Primitive.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.80.0 --init --example
+```
+
+Skip the printed `demo-1` steps. Review `invoice-worker/report.mts` and
+`invoice-worker/first-job/job.json`. Leave `sample.json` untouched.
+Beside `invoice-worker/`, save a new `mini.csv` like this. Use unique
+positive numeric IDs and whole nonnegative cents, up to nine digits each.
+Use plain unquoted fields with no padding.
+
+```csv
+id,total
+7,50
+12,90
+16,90
+```
+
+Convert once. Only the amounts in row order go into `amounts.json` and the
+worker. `confirm` checks those bytes and the job definition. It cannot
+verify IDs or establish that your original export was complete.
+
+```sh
+node --input-type=module <<'JS'
+import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+const file = lstatSync("mini.csv");
+if (!file.isFile() || file.size > 1024) throw Error("Use a small regular file.");
+const lines = readFileSync("mini.csv", "utf8").split(/\r?\n/);
+if (lines.at(-1) === "") lines.pop();
+if (lines.shift() !== "id,total" || !lines.length || lines.length > 20)
+  throw Error("Expected id,total and 1–20 rows.");
+const seen = new Set();
+const amounts = lines.map(line => {
+  const row = /^([1-9][0-9]{0,8}),(0|[1-9][0-9]{0,8})$/.exec(line);
+  if (!row || seen.has(row[1])) throw Error("Check the format and unique IDs.");
+  seen.add(row[1]);
+  return Number(row[2]);
+});
+writeFileSync("amounts.json", JSON.stringify(amounts) + "\n", { flag: "wx", mode: 0o600 });
+JS
+```
+
+Preview without saving. Check the count and total against the selected rows.
+The example gives `{"count":3,"total":230}`.
+
+```sh
+node invoice-worker/first-job/worker.mjs preview --input-file amounts.json
+```
+
+With approval to save that request locally, run once.
+
+```sh
+node invoice-worker/first-job/worker.mjs request totals-1 --input-file amounts.json
+```
+
+Keep this folder and the exact `amounts.json`. After any lost local reply, check
+the original request from here without saving again.
+
+```sh
+node invoice-worker/first-job/worker.mjs confirm totals-1 --input-file amounts.json
+```
+
+Stop on `conflict` even at exit 0, or any unknown status. For `pending` with
+no active worker, finish only this request.
+
+```sh
+node invoice-worker/first-job/worker.mjs work-checked totals-1 --input-file amounts.json
+```
+
+For `succeeded`, read the saved result and compare it with the preview.
+
+```sh
+node invoice-worker/first-job/worker.mjs result-checked totals-1 --input-file amounts.json
+```
+
 ## Check your report without a hosted job
 
 Already saved a request? Check the original [November export](../examples/first-export/README.md#lost-a-reply)
@@ -380,6 +469,8 @@ A 429 can mean a request limit or shared capacity. A trial can have runs remaini
 Stop submitting jobs. With a usable trial token, the client requests deletion. If that request succeeds, it checks for revocation. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
 
 Need the 200 rows to finish your calculation? Open the [local export](https://primitivesystemsdev.github.io/examples/retry/#sample), select **Use synthetic totals**, then **Download local CSV**. The page builds `sample-200.csv` on your device. Keep it separate from any hosted download. Matching rows can’t confirm a hosted write.
+
+Using Python? [Save the same 200 rows offline](../python/README.md#save-the-200-rows-offline) with the checked script and SQLite. No checkout required.
 
 If you came from npm, [run the 200-row export offline](#export-200-rows-offline). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
 

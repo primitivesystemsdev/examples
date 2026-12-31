@@ -123,6 +123,10 @@ test("the Python download has the exact source bytes and digest", () => {
   assert.equal(html.split(`<code class="hash">${digest}</code>`).length, 2);
   assert.match(html, /\/blob\/[0-9a-f]{40}\/python\/free_export\.py"/);
   assert.ok(html.includes("<code>python3 -ISB free_export.py --check-local</code>"));
+  assert.match(html, /macOS or Linux[^<]*hard links/);
+  assert.ok(html.includes("<code>python3 -ISB free_export.py --local-sample --save-csv sample.csv</code>"));
+  assert.ok(html.includes('<code>"csvSaved": true</code>'));
+  assert.ok(html.includes('<code>"hosted": false</code>'));
   assert.doesNotMatch(html, /PYTHON_(BASE64|SHA256)|--run-free-sample/);
 });
 

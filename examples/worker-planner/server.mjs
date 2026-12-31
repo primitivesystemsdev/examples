@@ -7,7 +7,7 @@ import {
 import { choose, describePlacement } from "./placement.mjs";
 import { describe, plan } from "./plan.mjs";
 import {
-  describeExample, fastapiCsv, fastifyReport, lambdaForecast, nextReport, niceguiInvoice, placementExamples, savedBills, svelteReports,
+  describeExample, fastapiCsv, fastifyReport, lambdaForecast, nextReport, niceguiInvoice, placementExamples, savedBills, svelteReports, typescriptFunction,
 } from "./placement-example.mjs";
 import { placementInput, placementResult } from "./placement-schema.mjs";
 import { sizingInput, sizingResult } from "./schemas.mjs";
@@ -17,7 +17,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.8.1" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.9.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -46,7 +46,7 @@ serveStdio(() => {
       "If a save may have succeeded, stop and check the original request in the app. Do not send IDs or payloads. " +
       "Ask about missing facts. Use unknown for uncertain size or sensitivity. " +
       "Runs locally. It starts no jobs and sends no data. " +
-      "Only on request, set exampleFor for monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report, a SvelteKit latency report, a FastAPI CSV export, a NiceGUI invoice match or an AWS Lambda stock forecast. Use includeExample for a general example. " +
+      "Only on request, set exampleFor for monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report, a SvelteKit latency report, a FastAPI CSV export, a NiceGUI invoice match, an AWS Lambda stock forecast or a first check of an existing standalone TypeScript report function. Use includeExample for a general example. " +
       "Never send both. Any action requires separate approval.",
     inputSchema: placementInput,
     outputSchema: placementResult,
@@ -84,12 +84,16 @@ serveStdio(() => {
       result.svelteReport = svelteReports[result.path];
     } else if (exampleFor === "lambda_forecast" && result.path === "compare_hosted" && smallStandalone) {
       result.example = lambdaForecast;
+    } else if (exampleFor === "typescript_function" && result.path === "compare_hosted" && smallStandalone) {
+      result.nextCheck = "If a submission is uncertain, check the original request and stop. " +
+        "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
+      result.example = typescriptFunction;
     } else if (includeExample && placementExamples[result.path]) {
       result.example = placementExamples[result.path];
     }
     const example = result.nextReport ?? result.fastifyReport ?? result.svelteReport ?? result.example;
     let text = describePlacement(result);
-    if (example === lambdaForecast) {
+    if (example === lambdaForecast || example === typescriptFunction) {
       // People checking an existing report should see the read path before setup.
       const { existingJob, ...steps } = example;
       text = [existingJob, "", text, "", describeExample(steps)].join("\n");

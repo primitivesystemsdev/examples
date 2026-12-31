@@ -290,7 +290,19 @@ The local comparison can match a `null` result or a top-level file reference (a 
 
 In Bash or Zsh from your app root, use the original worker (for example, `first-job-v2/worker.mjs`), ID, synthetic input and `stage` directory. If needed, set `stage` to the folder containing `comparison.json`. That file doesn't record the ID.
 
-**Using the [npm invoice](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host)?** Stay in `invoice-worker/`, keep the original `stage` and change `local_id=sample-1` to `local_id=demo-1` below.
+**Use the ID from the command that staged the job.** For example, `--stage-job report-1 measure` used `report-1`. Set `local_id` in the block below to match.
+
+| Where you started | Directory | `local_id` in the example |
+| --- | --- | --- |
+| [Your own function with npm](../first-worker-package/README.md#create-the-worker) | Your app root | `report-1` |
+| [Source checkout](#try-it-locally) | Your app root | `sample-1` |
+| [npm invoice](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) | `invoice-worker/` | `demo-1` |
+| [npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) | `forecast-worker/` | `demo-1` |
+| [HTTP forecast](#compare-a-forecast-saved-through-http) | `forecast-worker/` | `route-demo-1` |
+
+**Not sure which request you saved?** Check the original queue first. For the npm example, run `node first-job/worker.mjs confirm report-1 < sample.json`. Substitute your own ID and input. If you used `--name v2`, use `first-job-v2/worker.mjs` here and below.
+
+Read the status. Only continue with `succeeded` for the ID you staged. A different input can return `conflict` with exit code zero. On `conflict`, `pending` or an error, stop and check the worker directory, ID and input against your original command. Keep the stage. Don't submit a new request.
 
 ```sh
 (
@@ -320,7 +332,9 @@ Use the folder you compared. The npm CLI invoice and forecast both use `demo-1`.
 
 - **Invoice** — Stay in `invoice-worker/` with `stage` still pointing at `$scratch/review`. If you reopened the terminal, set `stage` to that exact directory. A `review/` inside `invoice-worker/` can belong to a different job.
 - **Forecast** — From `forecast-worker/`, set `stage="$PWD/review"` if you compared the default copy. For [the HTTP example](#compare-a-forecast-saved-through-http), change `local_id` below to `route-demo-1`. The [restart example](../../worker-pilot/where/README.md#no-shared-disk-in-production) uses that same ID with a 120-second limit.
-- **Your own report** — From the app root, set `stage` to the compared directory and edit the worker, ID and input below.
+- **Your own report** — From the app root, use the directory you compared for `stage`. Change `local_id=demo-1` below to `local_id=report-1` for the npm example or `local_id=sample-1` for the source checkout. For another ID, use the one you staged. If you used `--name v2`, set `worker=first-job-v2/worker.mjs`.
+
+If you see `No saved request has this ID`, stop and [confirm the original request](#check-the-input-and-result). Keep the same queue, ID, input and stage.
 
 ```sh
 (

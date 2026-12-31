@@ -10,7 +10,7 @@ function privateReply(reply) {
 const empty = (status) => privateReply(new Response(null, { status }));
 
 // Mount at /statements/:account/:revision. Keep the exact path after a lost POST.
-// Pass statementResponse from ../local.mts after creating the private worker.
+// Supply the local worker client or a response function bound to the PostgreSQL queue.
 export function postgresStatementRoute({ client, readSession, canSubmit, origin, statementResponse }) {
   return async function handle(request) {
     try {
@@ -38,7 +38,7 @@ export function postgresStatementRoute({ client, readSession, canSubmit, origin,
         const now = await readSession(request);
         if (now?.sessionId !== sessionId || now.viewerId !== viewerId || now.accountId !== account) return null;
         return load();
-      }));
+      }, { account, revision }));
     } catch {
       return empty(503);
     }

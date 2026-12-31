@@ -1449,6 +1449,8 @@ If keeping the app responsive is enough, a thread may solve the problem. If you 
 
 **Already sent a request or lost the reply?** Skip setup and submission. Keep the original worker, database and account. For a query, [confirm the same ID and input](../examples/postgres-report/README.md#check-the-request). For the monthly orders sample, [confirm the ID and month](../examples/postgres-worker/route.md).
 
+**Must a PDF still match an approved statement?** Save the account, revision and ordered pages before returning `202`. [Try an app and worker that share only PostgreSQL](../examples/statement-pdf/shared/README.md) or [use a private disk on one host](../examples/statement-pdf/postgres/README.md). Check the original link after a correction. Revoking access to one page should block the whole file.
+
 **New slow query on a shared PostgreSQL primary?** [Try the overdue bills worker without a query file](#preview-a-live-query) or [run your query in a separate process](../examples/postgres-report/README.md#use-your-own-tables).
 
 **Trying the sample orders?** If the app and worker can reach the same database, [create a month-end report with npm](../examples/first-worker-package/README.md#start-a-postgresql-worker). The two route tests run before you install the driver. Then [try the report in a disposable database](../examples/postgres-worker/README.md). Stop the app before running the worker. Look for two exceptions in November’s five orders.

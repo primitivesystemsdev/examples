@@ -114,8 +114,8 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.7.0";
-const pluginSha = "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8";
+const plannerVersion = "1.8.0";
+const pluginSha = "1e925e621553356ba001aefc6516507d483f1a46cdb396367b6e352829e07e3e";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -189,7 +189,8 @@ assert.deepEqual(JSON.parse(billsPrompt[0]), {
   data: "non_sensitive", exampleFor: "postgres_bills",
 });
 assert.ok(plannerGuide.includes("](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14)"));
-for (const [exampleFor, sharedPrivateDisk, jobSize, data] of [
+for (const [exampleFor, sharedPrivateDisk, jobSize, data, calculation = "other"] of [
+  ["lambda_forecast", false, "small", "non_sensitive", "standalone_typescript"],
   ["fastapi_csv", false, "large", "sensitive"],
   ["nicegui_invoice", true, "small", "non_sensitive"],
 ]) {
@@ -198,7 +199,7 @@ for (const [exampleFor, sharedPrivateDisk, jobSize, data] of [
   assert.equal(prompts.length, 1, exampleFor);
   assert.deepEqual(JSON.parse(prompts[0]), {
     mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
-    sharedPrivateDisk, calculation: "other", jobSize, data, exampleFor,
+    sharedPrivateDisk, calculation, jobSize, data, exampleFor,
   });
 }
 const filename = bundle.identifier.split("/").at(-1);
@@ -215,9 +216,9 @@ for (const setup of [plannerSetup, await readFile(new URL("docs/jetbrains-worker
   assert.ok(setup.includes(`${bundle.fileSha256}  ${filename}`));
   assert.ok(setup.includes(`${publishedHelperSha}  connect.mjs`));
 }
-// Keep the tagged plugin and registry download instructions independently verifiable.
+// Keep the previous download and the current registry instructions independently verifiable.
 for (const [version, archive, helper] of [
-  [plannerVersion, pluginSha, "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d"],
+  ["1.7.0", "d01d6487aaf8f7f4f753f24f76040ec1bc7e78382810c65f00c448a462a055e8", "5d3576c95f0cdffdc671cfcebaf232f6c7a67557a40ed89aa22d1c76b64f456d"],
   [registry.version, registry.packages[1].fileSha256, "ed9cdaf0d1e61fed6c746dfb882bc2b0c9fc0e60bd38b1f1d4bb118c2d1c3831"],
 ]) {
   const title = `## Connect Worker Planner ${version}`;
@@ -231,6 +232,12 @@ for (const [version, archive, helper] of [
     `${archive}  primitive-worker-planner-${version}.mcpb`,
   ]) assert.ok(setup.includes(pin), `${title} is missing ${pin}`);
 }
+const manualAnchor = "#connect-worker-planner-" + registry.version.replaceAll(".", "");
+const pythonSetup = plannerSetup.split("\n## Try a Python worker from source\n")[1].split("\n## ")[0];
+assert.ok(pythonSetup.includes(`[Worker Planner ${registry.version} bundle](${manualAnchor})`));
+assert.ok(pythonSetup.includes(`[First Worker ${registry.packages[0].version} over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm)`));
+const emacsSetup = await readFile(new URL("docs/worker-in-emacs.md", repo), "utf8");
+assert.ok(emacsSetup.includes(`Worker Planner ${registry.version}](../examples/worker-planner/README.md${manualAnchor})`));
 const publishPlanner = await readFile(new URL(".github/workflows/publish-worker-planner.yml", repo), "utf8");
 assert.ok(publishPlanner.includes(`.version == "${registry.version}"`));
 assert.ok(publishPlanner.includes(`${hash("sha256", registryBytes)}  server.json`));

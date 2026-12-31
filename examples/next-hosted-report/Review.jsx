@@ -1,7 +1,7 @@
 // Call inside a private Server Component. Keep the records and callbacks on the server.
-import { recoverReview } from "./report.mjs";
+import { recoverReview, reviewFromHandoff } from "./report.mjs";
 
-export async function reviewTerms({ owner, id, authorize, loadSample, query, approval }) {
+export async function reviewTerms({ owner, id, authorize, loadSample, loadHandoff, query, approval }) {
   const stop = (
     <p role="alert">
       Review unavailable. Do not approve. Check access and the original records.
@@ -13,7 +13,12 @@ export async function reviewTerms({ owner, id, authorize, loadSample, query, app
     if (typeof owner !== "string" || !owner.trim() || typeof id !== "string" || !id ||
         await authorize(id) !== owner) return stop;
     // Recover the exact prepared row for this owner and ID. Never relabel a supplied review.
-    review = await recoverReview(query, { ...await loadSample(), owner, id });
+    if (loadHandoff !== undefined) {
+      if (loadSample !== undefined || approval !== undefined) return stop;
+      review = await reviewFromHandoff(query, { ...await loadHandoff(), owner, id });
+    } else {
+      review = await recoverReview(query, { ...await loadSample(), owner, id });
+    }
     if (await authorize(id) !== owner) return stop;
   } catch {
     return stop;

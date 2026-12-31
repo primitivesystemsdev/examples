@@ -29,7 +29,7 @@ npm install --prefix examples/bring-a-job --workspaces=false --ignore-scripts --
 node examples/next-hosted-report/report.test.mjs --rehearse
 ```
 
-Expect nine passing tests in the ZIP and eleven in the checkout. The checkout also [checks a CSV download](#download-an-inline-csv) and [checks a simulated charge without the staging files](#check-the-saved-app-record). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
+Expect nine passing tests in the ZIP and twelve in the checkout. The checkout also [reads a prepared review without a shared disk](#review-without-a-shared-disk), [checks a CSV download](#download-an-inline-csv) and [checks a simulated charge without the staging files](#check-the-saved-app-record). Both run a real [latency report](../own-function/src/report.ts) on [20 sample requests](../own-function/sample.json) and compare it locally. The receipt lives in temporary SQLite storage. Sessions and SDK responses are simulated. No Next.js server, PostgreSQL, account or paid run is involved.
 
 **The browser missed the reply.** Two approval attempts send one run to the local stub. The app saved an `accepted` receipt. New actions check `report-1` for the same owner without the approval replies. Look for `pending`, then `matched`, and the original answer.
 
@@ -69,7 +69,7 @@ Use the checkout for this step. The rehearsal ZIP only covers SQLite. Try two ap
 )
 ```
 
-Expect twelve passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
+Expect thirteen passing tests. Both approvals reach the claim together. A separate connection sees the committed claim before submission, and a fresh read-only pool recovers the answer. The same simulated charge check runs over a read-only connection. Remove only the disposable `primitive_next_report_demo` database you created when finished.
 
 ## Prepare your report once
 
@@ -199,11 +199,12 @@ A prepared row can still have an approval in progress.
 
 In a private staging copy of your app, put [Review.jsx](Review.jsx) beside
 [report.mjs](report.mjs). Call the helper from an existing protected, uncached
-Server Component on the Node.js runtime. It reads the original row and files.
+Server Component on the Node.js runtime. It checks the original row against the operator’s records.
 It never submits, requests a fresh price or shows the input or answer.
 
-Use the recovery shell's original owner, request ID, file paths, workspace and
-project. Supply them only from trusted server configuration. Use a SELECT-only
+[No shared disk?](#review-without-a-shared-disk) Replace the file loader below.
+Use the operator’s original owner, request ID, workspace and project.
+Supply them only from trusted server configuration. Use a SELECT-only
 pool on the primary. Adapt the imports and implement `authorizeReview(id)` first.
 On each call, check the current signed-in test operator, membership and permission
 to review that request. Return the stable owner ID only if no approval was
@@ -234,12 +235,43 @@ export default async function OperatorReview() {
 }
 ```
 
-Set `REVIEW_ID` to `local_id`, `REVIEW_RECORDS` to the absolute `records`
+Set `REVIEW_ID` to `local_id`. For the file loader, set `REVIEW_RECORDS` to the absolute `records`
 directory and `REVIEW_INPUT` to the absolute `input_file` path. Keep the files
 outside the served tree. Keep the view out of client components and logs.
 Remove it on sign-out or account change. If recovery or authorization fails,
 stop. The [terminal command](#recover-a-review-before-approval) remains available
 to an authorized operator without a web view.
+
+#### Review without a shared disk
+
+Keep the input and answer on the operator’s machine and in the prepared row.
+On the app server, set `TEST_OWNER_ID`, `REVIEW_ID`, `JOBS_WORKSPACE_ID` and
+`JOBS_PROJECT_ID` for that request. Pin `TEST_REVIEW_SHA256` from the operator’s
+separately retained preparation output. Never take it from the row or browser.
+
+After checking for secrets, put only the original `comparison.json`,
+`preview.json` and `deployed.json` from the private records folder in the
+three server-only settings below, each as JSON text. Keep the session checks.
+Remove the file imports, paths and `parseSavedAnswer`. Replace `loadSample`
+with this property inside `reviewTerms`.
+
+```js
+loadHandoff() {
+  return {
+    workspaceId: process.env.JOBS_WORKSPACE_ID, projectId: process.env.JOBS_PROJECT_ID,
+    reviewSha256: process.env.TEST_REVIEW_SHA256,
+    comparison: JSON.parse(process.env.REVIEW_COMPARISON),
+    preview: JSON.parse(process.env.REVIEW_PREVIEW),
+    deployed: JSON.parse(process.env.REVIEW_DEPLOYED),
+  };
+},
+```
+
+This view reads the stored input and answer and checks the same deployment
+and exact prepared receipt. It needs no Primitive key and grants no approval.
+It refuses the optional spend panel, a second loader or a changed review.
+If the preparation digest is missing, [recover it on the operator’s machine](#recover-a-review-before-approval)
+only if nobody tried to approve. Otherwise check the original request.
 
 ## Wire the two actions
 
@@ -276,7 +308,7 @@ Never delete a claim to retry. This example tests one known input. It doesn’t 
 
 ### Optional spend button for the test operator
 
-The review above stays read-only by default. For a request nobody has tried to approve, copy [Approval.jsx](Approval.jsx) and [Trial.jsx](Trial.jsx) beside `app/actions.js`. In the protected `OperatorReview` component, import `Approval` and both actions.
+Use this only with the original file-based review. For a request nobody has tried to approve, copy [Approval.jsx](Approval.jsx) and [Trial.jsx](Trial.jsx) beside `app/actions.js`. In the protected `OperatorReview` component, import `Approval` and both actions.
 
 ```jsx
 import Approval from "@/app/Approval.jsx";

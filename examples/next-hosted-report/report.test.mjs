@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { checkOriginal, checkRecorded, parseSavedAnswer, prepareReport, recoverReview, reportActions } from "./report.mjs";
+import { checkOriginal, checkRecorded, parseSavedAnswer, prepareReport, recoverReview, reportActions, reviewFromHandoff } from "./report.mjs";
 
 const socket = process.env.NEXT_REPORT_TEST_SOCKET;
 const rehearse = process.argv[2] === "--rehearse";
@@ -501,6 +501,42 @@ test("a review lost before approval is read back, then refused after approval", 
   assert.deepEqual(receipt(), accepted);
   assert.deepEqual(state.calls, []);
   assert.ok(sql.length === 3 && sql.every(text => text.startsWith("SELECT ")));
+});
+
+test("a read-only server without staging files needs the operator's original handoff", async t => {
+  const { query, receipt, state } = fixture(t);
+  const review = await prepareReport(query, sample);
+  const { comparison, preview, deployed } = sample;
+  const handoff = { owner, id, workspaceId, projectId, comparison, preview, deployed, reviewSha256: review.reviewSha256 };
+  const saved = receipt(), reads = [];
+  const read = (change, row) => reviewFromHandoff((sql, args) => {
+    reads.push(sql);
+    const result = query(sql, args);
+    if (row) Object.assign(result.rows[0], row);
+    return result;
+  }, { ...handoff, ...change });
+  assert.deepEqual(await read(), review);
+  assert.equal(reads.length, 1);
+  // A different preparation can have identical files, input, owner and ID.
+  const other = sqlite(t);
+  await prepareReport(other.query, sample);
+  await assert.rejects(read({}, { receipt: JSON.stringify(other.receipt()) }), refused);
+  for (const change of [
+    { owner: "other" }, { id: "other" }, { projectId: "prj_" + "7".repeat(32) },
+    { workspaceId: "ws_" + "7".repeat(32) }, { reviewSha256: undefined }, { reviewSha256: "0".repeat(64) },
+    { comparison: { ...comparison, sourceSha256: digest } }, { preview: { ...preview, files: [] } },
+    { deployed: { ...deployed, status: "inactive" } },
+  ]) await assert.rejects(read(change), refused);
+  assert.deepEqual(receipt(), saved);
+  for (const change of [
+    { original: originalBytes.toString() }, { original: Buffer.concat([originalBytes, Buffer.from("\n")]) },
+    { answer: JSON.stringify(sample.savedResult) + " " }, { answer: "{private" },
+    { receipt: JSON.stringify({ ...saved, status: "unknown" }) },
+    { receipt: JSON.stringify({ ...saved, status: "accepted" }) },
+  ]) await assert.rejects(read({}, change), refused);
+  assert.deepEqual(await read(), review);
+  assert.ok(reads.every(sql => sql.startsWith("SELECT ")));
+  assert.deepEqual(state.calls, []);
 });
 
 test("changed arguments, changed records and an unknown submission return no review", async t => {

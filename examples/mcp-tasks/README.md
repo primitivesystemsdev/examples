@@ -21,7 +21,8 @@ hosted run is involved. This example builds its own server. The public
 [documentation MCP](../../docs/mcp.md) remains read-only.
 
 If your client only supports ordinary tool calls,
-[use the local worker](#run-without-the-tasks-extension).
+[use the local worker](#run-without-the-tasks-extension) or
+[call it from TypeScript](#call-it-from-typescript).
 
 If your app already saved the job, [expose just its status to a coding
 assistant](invoice/README.md). That ordinary MCP tool can check one invoice
@@ -168,6 +169,46 @@ approved the request. If `first-job/client.mjs` lacks the checked helpers,
 Use one trusted operator and one private disk. This sample has no login.
 Closing the client leaves the request in SQLite. Only the separate worker
 runs the simulation.
+
+### Call it from TypeScript
+
+Use this when your MCP client supports ordinary tools and needs the result
+after reconnecting. If you already tried to save the report, go to the
+original `examples/mcp-tasks` directory and run the [reader](stock-client.ts).
+
+```sh
+node stock-client.ts
+```
+
+This only reads. It stops unless `read_stock_report` is the server's only tool.
+It prints the pending receipt or the checked report as JSON.
+
+For a **new queue**, use a private checkout on one machine. From
+`examples/mcp-tasks` with Node 24.24+ on 24.x and npm 11, try
+`npm ci --ignore-scripts` and `node --test stock-client.test.ts`.
+The [test](stock-client.test.ts) discards a reply and reads the report from
+a fresh process using a temporary queue.
+
+Review [the calculation](risk.ts). Only run this block once, if you approve
+the synthetic 320-unit simulation.
+
+```sh
+node ../first-worker.mjs --init --from './risk.ts#runRisk' &&
+  node stock-client.ts request
+```
+
+If the reply goes missing, check with `node stock-client.ts`. Stop on any
+error or unexpected ID. For a pending `stock-320`, close the first client,
+run the worker yourself and read again.
+
+```sh
+node first-job/worker.mjs work-next --id stock-320 &&
+  node stock-client.ts
+```
+
+Expect 26,805 shortages in 100,000 simulated months. Progress notifications
+only last for the call. The ID, input and report stay in SQLite, so another
+process can check them after the client exits.
 
 ### Resume a report from Python
 

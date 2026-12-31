@@ -26,6 +26,8 @@ Check pricing first. These services stay up even when the queue is empty.
 - [Railway](RAILWAY.md) runs a second service.
 - [Render](RENDER.md) needs a PostgreSQL endpoint whose certificate Node can verify. The internal Render Postgres URL won't work with this example.
 
+Already have a Next.js standalone build? [Run the app and worker from one image](SAME-IMAGE.md).
+
 ## Check it offline
 
 From this examples checkout, use Node 24.24+ on 24.x or 26.15.1+ on 26.x.

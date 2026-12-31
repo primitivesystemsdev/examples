@@ -2,9 +2,11 @@
 
 Six reports arrive in ten seconds. Each is due 60 seconds after the request. With two workers, the last report takes 62 seconds including its wait. A third worker gets every report in on time. A fourth makes no difference to the slowest result.
 
+Have a log with arrival, start and finish times? [Replay it locally with Python](CLI.md) and compare the observed wait with the estimate.
+
 ## Try it in Dify
 
-1. Review [plan-workers.yml](workflows/plan-workers.yml) and download the raw file. It contains the calculation. The three nodes take input, run Python and return the result. No plugin, model, API key or external request is needed for this workflow.
+1. Review [plan-workers.yml](workflows/plan-workers.yml) and [download the raw file](https://raw.githubusercontent.com/primitivesystemsdev/examples/f59b282d005b58afa67a73714960697d5b918018/examples/dify/workflows/plan-workers.yml). It contains the calculation. The three nodes take input, run Python and return the result. No plugin, model, API key or external request is needed for this workflow.
 2. In your private Dify workspace, import the file as a workflow. Check that the graph has just those three nodes. Use the sample below for **Queue timings (JSON)** and run it.
 3. Look for `decision` equal to `fits` and `minimum_workers` equal to `3`. Reduce `maxWorkers` to 2 and try again.
 

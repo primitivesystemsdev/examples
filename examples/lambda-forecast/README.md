@@ -4,7 +4,7 @@ A shop forecasts how many years out of 1,000 will have a stockout. The customer 
 
 This example is for an existing AWS HTTP API with a JWT authorizer, a DynamoDB table for report approvals and no worker yet. [API Gateway allows 30 seconds for the HTTP integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html). Measure the calculation first. The 1,000-year example is fast enough to return directly. Try the worker route if a larger calculation can exceed the request budget.
 
-**Already clicked Start?** Find the ID in the signed-in app. Use only `GET /reports/{id}` for that ID. A timeout can hide a successful write. A new copy of the example can’t find a record from an existing app.
+**Already clicked Start?** Find the ID in the signed-in app. Use only `GET /reports/{id}` for that ID. A timeout can hide a successful write. A new copy of the example can’t find a record from an existing app. [Check it from your app](#read-the-forecast-from-your-app).
 
 ## Try it without AWS
 
@@ -39,6 +39,51 @@ Stop if the hash differs. Extract into a new private folder and follow the READM
 ```
 
 [The test](handler.test.mjs) drops the app’s `202` and starts a fresh Node process to read the result. The shop gets **379 stockouts in 1,000 years**. A different account gets `404`. The read sends zero submissions.
+
+## Read the forecast from your app
+
+Use [the small app client](app/client.mjs) from this checkout. It isn’t in the original ZIP and has no dependencies. Save this as `report-actions.mjs` in the repository root. For another app, copy `client.mjs` into it and change the import path.
+
+```js
+import { recoverAttemptedReport, startApprovedReport } from "./examples/lambda-forecast/app/client.mjs";
+
+// Only a Start click on a new, approved report. Never run this on load.
+export async function onStartClick(reportId, signedInFetch, claimStart) {
+  if (await claimStart(reportId) !== true) return { state: "unknown" };
+  return startApprovedReport(reportId, signedInFetch);
+}
+
+// Reload, Check result and any earlier attempt.
+export function onCheck(reportId, signedInFetch) {
+  return recoverAttemptedReport(reportId, signedInFetch);
+}
+```
+
+After the app records the attempt, Start sends one empty POST and may check the same ID once with GET. Check sends one GET and never a POST. If Start timed out or the tab closed, sign in as the same owner, get the original ID from the app and use only `onCheck`.
+
+Your app supplies two functions.
+
+- **`claimStart(reportId)`** returns `true` only after your app durably records the first attempt. For example, set an attempt time on the approved report only if it belongs to the signed-in owner and the time is still empty. This is separate from Lambda’s receipt. Disable Start before calling it. If the write fails, throws or loses a race with another tab, stop and use `onCheck`.
+- **`signedInFetch(path, options)`** sends the request and returns the Fetch `Response`.
+  - **Owner.** Bind it to one API base URL and one signed-in account. Check the account before sending and before returning the reply. Reject if it changed. Check again before displaying the result, as the user can switch accounts while the body loads. The handler takes the owner from the verified JWT, so send no owner header. Start needs both `reports:start` and `reports:read` because it may check the result.
+  - **HTTP.** Pass every option through and add only the authorization needed. Send no query or body. Disable retries, including a resend after a token refresh. If your app server relays the call, preserve the status, body, `Content-Type` and `Cache-Control`. Keep the Primitive keys in Lambda.
+  - **Timeout.** Pass `options.signal` to `fetch` so an aborted request can’t be sent late. The client allows 30 seconds per request including its body. The two calls after the app records the attempt can take up to 60 seconds in total.
+
+| State | What the app should do |
+| --- | --- |
+| `ready` | Show `result.stockouts` out of `result.years`. No other state has a result. |
+| `pending` or `accepted` | Keep the ID and let the owner check later. |
+| `forbidden` | Check the sign-in and scopes, then use `onCheck`. |
+| `missing` | Check the signed-in owner and approval. Another owner’s report also looks missing. |
+| `unknown` or any other state | Keep the ID and [reconcile the original run](#what-gets-saved). |
+
+No state authorizes a second start. A timeout can hide a submitted run, and a refused start can leave a saved claim. Lost, late or unrecognized replies never count as success. If Start received `accepted` but its GET failed, it still returns `accepted`.
+
+To [test the client](app/client.test.mjs) with fake replies, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and run this from the repository root. It needs no install, network or account.
+
+```sh
+node --test examples/lambda-forecast/app/client.test.mjs
+```
 
 ## What gets saved
 

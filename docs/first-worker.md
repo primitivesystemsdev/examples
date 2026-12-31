@@ -1136,7 +1136,8 @@ If your host has only temporary disk, [test the approval and status routes offli
 
 For a Next.js 16 App Router project with sign-in and PostgreSQL, [preview the 18 files shadcn would add](https://github.com/primitivesystemsdev/typescript-sdk/blob/c22b05664f05a2ffd958d964f638c59f6b566eea/examples/forecast/next.md#add-the-example). The owner can review the price, approve once and reopen the same forecast by ID.
 
-- For a team using shadcn MCP, [compare seven examples](shadcn.md#search-github-without-changing-the-project) or [preview a PostgreSQL worker](shadcn.md#search-before-installing). The direct installs below work without adding a registry.
+- If you approved a stock forecast in AI SDK Chat, [check the saved decision](shadcn.md#recover-an-ai-sdk-chat-decision) before setting up another worker.
+- For a team using shadcn MCP, [compare the eight items](shadcn.md#search-github-without-changing-the-project) or [preview a PostgreSQL worker](shadcn.md#search-before-installing). The direct installs below work without adding a registry.
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download. If your app already has a reports endpoint, [bind the next calculation to a separate path](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first).
 - For a CSV export and a 100,000-row retry check, follow the steps below.
 
@@ -1239,6 +1240,8 @@ If the export finished but Nx still says `pending`, check whether the status tar
 
 ## Keep a worker you can edit
 
+**Node without npm?** If you already requested November in the ZIP project, start at step 2 of `FIRST-WORKER.md` in the original folder. For a new export on macOS or Linux, [download the ZIP and SHA256SUMS](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [check the ZIP before extracting it](https://github.com/primitivesystemsdev/node-background-worker/blob/first-worker-v1.0.0/devcontainer-download/README.md#check-and-open-the-project). From `first-worker/`, follow the five terminal steps in `FIRST-WORKER.md`. Once you verify 100,000 rows, skip the npm setup and [return the saved CSV from Node](#return-a-saved-csv-from-node).
+
 Queue two reports, close the terminal and finish November while October stays pending. Start in a private app directory with no `first-export` entry. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
@@ -1328,7 +1331,9 @@ A private, single-user app on the same machine can return the CSV straight from 
 
 In the original `first-export/`, run `node worker.mjs status november` with your ID. Stop on error or if the ID or month differs. Keep the worker and database in place. Skip setup and submission.
 
-Start in the parent of `first-export/`. With permission, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to the unused path `first-export/app.mjs`. In Bash or Zsh, test the approved ID and month without printing the CSV or opening a port.
+Start in the parent of `first-export/`. The `first-worker-v1.0.0.zip` project already includes the exact helper. Keep it in place. If the path is unused, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to `first-export/app.mjs` with permission. Stop if a different file is there.
+
+In Bash or Zsh, test the approved ID and month without printing the CSV or opening a port.
 
 ```sh
 node --input-type=module -e '

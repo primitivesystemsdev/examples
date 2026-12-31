@@ -1,10 +1,12 @@
 # Should I use FastAPI BackgroundTasks or a separate worker?
 
-**Already sent the request?** Check the original status URL as the same user. For the Python batch below, [check the saved receipt](first_worker/README.md#check-a-saved-batch). A missing reply is a reason to check before submitting again.
+**Already sent the request?** Check the original status URL as the same user. For a terminal batch, run `python3 -EBS -m first_worker receipt` in its original folder and [match the revision](first_worker/README.md#check-a-saved-batch). Never prepare or approve again to check.
 
-For small tasks that can be lost on restart, use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/). If the work needs to survive a restart, save the request before replying and let a separate process pick it up.
+Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) if losing the work on restart is acceptable. Otherwise save the request before replying and let a separate worker pick it up.
 
-**Try a Python worker without a server.** [Run one timesheet batch from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. No account or package install required. After you approve the sample and run the worker, check the same revision in a new terminal. Expect 75 minutes, 13,500 cents and one duplicate. Then [try a function that uses your own packages](first_worker/README.md#try-an-existing-function-with-its-python-packages).
+**Have a pure Python function?** [Save a Python file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. The test recovers 150 minutes after the source changes. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
+
+**First worker?** [Run a timesheet from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. Expect 75 minutes, 13,500 cents and one duplicate. No install or account needed. Or [edit one function](first_worker/README.md#run-your-own-function).
 
 - **One server with a persistent disk.** Save requests and results in SQLite. If you already have sign-in, [add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). You can also [download one customer's invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv).
 - **An ephemeral server with existing Postgres.** Local files can disappear, so save requests and results in Postgres. Run a separate worker against the same database. [Try it with a FastAPI CSV](postgres_reports/readings/README.md) of one day's readings. Each download checks access again.
@@ -42,8 +44,6 @@ Using Starlette-Admin? [Match one approved payment](starlette_admin_reports/READ
 Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.md#keep-a-duckdb-report-current) and withhold the old answer when the inputs change. No clone or account needed.
 
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).
-
-Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). Check its receipt after FastAPI restarts.
 
 Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
 

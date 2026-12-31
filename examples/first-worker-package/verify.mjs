@@ -183,7 +183,7 @@ try {
     import { resolve } from "node:path";
     import { pathToFileURL } from "node:url";
     import plugin from "@primitivesystemsdev/first-worker/server";
-    import { lambdaForecast } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
+    import { lambdaForecast, typescriptFunction } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
     assert(!existsSync("node_modules/@opencode"));
     assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/server"),
       pathToFileURL(resolve("node_modules/@primitivesystemsdev/first-worker/opencode/job-input/index.js")).href);
@@ -269,6 +269,12 @@ try {
     assert.equal(existing.path, "existing_queue");
     assert.equal(existing.example, undefined);
     assert.deepEqual(await plan({ ...queue, exampleFor: "lambda_forecast" }), existing);
+    assert(chooser.input.properties.exampleFor.enum.includes("typescript_function"));
+    const trial = await plan({ ...forecast, exampleFor: "typescript_function" });
+    assert.equal(trial.path, "compare_hosted");
+    assert.match(trial.nextCheck, /^If a submission is uncertain/);
+    assert.deepEqual(trial.example, typescriptFunction);
+    assert.deepEqual(await plan({ ...queue, exampleFor: "typescript_function" }), existing);
     await dispose();
     assert.equal(tools.size, 0);
   `);

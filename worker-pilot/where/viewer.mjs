@@ -15,6 +15,8 @@ const fields = Object.keys(report);
 const examples = {
   report,
   stateless: { ...report, sharedPrivateDisk: false },
+  // Same facts as the CLI's Lambda demo. Only the preset name adds the Lambda steps.
+  lambda: { ...report, sharedPrivateDisk: false },
   queue: { ...report, existingQueueMeetsDeadline: true },
   browser: { ...report, mayRunInBrowser: true, sharedPrivateDisk: false },
   private: { ...report, sharedPrivateDisk: false, data: "sensitive" },
@@ -136,6 +138,30 @@ function promptFor(facts, { path, reason, nextCheck, guide }) {
   ].filter(Boolean).join("\n\n");
 }
 
+// Keep these in sync with lambdaForecast in placement-example.mjs. The links are in the template.
+const lambdaSha = "ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314";
+const lambdaReason = "This preset assumes a 90-second synthetic stock forecast outlasted an API Gateway request. ";
+const lambdaCheck = "Missing a reply? In the original app, check the same report as the original owner with GET /reports/{id}. " +
+  "Never repeat the POST. Stop on an error, 404 or 409 unknown. For new work, use the offline trial below.";
+
+function lambdaPrompt(facts, path, reason) {
+  return [
+    "Help me with one AWS Lambda stock report in at most five steps. Do not run commands, download files, send requests or read project files without my permission.",
+    JSON.stringify(facts, null, 2),
+    `The first-worker chooser suggests ${path}. ${reason}`,
+    "First, ask whether a report may already exist. If so, or if a reply went missing, have me check it in the original app as the original owner. Use only GET /reports/{id} with the original ID. " +
+      "Never repeat the POST. Stop on an error, 404 or 409 unknown. None proves a new submission is safe. Do not ask me to paste the ID here.",
+    "If I already have a queue that meets the deadline, keep it and stop.",
+    "Only if I confirm this is new work, describe the offline trial below. It needs no AWS account, credentials or deployment. " +
+      "Ask for permission before downloading the ZIP, installing packages and running the tests.",
+    `ZIP\n${element("lambda-zip").href}`,
+    `SHA-256\n${lambdaSha}`,
+    `Pinned source\n${element("lambda-source").href}`,
+    "The SHA-256 must match before anyone extracts the ZIP. Stop on a mismatch. Review README.md, package.json and package-lock.json before asking to install.",
+    "Expect 379 stockouts in 1,000 years after a simulated lost reply, with no new submission. A pass does not test a live API or hosted job. Stop there. Hosting needs separate approval.",
+  ].join("\n\n");
+}
+
 function resetCopy() {
   element("copy-prompt").disabled = !canCopy;
   element("copy-status").textContent = canCopy ? "" : `The copy button isn’t available in this browser. ${manualCopy}`;
@@ -191,11 +217,14 @@ function refresh() {
     return [key, value === "true" ? true : value === "false" ? false : value];
   }));
   const choice = choose(facts);
-  const { path, reason, nextCheck, guide } = choice;
+  const { path, nextCheck, guide } = choice;
   const [title, label] = choices[path];
+  // Any edited answer selects "custom" first, which clears the Lambda steps here.
+  const lambda = example.value === "lambda";
+  const reason = lambda ? lambdaReason + choice.reason : choice.reason;
   element("verdict").textContent = title;
   element("reason").textContent = reason;
-  const compare = path === "compare_hosted";
+  const compare = path === "compare_hosted" && !lambda;
   const query = path === "database_queue" && facts.calculation === "other" && facts.jobSize !== "large";
   let first = nextCheck;
   if (compare) first = "Lost a reply? Check the original request first. Otherwise, start with a local check of the file’s imports.";
@@ -205,9 +234,12 @@ function refresh() {
       : "For a new worker, try sample orders in a disposable database. Check that only the owner can read the result.";
     first = `Confirm any uncertain save with the original owner, ID and input before setup. ${start}`;
   }
+  if (lambda) first = lambdaCheck;
   element("check").textContent = first;
-  element("guide").textContent = label;
-  element("guide").href = guide;
+  element("guide").textContent = lambda ? "Read the Lambda guide" : label;
+  element("guide").href = lambda ? element("lambda-source").href : guide;
+  element("lambda-trial").hidden = !lambda;
+  element("lambda-sha").textContent = lambda ? lambdaSha : "";
   element("entry-check").hidden = !compare;
   element("entry-command").textContent = compare ? entryCommand : "";
   element("compare-local").hidden = !compare;
@@ -238,7 +270,7 @@ function refresh() {
     "Call it again changing only sharedPrivateDisk to true. Show both paths and explain what must survive a restart.",
   ].join("\n") : "";
   element("summary").textContent = title;
-  element("prompt").textContent = promptFor(facts, choice);
+  element("prompt").textContent = lambda ? lambdaPrompt(facts, path, reason) : promptFor(facts, choice);
   resetCopy();
   // choose() accepted only fixed values, so this JSON cannot contain a single quote.
   element("terminal").textContent =
@@ -270,7 +302,9 @@ ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);
 showComparison();
 example.addEventListener("change", () => {
-  showExample(example.value);
+  // "My own answers" keeps the facts but must drop any preset-only steps.
+  if (example.value === "custom") refresh();
+  else showExample(example.value);
   linkPreset(example.value === "custom" ? "" : example.value);
 });
 for (const field of fields) {

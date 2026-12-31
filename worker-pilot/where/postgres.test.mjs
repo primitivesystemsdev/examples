@@ -179,6 +179,136 @@ function expectPage(page, preset, path) {
   assert.deepEqual(CONDITIONAL_LINKS.filter(id => !page.element(id).hidden), links);
 }
 
+const LAMBDA_SOURCE = "https://github.com/primitivesystemsdev/examples/blob/f91d82dc49c53a02f836486612ca219be9c599cc/examples/lambda-forecast/README.md";
+const LAMBDA_ZIP = "https://github.com/primitivesystemsdev/examples/releases/download/lambda-forecast-f91d82dc/lambda-forecast.zip";
+const LAMBDA_SHA = "ee94d211a4cff3eb3eceb2d15636f1b58abf35789eff95734920e4994bc3c314";
+const LAMBDA_FACTS = {
+  existingQueueMeetsDeadline: false,
+  mayRunInRequest: false,
+  mayRunInBrowser: false,
+  sharedPrivateDisk: false,
+  calculation: "standalone_typescript",
+  jobSize: "small",
+  data: "non_sensitive",
+};
+
+// This preset has the stateless facts but replaces the generic comparison.
+function expectLambda(page) {
+  assert.equal(page.element("chooser").hidden, false);
+  assert.equal(page.element("example").value, "lambda");
+  assert.equal(page.element("expected").textContent, "compare_hosted");
+  assert.match(page.element("check").textContent, /^Missing a reply\?.*original owner with GET \/reports\/\{id\}\. Never repeat the POST\. Stop on.*409 unknown\./);
+  assert.equal(page.element("lambda-trial").hidden, false);
+  assert.equal(page.element("lambda-sha").textContent, LAMBDA_SHA);
+  assert.equal(page.element("guide").href, LAMBDA_SOURCE);
+  for (const id of ["entry-check", "compare-local", "workspace-worker", ...CONDITIONAL_LINKS]) {
+    assert.equal(page.element(id).hidden, true, id);
+  }
+  assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(LAMBDA_FACTS)}' | ${CLI} --where`);
+  assert.deepEqual(JSON.parse(page.element("prompt").textContent.split("\n\n")[1]), LAMBDA_FACTS);
+}
+
+function expectNoLambda(page) {
+  assert.equal(page.element("lambda-trial").hidden, true);
+  assert.equal(page.element("lambda-sha").textContent, "");
+  assert.notEqual(page.element("guide").href, LAMBDA_SOURCE);
+  for (const id of ["reason", "check", "guide", "prompt", "terminal"]) {
+    assert.doesNotMatch(page.element(id).textContent, /lambda|API Gateway|409|379/i, id);
+  }
+}
+
+test("the Lambda trial starts hidden and matches the pinned CLI example", () => {
+  assert.equal(buildElements().get("lambda-trial").hidden, true);
+  const details = html.match(/<details id="lambda-trial" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details);
+  assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), [LAMBDA_SOURCE, LAMBDA_ZIP]);
+  const pinned = read("../../examples/worker-planner/placement-example.mjs");
+  for (const pin of [LAMBDA_SOURCE, LAMBDA_ZIP, LAMBDA_SHA, "379 stockouts"]) assert.ok(pinned.includes(pin), pin);
+  assert.match(details, /No AWS account, credentials or deployment.*Get approval before downloading.*379 stockouts/s);
+  assert.doesNotMatch(details, /npx|npm ci|node --test|first-worker/);
+});
+
+test("the Lambda link survives a reload and clears when the preset changes", async (t) => {
+  const page = await openBuiltPage(t, { hash: "#lambda" });
+  expectLambda(page);
+  await page.reload();
+  expectLambda(page);
+  for (const [preset, path] of Object.entries(PRESETS)) {
+    page.goTo(`#${preset}`);
+    expectPage(page, preset, path);
+    expectNoLambda(page);
+    page.goTo("#lambda");
+    expectLambda(page);
+  }
+  page.goTo("#unknown");
+  expectLambda(page);
+  // Choosing "My own answers" keeps the facts but not the Lambda steps.
+  page.select("example", "custom");
+  expectPage(page, "custom", "compare_hosted");
+  expectNoLambda(page);
+  assert.equal(page.location.hash, "");
+  page.select("example", "lambda");
+  expectLambda(page);
+  assert.equal(page.location.hash, "#lambda");
+});
+
+test("editing any answer clears the Lambda steps and an existing queue wins", async (t) => {
+  const page = await openBuiltPage(t);
+  for (const [field, value, path] of [
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+    ["mayRunInRequest", "true", "inline"],
+    ["mayRunInBrowser", "true", "browser"],
+    ["sharedPrivateDisk", "true", "local_worker"],
+    ["calculation", "other", "database_queue"],
+    ["jobSize", "large", "database_queue"],
+    ["data", "sensitive", "database_queue"],
+  ]) {
+    page.goTo("#lambda");
+    expectLambda(page);
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    expectNoLambda(page);
+    assert.equal(page.location.hash, "", field);
+    // Restoring the same facts gives the generic comparison.
+    page.select(field, String(LAMBDA_FACTS[field]));
+    expectPage(page, "custom", "compare_hosted");
+    expectNoLambda(page);
+  }
+});
+
+test("the Lambda prompt checks first, asks before a download and never outlives an edit", async (t) => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { hash: "#lambda", clipboard });
+  const status = page.element("copy-status");
+  const prompt = page.element("prompt").textContent;
+  assert.match(prompt, /^Help me.*Do not run commands, download files, send requests or read project files without my permission\./);
+  assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [LAMBDA_ZIP, LAMBDA_SOURCE]);
+  const steps = ["GET /reports/{id}", "Never repeat the POST", "409 unknown", "Ask for permission before downloading", LAMBDA_ZIP, LAMBDA_SHA, "379 stockouts"]
+    .map(text => prompt.indexOf(text));
+  assert.ok(!steps.includes(-1));
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
+  assert.doesNotMatch(prompt, /npx|npm ci|node --test/);
+  const prose = prompt.replace(prompt.split("\n\n")[1], "").replace(/https?:\/\/\S+/g, "");
+  assert.doesNotMatch(prose, /[:;]/);
+
+  await page.copy();
+  assert.equal(clipboard.writes[0].text, prompt);
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Prompt copied\./);
+  page.select("data", "unknown");
+  expectNoLambda(page);
+  assert.equal(status.textContent, "");
+
+  // The same facts under another preset still count as a changed prompt.
+  page.goTo("#lambda");
+  await page.copy();
+  page.goTo("#stateless");
+  clipboard.writes[1].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /^Your answers changed during the copy\./);
+});
+
 test("the CSV import handoff separates saved, committed, retried and continued work", () => {
   const details = html.match(/<details id="csv-import" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(details);

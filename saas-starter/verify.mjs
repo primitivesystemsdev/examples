@@ -239,6 +239,12 @@ try {
     [pending[0].id, pending[0].stock, pending[0].pending],
     [id, 300, true],
   );
+  // No saved receipt yet. Checking the request must stay local after restart.
+  const readsBeforeCheck = state.reads;
+  assert.deepEqual(await request(409, one, status), { id, status: "unconfirmed" });
+  await request(404, two, status);
+  assert.equal(state.reads, readsBeforeCheck);
+  assert.equal(state.posts, 1);
   await request(409, one, "", { ...order, stock: 310 });
   await request(409, one, "", { ...order, monthly: !monthly });
   await request(404, two, "", order);

@@ -111,9 +111,30 @@ Yes. **Unconfirmed** means the app has no saved run ID. The first attempt may ha
 - **Resume request** sends the same order again if the app still has no receipt. If the service already accepted it, the same key retrieves the run. If it was never accepted, this can start the first run and use credit. Resume only if starting it is still approved.
 - **Run simulation** creates another order. Two tabs with the same stock and format can produce two runs. Match the short reference in the status message to the row. The page uses the full request ID for each action and keeps the service key on the server.
 
+## Check a Next.js inventory report after a lost reply
+
+Use **Refresh list** on `/forecasts` or check the original request from the signed-in app as its owner. Pass the full request UUID (`id` in the `GET /api/forecasts` list). This GET never submits work. Keep the ID in the app.
+
+```js
+async function checkReport(id) {
+  // Keep this a GET. A second POST can start a billable run.
+  const response = await fetch("/api/forecasts?id=" + encodeURIComponent(id), {
+    method: "GET", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+  });
+  const report = await response.json();
+  if (response.status === 409 && report.id === id && report.status === "unconfirmed")
+    return report;
+  if (response.status !== 200 || report.id !== id || typeof report.status !== "string")
+    throw new Error("Check the saved request and access.");
+  return report;
+}
+```
+
+`409 unconfirmed` means the app has no saved run ID. The service may already have accepted the job. Stop and reconcile with the operator. If the check fails or the row is missing, stop there too. Never turn a failed GET into a POST. For a saved run, check `status` and [CSV availability](#deliver-the-private-csv-after-a-restart).
+
 ## Submit a background report from Next.js
 
-The [route](app/api/forecasts/route.ts) checks the user’s session and the request origin. It commits a row with a server-generated submission ID before calling Primitive Systems. These excerpts are checked against that route.
+This call can start work and use credit. [Check an earlier request first](#check-a-nextjs-inventory-report-after-a-lost-reply). The [route](app/api/forecasts/route.ts) checks the session and origin, then commits the order with a server-generated submission ID. It calls `runs.create` only if the row lacks a receipt. The SDK client uses `retries: 0`.
 
 ```ts
 const receipt = await jobs.runs.create(job, {
@@ -127,7 +148,7 @@ const receipt = await jobs.runs.create(job, {
 });
 ```
 
-Bind `receipt.id` to the saved request and return 202. If the connection fails before the ID is saved, resume from the same row with the same input and submission ID. A fresh key would describe a new job.
+Bind `receipt.id` to the saved request before returning 202. After a lost reply, use `GET /api/forecasts?id=<request UUID>` first. Never resume automatically. [Resuming the same order](#can-resuming-an-unconfirmed-report-use-credit) can start a billable run. Only resume if that launch is still approved. Keep the original input and submission ID. A fresh key describes a new job.
 
 ## Deliver the private CSV after a restart
 

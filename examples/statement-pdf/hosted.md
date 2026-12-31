@@ -2,16 +2,18 @@
 
 The buyer closes the tab before the November statement is ready. If your server already runs [a local worker](README.md#return-the-pdf-after-the-app-exits), keep it. If it only handles short requests, rehearse saving a run and serving the right file when the buyer returns.
 
+**Already have a hosted receipt?** [Read it from PostgreSQL](#read-a-saved-render-from-postgresql) or [look it up in SQLite](#serve-the-buyers-next-get).
+
 ## Try the handoff offline
 
-Use a disposable checkout containing [check-hosted.mjs](check-hosted.mjs) and Node 24.20 on 24.x. Start at the repository root. Only installation needs the network.
+Use a disposable checkout containing [check-hosted.mjs](check-hosted.mjs) and Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. Start at the repository root. Only installation needs the network.
 
 ```sh
 cd examples/statement-pdf &&
 test -f ./check-hosted.mjs &&
 test "$(npm prefix)" = "$(pwd -P)" &&
-npm ci --ignore-scripts --no-audit --no-fund &&
-npm install --workspaces=false --ignore-scripts --no-audit --no-fund --no-save @primitivesystemsdev/sdk@0.2.2 &&
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund &&
+npm install --workspaces=false --ignore-scripts --no-audit --no-fund --no-save @primitivesystemsdev/sdk@0.2.4 &&
 node --test check-hosted.mjs
 ```
 
@@ -42,3 +44,53 @@ return hostedStatementResponse(reader, row.approval, saved, load);
 [Forward the Web response](README.md#send-the-result-through-express-5). Check again later for `202`. Stop on `409` for unresolved or unsuccessful work, `404` for denied or changed access, `410` for confirmed expiry and `503` for missing or inconsistent proof. Reading never starts work.
 
 `output.artifactId` selects the file on that run. The commit receipt tracks a separate write. The reader verifies metadata, bytes, page count, title and current access. A second valid PDF with one changed quantity fails. Approved files are limited to 256 KiB. The SDK buffers the response before verification.
+
+## Read a saved render from PostgreSQL
+
+Your app has a PostgreSQL database and a customer needs the original 50-page statement after a billing correction. If an operator already submitted that revision to Primitive, the download route needs only a reader. For new work that fits the [16-page PostgreSQL worker](shared/README.md), a separate worker can use your database for both the queue and the PDF.
+
+From the same folder after the install above, run the [pickup test](postgres/pickup.test.mjs) and the route tests.
+
+```sh
+npm --prefix postgres ci --ignore-scripts --no-audit --no-fund &&
+node --test --test-concurrency=1 postgres/pickup.test.mjs postgres/test.mjs postgres/next-download.test.mjs
+```
+
+The tests use synthetic data, PGlite and a simulated API. Two callers compete for the same attempt. Only one gets it. Two accounts share the revision name. The reader can collect only its own PDF. Revoking one site during the download withholds the whole file.
+
+1. Start with [the approved statement and grants](postgres/README.md#add-the-route-to-a-node-app), steps 1 and 2. In that development database, have the schema owner run [receipt.sql](postgres/receipt.sql) once. Give the app reader `USAGE` on the schema and `SELECT` on the two new tables as well. Keep writes with a separate trusted operator.
+2. A trusted operator needs `SELECT` on those five tables and `INSERT` on the two new ones. Use a pool on the primary outside a transaction. Keep permission to change grants with a separate role.
+3. Before any new submission, authorize the cost, confirm the reviewed development target and load the current session. [reserveStatement](postgres/record.mjs) checks the frozen pages, current site permissions, approved input hash, manifest and spending limits. It saves the approval and exact request together. Use PostgreSQL `json` with its default parser to keep property order intact. Protect the input like the statement itself.
+
+```js
+import { reserveStatement, recordReceipt } from "./postgres/record.mjs";
+
+// On the server, in a new, separately authorized attempt only.
+const saved = await reserveStatement(operatorPool, approval, session, checks);
+if (!saved) throw Error("Already reserved. Check the original attempt.");
+
+// After receiving the create response for this exact reservation.
+await recordReceipt(operatorPool, saved, acceptedRun);
+```
+
+The tests simulate the response. Neither helper submits work. Supply the reviewed fields in [the test](postgres/pickup.test.mjs) from trusted server records. Use the signed-in viewer and account for `session`. Only the caller that gets a new reservation can proceed with `saved.plan`. Check permission and the active version again before a paid submission. Keep the original arguments and save the accepted run's `id`, `versionId` and `job` with this revision.
+
+A lost database or create reply can hide a successful write. Stop on an error or an existing reservation. If the receipt is missing, the download returns `409`. Reconcile the same attempt before doing anything else.
+
+For a Next.js App Router project, use the [GET adapter](postgres/next-download.mjs) on a new route such as `app/api/statements/[account]/[revision]/pdf/route.js`. Keep the existing URL and queue for a previous local submission.
+
+```js
+import { nextStatementDownload } from "@/lib/statements/postgres/next-download.mjs";
+import { hostedPickup } from "@/lib/statements/postgres/pickup.mjs";
+import { pool, readSession, reader } from "@/lib/statements/access";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const GET = nextStatementDownload({
+  client: pool, readSession, statementResponse: hostedPickup(pool, reader),
+});
+```
+
+Use the server modules together and supply your own primary pool, fresh session lookup and read-only client. The example assumes Cache Components are off. Each permission check gets the original request, including when the app has a base path. For a plain Node app serving `/statements/:account/:revision`, pass the same options to [postgresStatementRoute](postgres/route.mjs). Mount only GET.
+
+A successful pickup reads the saved run and verifies the file before delivery. It makes no submission. Keep this example for reports with a trusted reference digest and a PDF of at most 256 KiB.

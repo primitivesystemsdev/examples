@@ -38,6 +38,10 @@ Totals include waiting and running.
 
 ## Run the demo
 
+**Python 3.11+.** [Download the single-file planner and check its checksum](../examples/dify/CLI.md#run-from-a-single-file). Run `python3 -ISB report-workers.pyz --example` for the six reports above. Look for `"firstOnTimeSlots":3`. You can also [record the wait inside a Python app](../python/measure_exports.md#measure-how-long-exports-wait-in-your-app).
+
+### Node.js
+
 The two demos answer different questions. `where` checks where one 90-second report can finish after the tab closes. `size` replays the six shorter reports above. It tries one to four slots with a 60-second deadline for each report.
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Pick one option.

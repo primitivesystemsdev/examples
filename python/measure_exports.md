@@ -1,5 +1,9 @@
 # Will my FastAPI export finish on time?
 
+Already have arrival, start and finish times?
+[Replay them with one Python file](../examples/dify/CLI.md#run-from-a-single-file)
+or [record the wait in your app](#measure-how-long-exports-wait-in-your-app).
+
 Time the calculation behind your route before choosing a worker. From the
 root of a reviewed checkout, use Python 3.11+ and a shell such as Bash or
 Zsh. Both examples run locally with the standard library. No account,

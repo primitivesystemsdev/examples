@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2",
-  tag: "skills-v1.60.0",
-  version: "1.60.0",
+  commit: "3e40e585a299be2a6765c1b163f53e5ea1a826da",
+  tag: "skills-v1.61.0",
+  version: "1.61.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,24 +16,27 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "9d05d66664b51f5893ad8d8785d641206ecb61de3a45123ca1241b86c6cd1259",
-    withRepoId: "7bbdb5c662ba05ea49fc5509618108fe4436ff6f0b16d9c2ebc71db2b01977f3",
-    pinned: "851cf70ff91d489d6fe27386abbca4262bd244c85c531246b2dde498a9271375" }],
+    withRepoId: "d8b4dbb4e7ec41ee009a6de5787513885cf8986fe46f2ee101c1bed467a7605a",
+    pinned: "3e90cf90cd1ab8e1209dff9367828521c3b282373de034bc49eaff5565908134" }],
   ["first-postgres-worker", { ...examplesZip, sha: "31626bd62f69e439535911d370cda448c86b1e72a15acc54244574ff0aadce9d",
-    withRepoId: "644338bf4bd8de1a3b8e19f2efb300c9478a9055f672a591e994c13efabac517",
-    pinned: "3462a72ba8b65e2cddd605163e9fc4dd68bb2008e1e795dab5c870f33be0e491" }],
+    withRepoId: "cbc625a09654155efc15dec5dfbb135e6210a9d1f07770215dad7aba92646253",
+    pinned: "b00794a35b8ac5be984cef044bcdf20327f7dfba6a09b14682ea8e7f0ef3b09d" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "4442adb10a313d5cb6a923dd958b9b451ab7bba169418a9403f2db1e31622790",
-    withRepoId: "ed32b7a39a7c109cfe4d43dd76be2095269bb6084f376e061cf5bcf2234c0d2a",
-    pinned: "a3d36279d3e7179e39a43a244f8d148a4d671977cf97ddfe873fc5bf53107809" }],
+    withRepoId: "d8192cb96a4f42c85f9d0da78318180914f2c8539e0d64e055762de4a4622117",
+    pinned: "15b7aaf701c44679ed4db9674771d43f6a97a1b45cb7bbb16fab25275adf9b87" }],
   ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
-    withRepoId: "82a1e6c2078259a9a9ae4756f50f08996dbd4a41eb07eadf5b3533b20ad01d0c",
-    pinned: "d7643d922f0ffdf3dd0ef2b0d76f678754bfc8bc51af0e0a9b2c8f3fa1162014" }],
+    withRepoId: "1efaaf11604d10d0081a8435bf8501969af221acd8268ad6f5f8f2be1a679d32",
+    pinned: "ff5bc7678d9a7434a4729b6436e04e455e35e836850edbdc3e5b3299bffa6fdc" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "25b7361effb376f2af156cee53794990d8fbddece1bd86b187a058ced8c2213b",
-    pinned: "2b61003e36ac6d9b5c8677d70a33fc86cce3a243fb8ef1c24d998b509d8836a5" }],
+    withRepoId: "4336e1849220931e3b55a6c1ea67cabc1db4950710bc96735ccb76cfb1f4d472",
+    pinned: "bf622214eae814a5cf2f2dfff0c10669f9cd05d2cf446b767145e5117a33fc63" }],
   ["approved-job-receipt", { ...examplesZip, sha: "313ea78057af65ef66a05bdb2f7ad6fa97650969f6fab1791b851ab3d29ab98d",
-    withRepoId: "aa76328975b18188ca0842e8ffecf12a3daab2cc56aa3ffda57cb04616ef8958",
-    pinned: "9fd11e899e9906a5426cab309b15d3e9cdcb58cea8e8ac39d5851ef890e8fe1e",
+    withRepoId: "549d66009ac26a4a92a0201defdfa1e29399b322ba5bdc345eaac8813a3dfc44",
+    pinned: "916cee91c7b3dcc48e575d14df1e9415d564c4cdf461770cb7215553458965d5",
     acceptance: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
+  ["first-typescript-worker", { ...examplesZip, sha: "7dd5c91516218f7c97682da750c13d3c2024654a1d58a1259594bd277b71119a",
+    withRepoId: "5f787ba801f325ad0b0e4a9cba0809123f563f14f27c987b4a1fafdb6e6a16a8",
+    pinned: "0b029d010aff2e1057cb9f368fd9987cfa62c4a0ffbfb78c794fae409c4f095e" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -131,6 +134,21 @@ const examples = {
       link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/SKILL.md#connect-an-existing-app",
       ask: "Check a lost reply",
       topic: "lost reply",
+    },
+  },
+  "first-typescript-worker": {
+    summary: "May have saved this job already? Check that exact project first and skip setup if you’re unsure. This guide is for a slow, pure TypeScript function in an app with no queue. The example uses First Worker 0.84.0 from npm, report-1 and worker-sample.json, then compares the result with an answer you work out by hand. Choose Node.js for CSV exports or PostgreSQL for live SQL.",
+    question: "My app has no queue and a slow, pure TypeScript function, exported by name from a .mts file. I trust the app and have a private persistent disk. If I may have saved this job already, check that exact project first and stop before setup if you’re unsure. If it’s new, review the function with small synthetic JSON and no live data. Timing is optional. Then help me decide whether to keep it inline, use a thread or run a separate worker. Ask before running code, installing, setting up or starting a worker. Keep everything local.",
+    text: "Review the TypeScript function guide",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-typescript-worker/SKILL.md",
+    ask: "Ask about a slow function",
+    topic: "slow function",
+    other: {
+      question: "I may have saved report-1 and lost the reply. How can I check the exact project I used without saving again? Keep the check read-only and compare the input with worker-sample.json. If you can’t tell whether it saved, stop there. Don’t run setup, resubmit or start a worker.",
+      text: "Read the guide before checking the original project",
+      link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-typescript-worker/SKILL.md",
+      ask: "Check a lost save",
+      topic: "lost save",
     },
   },
 };
@@ -235,7 +253,7 @@ function render(event) {
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
-  // The public catalog covers the six guides from this repo. Next.js ships separately.
+  // The public catalog covers the seven guides from this repo. Next.js ships separately.
   const direct = zip?.repo === examplesZip.repo && ["codex", "claude-code"].includes(agent.value);
   const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
   byId("catalog").hidden = !direct;

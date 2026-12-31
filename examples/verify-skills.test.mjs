@@ -47,7 +47,9 @@ const ref157 = "47d9889ee033aaef69d38627491bc24dd8dd6709";
 const ref158 = "d3375a5286f49f19b29100d28a09fa6e4e60cb09";
 const ref159 = "66c57734a4958932611ff93790f4c15fbd9ab8c7";
 const ref160 = "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2";
-const guide160 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const ref161 = "3e40e585a299be2a6765c1b163f53e5ea1a826da";
+const guide161 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide160 = guide161;
 const guide159 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.59.0.txt", import.meta.url)
   : guide160(name);
@@ -498,7 +500,7 @@ test("verify the current worker source separately from older pinned installs", t
 test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref160));
+    assert.ok(docs.includes(mode + " " + ref161));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -566,7 +568,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref160);
+  assert.equal(pkg.skills[0].ref, ref161);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -1877,6 +1879,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   const tree160 = name === "first-fastapi-worker" ? "8020d262556cd61f63707386a0ad4e65ac01ae89" : tree159;
   checkPickerGuide(name, tree160, "1.60.0", ref160, ref159, guide160(name));
   checkRepoId(name, tree160, ref160, "skills-v1.60.0", guide160);
+  checkPickerGuide(name, tree160, "1.61.0", ref161, ref160, guide161(name));
+  checkRepoId(name, tree160, ref161, "skills-v1.61.0", guide161);
 
   for (const [version, frozen, guide, ref, tree] of [
     ["1.37.0", frozen137, guide137, ref137, tree137],
@@ -1909,9 +1913,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref160 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref161 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref160 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref161 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -1930,6 +1934,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref149));
     assert.ok(guide.includes(ref150));
     assert.ok(guide.includes(ref151));
+    assert.ok(guide.includes(ref160));
     assert.ok(guide.includes(ref159));
     assert.ok(guide.includes(ref158));
     assert.ok(guide.includes(ref157));
@@ -1938,6 +1943,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref154));
     assert.ok(guide.includes(ref153));
     assert.ok(guide.includes(ref152));
+    assert.ok(guide.includes(name + "@skills-v1.61.0"));
     assert.ok(guide.includes(name + "@skills-v1.60.0"));
     assert.ok(guide.includes(name + "@skills-v1.59.0"));
     assert.ok(guide.includes(name + "@skills-v1.58.0"));
@@ -1966,6 +1972,17 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(name + "@skills-v1.36.0"));
   });
 }
+
+const typescript = "first-typescript-worker";
+const typescriptTree = "6c40864cbc5ea640e1c5d9e3fbeb3214a008c4e8";
+checkPickerGuide(typescript, typescriptTree, "1.61.0", ref161, ref160, guide161(typescript));
+checkRepoId(typescript, typescriptTree, ref161, "skills-v1.61.0", guide161);
+
+test("document the first TypeScript picker release", () => {
+  const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  assert.ok(guide.includes("rev=" + ref161 + "\nskill=" + typescript));
+  assert.ok(guide.includes(typescript + "@skills-v1.61.0"));
+});
 
 function checkRepoId(name, tree, commit, tag, guide) {
   test("GitHub CLI 2.108.0 checks the repository ID and all bytes for " + name + " " + tag, t => {
@@ -2191,6 +2208,10 @@ test("verify the 1.59.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.60.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref160, guide160, guide151, "a7ce4fb90d9f2d744fc217a3be48a4060144e1aa2a62860217a69c013adedb6c");
+});
+
+test("verify the 1.61.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref161, guide161, guide151, "a7ce4fb90d9f2d744fc217a3be48a4060144e1aa2a62860217a69c013adedb6c");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

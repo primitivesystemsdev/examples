@@ -284,6 +284,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Starting point | Next step |
 | --- | --- |
 | TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Set a deadline for one report](docs/first-worker.md#run-a-15-minute-calculation) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
+| AWS Lambda and API Gateway | [Recover a stock report after an HTTP timeout](examples/lambda-forecast/README.md). Check the original DynamoDB receipt from a new invocation. |
 | Netlify Functions | [Save a forecast receipt in Blobs](examples/netlify-forecast/README.md) and check it after the function exits. Test the lost reply locally. |
 | Render | [Keep the invoice queue on a private service and recover it from your web app](examples/invoice-job/render/README.md) · Requires a paid service and disk |
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |

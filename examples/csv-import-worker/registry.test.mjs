@@ -36,6 +36,6 @@ test("the installed CSV worker distinguishes a validated file from an imported b
   run(["first-job/worker.mjs", "work-next", "--id", "apr"]);
   assert.deepEqual(check(), { id: "apr", status: "validated", rows: 3 });
   assert.equal(existsSync(join(cwd, "billing.sqlite")), false);
-  run(["app.mjs", "apply", "apr"]); // Lose the reply, then reopen from a separate process.
+  run(["app.mjs", "apply-checked", "apr"], csv); // Lose the reply, then reopen from a separate process.
   assert.deepEqual(check(), { id: "apr", status: "imported", rows: 3 });
 });

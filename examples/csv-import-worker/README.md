@@ -49,7 +49,7 @@ In the original `examples/csv-import-worker/` directory, check the exact CSV and
 node app.mjs check apr < invoices.csv
 ```
 
-If you edited the CSV, point `<` at a saved copy of the original instead. Use those same bytes for every check. Stop on any error, if you cannot identify the original files or if the batch is already `imported`.
+If you edited the CSV, point `<` at a saved copy of the original instead. Use those same bytes for every check and for the import. Stop on any error, if you cannot identify the original files or if the batch is already `imported`.
 
 For `pending` with no active worker, review the parser and `first-job/job.json` before running the worker with your permissions.
 
@@ -58,13 +58,15 @@ node first-job/worker.mjs work-next --id apr &&
 node app.mjs check apr < invoices.csv
 ```
 
-The worker's `succeeded` means validation finished. Only after `validated` with three rows, commit the sample to `billing.sqlite`.
+The worker's `succeeded` means validation finished. Only after `validated` with three rows, commit the CSV you reviewed to `billing.sqlite`.
 
 ```sh
-node app.mjs apply apr
+node app.mjs apply-checked apr < invoices.csv
 ```
 
-Expect `{"id":"apr","status":"imported","rows":3}` for three invoices totaling 2,500 cents. If the final reply goes missing, repeat the file check above. The same batch and result return the original receipt. If another batch already owns an invoice, SQLite rolls back the entire new batch, including its receipt. Investigate the conflict before retrying.
+This imports only if the CSV bytes and job definition match the saved request. A different file fails even with the same row count and total. It never saves a request or runs the worker.
+
+Expect `{"id":"apr","status":"imported","rows":3}` for three invoices totaling 2,500 cents. If the reply goes missing, repeat the same command with the original file. It returns the existing import without adding rows. If another batch already owns an invoice, SQLite rolls back the entire new batch, including its receipt. Investigate the conflict before retrying.
 
 A bad row gives `rejected`, a line number and an error code. No rows are applied. Correct the file and use a fresh batch ID. The [test](import.test.mjs) also exits immediately after the commit and checks the actual invoice table after replay.
 
@@ -131,7 +133,9 @@ Return to verification before another batch. Earlier batches stay committed on f
 
 ## Use it in an app
 
-Call `requestImport(id, buffer)` after authorizing a bounded upload. Return 202 for pending work. Use `checkImport(id, buffer)` to confirm the original upload or `readImport(id)` for status by ID. Run the worker and `applyImport(id)` outside the request. Arrange pickup and retry yourself. A worker loop by itself only validates.
+Call `requestImport(id, buffer)` after authorizing a bounded upload. Return 202 for pending work. Use `checkImport(id, buffer)` to confirm the original upload or `readImport(id)` for status by ID. Run the worker outside the request and arrange pickup and retry yourself. A worker loop by itself only validates.
+
+After review, call `applyImportChecked(id, buffer)` with the ID and original bytes the reviewer approved. Keep that pair together so a screen that switches batches cannot change what gets imported. `applyImport(id)` still works for callers that select by saved ID, but it cannot tell which file was reviewed.
 
 This local example has one trusted operator. A shared app needs owner checks on every operation and tenant-scoped batch and invoice keys. Keep both databases private on persistent disk. The receipt records the import, not subsequent edits to invoices.
 

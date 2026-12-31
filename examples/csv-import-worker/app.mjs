@@ -68,14 +68,23 @@ export async function requestImport(id, bytes) {
   return describe(await requestJob(id, encodeCsv(bytes)));
 }
 
-export async function checkImport(id, bytes) {
+async function describeChecked(id, bytes, apply = false) {
   const match = await readJobStatusChecked(id, encodeCsv(bytes));
   if (!match.ok) {
     throw new Problem(match.outcome === "conflict"
       ? "This batch was saved with a different CSV or job definition."
       : "Could not confirm the batch. Check the original folder, queue and ID.");
   }
-  return describe(match);
+  return describe(match, apply);
+}
+
+export async function checkImport(id, bytes) {
+  return describeChecked(id, bytes);
+}
+
+// Applies the receipt matched to these bytes, without another lookup by ID.
+export async function applyImportChecked(id, bytes) {
+  return describeChecked(id, bytes, true);
 }
 
 export async function readImport(id) {
@@ -90,7 +99,7 @@ async function main([command, id, ...extra]) {
   if (id && !extra.length) {
     if (command === "status") return readImport(id);
     if (command === "apply") return applyImport(id);
-    if ((command === "request" || command === "check") && !process.stdin.isTTY) {
+    if (["request", "check", "apply-checked"].includes(command) && !process.stdin.isTTY) {
       const chunks = [];
       let size = 0;
       for await (const chunk of process.stdin) {
@@ -99,10 +108,11 @@ async function main([command, id, ...extra]) {
         chunks.push(chunk);
       }
       const csv = Buffer.concat(chunks);
-      return command === "request" ? requestImport(id, csv) : checkImport(id, csv);
+      if (command === "request") return requestImport(id, csv);
+      return command === "check" ? checkImport(id, csv) : applyImportChecked(id, csv);
     }
   }
-  throw new Problem("Use request ID < invoices.csv, check ID < invoices.csv, status ID or apply ID.");
+  throw new Problem("Use request, check or apply-checked with ID < invoices.csv, or use status ID or apply ID.");
 }
 
 if (import.meta.main) {

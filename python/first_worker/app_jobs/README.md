@@ -217,23 +217,28 @@ by 0.0.11 with `--app-jobs`. The 0.0.10 download and earlier copies lack
 this check. The six [invoice and sales tests](#try-two-owners-offline)
 run before editing. Their sales example uses its own temporary function.
 
-Beside `report_jobs/`, create `sales.py` with a small pure function.
+For one standalone function, copy it into the **new**
+`report_jobs/calculation.py` and add the adapter below it. Leave the
+original app and any release with saved jobs untouched. For example,
+if your `sales.py` defines `total`, replace the invoice sample with this
+complete file.
 
 ```python
 def total(amounts):
     return sum(amounts)
-```
 
-Replace the new `report_jobs/calculation.py` with this adapter.
-
-```python
-from sales import total
 
 def calculate(batch):
     return {"total": total(batch["amounts"])}
 ```
 
-Save the request model as `sales_request.py` beside `sales.py`.
+The approved revision covers exactly `calculation.py`. With
+`from sales import total`, a fresh worker could run a later edit of
+`sales.py` against the original approval. Copying the function keeps
+that edit out of a pending job. Imports and dependencies still need
+an immutable release.
+
+Save the request model as `sales_request.py` beside `report_jobs/`.
 
 ```python
 from pydantic import BaseModel, ConfigDict, Field
@@ -245,7 +250,7 @@ class Sales(BaseModel):
 
 ### Check your edited calculation
 
-From the folder containing `sales.py`, run this in Bash or Zsh with
+From the folder containing `report_jobs/`, run this in Bash or Zsh with
 FastAPI, Pydantic 2 and HTTPX in your Python environment. It executes
 the edited function in a separate process. Use only reviewed, repeatable
 code and synthetic data.
@@ -293,6 +298,8 @@ Use JSON types in the model. For example, after approval POST
 `{"amounts":[17,23]}` to `/api/reports/may`. Stop the app after 202.
 If the reply is lost, GET that URL as the same owner and match the
 revision and input digest to the original approval. Never POST to check.
+If they match and the job succeeded, use the saved result. Only finish
+a matching pending job, with the release that accepted it.
 
 ### Finish just this owner's report
 

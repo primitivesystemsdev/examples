@@ -236,10 +236,10 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
             package = Path(mkdtemp(prefix="_sales_", dir=tmp))
             for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py", "test_jobs.py"):
                 shutil.copyfile(Path(__file__).with_name(name), package / name)
-            (Path(tmp) / "sales.py").write_text("def total(amounts): return sum(amounts)\n")
-            (package / "calculation.py").write_text(
-                'from sales import total\n'
-                'def calculate(batch): return {"total": total(batch["amounts"])}\n'
+            source = Path(tmp) / "sales.py"
+            source.write_text("def total(amounts):\n    return sum(amounts)\n")
+            (package / "calculation.py").write_bytes(
+                source.read_bytes() + b'\n\ndef calculate(batch):\n    return {"total": total(batch["amounts"])}\n'
             )
             with patch.dict(sys.modules), patch.object(sys, "path", [tmp, *sys.path]):
                 sales = import_module(f"{package.name}.routes")
@@ -277,6 +277,8 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(rejected.status_code, 422)
                 self.assertEqual((await api.post(url, json=data)).status_code, 202)
             grants.clear()
+            # An app edit after approval must not change the pending result.
+            source.write_text("def total(amounts):\n    return sum(amounts) + 1\n")
             # Recover from the original approval, without using the POST response.
             async with client() as api:
                 pending = (await api.get(url)).json()

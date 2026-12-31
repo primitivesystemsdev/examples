@@ -454,11 +454,13 @@ For a self-contained report under 30 seconds, `gh first-worker try` runs it on m
 
 Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`), v1.6.0 (`d155df1e`) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) (`c5898314`) for the trial. Later releases including v1.12.2 (`b5b98da4`) also support it. For an older release or different source, leave it in place and [use the npm trial](#try-the-report-in-your-app).
 
-For a new install, [review v1.17.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/a7135b4f76e94499966b84efe257ffce9a19448c) (`a7135b4f`) first. GitHub access is required for the download.
+For a new install, [review v1.37.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/e17e8036a2c1b5e43f90048767ea944c71c13bcb) (`e17e8036`) first. GitHub access is required for the download.
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.17.0
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.37.0
 ```
+
+Using `latency-report/` above? Substitute `'./report.mts#buildReport'` for `'./src/report.ts#buildReport'` in the trial and setup commands. If you already created `first-job/`, [check the module](#check-the-module-and-save-a-request) instead.
 
 To check that the export exists without running the file, use `gh first-worker check './src/report.ts#buildReport'`.
 
@@ -511,7 +513,7 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-Check `gh extension list`. For a new worker, [review and install v1.17.0](#try-your-function-before-setup) if the extension is missing. These commands also work with v1.2.0 through v1.12.2. If you have an older extension, keep it and use npm or pnpm below for the restore check. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-a-worker-in-vs-code) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-an-invoice-in-two-terminals).
+Check `gh extension list`. For a new worker, [review and install v1.37.0](#try-your-function-before-setup) if the extension is missing. These commands also work with v1.17.0 and v1.2.0 through v1.12.2. If you have an older extension, keep it and use npm or pnpm below for the restore check. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-a-worker-in-vs-code) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/5701a76f890b3eee8258caf7f1d187d234d20de0/README.md#try-an-invoice-in-two-terminals).
 
 To see whether the calculation stands alone, run the optional check from the app root.
 
@@ -749,6 +751,8 @@ Keep the saved job. Make the change in [a worker with an unused name](#run-an-ed
 
 #### Stage and compare with GitHub CLI
 
+**Lost the staging reply?** [Check the existing directory](#did-github-cli-finish-staging) before running anything from it.
+
 These commands use the 30-second default. For a 45-second report, [choose a longer timeout before staging](#take-the-finished-calculation-to-a-serverless-app).
 
 Use macOS or Linux with gh-first-worker [v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#try-a-finished-report-as-a-primitive-job), [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#try-a-finished-report-as-a-primitive-job) or later. Start after `sample-1` succeeds. By default staging reads `first-job/`. For `first-job-v2/` on v1.8.0 or later, add `--name v2` immediately after `"$stage"` on the `stage` line only. For a named worker on older versions, [use the npm steps](#stage-and-compare-a-named-worker).
@@ -759,7 +763,7 @@ Your working directory needs the original worker and `sample.json` with the exac
 gh first-worker --help
 ```
 
-Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.17.0](#try-your-function-before-setup).
+Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [review v1.37.0](#try-your-function-before-setup). Keep the printed temporary path private so you can check the same copy after an interruption.
 
 Staging runs your worker's `confirm` command. Comparing runs the calculation. Both run locally with your permissions, without a sandbox. No Primitive account or npm download is needed for these two steps. Start in Bash or Zsh.
 
@@ -767,9 +771,12 @@ Staging runs your worker's `confirm` command. Comparing runs the calculation. Bo
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
+printf '%s\n' "$scratch" &&
 gh first-worker stage sample-1 measure "$stage" < sample.json &&
 cat "$stage/package.json" "$stage/comparison.json" "$stage/jobs/"*
 ```
+
+##### Compare the staged job
 
 **Stop and read every file.** If you trust the code, compare it in the same terminal.
 
@@ -778,6 +785,18 @@ gh first-worker compare "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). With older versions, check the saved answer for those cases yourself. Keep this terminal open and leave the staged files unchanged for the cost check below. That step still needs the standalone CLI and an npm download for the builder.
+
+#### Did GitHub CLI finish staging?
+
+Wait for staging to stop. From the original trusted app, use the private folder printed before the interruption. If you closed the terminal, set `scratch` to that exact path and run `stage="${scratch:?}/review"`. Stop if you can’t identify it or `gh first-worker --help` lacks `check-stage`.
+
+With [v1.37.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/e17e8036a2c1b5e43f90048767ea944c71c13bcb/README.md#did-staging-finish), change only `stage` to `check-stage` in the original command. Keep the ID, job name, input bytes and any `--name` and `--timeout-seconds` options.
+
+```sh
+gh first-worker check-stage sample-1 measure "${stage:?}" < sample.json
+```
+
+This runs the original worker’s `confirm` and checks all five files without running the copy. Stop on any error or mismatch. A match can’t tell you who created the files or whether imports work. Read the files. If you trust them, run only the [compare command](#compare-the-staged-job).
 
 ### Check the cost before uploading a job
 

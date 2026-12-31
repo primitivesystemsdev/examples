@@ -45,10 +45,12 @@ const ref155 = "2844f9a65b415b469fcde20057f1b53e01878ded";
 const ref156 = "07dcf8139bfa14a3fd50f174980e72bed6ba1d0b";
 const ref157 = "47d9889ee033aaef69d38627491bc24dd8dd6709";
 const ref158 = "d3375a5286f49f19b29100d28a09fa6e4e60cb09";
-const guide158 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide158 = name => name === "first-fastapi-worker"
+  ? new URL("./fixtures/first-fastapi-worker-1.58.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide157 = name => name === "approved-job-receipt"
   ? new URL("./fixtures/approved-job-receipt-1.57.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide158(name);
 const frozen156 = ["first-django-worker", "first-fastapi-worker"];
 const guide156 = name => frozen156.includes(name)
   ? new URL("./fixtures/" + name + "-1.56.0.txt", import.meta.url)
@@ -1171,6 +1173,21 @@ test("the FastAPI sales guide checks the edited function with its own known answ
   assert.ok(router.includes('check_calculation(Sales, {"amounts":[17,23]}, {"total":40})'));
 });
 
+test("the FastAPI HTTP calculation stops on incomplete setup before offering a fresh wheel", () => {
+  const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
+  const http = guide.split("### Run your own function")[1].split("### Try one batch without HTTP")[0];
+  const [recovery, setup] = http.split("For new jobs,");
+  assert.ok(recovery.includes("If first startup was interrupted, stop even on `ready`"));
+  assert.ok(recovery.includes("Never approve or use `--recover` to fix setup"));
+  assert.ok(recovery.includes("#recover-without-a-second-request"));
+  const wheel = "primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl";
+  assert.ok(setup.includes("/releases/download/python-worker-94b13c8f/" + wheel));
+  assert.ok(setup.includes("wheel=" + wheel));
+  assert.ok(setup.includes("c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2"));
+  assert.ok(setup.includes('primitive-forecast-init my-worker --calculation'));
+  assert.match(setup, /Submit once after developer approval.*Check the receipt before pickup/);
+});
+
 test("the FastAPI batch guide stops after interrupted preparation even with a ready receipt", () => {
   const guide = readFileSync(new URL("../skills/first-fastapi-worker/SKILL.md", import.meta.url), "utf8");
   const batch = guide.split("### Try one batch without HTTP")[1].split("### Run the stock forecast")[0];
@@ -1200,6 +1217,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide140("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide141("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide158("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide156("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
@@ -1792,6 +1811,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   for (const [version, frozen, guide, ref, tree] of [
     ["1.37.0", frozen137, guide137, ref137, tree137],
     ["1.56.0", frozen156, guide156, ref156, tree156],
+    ["1.58.0", ["first-fastapi-worker"], guide158, ref158, tree158],
   ]) {
     if (!frozen.includes(name)) continue;
     test("verify the archived " + version + " source independently of the current " + name, t => {

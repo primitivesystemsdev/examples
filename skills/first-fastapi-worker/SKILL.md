@@ -243,11 +243,13 @@ Authorize the payment on every GET and pass the original snapshot to `report_pdf
 
 ### Run your own function
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/fd7519f4472d08dab4a202c5c0379cceda1b114b/python) and download the [calculation wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fd7519f4/primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl) into a fresh directory.
+Keep existing code and `calculation.sqlite`. If first startup was interrupted, stop even on `ready`. Older workers can lack a queue. Never approve or use `--recover` to fix setup. [Check a lost reply](#recover-without-a-second-request).
+
+For new jobs, review the [source](https://github.com/primitivesystemsdev/examples/tree/94b13c8f17561d102fb1238ca8667f8fd8db85fc/python) and download the [calculation wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-94b13c8f/primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl) into an empty folder.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl
-printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2592' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.12-py3-none-any.whl
+printf '%s  %s\n' 'c665c846de26ef6bf7d94f356f125faaeb527d62a30742a388c83ee090ac0bd2' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init my-worker --calculation
 ```

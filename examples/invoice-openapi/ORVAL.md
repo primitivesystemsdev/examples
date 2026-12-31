@@ -53,6 +53,10 @@ uses the [handler's queue key](../invoice-job/route.mjs) and the same
 ordered amounts with `work-checked`. Plain `work-next` would finish Carol's
 invoice first. Her request stays pending until the demo deletes its queue.
 
+The demo also changes one of Carol's confirmations to `succeeded` while GET
+still says `pending`. It checks that recovery stops after those two requests
+and that her job was not picked up.
+
 ## Without a checkout
 
 First Worker 0.61.6 writes the [OpenAPI contract](openapi.json) next to the
@@ -102,9 +106,17 @@ Stop on 409. A confirmation 503, missing route or unexpected reply leaves
 the save unconfirmed. Check the original account and queue. Repeating the
 submission could create a job.
 
-After confirmation, poll with `getInvoice`. A 202 means pending, a 200
-carries the result and a 503 leaves it unknown. Wait between checks and
-set a deadline.
+If confirmation says `succeeded` but GET says `pending`, `confirmAndRead`
+throws after that one GET. Don't start a worker, resubmit or retry
+automatically. Keep the original account, ID and ordered amounts. Check that
+the API and worker use the same original queue, then call `confirmAndRead`
+again by hand. Use the result if it returns `succeeded`. If it throws or
+returns `pending`, keep pickup stopped and investigate the queue. A later
+`pending` doesn't cancel the earlier success.
+
+After a pending confirmation, poll with `getInvoice`. A 202 means pending,
+a 200 carries the result and a 503 leaves it unknown. Wait between checks
+and set a deadline.
 
 Run pickup only on the worker host. After an interruption, check the
 original queue with `confirmAndRead` first. Rerunning the demo starts a new

@@ -32,7 +32,12 @@ async function confirmAndRead(api: Client, invoice: InvoiceRequest) {
     throw new Error(`Confirmation ${found.status}. Save unconfirmed.`);
   }
   if (found.data.status === "pending") return { status: found.data.status };
-  return read(api, id);
+  const job = await read(api, id);
+  // Returning pending here would let the caller start a worker for a finished job.
+  if (job.status === "pending") {
+    throw new Error("Confirmation succeeded but GET is pending. Stop. Do not run pickup or resubmit.");
+  }
+  return job;
 }
 
 async function read(api: Client, id: string) {
@@ -67,22 +72,28 @@ try {
 
   // Only this test handler assigns owners directly. Real servers authenticate every call.
   const calls: string[] = [];
-  function client(owner: string, loseReply = false) {
+  function client(owner: string, fault?: "lost-reply" | "false-success") {
     return createClient(async (url, init) => {
       const request = new Request(`https://invoices.invalid${url}`, init);
       calls.push(`${request.method} ${url}`);
       const response: Response = await handleInvoiceRequest(request, owner);
-      if (loseReply) {
+      if (fault === "lost-reply") {
         assert.equal(response.status, 202);
         throw new TypeError("Lost POST reply");
+      }
+      if (fault === "false-success" && request.url.endsWith("/requests/confirm")) {
+        // Keep the real status and headers. Change only the reported job status.
+        const body = await response.json();
+        assert.equal(body.status, "pending");
+        return Response.json({ ...body, status: "succeeded" }, response);
       }
       return response;
     });
   }
 
   // Only the operator of this private demo runs a worker. Match route.mjs exactly.
-  async function finish(owner: string, invoice: InvoiceRequest) {
-    const found = await confirmAndRead(client(owner), invoice);
+  async function finish(owner: string, invoice: InvoiceRequest, api = client(owner)) {
+    const found = await confirmAndRead(api, invoice);
     if (found.status !== "pending") return found;
 
     const key = hash("sha256", JSON.stringify([owner, invoice.id]));
@@ -92,7 +103,7 @@ try {
     const receipt = JSON.parse(output);
     assert.equal(receipt.id, key);
     assert.equal(receipt.status, "succeeded");
-    return confirmAndRead(client(owner), invoice);
+    return confirmAndRead(api, invoice);
   }
 
   const invoice = { id: "november", cents: [50, 75, 125] };
@@ -104,7 +115,7 @@ try {
   assert.deepEqual(calls, ["POST /invoices", get]);
   calls.length = 0;
 
-  await assert.rejects(saveAndRead(client("alice", true), invoice), /Lost POST reply/);
+  await assert.rejects(saveAndRead(client("alice", "lost-reply"), invoice), /Lost POST reply/);
   await assert.rejects(finish("alice", { ...invoice, cents: [125, 75, 50] }), /409 conflict/);
   await assert.rejects(finish("bob", invoice), /Confirmation 503/);
   assert.deepEqual(calls, ["POST /invoices", check, check]);
@@ -121,6 +132,12 @@ try {
   assert.deepEqual(await saveAndRead(client("bob"), bobInvoice), { status: "pending" });
   assert.deepEqual(await finish("bob", bobInvoice), { status: "succeeded", result: { count: 1, total: 7 } });
   assert.deepEqual(calls, ["POST /invoices", get, check, check, get]);
+  calls.length = 0;
+
+  // Carol's job is really pending, so a mistaken pickup would change the summary below.
+  await assert.rejects(finish("carol", invoice, client("carol", "false-success")),
+    /Confirmation succeeded but GET is pending/);
+  assert.deepEqual(calls, [check, get]);
 
   assert.deepEqual(await confirmAndRead(client("carol"), invoice), { status: "pending" });
   const summary = execFileSync(process.execPath, ["first-job/worker.mjs", "summary"], { ...options, cwd });

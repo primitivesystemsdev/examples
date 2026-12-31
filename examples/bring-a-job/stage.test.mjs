@@ -413,6 +413,28 @@ test("keep boolean lists inside object inputs", async t => {
   assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
 });
 
+test("keep local reports when numbers exceed the inclusive staging limits", t => {
+  const code = "export function buildReport(input: unknown) { return input; }";
+  const edges = fixture(t, { code, input: JSON.stringify({ values: [-1e9, 1e9] }) });
+  edges.finish();
+  edges.make();
+  assert.equal(JSON.parse(edges.replay()).matchesSavedResult, true);
+
+  for (const value of [
+    { fromMs: 1800000000000 }, { period: { start: -1000000001 } },
+    [0, 1000000001], [{ cents: 1 }, { cents: -1000000001 }],
+  ]) {
+    const f = fixture(t, { code, input: JSON.stringify(value) });
+    f.finish();
+    const saved = readFileSync(f.database);
+    const error = f.make(false);
+    assert.match(error, /between -1000000000 and 1000000000 inclusive/);
+    assert.doesNotMatch(error, /fromMs|period|cents|1800000000000|1000000001/);
+    assert(!existsSync(f.stage));
+    assert.deepEqual(readFileSync(f.database), saved);
+  }
+});
+
 test("reject inconsistent samples and oversized manifests before writing", t => {
   const code = "export function buildReport() { return true; }";
   const fields = make => Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i).padStart(40, "x"), make()]));
@@ -735,6 +757,84 @@ test("leave an object with its own items field unwrapped", t => {
 
   writeFileSync(record, JSON.stringify({ ...proof, inputEnvelope: "items" }));
   f.replay(false);
+});
+
+test("check a sample for staging from stdin alone without leaks, writes or execution", t => {
+  const [empty, trapped] = ["empty", "trapped"].map(name => {
+    const cwd = mkdtempSync(join(tmpdir(), `stage-input-${name}-`));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    return cwd;
+  });
+  // Any attempt to run the app or its worker leaves a new file.
+  mkdirSync(join(trapped, "first-job"));
+  for (const file of ["report.ts", "first-job/worker.mjs", "first-job/check-job-input.mjs"]) {
+    writeFileSync(join(trapped, file), 'process.getBuiltinModule("node:fs").writeFileSync("called", "");');
+  }
+  writeFileSync(join(trapped, "first-job/job.json"), '{"spec":"./report.ts#buildReport"}');
+  const before = [snapshot(empty), snapshot(trapped)];
+
+  const stage = join(here, "stage.mjs");
+  const cli = join(here, "../first-worker.mjs");
+  const run = (cwd, args, input, env = {}) => spawnSync(process.execPath, args, {
+    cwd, env: { TMPDIR: cwd, ...env }, input, encoding: "utf8", timeout: 15000,
+  });
+  const refuse = (result, status, reason) => {
+    assert.equal(result.status, status, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stderr, /private|xx|300|fromMs|1800000000000/);
+  };
+  const pass = envelope => `{"mode":"input-only","ok":true,"inputEnvelope":${envelope}}\n`;
+  const fields = make => Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i).padStart(40, "x"), make()]));
+  const shapeLimits = /^The sample does not fit the staged shape limits/;
+  const parser = /Check the original bytes with --check-input/;
+  const wrapper = /request wrapper exceed the hosted 256 KiB limit/;
+
+  for (const script of [stage, cli]) {
+    const command = [script, "--check-stage-input"];
+    for (const cwd of [empty, trapped]) {
+      for (const [input, envelope] of [
+        ['{"region":"private","range":{"from":2,"to":4},"days":[1,2]}', "null"],
+        ['[{"sku":"private","grams":350}]', '"items"'],
+        ['{"items":[50,75,125]}', "null"],
+      ]) {
+        const result = run(cwd, command, input);
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal(result.stdout, pass(envelope));
+        assert.equal(result.stderr, "");
+      }
+    }
+    for (const [input, reason] of [
+      ['{"private":{"team":{"id":42}}}', shapeLimits],
+      ['{"private-name":1}', shapeLimits],
+      ['[1,"private"]', shapeLimits],
+      ["[]", shapeLimits],
+      ['{"private":1e300}', /between -1000000000 and 1000000000 inclusive/],
+      ['{"fromMs":1800000000000}', /between -1000000000 and 1000000000 inclusive/],
+      ['"private"', /^Use a JSON object or a list/],
+      ['{"private":1,"private":2}', parser],
+      ['{"private":', parser],
+      ["", parser],
+      // The raw bytes fit in 256 KiB. The request wrapper does not.
+      [`{"note":"${"x".repeat(262144 - 11)}"}`, wrapper],
+      [`["${"x".repeat(262144 - 4)}"]`, wrapper],
+      [JSON.stringify(fields(() => [fields(() => 1)])), /keep the manifest within 64 KiB/],
+    ]) refuse(run(trapped, command, input), 1, reason);
+
+    for (const extra of [["--private"], ["private"], ["--name", "v2"], limit("60"), ["--separate-state"]]) {
+      refuse(run(trapped, [...command, ...extra], "{}"), script === cli ? 2 : 1,
+        script === cli ? /^Unexpected arguments/ : /^Use --check-stage-input/);
+    }
+  }
+
+  const terminal = 'Object.defineProperty(process.stdin, "isTTY", { value: true });';
+  refuse(run(trapped, ["--import", "data:text/javascript," + encodeURIComponent(terminal), stage, "--check-stage-input"], '{"n":1}'),
+    1, /^Use --check-stage-input/);
+  // The input comes from stdin, so a directory change by npm does not matter.
+  refuse(run(trapped, [stage, "--check-stage", "--check-stage-input"], '{"n":1}'), 1, /^Use node stage/);
+  const moved = run(empty, [cli, "--check-stage-input"], '{"n":1}', { npm_lifecycle_event: "npx", INIT_CWD: trapped });
+  assert.equal(moved.stdout, pass("null"), moved.stderr);
+  assert.deepEqual([snapshot(empty), snapshot(trapped)], before);
 });
 
 test("count the items wrapper toward the hosted request size", t => {

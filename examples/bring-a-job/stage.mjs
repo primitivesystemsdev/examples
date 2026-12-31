@@ -11,7 +11,14 @@ import { describeJob } from "../function-worker.mjs";
 
 // These are trial limits, not a guess at the application's business rules.
 const number = { type: "number", minimum: -1_000_000_000, maximum: 1_000_000_000 };
-const within = n => typeof n === "number" && n >= number.minimum && n <= number.maximum;
+function isStagedNumber(value) {
+  if (typeof value !== "number") return false;
+  if (value >= number.minimum && value <= number.maximum) return true;
+  // A numeric list outside the bounds must not fall through to the record checks.
+  step = `Staged input numbers must be between ${number.minimum} and ${number.maximum} inclusive. Keep any saved request. Use a new ID for a different sample.`;
+  throw new Error();
+}
+
 function scalar(value, access) {
   if (typeof value === "boolean") return [{ type: "boolean" }, `typeof ${access} === "boolean"`];
   // Match the hosted validator, which counts UTF-16 code units.
@@ -19,7 +26,7 @@ function scalar(value, access) {
     return [{ type: "string", minLength: 1, maxLength: 100 },
       `typeof ${access} === "string" && ${access}.length > 0 && ${access}.length <= 100`];
   }
-  if (within(value)) return [number, `inRange(${access})`];
+  if (isStagedNumber(value)) return [number, `inRange(${access})`];
   throw new Error();
 }
 
@@ -62,7 +69,7 @@ function field(value, access) {
     }
     items = schema;
     predicate = `item => ${test}`;
-  } else if (!value.every(within)) {
+  } else if (!value.every(isStagedNumber)) {
     // Check each record, including its scalar limits. Field order can differ.
     const first = shape(value[0], "item", scalar);
     items = first.schema;
@@ -176,11 +183,51 @@ function stageProblem(output, files) {
   return ["No match. These files differ from the expected contents for this request.", ...differs.map(file => "- " + file), hint].join("\n");
 }
 
+// Staging and the input-only check read, map and measure the sample the same way.
+async function readStagedInput() {
+  step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
+  const { bytes: input, value } = await readSample();
+  step = "Use a JSON object or a list of numbers, short strings, booleans or flat records.";
+  const inputEnvelope = Array.isArray(value) ? "items" : undefined;
+  const sample = toStagedInput(value, inputEnvelope);
+  // The SDK sends compact JSON, and its input wrapper counts toward the hosted limit.
+  step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
+  if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
+  return { input, inputEnvelope, sample };
+}
+
+function manifestText(manifest) {
+  const settings = JSON.stringify(manifest, null, 2) + "\n";
+  step = "Reduce the number or length of field names to keep the manifest within 64 KiB.";
+  if (Buffer.byteLength(settings) > 65536) throw new Error();
+  return settings;
+}
+
+// Read stdin only. Never look for an app, worker or review directory.
+async function checkStageInput(extra) {
+  step = "Use --check-stage-input < sample.json with no other arguments. Pipe or redirect one synthetic JSON value.";
+  try {
+    if (extra.length || process.stdin.isTTY) throw new Error();
+    const { inputEnvelope, sample } = await readStagedInput();
+    step = "The sample does not fit the staged shape limits. Use 1–16 fields. Start each name with an ASCII letter, " +
+      "then up to 39 ASCII letters, digits or underscores. Values can be booleans, strings of 1–100 UTF-16 code units, " +
+      "numbers within the trial range, a flat record or a list of 1–1,000 matching values or flat records.";
+    const { schema: inputSchema } = shape(sample, "row", field);
+    // The job settings are not known yet. The shortest ones reject only samples that no job name could fit.
+    manifestText({ name: "a", timeoutSeconds: 30, maxAttempts: 1, inputSchema });
+    console.log(JSON.stringify({ mode: "input-only", ok: true, inputEnvelope: inputEnvelope ?? null }));
+  } catch {
+    console.error(step);
+    process.exitCode = 1;
+  }
+}
+
 const args = process.argv.slice(2);
 const checking = args[0] === "--check-stage";
 if (checking) args.shift();
 let step = `Use node stage.mjs ${checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY"} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
-try {
+if (!checking && args[0] === "--check-stage-input") await checkStageInput(args.slice(1));
+else try {
   const [id, name, output, ...options] = args;
   if (!id || !name || !output) throw new Error();
   let directory = "first-job";
@@ -203,14 +250,7 @@ try {
     throw new Error();
   }
 
-  step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
-  const { bytes: input, value } = await readSample();
-  step = "Use a JSON object or a list of numbers, short strings, booleans or flat records.";
-  const inputEnvelope = Array.isArray(value) ? "items" : undefined;
-  const sample = toStagedInput(value, inputEnvelope);
-  // The SDK sends compact JSON, and its input wrapper counts toward the hosted limit.
-  step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
-  if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
+  const { input, inputEnvelope, sample } = await readStagedInput();
 
   step = `Confirm a completed request in ${directory}/ with the identical input bytes and job definition.`;
   if (checking) step += " The review directory was not checked. Use --name LABEL to select a different worker.";
@@ -252,9 +292,7 @@ with ${setup} and an unused label, then finish a new request there.`;
 
   step = "Use numbers, short strings or booleans. A field can also hold a flat record of 1–16 such values or a list of 1–1,000 matching values or records.";
   const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds, inputEnvelope);
-  const settings = JSON.stringify(manifest, null, 2) + "\n";
-  step = "Reduce the number or length of field names to keep the manifest within 64 KiB.";
-  if (Buffer.byteLength(settings) > 65536) throw new Error();
+  const settings = manifestText(manifest);
   // Staging writes these files in order. Checking compares the same bytes.
   const files = [
     ["package.json", '{"private":true,"type":"module"}\n'],

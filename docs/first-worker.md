@@ -2,28 +2,26 @@
 
 **Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
 
-Keep a queue that meets your deadline. For a first worker, can the app and worker share a private directory on one machine’s persistent disk?
-
-- **No.** Skip SQLite. [Use PostgreSQL for live queries](#preview-a-live-query) or [compare hosts for a small standalone calculation](#where-should-a-90-second-report-run).
-- **Yes.** Try your function below, a [sample report](#start-a-report-inside-your-app-without-cloning), [invoice](#start-without-a-function) or [Python worker](#try-a-python-worker).
-
-**Want to see what survives first?** [Stop Fastify after a save](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) and check the same request from a new process. To see why a saved count can differ from a fresh query, [try a payment with local PGlite](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) or [generate the routes for a new TanStack Start app](../examples/tanstack-postgres/add-on/README.md).
-
-For SQLite use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. In the package with your pure function and synthetic `sample.json`, substitute your path and export. Skip setup if `first-job/` exists or you haven’t approved the download.
+Keep a working queue. **Time your report first.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.77.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.81.2 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
-Follow the printed `demo-1` steps through `result-checked`. SQLite keeps the request and answer in `first-job/requests.sqlite`.
+`"mode":"review"` checks the path and JSON. Read the code and imports. To run locally with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`.
 
-**Lost the `demo-1` reply?** Stop. From the original package and disk, run only `node first-job/worker.mjs confirm demo-1 < sample.json` with unchanged input.
+Check `result`. `calculationMs` covers one call including waits. Stay inline if it fits under load and can stop with the request. The trial discards its queue. Never recover using `try-1`.
 
-After verifying the answer, [connect the route](#return-202-from-a-node-route). Save the owner, stable ID and input before returning HTTP 202. Recheck access before serving the result.
+- **One machine, private persistent disk?** [Save a report](../examples/first-worker-package/README.md#create-the-worker) and [connect the route](#return-202-from-a-node-route). Skip setup if `first-job/` exists. Save owner, stable ID and input before 202. Authorize every read.
+- **No shared disk?** [Compare Primitive locally](#where-should-a-90-second-report-run) for small, non-sensitive standalone TypeScript jobs. [Use PostgreSQL for live queries](#preview-a-live-query).
+
+**Lost the `demo-1` reply?** From the original package and disk, run only `node first-job/worker.mjs confirm demo-1 < sample.json` with unchanged input.
 
 <details>
 <summary>Scheduled jobs, hosted trials and older starters</summary>
 
+- [Sample report](#start-a-report-inside-your-app-without-cloning) · [Invoice](#start-without-a-function) · [Python](#try-a-python-worker)
+- [Restart Fastify](https://github.com/primitivesystemsdev/examples/releases/tag/approved-build-ee2c25ce) · [PGlite payment](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) · [TanStack Start](../examples/tanstack-postgres/add-on/README.md)
 - [node-cron](#did-my-node-cron-task-save-the-request) · [Node-RED](../node-red/README.md#which-export-needs-attention-after-a-restart) · [Older CSV worker](#save-a-csv-from-an-older-starter)
 - [Recover a trial](hosted-export.md#keep-the-csv-or-recover-a-lost-reply) · [Read its records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) · [Verify a download](hosted-export.md#check-a-browser-download-after-expiry)
 - With approval, [export 200 synthetic rows](hosted-export.md#run-one-hosted-export-in-your-browser) in one free hosted job on shared capacity.

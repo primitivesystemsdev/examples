@@ -1,12 +1,31 @@
 # Can my TypeScript job return the same invoice total?
 
-**Can two customers use the same report ID?** From the root of this checkout,
-run the [first-report-worker exercise](https://github.com/sickn33/agentic-awesome-skills/blob/a7ce4d1d33db9e6556fba56d4c4f9d9a033b4719/skills/first-report-worker/SKILL.md#examples)
-with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No install or account required.
+**Can two customers use the same report ID?** Run the [first-report-worker exercise](https://github.com/sickn33/agentic-awesome-skills/blob/a7ce4d1d33db9e6556fba56d4c4f9d9a033b4719/skills/first-report-worker/SKILL.md#examples)
+with Node 24.24+ on 24.x or 26.15.1+ on 26.x. No account required.
+
+From the checkout root, run without installing anything.
 
 ```sh
 node examples/invoice-job/first-report.mjs
 ```
+
+**Without a checkout**, save [first-report.mjs](first-report.mjs) in a fresh
+private folder. On macOS or Linux, verify the file there and review it.
+Stop if the checksum fails.
+
+```sh
+printf '%s  %s\n' '215e6435e20cb447640cab96cb56cac9de3604df322b7410d0af0b26fc7629b1' first-report.mjs | shasum -a 256 -c -
+```
+
+If that folder already has First Worker 0.82.0 in `node_modules`, skip the
+install. Otherwise, with permission to download the package, run
+
+```sh
+npm install --prefix . --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund @primitivesystemsdev/first-worker@0.82.0
+```
+
+Then run `node first-report.mjs --installed` offline. This uses the package
+beside the file. It never looks for a worker in your app.
 
 [The demo](first-report.mjs) runs the generated Fetch handler and worker in separate
 processes with synthetic owners and temporary SQLite queues. Bob loses the reply for

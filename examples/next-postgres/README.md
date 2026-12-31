@@ -36,7 +36,7 @@ The planner lists names without loading app code or writing files. It prints one
 
 - **Exit 0, `"nextStep":"REVIEW_BEFORE_SETUP"`.** `workerStatus` is `missing`. Review `route`, `panel`, `client`, `access` and every `review` item. Reserve `reportPath` and everything under it. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps an existing reports page and uses `/api/reports`.
 - **Exit 0, `"nextStep":"REVIEW_EXISTING_WORKER"`.** `workerStatus` is `existing`. Keep the original worker, database and report path. Skip setup. After a lost reply, [confirm the original request](#check-an-existing-report-in-your-app).
-- **Exit 2, `"ok":false`.** Stop on this `REFUSED_*` code. Read `message` and inspect the conflict by hand.
+- **Exit 2, `"ok":false`.** Stop on this `REFUSED_*` code. Read `message` and inspect the conflict by hand. For `(dashboard)/reports/page.tsx`, see [Keep a grouped reports page](#keep-a-grouped-reports-page).
 
 Stop on any other output or exit code. Review configuration, middleware and ownership yourself. `routeImports` already includes the path adjustments below.
 
@@ -55,6 +55,36 @@ node --test postgres-worker/server/route.test.mjs
 ```
 
 Expect two tests with simulated storage. **Skip manual placement below.** [Connect report access](#connect-report-access) first. Copy the three reviewed templates to the printed destinations only if free. Leave the imports and `reportPath` as generated.
+
+### Keep a grouped reports page
+
+`app/(dashboard)/reports/page.tsx` already serves `/reports`. The planner can return `REFUSED_UNCERTAIN_ROUTE` before checking the rest of the app. Stop automatic setup. Never move the page to make the check pass.
+
+Continue by hand only for a **new worker** when the app owner confirms this page is the sole conflict. Check routes (including groups and catch-alls), public files, config and proxy rules. Reserve all of `/api/reports`. Keep existing handlers, workers and requests on their original paths. Stop on any other refusal, occupied destination or uncertainty.
+
+With separate approval, download First Worker and generate **unfitted** templates in the app package. This creates only `postgres-worker/`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --postgres --nextjs &&
+  node --test postgres-worker/server/route.test.mjs
+```
+
+After both tests pass, review `postgres-worker/nextjs/` and edit only the app copies.
+
+1. Put the panel in `app/NovemberReport.tsx`, the client in `lib/order-report.ts` and the handler in `app/api/reports/[[...path]]/route.ts`. [Set `reportPath` to `"/api/reports"` in the client and pass it to the handler](../postgres-worker/route.md#keep-an-existing-reports-page).
+2. For `src/app`, prefix all three paths and `lib/report-access.ts` with `src/`. Keep `postgres-worker/` at the package root. Only the worker import needs another level, `../../../../../postgres-worker/server/route.mjs`.
+3. [Connect report access](#connect-report-access). The dashboard layout doesn't protect the API. Recheck the session and report permission on every request.
+
+In the existing signed-in page, use your live view key.
+
+```tsx
+import { NovemberReport } from "../../NovemberReport";
+
+// Inside the existing page, alongside its other content
+<NovemberReport viewKey={viewKey} />
+```
+
+This only offers **Check report**. To [rehearse one save](#lose-the-reply-on-purpose) on an empty demo queue, use this page and `/api/reports` throughout. Skip the next setup section and keep these files in place.
 
 ### Manual template placement
 
@@ -152,9 +182,9 @@ Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-
 
 Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
 
-For `--fit-app`, keep the files at the destinations printed by setup. For manual npm setup, use the two remaining templates from the table above. For shadcn or the ZIP, copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
+For `--fit-app`, keep the files at the destinations printed by setup. For a grouped page, keep the panel and client in place. For other manual npm setups, use the two remaining templates from the table above. For shadcn or the ZIP, copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
 
-Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside `/reports`. Get `viewKey` from your app’s live access state. Use a non-secret string that changes with the session, account or membership. Pass `null` while checking access, on sign-out or when permission is lost. The key only resets the UI. The route authorizes every request.
+Use `<NovemberReport viewKey={viewKey} />` on a signed-in page outside the handler’s subtree. Get `viewKey` from your app’s live access state. Use a non-secret string that changes with the session, account or membership. Pass `null` while checking access, on sign-out or when permission is lost. The key only resets the UI. The route authorizes every request.
 
 1. **Save once.** On an empty demo queue, render `<NovemberReport viewKey={viewKey} demoStartFor="demo-alice-view" />` on a test page. Replace the literal with the test user’s exact view key. Never bind `demoStartFor` to the current viewer. Tick the box and click **Start report**. Wait for **Check report** to become available again. The panel hides a successful reply to `POST /reports`. If you see a rejection, stop. Either action closes the offer.
 2. **Recover.** Leave the page. Return as the same user to the ordinary panel without `demoStartFor`. Click **Check report**. If you reload the test page, leave the box unchecked. Each check posts the original ID and month to `/reports/requests/confirm` and only reads. Expect **Pending** (HTTP 202, `Location: /reports/next-november`). Another allowed month gives `conflict`.
@@ -174,7 +204,7 @@ For real data, run [a separate Node worker](../postgres-service/README.md) with 
 
 ## Check an existing report in your app
 
-Keep the [route and client](#add-one-app-router-route). Copy [SavedOrderReport.tsx](SavedOrderReport.tsx) to `app/SavedOrderReport.tsx` and import its named export `SavedOrderReport`. It uses `lib/order-report.ts` and works without the November demo. On a signed-in page outside `/reports`, pass the original ID and month saved by your server for this account.
+Keep the [route and client](#add-one-app-router-route). Copy [SavedOrderReport.tsx](SavedOrderReport.tsx) to `app/SavedOrderReport.tsx` and import its named export `SavedOrderReport`. It uses `lib/order-report.ts` and works without the November demo. On a signed-in page outside the handler’s subtree, pass the original ID and month saved by your server for this account.
 
 ```tsx
 <SavedOrderReport viewKey={viewKey} id={saved.id} month={saved.month} />

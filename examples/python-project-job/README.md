@@ -11,6 +11,8 @@ the answer is saved can repeat the calculation. Keep side effects out.
 **Already prepared a batch?** [Reopen it](#reopen-the-batch) with its original
 files. Use the new wheel only in a fresh folder.
 
+**Starting with one file?** [Download the three-shift example](https://github.com/primitivesystemsdev/examples/releases/tag/python-single-file-5e7fb25a) and try your own function without a checkout.
+
 ## Stage your package
 
 In a fresh private directory outside your repository, save

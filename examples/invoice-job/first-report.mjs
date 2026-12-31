@@ -1,4 +1,4 @@
-// Run from a checkout. All requests and both queues belong to disposable apps.
+// All requests and both queues belong to disposable apps.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,20 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 
-const generator = join(import.meta.dirname, "../first-worker.mjs");
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 1 || args[0] !== "--installed")) {
+  throw new Error("Usage: node first-report.mjs [--installed]");
+}
+let generator = join(import.meta.dirname, "../first-worker.mjs");
+if (args.length) {
+  const pkg = join(import.meta.dirname, "node_modules/@primitivesystemsdev/first-worker");
+  const manifest = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+  if (manifest.name !== "@primitivesystemsdev/first-worker" || manifest.version !== "0.82.0") {
+    throw new Error("Use a separate folder with @primitivesystemsdev/first-worker@0.82.0.");
+  }
+  generator = join(pkg, "examples/first-worker.mjs");
+}
+console.log("Offline demo with synthetic invoices and temporary SQLite queues. No live HTTP requests.");
 const root = mkdtempSync(join(tmpdir(), "first-report-"));
 
 // One HTTP handler per process. The owner stands in for a server-side session.

@@ -470,6 +470,8 @@ A GET alone can't show which amounts were saved. Handlers generated before 0.12.
 
 Pick a pure named export that receives and returns plain JSON, up to 256 KiB each way. An async function works too. Run each command below from the package that owns the file, with your actual file and export. Use `.mts` for ESM TypeScript in a CommonJS app. For ESM packages, `.ts` works too.
 
+**Next.js?** [Check any existing request](#did-the-request-save). For a new export like `'./app/(reports)/[id]/report.mts#buildReport'`, skip 0.59.0 below. It rejects even quoted paths like this. With approval use the [0.69.0 trial](https://github.com/primitivesystemsdev/examples/blob/d3375a5286f49f19b29100d28a09fa6e4e60cb09/skills/first-node-csv-worker/SKILL.md#try-an-app-function-before-choosing-a-queue). Ask separately before setup.
+
 With the [GitHub CLI extension](#check-the-extension), check whether the file stands alone.
 
 ```sh

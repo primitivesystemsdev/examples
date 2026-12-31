@@ -47,6 +47,8 @@ Already using the GitHub extension? From [v1.28.1](https://github.com/primitives
 
 ## Choose a worker in OpenCode
 
+**Lambda forecast timed out?** [Check the original report first](#plan-a-lambda-forecast). The save may have succeeded.
+
 **FastAPI or NiceGUI?** [Check a saved request first](#plan-a-fastapi-csv-or-nicegui-invoice-match) if a reply went missing.
 
 **Already requested a Next.js report or lost the reply?** Skip setup. [Check the saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) with the original account, user, ID and month. In the November demo, leave the box unchecked and choose **Check report**. Don’t submit again.
@@ -61,27 +63,29 @@ If your queue already finishes the report on time, keep it. Still choosing? The 
 
 **Already using [OpenDock](https://www.opendock.net/market)?** Run `/market background worker` in the OpenCode V2 terminal. Select `@primitivesystemsdev/first-worker` and press Enter once. If missing, refresh with `Ctrl+R` or try `/market @primitivesystemsdev/first-worker`.
 
-On a fresh install, **Install for all projects** comes first. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker), dismiss it and choose **Back**. The menu and listing install commands leave the version open.
+Skip the first action, **Install for all projects**. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker), dismiss it and choose **Back**. The menu and listing leave the version open. You can use `primitive_choose_worker` below without the listing’s `npx --offline` step. OpenCode keeps its own plugin cache.
 
-In `opencode-opendock` 0.2.0, the `opendock_install` agent tool also drops an explicit version. For a project install, check `plugins` in `.opencode/opencode.jsonc` or `.opencode/opencode.json`. Replace a bare entry with the pin below instead of adding another copy. For global installs, check the same filenames under `$XDG_CONFIG_HOME/opencode` (default `~/.config/opencode`).
+**Using [OpenDock 0.2.1](https://github.com/qunqin24/opendock/blob/688d0dc561a205da4e2cb32efa32f7e29f02fe84/packages/opencode-plugin/src/index.ts#L183-L212)?** After reviewing the package below, you can use `opendock_install` with `{"name":"@primitivesystemsdev/first-worker@0.81.0","scope":"project"}` instead of editing the file. Check the exact version and project scope in the permission request. Decline if either differs. In 0.2.0 this tool drops the version, so use the file instead.
+
+Check `plugins` in `.opencode/opencode.jsonc` or `.opencode/opencode.json` before reloading. If you installed globally, check those filenames under `$XDG_CONFIG_HOME/opencode` (default `~/.config/opencode`). Replace a bare name in place. Keep just one entry.
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [First Worker 0.79.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.79.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/759591d0b6a80b7b4809361d7c5ad06033f4d1dd/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [First Worker 0.81.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/44e16a8bc095e43bb7f6ed28a53e8ec0b56bdd6f/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.79.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.81.0"]
 }
 ```
 
-OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check.
+OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check. If you pinned 0.79.0, you can keep that too. Skip any example its schema doesn’t list.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.79.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.81.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
 
 Updating your app’s lockfile leaves the OpenCode pin unchanged. To use the version installed in your app, [resolve its directory](#check-a-sample-in-opencode) and replace the entry.
 
-For Python, skip to the [FastAPI or NiceGUI prompts](#plan-a-fastapi-csv-or-nicegui-invoice-match). Otherwise try this synthetic report.
+For Lambda, skip to the [forecast prompt](#plan-a-lambda-forecast). For Python, skip to the [FastAPI or NiceGUI prompts](#plan-a-fastapi-csv-or-nicegui-invoice-match). Otherwise try this synthetic report.
 
 ```text
 My report takes 90 seconds. The request times out after 10.
@@ -110,6 +114,38 @@ Change just one answer at a time in the original prompt.
 For a small, non-sensitive TypeScript calculation that needs no files or network, [try the stock forecast](#try-a-stock-forecast). For your own report, [check the seven answers](first-worker.md#where-should-a-90-second-report-run) first. If your 90-second job gets `compare_hosted`, [compare the saved answer with a 120-second limit](first-worker.md#try-your-90-second-report-on-primitive). The plugin grants no permission to upload or run code.
 
 See [what each answer changes](../examples/worker-planner/README.md#choose-where-a-job-runs). To undo setup, remove only this plugin’s entry, reopen the project and check the list again. Keep any saved work.
+
+### Plan a Lambda forecast
+
+**Already clicked Start or unsure?** Skip setup. In the original app, sign in as the original owner and read the original report by ID. The [Lambda example](../examples/lambda-forecast/README.md#what-gets-saved) uses `GET /reports/{id}`. Stop there, whatever it returns. A 404 or `409 unknown` doesn’t make another POST safe. Keep the ID out of chat.
+
+**New forecast?** This example fits a self-contained TypeScript calculation that can outlast the request. It needs non-sensitive data, a request of at most 256 KiB and a result of at most 64 KiB. The app and worker share no disk. For live queries, [preview a database worker](#preview-a-postgresql-worker) instead.
+
+**Check the schema before asking.** Run `opencode plugin list` and note the loaded version or local path. Open `opencode/job-input/index.js` from that exact copy. For 0.81.0, use the [release source](https://github.com/primitivesystemsdev/examples/blob/44e16a8bc095e43bb7f6ed28a53e8ec0b56bdd6f/opencode/job-input/index.js). Find `primitive_choose_worker` and check that `exampleNames`, the list behind `exampleFor`, includes `lambda_forecast`. If it’s missing, skip the prompt and read the [Lambda example](../examples/lambda-forecast/README.md#try-it-without-aws).
+
+Send this prompt and the JSON below in one message.
+
+```text
+Call primitive_choose_worker once with this JSON. Show path and example.existingJob first, then the rest.
+Stop. Don't read files, download anything or run commands.
+```
+
+```json
+{
+  "mayRunInRequest": false,
+  "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false,
+  "sharedPrivateDisk": false,
+  "calculation": "standalone_typescript",
+  "jobSize": "small",
+  "data": "non_sensitive",
+  "exampleFor": "lambda_forecast"
+}
+```
+
+Expect `compare_hosted` and an `example` for testing a lost `202` offline with synthetic data. The trial needs no AWS account. Approve its download, install and tests before running anything. Hosting needs separate approval.
+
+**Already have a queue that meets the deadline?** Change only `existingQueueMeetsDeadline` to `true`. Expect `existing_queue` with no `example`, even with `exampleFor` set. Keep that queue and skip the trial.
 
 ### Plan a FastAPI CSV or NiceGUI invoice match
 

@@ -136,7 +136,27 @@ async function batches(file, { size, offset: start = 0, rows = 0, width = 0 }, v
   }
 }
 
-async function preview(file, snapshot) {
+// Advisory only. One read transaction covers every lookup, but reserves nothing.
+function findExisting(seen) {
+  let billing;
+  try {
+    billing = new DatabaseSync(new URL("../billing.sqlite", import.meta.url), { readOnly: true });
+    billing.exec("BEGIN");
+    const existing = billing.prepare("SELECT 1 FROM invoices WHERE invoice_id = ?");
+    for (const [id, number] of seen) {
+      if (existing.get(id)) {
+        throw new Problem(`Data record ${number} is already in billing. Check existing receipts. Do not submit it again.`);
+      }
+    }
+  } catch (error) {
+    if (error instanceof Problem) throw error;
+    throw new Problem("Cannot read billing.sqlite. Check the original import folder.");
+  } finally {
+    billing?.close();
+  }
+}
+
+async function preview(file, snapshot, checkBilling) {
   const { parseInvoices } = await import("../invoices.mjs");
   const seen = new Map();
   await batches(file, snapshot, lines => {
@@ -153,7 +173,10 @@ async function preview(file, snapshot) {
     }
   });
   await snapshot.check();
-  return { status: "previewed", rows: seen.size };
+  const result = { status: "previewed", rows: seen.size };
+  if (!checkBilling) return result;
+  findExisting(seen);
+  return { ...result, billingChecked: true };
 }
 
 async function work(file, db, state, once, check) {
@@ -176,9 +199,10 @@ async function work(file, db, state, once, check) {
 
 async function main([command, id, flag, ...extra]) {
   const once = command === "work" && flag === "--once";
+  const checkBilling = command === "preview" && flag === "--check-billing";
   if (!["request", "status", "check", "preview", "work"].includes(command) || !/^[a-z0-9_-]{1,48}$/.test(id ?? "") ||
-      (flag !== undefined && !once) || extra.length) {
-    throw new Problem("Use request ID, status ID, check ID, preview ID or work ID [--once].");
+      (flag !== undefined && !once && !checkBilling) || extra.length) {
+    throw new Problem("Use request ID, status ID, check ID, preview ID [--check-billing] or work ID [--once].");
   }
   const progress = new URL("./progress.sqlite", import.meta.url);
   let db;
@@ -208,7 +232,8 @@ async function main([command, id, flag, ...extra]) {
     const state = db.prepare("SELECT * FROM uploads WHERE id = ?").get(id);
     if (!state) throw new Problem("Unknown upload.");
     if (snapshot && state.digest !== snapshot.digest) throw new Problem("Snapshot changed. Restore the original file.");
-    if (command === "preview") return await preview(file, snapshot);
+    if (checkBilling && state.offset) throw new Problem("Work already started. Use check and reconcile earlier imports.");
+    if (command === "preview") return await preview(file, snapshot, checkBilling);
     await confirmReceipts(state);
     if (command === "work" && state.offset < state.size) await work(file, db, state, once, snapshot.check);
     const { rows, offset, size } = state;

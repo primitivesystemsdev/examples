@@ -44,6 +44,7 @@ test("the installed batch worker previews before billing and resumes the same fi
   assert.equal(JSON.parse(run("stage.mjs", "apr", file, "--verify")).status, "matches");
   assert.equal(job("check").status, "pending");
   assert.deepEqual(job("preview"), { status: "previewed", rows: 501 });
+  assert.throws(() => job("preview", "--check-billing"), { status: 1, stdout: "" });
   for (const name of ["billing.sqlite", "first-job/requests.sqlite"]) assert.ok(!existsSync(join(cwd, name)));
   const step = (action, ...args) => JSON.parse(run("stream/approval.mjs", action, "apr", file, ...args));
   const first = step("review");
@@ -60,4 +61,33 @@ test("the installed batch worker previews before billing and resumes the same fi
   const done = job("check");
   assert.equal(done.status, "imported");
   assert.equal(done.rows, 501);
+
+  // A new upload passes its own preview but repeats an imported invoice in the second batch.
+  const upload = (id, records) => {
+    const source = join(app, `${id}.csv`);
+    writeFileSync(source, "invoice_id,amount_cents,note\n" + records.join(""));
+    run("stage.mjs", id, source);
+    run("stream/import.mjs", "request", id);
+    return (command, ...flags) => JSON.parse(run("stream/import.mjs", command, id, ...flags));
+  };
+  const fresh = rows.slice(0, 500).map(row => row.replace("INV-", "NEW-"));
+  const late = upload("may", [...fresh, rows[500]]);
+  const clean = upload("june", fresh.slice(0, 1));
+  const databases = () => ["billing.sqlite", "stream/progress.sqlite", "first-job/requests.sqlite"]
+    .map(name => readFileSync(join(cwd, name)));
+  const before = databases();
+  assert.deepEqual(late("preview"), { status: "previewed", rows: 501 });
+  assert.throws(() => late("preview", "--check-billing"), {
+    status: 1,
+    stdout: "",
+    stderr: "Data record 501 is already in billing. Check existing receipts. Do not submit it again.\n",
+  });
+  const checked = clean("preview", "--check-billing");
+  assert.equal(checked.status, "previewed");
+  assert.equal(checked.rows, 1);
+  assert.equal(checked.billingChecked, true);
+  const untouched = late("check");
+  assert.equal(untouched.status, "pending");
+  assert.equal(untouched.rows, 0);
+  assert.ok(databases().every((bytes, i) => bytes.equals(before[i])), "Preview changed a database.");
 });

@@ -62,7 +62,7 @@ node csv-batch-worker/stream/approval.mjs review april "$HOME/Downloads/April in
 
 **Review from VS Code.** Reopen the trusted local SvelteKit app with Node on your PATH. Vite can stay closed. Check the two paths and ID in [csv-review.json](../../own-function/editor/csv-review.json) against your upload. Save it as `.vscode/tasks.json` or merge just the task if the label is free. Choose **Tasks: Run Task → primitive-review-csv**. This reads the private files outside the app. The `approval` field proposes a range. The task never runs it.
 
-Stop on an error or `imported`. If preview fails, the [private preview command](INSTALL.md#verify-the-file) can locate a bad record. Check the total against your records. For 501 invoices, `april:0:500` means zero rows checkpointed and a proposed stop at row 500. Preview cannot detect existing billing conflicts. Only after approval, use the exact range returned.
+Stop on an error or `imported`. If preview fails, the [private preview command](INSTALL.md#verify-the-file) can locate a bad record. Check the total against your records. For 501 invoices, `april:0:500` means zero rows checkpointed and a proposed stop at row 500. This preview does not check existing billing. Only after approval, use the exact range returned.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs approve april "$HOME/Downloads/April invoices.csv" april:0:500
@@ -124,7 +124,23 @@ node stream/import.mjs preview demo
 
 Expect `{"status":"previewed","rows":1001}`. Preview verifies the saved digest and runs the local invoice validator. It reports both data record numbers for a duplicate, counting from 1 after the header. A quoted note can span lines. On failure, stop. Before any pickup, stage a corrected file under a fresh upload ID. If work already started, reconcile prior commits first.
 
-Preview leaves progress and billing alone. It doesn't check existing invoices or reserve IDs. After a lost reply, use `check` to verify progress. When you're ready to import, run one batch and let the process exit.
+Preview leaves progress and billing alone. By default it doesn't check existing invoices.
+
+**Already have invoices in billing?** A conflict at record 501 would stop `work` after the first 500 commit. Before work starts, compare the saved upload with the original `billing.sqlite`.
+
+```sh
+node stream/import.mjs preview demo --check-billing
+```
+
+This runs the same CSV checks, then looks up every invoice ID in one read-only snapshot. Success adds `"billingChecked":true`. A conflict reports the first matching data record number without its ID or values. Check the existing receipts and do not submit that invoice again. In `billing.sqlite`, the invoice's `batch` matches a receipt ID in `imports`.
+
+The flag refuses an upload with saved progress and a missing or unreadable `billing.sqlite`. A folder that has never imported invoices has no such file, so use the default preview there. If you expected one, restore it first.
+
+This check is advisory. It reserves nothing and doesn't make the import all-or-nothing. An invoice added after the check can still stop `work` with earlier batches committed.
+
+After a lost reply, use `check` and reconcile with billing. Before the first checkpoint, `check` can say `pending` even though the first batch committed. The billing check then reports a conflict at record 1. If that receipt belongs to this upload, rerun `work` with the same ID to recover it. Don't stage the file again.
+
+When you're ready to import, run one batch and let the process exit.
 
 ```sh
 node stream/import.mjs work demo --once

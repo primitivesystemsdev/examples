@@ -161,6 +161,67 @@ test("preview checks the whole saved file without applying or echoing fields", t
   assert.equal(existsSync(join(cwd, "billing.sqlite")), false);
 });
 
+test("preview can check existing billing before work starts", t => {
+  const { cwd, run } = fixture(t);
+  const billing = join(cwd, "billing.sqlite");
+  const progress = join(cwd, "stream/progress.sqlite");
+  const worker = join(cwd, "first-job");
+  const parked = join(cwd, "parked");
+  const job = (command, id, ...flags) => JSON.parse(run(["stream/import.mjs", command, id, ...flags]));
+  const refused = id => run(["stream/import.mjs", "preview", id, "--check-billing"], 1);
+  function stage(id, first, count) {
+    const rows = Array.from({ length: count }, (_, i) => `PRIVATE-${first + i},98765432\n`);
+    writeFileSync(join(cwd, "stream", id + ".csv"), "invoice_id,amount_cents\n" + rows.join(""));
+    job("request", id);
+  }
+
+  stage("conflict", 1, 600);
+  assert.match(refused("conflict"), /Cannot read billing\.sqlite/);
+  assert.equal(existsSync(billing), false);
+  assert.equal(existsSync(join(worker, "requests.sqlite")), false);
+
+  stage("old", 501, 1);
+  assert.equal(job("work", "old").status, "imported");
+  stage("clean", 601, 501);
+  const invoices = readFileSync(billing);
+  const uploads = readFileSync(progress);
+
+  // Preview must not need the worker or recreate its queue.
+  renameSync(worker, parked);
+  assert.deepEqual(job("preview", "conflict"), { status: "previewed", rows: 600 });
+  assert.match(refused("conflict"), /Data record 501 is already in billing\. Check existing receipts/);
+  assert.deepEqual(job("preview", "clean", "--check-billing"), { status: "previewed", rows: 501, billingChecked: true });
+  assert.deepEqual(readFileSync(billing), invoices);
+  for (const unreadable of ["", "not a database"]) {
+    writeFileSync(billing, unreadable);
+    assert.match(refused("clean"), /Cannot read billing\.sqlite/);
+    assert.equal(readFileSync(billing, "utf8"), unreadable);
+  }
+  writeFileSync(billing, invoices);
+  assert.deepEqual(readFileSync(progress), uploads);
+  assert.equal(existsSync(worker), false);
+  renameSync(parked, worker);
+
+  // Billing can be ahead of a checkpoint that still says pending.
+  const db = new DatabaseSync(progress);
+  try {
+    db.exec("CREATE TRIGGER stop BEFORE UPDATE ON uploads BEGIN SELECT RAISE(ABORT,'stop'); END");
+    run(["stream/import.mjs", "work", "clean", "--once"], 1);
+    db.exec("DROP TRIGGER stop");
+  } finally {
+    db.close();
+  }
+  assert.equal(job("check", "clean").status, "pending");
+  assert.match(refused("clean"), /Data record 1 is already in billing/);
+
+  assert.equal(job("work", "clean", "--once").status, "partial");
+  const committed = readFileSync(billing);
+  const checkpoint = readFileSync(progress);
+  assert.match(refused("clean"), /Work already started/);
+  assert.deepEqual(readFileSync(billing), committed);
+  assert.deepEqual(readFileSync(progress), checkpoint);
+});
+
 test("retry one approved range after a lost reply or a missed checkpoint", t => {
   const { cwd, run } = fixture(t);
   const source = join(cwd, "private invoices.csv");

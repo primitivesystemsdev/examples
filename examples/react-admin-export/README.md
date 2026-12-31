@@ -4,9 +4,12 @@ If the export fits in one short request, keep React-admin's [built-in export](ht
 
 **Closed the tab or lost the reply?** Sign back into the same account, restore the original month and ID sort order, then choose **Check export**. For November 2026 in descending order this calls `dataProvider.getExport("posts-2026-11-DESC")`. The button only sends a GET. If you can't confirm the save, check the original account and queue before requesting anything else.
 
-Using MUI X instead? [Export all 1,001 posts from a five-row Community grid](mui/README.md) with the same server and worker.
+**Using another grid?** The same server and worker can export all 1,001 posts from a paginated list.
 
-Using TanStack Table v8? [Export every matching row with server-side pagination](table/README.md) and recover the original CSV after the filters change.
+- [AG Grid Community](ag-grid/README.md) with infinite scrolling and a partial cache
+- [Refine](refine/README.md) with a named provider and a saved export ID
+- [MUI X Community](mui/README.md) with five rows per page
+- [TanStack Table v8](table/README.md) with server-side pagination and changing filters
 
 ## Try it in a checkout
 

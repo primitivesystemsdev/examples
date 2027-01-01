@@ -1,0 +1,110 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --rust: #a53b20;
+  --line: #c2d2dc;
+  color-scheme: light;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { max-width: 65rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid #125eb2; outline-offset: 4px }
+code { font: .93em Menlo, Consolas, monospace; white-space: nowrap }
+h1, h2, p { margin: 0 }
+header, .source, nav, footer, .heading, .controls, .choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.3rem;
+}
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 5.6vw, 3.9rem);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  margin-top: clamp(.6rem, 2vw, 1.45rem);
+}
+h1 code, h2 code { font-weight: inherit; letter-spacing: -.065em }
+.intro { font-size: clamp(1.05rem, 2vw, 1.2rem); max-width: 67ch; margin-block: .85rem 1.5rem }
+.simulation { --pad: clamp(.9rem, 3vw, 1.75rem); background: white; border-top: .3rem solid var(--ink) }
+.heading { justify-content: space-between; padding: 1.1rem var(--pad) 0; gap: .2rem 1rem }
+h2 { font-size: clamp(1.25rem, 2.3vw, 1.55rem); letter-spacing: -.03em; line-height: 1.22 }
+.heading p, .note { color: var(--quiet); font-size: .94rem }
+.controls, #scenario { justify-content: space-between; padding: 1.15rem var(--pad) .85rem; align-items: start }
+fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0 }
+legend { font-weight: 700; padding: 0 }
+.choices { gap: 0 1rem }
+label { min-height: 2.8rem; cursor: pointer; display: flex; align-items: center; gap: .42rem }
+input { margin: 0; flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--teal) }
+label:has(:checked) { color: var(--teal); text-decoration: underline; text-underline-offset: .25em }
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  line-height: 1.4;
+  text-align: left;
+}
+th, td { padding: .72rem 1.1rem; vertical-align: top; text-align: inherit }
+th:first-child { width: 16%; padding-left: var(--pad); padding-right: .3rem }
+tr > :last-child { padding-right: var(--pad) }
+thead { background: var(--ink); color: white }
+thead th { vertical-align: middle; font-size: 1.07rem; letter-spacing: -.02em }
+thead th:last-child { background: var(--teal) }
+tbody th, tfoot th { color: var(--quiet) }
+tbody tr, tfoot tr { border-bottom: 1px solid var(--line) }
+tbody td:last-child, tfoot td:last-child { background: #eff9f7 }
+tfoot td { font-weight: 700; color: var(--teal) }
+[data-status="lost"] { color: var(--rust) }
+[data-status="hidden"] { color: var(--ink) }
+tfoot td::before {
+  content: "";
+  display: inline-block;
+  width: .58rem;
+  height: .58rem;
+  border: 2px solid;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: .02em;
+  margin-right: .5rem;
+}
+[data-status="lost"]::before { border-radius: 0; background: transparent; transform: rotate(45deg) }
+[data-status="hidden"]::before { background: transparent }
+.advice { padding: 1.15rem var(--pad) .55rem }
+#receipt { font-weight: 700; font-size: 1.13rem; letter-spacing: -.02em }
+#next { margin-top: .25rem; max-width: 79ch }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.note { padding: 0 var(--pad) 1.2rem; max-width: 86ch }
+.guide { max-width: 65ch; margin-top: 2rem; font-size: 1.06rem }
+.guide p { margin-top: .8rem }
+.guide a { font-weight: 600 }
+footer { margin-top: 2rem; border-top: 1px solid var(--line) }
+@media (max-width: 45rem) {
+  header { padding-block: 1rem }
+  nav { gap: .4rem 1rem; font-size: .95rem }
+  .simulation { margin-inline: -1rem; --pad: 1rem }
+  .controls { flex-direction: column }
+  th, td { padding: .65rem .6rem }
+  th:first-child { width: 4.75rem }
+  thead th { font-size: 1rem }
+}
+@media (max-width: 30rem) {
+  .choices { gap: 0 .85rem }
+  .choices label { font-size: .94rem }
+  .controls fieldset:first-child .choices { align-items: start; flex-direction: column }
+  table { font-size: .93rem }
+  th, td { padding-inline: .45rem }
+  th:first-child { font-size: .82rem; width: 3.5rem; padding-left: .55rem }
+  tr > :last-child { padding-right: .55rem }
+  tfoot td::before { display: none }
+}

@@ -1,5 +1,6 @@
 // Build dist/server.mjs first, then run node --test server.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -78,6 +79,12 @@ test("a UI client gets both tools, one offline view and independent results", { 
   session(uiSupport, async client => {
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(tool => tool.name), [name, placementName]);
+    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "dist/manifest.json"), "utf8"));
+    assert.deepEqual(manifest, JSON.parse(readFileSync(join(import.meta.dirname, "manifest.json"), "utf8")));
+    const info = client.getServerVersion();
+    assert.equal(info?.name, manifest.name);
+    assert.equal(info?.version, manifest.version);
+    assert.deepEqual(manifest.tools.map(tool => tool.name), tools.map(tool => tool.name));
     const { annotations, outputSchema, _meta } = tools[0];
     assert.equal(_meta?.ui?.resourceUri, uri);
     assert.equal(outputSchema?.additionalProperties, false);
@@ -625,6 +632,7 @@ test("a TypeScript function opt-in adds a check-first list only to a fitting loc
 
       assert.match(example.existingJob, /Stop and skip every step.*original owner.*read-only.*original app.*original ID.*Do not submit again.*Never send IDs, files, code/);
       assert.match(example.before, /private app package.*Ask permission to download.*npm 11 and Node 24\.24\+ on 24\.x or 26\.15\.1\+ on 26\.x/);
+      assert.match(example.before, /development machine.*--run-trusted.*package directory must be writable/);
       assert.match(example.setup, /only illustrations.*real local paths.*synthetic, non-sensitive input you know.*correct answer/);
       assert.equal(example.checkInput, cli + "--check-stage-input < sample.json");
       assert.match(example.inputResult, /ok true.*cannot check.*any failure, stop.*--check-input.*item 1.*unwrapped/);

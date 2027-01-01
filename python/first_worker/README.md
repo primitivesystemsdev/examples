@@ -205,6 +205,7 @@ and [check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calcula
 To keep the verified receipt, add the optional `trial.json` lines **before**
 running that check. They work with 0.0.15 and 0.0.14. The trial deletes its
 temporary queue on exit.
+[Include a Pydantic date](#save-a-pydantic-date-with-a-sales-total) if your report covers one day.
 
 For a slow function, use the optional timeout in the same example with
 0.0.15. On cancellation the check stops its direct worker and waits for
@@ -261,6 +262,58 @@ PY
 
 Keep the original files to [compare a TypeScript port](../../examples/fastapi-match/README.md#check-your-own-totals).
 This checks one synthetic example. A receipt alone cannot identify an owner.
+
+##### Save a Pydantic date with a sales total
+
+A valid date can still get a 422 from the 0.0.15 router. If `model_dump()`
+leaves a Python `date` in the request, the router stops before approval
+and `check_calculation` raises `TypeError`. In a fresh [sales example](app_jobs/README.md#adapt-the-calculation),
+add this below `Sales` in `sales_request.py` to save the day as ISO text.
+
+```python
+from datetime import date
+from pydantic import field_serializer, field_validator
+
+class DailySales(Sales):
+    day: date
+
+    @field_validator("day", mode="before")
+    @classmethod
+    def parse_day(cls, value):
+        return date.fromisoformat(value) if isinstance(value, str) else value
+
+    @field_serializer("day")
+    def save_day(self, value: date) -> str:
+        return value.isoformat()
+```
+
+Run beside `report_jobs/`. Expect a total of 40. Change the request day
+to `2026-02-30` to see validation stop the trial before the worker starts.
+
+```sh
+python3 -EsB - <<'PY'
+import asyncio
+from hashlib import sha256
+from report_jobs.jobs import encode
+from report_jobs.test_jobs import check_calculation
+from sales_request import DailySales
+
+request = {"day": "20260531", "amounts": [17, 23]}
+saved = asyncio.run(check_calculation(DailySales, request, {"total": 40}))
+expected = {"day": "2026-05-31", "amounts": [17, 23]}
+if saved["inputSha256"] != sha256(encode(expected).encode()).hexdigest():
+    raise SystemExit("Check the saved day and amounts.")
+print(saved["result"])
+PY
+```
+
+For the [sales route](app_jobs/README.md#mount-the-sales-route), import
+`DailySales` and set `batch_model=DailySales`. Approve the normalized
+dictionary with the owner, ID and revision. With the same approval and
+amounts, `20260531` and `2026-05-31` give the same receipt for that ID.
+A different day needs a new ID. After a lost reply, GET the original URL
+as the same owner. Match the revision and input digest including `day`
+to the approval. The earlier `trial.json` check only covers undated sales.
 
 #### Generate the router from a wheel
 

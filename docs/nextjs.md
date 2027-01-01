@@ -13,6 +13,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | Vercel Workflow returned `still_pending` | [Call `checkSaved(owner, request)`](../workflow-devkit/README.md#the-workflow-finished-did-the-job) with the session owner and original request ID. Check `outcome` even on HTTP 200. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
+| Local CSV app | Reopen your `/?request=…` link in the original checkout and browser session. [Find a request without the link](#try-the-private-csv-app-locally). |
 | Next.js sales example (`sales-1`) | From the original starter root, run `node sales/read-total.mjs`. Keep the original queue, helper and input. |
 | Local `first-job/` or named worker | In the original project, [run `confirm`](../examples/first-worker-package/README.md#did-my-request-save) with that worker's own folder, ID and exact input file. For a worker named `report`, that could be `node first-job-report/worker.mjs confirm report-1 < sample.json`. Another folder has a different queue. |
 | Two-month local check | [Confirm `november`](../examples/bring-a-job/ORDERS.md#check-the-original) in its original folder. |
@@ -21,6 +22,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 ## Choose where to start
 
 - **Just logging a request?** Use [`after()` from `next/server`](../examples/next-postgres/after/README.md) if a missed log line is fine and the work fits the route’s time limit. No extra dependency needed.
+- **Starting a new Next.js app?** [Try a private CSV export with Create Next App](#create-a-new-app-with-request-links). Close the tab and come back to the same request. The worker runs locally with SQLite.
 - **Need the report after a restart?** [Save the request in PostgreSQL before returning 202](../examples/next-postgres/README.md). A separate worker can read the live orders even if `after()` never runs. [Stop the app just after 202](https://primitivesystemsdev.github.io/examples/after/) in the browser simulation or [run it offline](../worker-pilot/after/README.md).
 - **Already using Vercel Workflow?** Keep the calculation in a step if it fits. For a bounded TypeScript calculation that needs a separate worker, [try the late report example](inventory.md#what-if-vercel-workflow-finishes-before-the-report). After three polls the workflow can finish while the job is still running. The test runs the Workflow SDK with simulated job replies and no paid execution.
 
@@ -145,17 +147,40 @@ A match covers one input on your machine. Hosted behavior and access need separa
 
 ## Try a first worker without npm
 
-In a separate checkout of the [Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs#try-the-worker-offline), review `first-export.mjs`. From that starter’s root with Node 24.20+ on the 24.x line, try the offline exercise.
+In a checkout of the [Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/674159f5e684f1f6e3ff0c368f1cbd6646ac0f83), review `first-export.mjs` and run it from the starter root with Node 24.24+ on 24.x. The check needs no app dependencies.
 
 ```sh
 node first-export.mjs
 ```
 
-Two worker threads take turns computing the same export. Expect one saved CSV, 4,107 verified bytes and a denied read for another owner. The threads exit with the app. To test HTTP recovery across restarts with the SDK, continue below in the examples repository.
+Two worker threads take turns computing the same export. Expect one saved CSV, 4,107 verified bytes and a denied read for another owner. The threads exit with the app. To test HTTP recovery across restarts in this checkout, skip the download below.
 
 ## Try the private CSV app locally
 
-For a standalone App Router project, [download only the Next.js example with Create Next App](../nextjs/README.md#create-a-local-app). The guide installs locked dependencies and verifies the signed SDK and CLI. In `private-csv`, run `npm run validate` before `npm run dev`. The local worker should report `report` in offline preview mode. To test a lost response, run `npm run build && npm test` before starting the app. Expect one write, two process restarts and a verified 4,107-byte CSV.
+**Looking for a CSV you already requested?** Stay with the original checkout, queue and browser session. A fresh copy can serve the same address with an empty queue. **Generate CSV** starts a new request.
+
+- **Monthly sales** — Reopen your `/?request=…` link. Without it, check **Recent exports**, then **Older exports** if available. If the lookup fails, **Check this request again** repeats only the read.
+- **November report** — In this repository’s `private-csv` app, check **Recent requests**. It shows the latest ten and has no request links.
+
+If you downloaded `private-csv` and haven’t set it up yet, [follow its own setup](../nextjs/README.md#create-a-local-app). The guide runs `npm run validate` and `npm run build && npm test` before `npm run dev`. Expect one write, two process restarts and a verified 4,107-byte CSV.
+
+### Create a new app with request links
+
+Use Node 24.24+ on 24.x and npm 11 on macOS or Linux. Start outside npm workspaces where `receipt-app` doesn’t exist. Create Next App downloads the pinned starter without installing app dependencies. Skip the download if you already have this revision. For a [previous request](#try-the-private-csv-app-locally), stay in the original app.
+
+```sh
+test ! -e ./receipt-app && test ! -L ./receipt-app &&
+npx --yes --ignore-scripts create-next-app@16.5.3 receipt-app \
+  --example https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/674159f5e684f1f6e3ff0c368f1cbd6646ac0f83 \
+  --use-npm --skip-install --disable-git --yes &&
+cd ./receipt-app
+```
+
+From the starter root (`receipt-app` above), review `setup.mjs` and [check the verifier digest and publisher fingerprint](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/674159f5e684f1f6e3ff0c368f1cbd6646ac0f83/README.md#run-locally) against an independent trusted source.
+
+Run `node setup.mjs` to install locked dependencies, verify the signed SDK and CLI, build the app and test recovery. Setup starts the app and worker on loopback. Look for `Verified SDK and CLI 0.2.0`, `"workerWrites":1`, `"lostResponseRecovered":true` and `"bytes":4107`.
+
+Open [the app](http://127.0.0.1:4470), choose **December 2026** and click **Generate CSV** once. Save the `/?request=…` link in the address bar. The link appears before the server confirms receipt. Reopen it in the same browser session, even after ten newer exports. Under **Export request**, check **2026-12** and choose **Verify and download** when ready. Stop with Ctrl+C.
 
 ## Start with the failing request
 

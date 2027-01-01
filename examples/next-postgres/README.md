@@ -8,6 +8,8 @@
 
 A month-end report takes 90 seconds. Save the request in PostgreSQL, return 202 and let a separate worker read the orders. The app and worker need the same database primary. They can run on different machines without a shared disk.
 
+[Use `after()` for an optional log line](after/README.md) once the request is saved. Try dropping both the callback and the HTTP reply, then check the same ID.
+
 For a longer calculation over fixed rows, start with [the 15-minute report](#run-a-15-minute-report-from-nextjs) before setting up the queue.
 
 ## Add one App Router route

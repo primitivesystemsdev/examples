@@ -5,7 +5,7 @@ Try two deadlines on the same six jobs. Emacs calls a local MCP server over stan
 ## Run the example in Emacs
 
 1. Start with Emacs 30.1 or newer and [mcp.el](https://github.com/lizqwerscott/mcp.el/tree/8ecabce10c587df514da08a5082e66d3dbcb2856) on your load path. This uses its synchronous client.
-2. If you accept unsigned bundles, [verify and unpack Worker Planner 1.10.1](../examples/worker-planner/README.md#connect-worker-planner-1101). Use the two absolute paths in the printed JSON. You can stop there. Copilot setup is optional.
+2. If you accept unsigned bundles, [verify and unpack Worker Planner 1.11.0](../examples/worker-planner/README.md#connect-worker-planner-1110). Use the two absolute paths in the printed JSON. You can stop there. Copilot setup is optional.
 3. In a local Emacs Lisp buffer, replace the two paths below. Use the Node executable for `node` and the unpacked `server.mjs` for `server`. Review the code and run `M-x eval-buffer` in a buffer containing only this example.
 
 ```elisp

@@ -47,6 +47,9 @@ export default function ExportScreen() {
           ? `Ready. The worker saved ${report.rows} rows.`
           : messages[report.status] ?? messages.unknown}
       </Text>
+      {report.status === "succeeded" && process.env.EXPO_OS === "web" && (
+        <a href="/report?download=csv" target="_blank" rel="noreferrer">Download November CSV</a>
+      )}
       <Button title="Save request" disabled={report.status !== "empty"} onPress={() => refresh(true)} />
       <Button title="Check saved request" disabled={busy} onPress={() => refresh(false)} />
     </View>

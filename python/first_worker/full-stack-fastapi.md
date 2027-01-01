@@ -23,6 +23,8 @@ router. Both register the same paths.
 **Already using BackgroundTasks for sales?** [Save a custom May total](#move-a-sales-total-out-of-backgroundtasks)
 with the existing sign-in. Skip the March setup below.
 
+**Have a finished Excel export?** [Give one buyer a filtered workbook with a download deadline](november-xlsx.md).
+
 ## Generate the worker
 
 Start with the template’s [local backend](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/README.md#local-development)

@@ -811,7 +811,7 @@ downloading, running or uploading anything.
 
 Already tried saving? Keep the original database and [check the report in your app](../next-postgres/README.md#check-an-existing-report-in-your-app) with the same account, ID and month. Skip setup. If your queue meets the deadline, keep using it.
 
-For a first worker in a Next.js 16 TypeScript app, use [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140). If `choose_worker_placement` offers `nextjs_monthly` in `exampleFor`, ask for one call with these facts. Omit `includeExample`.
+For a first worker in a Next.js 16 TypeScript App Router project, use [your connected planner](#ask-in-your-editor). If `choose_worker_placement` offers `nextjs_monthly` in `exampleFor`, ask for one call with these facts. Omit `includeExample`.
 
 ```json
 {
@@ -822,15 +822,23 @@ For a first worker in a Next.js 16 TypeScript app, use [1.5.0](#connect-worker-p
 }
 ```
 
-Expect `database_queue` and a command in `nextReport.plan`. The tool stops there. With an older planner, omit `exampleFor` and use the same command below if you get `database_queue`.
+Expect `database_queue` and read `nextReport.recovery` first. If the tool lacks `nextjs_monthly`, omit `exampleFor` and continue only on `database_queue`.
 
-In the app package, check for an existing `postgres-worker/` first. Keep it if present. For a new worker, get approval to download and run First Worker. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The `--yes` flag skips npm’s prompt.
+Keep an existing `postgres-worker/` and skip setup. For a new worker, choose the app package serving the signed-in page. Ask before downloading or running First Worker. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. The `--yes` flag skips npm’s prompt.
+
+Older planners suggest `0.71.0` without JSON. For a new check, use the command below once. Stop after any refusal. Keep both flags in order. `--json` alone runs the CSV demo. The plan reads names without loading app code or writing project files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json
 ```
 
-The plan reads file names without loading app code or writing project files. With an existing `/reports` page, look for `PLAN_API_REPORTS` and review `/api/reports`. For `PLAN_REPORTS`, review `/reports`. Stop on a refusal, error or existing worker. Check your rewrites, middleware and ownership rules before [creating inactive templates and testing offline](../next-postgres/README.md#add-one-app-router-route). That step needs separate approval.
+Read one JSON object. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. Stop on errors, missing fields or mismatches.
+
+- **Exit 2, `ok: false`, `REVIEW_BY_HAND` or `workerStatus: "unknown"`**. Stop. Read `code` and `message` and inspect the layout by hand. Leave existing files in place.
+- **Exit 0 with `REVIEW_EXISTING_WORKER` or `workerStatus: "existing"`**. Keep the original worker, route and database. Skip setup even when the plan suggests a route.
+- **Exit 0 with `ok: true`, `REVIEW_BEFORE_SETUP` and `workerStatus: "missing"`**. Review `route`, `panel`, `client`, `access` and every `review` item. Check `code` against `reportPath`. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the reports page and uses `/api/reports`.
+
+For example, keep `app/(dashboard)/reports/page.tsx` and `app/(marketing)/feed.xml/route.ts`. Expect `PLAN_API_REPORTS` and `app/api/reports/[[...path]]/route.ts`. Stop if they differ. Check rewrites, middleware, permissions and existing callers. [Creating inactive templates and testing offline](../first-worker-package/README.md#add-a-background-worker-to-nextjs) needs separate approval.
 
 ### Try one report before choosing a database
 

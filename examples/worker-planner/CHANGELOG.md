@@ -1,5 +1,10 @@
 # Worker Planner changelog
 
+## 1.11.2
+
+- [Plan a monthly report in Next.js](README.md#plan-a-monthly-report-in-nextjs) when a route group already owns `/reports`. The planner now suggests a read-only JSON check that can keep the page and use `/api/reports`.
+- A successful plan can still mean you have a worker. Check `workerStatus` and `nextStep` before asking to create any files.
+
 ## 1.11.1
 
 - [Try a Python calculation](README.md#preview-a-python-calculation-you-already-have) from a single source ZIP. Verify the download, run eight setup tests and check one known answer. You can reopen an earlier result from the original extracted folder or checkout without importing the calculation.

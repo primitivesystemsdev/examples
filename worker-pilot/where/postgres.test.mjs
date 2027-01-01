@@ -11,7 +11,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
 const version = "0.49.0";
-const fitVersion = "0.71.0";
+const fitVersion = "0.92.1";
 // New TypeScript reports use the same CLI for the checks, save and comparison.
 const compareVersion = "0.82.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
@@ -804,7 +804,7 @@ test("the Python trial links recovery first and copies only the eligible seven f
   assert.deepEqual(prompt.split("\n").filter(line => line.startsWith("{")).map(line => JSON.parse(line)),
     [{ ...facts, exampleFor: "python_function" }]);
   assert.match(prompt, /may already have started.*make no call.*read-only check.*stop.*For new work.*choose_worker_placement/s);
-  assert.match(prompt, /version 1\.11\.1.*lists python_function under exampleFor.*make no call.*call it once.*Expect local_worker/s);
+  assert.match(prompt, /version 1\.11\.2 or 1\.11\.1.*lists python_function under exampleFor.*make no call.*call it once.*Expect local_worker/s);
   assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [source, zip]);
   assert.ok(prompt.endsWith(sha));
   const button = page.element("copy-python");
@@ -874,7 +874,7 @@ test("the function checklist starts hidden, puts recovery first and adds no setu
   assert.ok(!positions.includes(-1));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.match(details, /Never submit again.*id="function-prompt" tabindex="0".*Expect <code>compare_hosted<\/code>.*example\.existingJob.*decide separately/s);
-  assert.match(details, /1\.11\.1, 1\.11\.0, 1\.10\.1 and 1\.10\.0 support both paths.*1\.9\.0 works only without a shared disk.*<code>local_worker<\/code> with one.*can’t confirm a version with the local checklist, make no call.*Don’t change the disk answer/s);
+  assert.match(details, /1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1 and 1\.10\.0 support both paths.*1\.9\.0 works only without a shared disk.*<code>local_worker<\/code> with one.*can’t confirm a version with the local checklist, make no call.*Don’t change the disk answer/s);
   assert.match(details, /local worker.*<code>--check-input<\/code>.*hosted comparison.*<code>--check-stage-input<\/code>.*1\.10\.0 and 1\.10\.1.*local job.*--check-input/s);
   assert.doesNotMatch(details, /npx|npm|--init|<input|<textarea/);
   assert.match(details, /<button id="copy-function" type="button">Copy TypeScript prompt<\/button>/);
@@ -1060,7 +1060,7 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   assert.doesNotMatch(prompt, /npx|npm|--/);
   assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
   // The hosted check still works with 1.9.0.
-  assert.match(prompt, /Worker Planner 1\.11\.1, 1\.11\.0, 1\.10\.1, 1\.10\.0 or 1\.9\.0\./);
+  assert.match(prompt, /Worker Planner 1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1, 1\.10\.0 or 1\.9\.0\./);
   assert.doesNotMatch(prompt, /local_worker|confirm from the connection details/);
   // The guide shows the same call.
   assert.ok(read("README.md").includes(`\n${call}\n`));
@@ -1084,7 +1084,7 @@ test("the local function prompt checks the planner version and never switches to
     "Never submit again",
     "lists typescript_function under exampleFor",
     "If the tool or value is missing, make no call",
-    "Worker Planner 1.11.1, 1.11.0, 1.10.1 or 1.10.0.",
+    "Worker Planner 1.11.2, 1.11.1, 1.11.0, 1.10.1 or 1.10.0.",
     "the planner is one of the listed versions",
     "If the version is different, missing or uncertain, make no call",
     "If both checks pass, call choose_worker_placement once",
@@ -1407,7 +1407,7 @@ test("the PostgreSQL setup has the supported commands and review link", () => {
 });
 
 test("only the PostgreSQL setup has the framework steps, with no nested toggle", () => {
-  const next = "https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md";
+  const next = "https://github.com/primitivesystemsdev/examples/blob/422754104dae0df7c689f46cec90ccb4b0da0347/examples/next-postgres/README.md";
   const guide = "https://github.com/primitivesystemsdev/examples/blob/90bf707ec5e8f54ed59480d97565cd7a82a7f5dc/examples/";
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);

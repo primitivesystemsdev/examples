@@ -68,14 +68,18 @@ export const nextReport = {
   recovery: "Already tried saving? Skip planning and setup. Keep the original route and database. " +
     "As the same user in the same account, call await orderReport(id, month).confirm() with the original ID and month. " +
     "In the November demo leave the box unchecked and choose Check report. Never resubmit or paste IDs here.",
-  before: "For a new report, ask before downloading or running the CLI. Use the trusted Next.js 16 TypeScript App Router package, " +
-    "npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The planner reads names only and writes no project files.",
-  plan: `${cli("0.71.0")} --plan-next-report`,
-  refused: "On REFUSED_* (exit 2), an error or unfamiliar output, stop. Do not run setup.",
-  found: "If the Worker line says found, keep the worker and skip setup even with a route plan.",
-  missing: "If the Worker line says missing with PLAN_REPORTS (/reports) or PLAN_API_REPORTS (/api/reports), " +
-    "review rewrites, middleware and existing callers. Ask separately before creating inactive templates. " +
-    "https://github.com/primitivesystemsdev/examples/blob/34aaa281caf3451b4cc0d8b3b7ed33d81fb505d8/examples/next-postgres/README.md#add-one-app-router-route",
+  before: "Keep any existing postgres-worker/ and skip setup. For a first worker, ask before downloading or running the CLI. " +
+    "Use the trusted Next.js 16 TypeScript App Router package serving the signed-in page, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. " +
+    "The plan reads names only and writes no project files.",
+  plan: `${cli("0.92.1")} --plan-next-report --json`,
+  refused: "Require one JSON object with schemaVersion 1, stop true and setupAuthorized false. Stop on errors, missing or inconsistent fields, or any other result. " +
+    "On exit 2, ok false, REFUSED_*, REVIEW_BY_HAND or workerStatus unknown, stop and read message. Never move or delete files to get a plan.",
+  found: "Exit 0 can mean an existing worker. On REVIEW_EXISTING_WORKER or workerStatus existing, keep the original worker, database and route. Skip setup.",
+  missing: "Only on exit 0 with ok true, nextStep REVIEW_BEFORE_SETUP and workerStatus missing, review route, panel, client, access and every review item. " +
+    "Check code against reportPath. PLAN_REPORTS uses /reports. PLAN_API_REPORTS keeps the page and uses /api/reports. " +
+    "For app/(dashboard)/reports/page.tsx alongside app/(marketing)/feed.xml/route.ts, expect PLAN_API_REPORTS. Stop on a mismatch. " +
+    "Check rewrites, middleware, permissions and existing callers. Ask separately before creating inactive templates. " +
+    "https://github.com/primitivesystemsdev/examples/blob/422754104dae0df7c689f46cec90ccb4b0da0347/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs",
 };
 
 const examplesRepo = "https://github.com/primitivesystemsdev/examples/blob/main/examples";

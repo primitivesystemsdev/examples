@@ -1,4 +1,5 @@
 // Compare queue delays and placement choices through the local server, without starting a model.
+// After building, use npm run demo -- --python to preview a local calculate(batch) trial.
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { join } from "node:path";
@@ -16,23 +17,40 @@ const facts = {
   jobSize: "small", data: "non_sensitive",
 };
 // Returned fields in reading order. Recovery comes before any setup.
-const labels = {
+const start = {
   existingJob: "Recovery first", reason: "Why this placement", nextCheck: "Next check",
-  before: "Before you start", setup: "Prepare",
+};
+const finish = {
+  run: "Run command, only after separate approval",
+  expected: "Expected result", limits: "Limits", guide: "Guide",
+};
+const typescriptLabels = {
+  ...start, before: "Before you start", setup: "Prepare",
   checkInput: "Input check command", inputResult: "Input check result",
   checkFunction: "Function check command", functionResult: "Function check result",
-  review: "Review before running", run: "Run command, only after separate approval",
-  expected: "Expected result", limits: "Limits", guide: "Guide",
+  review: "Review before running", ...finish,
+};
+const pythonLabels = {
+  ...start, confirm: "Read-only check for an earlier trial",
+  before: "Before a new trial", review: "Review before setup", setup: "Prepare",
+  test: "Test the generated worker", next: "Review calculate(batch) and the synthetic case",
+  ...finish,
 };
 
 // Print the checklist as text. Its commands are never run here.
-async function previewTypescript() {
+async function previewFunction(exampleFor) {
+  const python = exampleFor === "python_function";
+  const labels = python ? pythonLabels : typescriptLabels;
+  const input = python ? { ...facts, calculation: "other" } : facts;
+  const placements = [[true, "local_worker"]];
+  if (!python) placements.push([false, "compare_hosted"]);
   const previews = [];
-  for (const [sharedPrivateDisk, path] of [[true, "local_worker"], [false, "compare_hosted"]]) {
+  for (const [sharedPrivateDisk, path] of placements) {
     const { isError, content, structuredContent: result } = await client.callTool({
       name: "choose_worker_placement",
-      arguments: { ...facts, sharedPrivateDisk, exampleFor: "typescript_function" },
+      arguments: { ...input, sharedPrivateDisk, exampleFor },
     });
+    if (isError && python) throw new Error("The server refused python_function. Check that dist/server.mjs includes the Python selector.");
     if (isError) throw new Error(`Could not get the ${path} checklist. ${content?.[0]?.text ?? "The server gave no reason."}`);
     if (result?.path !== path) throw new Error(`Expected placement ${path}, got ${result?.path ?? "none"}.`);
     const { reason, nextCheck, guide, example } = result;
@@ -55,13 +73,18 @@ async function previewTypescript() {
   }
 }
 
+const pythonPreview = process.argv.includes("--python");
+if (pythonPreview && process.argv.length !== 3) throw new Error("Use --python alone. No files or inputs are needed.");
+
 try {
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [join(import.meta.dirname, "dist/server.mjs")],
   }));
-  if (process.argv.includes("--typescript")) {
-    await previewTypescript();
+  if (pythonPreview) {
+    await previewFunction("python_function");
+  } else if (process.argv.includes("--typescript")) {
+    await previewFunction("typescript_function");
   } else {
     for (const deadlineMs of [5000, 4000, 3999]) {
       const result = await client.callTool({

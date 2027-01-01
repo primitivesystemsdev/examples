@@ -290,7 +290,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -386,10 +386,12 @@ test("Python opt-ins add a recovery-first example only on their own path", { tim
   const selectors = {
     fastapi_csv: { matches: 9, fits: (input, path) => path === "database_queue" && input.calculation === "other" },
     nicegui_invoice: { matches: 3, fits: (input, path) => path === "local_worker" && input.calculation === "other" && input.jobSize === "small" },
+    python_function: { matches: 1, fits: (input, path) => path === "local_worker" && input.calculation === "other" &&
+      input.jobSize === "small" && input.data === "non_sensitive" },
   };
   for (const capabilities of [uiSupport, {}]) {
     await session(capabilities, async client => {
-      const found = { fastapi_csv: [], nicegui_invoice: [] };
+      const found = { fastapi_csv: [], nicegui_invoice: [], python_function: [] };
       for (const [input, path] of cases) {
         const plain = await expectPlacement(client, input, path);
         for (const [exampleFor, { fits }] of Object.entries(selectors)) {
@@ -415,14 +417,17 @@ test("Python opt-ins add a recovery-first example only on their own path", { tim
       for (const [exampleFor, { matches }] of Object.entries(selectors)) {
         assert.equal(found[exampleFor].length, matches);
         for (const reply of found[exampleFor]) assert.deepEqual(reply, found[exampleFor][0]);
-        const args = { ...facts, calculation: "other", sharedPrivateDisk: exampleFor === "nicegui_invoice", exampleFor };
+        const args = { ...facts, calculation: "other", sharedPrivateDisk: exampleFor !== "fastapi_csv", exampleFor };
         for (const includeExample of [false, true]) {
           const refused = await client.callTool({ name: placementName, arguments: { ...args, includeExample } });
           assert.equal(refused.isError, true);
           assert.equal(refused.structuredContent, undefined);
           assert.equal(refused.content[0].text, "Provide either exampleFor or includeExample, never both.");
         }
-        for (const extra of [{ id: "daily-1" }, { owner: "north" }, { rows: [] }, { example: {} }, { exampleFor: `${exampleFor}_v2` }]) {
+        for (const extra of [
+          { id: "daily-1" }, { owner: "north" }, { rows: [] }, { example: {} }, { exampleFor: `${exampleFor}_v2` },
+          { file: "calculation.py" }, { path: "/tmp" }, { code: "pass" }, { input: {} }, { apiKey: "demo" },
+        ]) {
           await expectRefused(client, { ...args, ...extra }, placementName);
         }
       }
@@ -457,6 +462,29 @@ test("Python opt-ins add a recovery-first example only on their own path", { tim
       assert.doesNotMatch(invoiceText, /git clone|checkout|\/blob\//);
       const order = [invoice.confirm, invoice.setup, invoice.save, invoice.pending, invoice.run].map(step => invoiceText.indexOf(step));
       assert.deepEqual(order, order.toSorted((a, b) => a - b));
+
+      const { example: python, nextCheck: pythonCheck } = found.python_function[0];
+      const pythonText = Object.values(python).join("\n");
+      const wheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
+      assert.match(pythonCheck, /read-only check.*before any download, install, file read or code run.*before wiring FastAPI/);
+      assert.deepEqual(Object.keys(python),
+        ["existingJob", "confirm", "before", "review", "setup", "test", "next", "run", "expected", "limits"]);
+      assert.match(python.existingJob, /Do not run it again.*only the check below and stop.*never imports.*outcome is unknown.*Never send paths, code, input or credentials/);
+      assert.equal(python.confirm, 'python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"');
+      assert.match(python.before, /ask permission before downloading, installing, reading local files or running any code/);
+      assert.deepEqual(pythonText.match(/https:\S+/g), [
+        "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md",
+        `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${wheel}`,
+      ]);
+      assert.equal(python.setup, "printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' " +
+        `${wheel} | shasum -a 256 -c - && env -u PYTHONHOME PYTHONPATH="./${wheel}" ` +
+        "python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs");
+      assert.equal(python.test, "python3 -EB -m unittest -v report_jobs.test_jobs");
+      assert.match(python.next, /all eight tests pass.*synthetic JSON case with only input and expected.*separate approval to run the module/);
+      assert.equal(python.run, 'python3 -IB "$src/own_calculation/trial.py" run "$module" "$case" "$trial"');
+      assert.match(python.expected, /Run once.*lost reply.*only the check above/);
+      assert.match(python.limits, /local trial.*Wiring FastAPI needs separate approval/);
+      assert.doesNotMatch(pythonText, /npx |--submit|--deploy|--upload|API_KEY|hosted/i);
     });
   }
 });
@@ -645,19 +673,29 @@ test("a TypeScript function opt-in adds a check-first list only to a fitting loc
       assert.equal(text.split("npx ").length, 4);
       assert.doesNotMatch(text, /--init|--stage-job|--compare-job|--run-free-sample|--submit|--deploy|--upload|API_KEY/);
 
-      // The local choice gets the same example. Only nextCheck differs from its plain reply.
+      // A shared disk needs local JSON checks, even when the sample would not stage.
       const plainLocal = await expectPlacement(client, local, "local_worker");
       const localReply = await client.callTool({ name: placementName, arguments: { ...local, exampleFor } });
       assert.ok(!localReply.isError);
-      const { nextCheck: localCheck, ...localRest } = localReply.structuredContent;
+      const { nextCheck: localCheck, example: localSteps, ...localRest } = localReply.structuredContent;
       const { reason: localReason, guide: localGuide } = plainLocal.structuredContent;
-      assert.deepEqual(localRest, { path: "local_worker", reason: localReason, guide: localGuide, example });
+      assert.deepEqual(localRest, { path: "local_worker", reason: localReason, guide: localGuide });
+      assert.deepEqual(Object.keys(localSteps), Object.keys(example));
+      assert.ok(localSteps.existingJob.startsWith(example.existingJob));
+      assert.match(localSteps.existingJob, /confirm.*original ID and exact input bytes.*conflict even at exit 0/);
+      assert.match(localSteps.inputResult, /ok true.*local input limit.*Stop on any error/);
+      assert.deepEqual(localSteps, {
+        ...example, existingJob: localSteps.existingJob, inputResult: localSteps.inputResult,
+        checkInput: cli + "--check-input < sample.json",
+      });
       assert.match(localCheck,
         /^If a save is uncertain, .*read-only check of the original request and stop\..*stop before running any code\..*private directory on persistent local disk\..*separate permission before any worker setup\.$/);
-      const localText = [example.existingJob, "", localReason, localCheck, localGuide, "", ...Object.values(example).slice(1)].join("\n");
+      const localText = [localSteps.existingJob, "", localReason, localCheck, localGuide, "", ...Object.values(localSteps).slice(1)].join("\n");
       assert.deepEqual(localReply.content, [{ type: "text", text: localText }]);
+      assert.doesNotMatch(localText, /--check-stage-input/);
 
-      // Asking for the example does not change later plain answers.
+      // A local check must not change the hosted checklist or later plain answers.
+      assert.deepEqual(await client.callTool({ name: placementName, arguments: args }), reply);
       assert.deepEqual(await expectPlacement(client, local, "local_worker"), plainLocal);
       assert.deepEqual(await expectPlacement(client, facts, "compare_hosted"), plain);
     });

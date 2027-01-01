@@ -1,5 +1,10 @@
 # Worker Planner changelog
 
+## 1.11.0
+
+- If you have a Python `calculate(batch)` function, [preview a local trial](README.md#preview-a-python-calculation-you-already-have) before wiring up FastAPI. The planner prints the steps. It never needs your code or files.
+- The local TypeScript checklist now accepts inputs like millisecond timestamps that can exceed the hosted schema’s range. The hosted comparison keeps its separate input check.
+
 ## 1.10.1
 
 - For a serverless report, the `compare_hosted` answer now explains what to save before returning 202. If you lost a reply, check the original request before starting a trial. For a new trial, review the function and its imports, then ask separately before running code.

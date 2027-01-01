@@ -14,7 +14,7 @@ Expect `database_queue`. The app and worker have separate disks. Keep the query 
 
 **Already started a Lambda forecast?** [Read the original report before trying a new worker](#check-a-lambda-forecast-after-a-lost-reply).
 
-**First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source).
+**First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source). If you already have a calculation, [preview a local trial](#preview-a-python-calculation-you-already-have) first.
 
 **First SvelteKit report?** [Check what happens after the tab closes](#check-a-sveltekit-latency-report).
 
@@ -662,6 +662,26 @@ With permission to download and use the CLI, [check a synthetic sample](../first
 **Stop before running code.** Review the function and its imports. Get separate permission to execute trusted code with `--run-trusted`. Run it in a writable development checkout. The temporary queue goes inside the app package, so access to `/tmp` alone is insufficient. Expect `"after":"succeeded"` and the answer you wrote down beforehand. This local trial is temporary and leaves no durable ID.
 
 **Stop again before setup.** Ask before choosing a host or adding a worker. For a pure function with a shared disk and no queue, the [TypeScript guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker) shows how to time it and recover a saved job by ID.
+
+### Preview a Python calculation you already have
+
+**Already started a trial?** Skip setup. Run the [read-only check](../../python/own_calculation/README.md#check-the-receipt) on the existing trial folder. If it can't confirm the result, keep the folder and stop. Never repeat the run to check.
+
+For a new trial, complete the [source build](#build-from-source) in a current checkout and run this from `examples/worker-planner`.
+
+```sh
+npm run demo -- --python
+```
+
+The demo calls `choose_worker_placement` with these facts.
+
+```json
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"python_function"}
+```
+
+Expect `local_worker`, with recovery first and then the local steps. Any other facts omit the example. The demo only prints a checklist. It doesn't install Python packages or run the calculation. Never send the planner your code, paths, customer data or parameters.
+
+**Stop before the actual trial.** Get separate approval to install packages or run code. Then follow the [synthetic ranking example](../../python/own_calculation/README.md) and expect `"change": 0.5`.
 
 ### Should a statement include later edits?
 

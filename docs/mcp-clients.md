@@ -25,7 +25,7 @@ Repeat with only sharedPrivateDisk changed to true. Show both paths.
 ```
 
 - **Separate disks** → `database_queue`. [Keep the query beside the PostgreSQL primary](../examples/first-worker-package/README.md#bring-your-own-postgresql-query).
-- **Shared disk** → `local_worker`. [Try two saved requests with SQLite](first-worker.md#keep-a-worker-you-can-edit) and finish one after closing the terminal.
+- **Shared disk** → `local_worker`. The app and worker can share a queue on one machine. The [two-request SQLite demo](first-worker.md#keep-a-worker-you-can-edit) uses synthetic data. For live rows, the worker still needs PostgreSQL access. [Try the query](../examples/postgres-report/README.md#try-a-query) before wiring it into the app.
 
 Keep an existing queue if it already meets the deadline. Already have a `/reports` page? [Plan a monthly orders route in Next.js](#where-can-a-first-monthly-worker-add-a-route).
 
@@ -38,6 +38,19 @@ Already connected? Skip setup. Before connecting, check the [official registry e
 1. In an empty trusted folder, [review the download, preview the query and copy the VS Code configuration](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). To limit this example to one tool, keep only `"choose_worker_placement"` in `tools`.
 2. Save it as `.mcp.json` at the workspace root. Create the file directly if guided setup omits it. [MCP: Open Workspace Folder MCP Configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) opens a different file, `.vscode/mcp.json`. Keep the project config out of Git.
 3. Choose **Copilot** and start a new session. Under **Chat: Open Customizations → MCP Servers**, check for `worker_planner`. Stop if you can’t approve each call. [Compare the two disk options](#where-should-my-slow-report-run) and verify both calls used `choose_worker_placement`. To disconnect, remove only the entry you added.
+
+**Lost just the planner reply?** If you might have saved a real job, check the original request and stop. Otherwise, after the preview in step 1, you can repeat the comparison in the same empty folder without chat, a download or a database. Use Bash or Zsh.
+
+```sh
+(
+  for disk in false true; do
+    printf '{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":%s,"calculation":"other","jobSize":"small","data":"sensitive"}\n' "$disk" |
+      npx --offline --no --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.0 --where || exit 1
+  done
+)
+```
+
+Expect `database_queue`, then `local_worker`. If npm reports `ENOTCACHED`, check that the editor and terminal use the same npm cache. With approval, repeat the preview there and start a new Copilot session. Keep `--offline` and `--no` in the editor.
 
 ### Connect Cursor without a terminal
 
@@ -163,27 +176,32 @@ Three people request an export six seconds apart. Each export takes 18 seconds. 
 
 [Try the same three exports in the browser](https://primitivesystemsdev.github.io/examples/#three-exports) without setting up MCP. With two slots, change the deadline from 24 seconds to 23.999. The third export misses by one millisecond.
 
-In DeepChat, open **MCP Center** (or **Open MCP settings** from an agent’s panel). Search for `primitive-worker-planner` and `worker_planner`. Keep existing settings. If a reviewed planner already works, skip to the direct test. The [global MCP switch starts off](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L759). Turn it on only if you want global MCP access. Agents without a restricted list can inherit enabled servers. Enable only one planner.
+Open **MCP Center** (**Settings → MCP Settings** in the beta). Note the global switch before changing anything. Agents without a restricted list can inherit enabled servers. Only turn MCP on if you want that access. Check the selected Node version too. Changing it affects other tools.
 
-[DeepChat 1.2.1 includes the npm preset](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L562-L578), initially off. Check **Settings → Toolchains** before enabling it. Changing the selected Node affects other tools.
+| DeepChat | Global MCP if unset | Check Node | Test the server |
+| --- | --- | --- | --- |
+| 1.2.1 (stable) | [Off](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L759) | Settings → Toolchains | [Wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) |
+| [1.3.0-beta.1 (NSH)](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.3.0-beta.1) | [On](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/native/deepchat-core/src/mcp.rs#L1017-L1028) | Settings → OCR (Text Recognition) → [Open Toolchains](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/apps/desktop-nsh/src/features/settings/pages/OcrAndToolchainsPage.tsx#L488-L525) | [Tools](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/apps/desktop-nsh/src/features/settings/pages/McpSettingsPage.tsx#L1551-L1574) next to Edit Server |
 
-- **Bundled Node 24.22.1** — leave the npm preset off. Its engine check requires a newer Node. Use the standalone setup below with DeepChat’s own Node.
-- **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — review the preset against [deepchat.json](../examples/worker-planner/deepchat.json). If absent, as in [1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), use **Add → JSON Configuration** with that file, then **Parse & Continue** and review before **Submit**. Enabling it can download and run First Worker 0.66.1 without asking.
+Search for `primitive-worker-planner` and `worker_planner`. Keep existing settings. If a reviewed planner already works, skip to the direct test. Both [1.2.1](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/mcp/settings.ts#L562-L578) and [1.3.0-beta.1](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/native/deepchat-core/src/mcp.rs#L1241-L1254) include the npm preset, initially off. Run only one planner. Before switching, turn off the one you enabled and wait for it to stop.
+
+- **Bundled Node 24.22.1** — use the standalone setup below. If you tried the npm preset and got `EBADENGINE`, switch off `primitive-worker-planner`. Keep the engine check and the selected Node version.
+- **System or Custom Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11** — review the preset against [deepchat.json](../examples/worker-planner/deepchat.json). Enabling it can download and run First Worker 0.66.1 without asking. If missing in 1.2.x, as in [1.2.0](https://github.com/ThinkInAIXYZ/deepchat/releases/tag/v1.2.0), import the file with **Add → JSON Configuration → Parse & Continue** and review before **Submit**.
 
 <details>
-<summary>Use DeepChat’s bundled Node on macOS, Linux or Windows</summary>
+<summary>Run Worker Planner 1.11.1 with DeepChat’s bundled Node, without npm</summary>
 
-[DeepChat resolves `node` from the selected toolchain](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/toolchains/service.ts#L544-L553). The [standalone planner](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/manifest.json#L19-L28) needs Node 22.24.0 or newer. You don’t need Node in your terminal.
+[DeepChat resolves `node` from the selected toolchain](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/main/toolchains/service.ts#L544-L553). The [standalone planner](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.11.1/examples/worker-planner/manifest.json#L46-L50) needs Node 22.24.0 or newer. You don’t need Node in your terminal.
 
-Save the [unsigned 1.3.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.3.1/primitive-worker-planner-1.3.1.mcpb) in a new private folder if your policy permits. Check its SHA-256 in that folder.
+Save the [unsigned 1.11.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.1/primitive-worker-planner-1.11.1.mcpb) in a new private folder if your policy permits. Check its SHA-256 in that folder.
 
-- macOS — `shasum -a 256 primitive-worker-planner-1.3.1.mcpb`
-- Linux — `sha256sum primitive-worker-planner-1.3.1.mcpb`
-- Windows PowerShell — `(Get-FileHash -Algorithm SHA256 -LiteralPath .\primitive-worker-planner-1.3.1.mcpb).Hash`
+- macOS — `shasum -a 256 primitive-worker-planner-1.11.1.mcpb`
+- Linux — `sha256sum primitive-worker-planner-1.11.1.mcpb`
+- Windows PowerShell — `(Get-FileHash -Algorithm SHA256 -LiteralPath .\primitive-worker-planner-1.11.1.mcpb).Hash`
 
-Stop unless the digest matches `CA12B1036FDCE684508AC03591BABD10D9F851ACC74055618B71BC3BDB99F8B1` ignoring case. Show file extensions, rename `.mcpb` to `.zip` and extract into an empty folder. Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) and keep `server.mjs` and `comparison.html` together.
+Stop unless the digest matches `22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518` ignoring case. Show file extensions, rename `.mcpb` to `.zip` and extract into an empty folder. Review the [server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.11.1/examples/worker-planner/server.mjs) and keep `server.mjs` and `comparison.html` together.
 
-If `worker_planner` is unused, choose **Add → JSON Configuration**. Paste this object and replace the Windows example with the absolute path to your extracted `server.mjs`. On macOS and Linux it begins with `/`. Use forward slashes and keep spaces inside the single argument.
+Leave the npm preset off. Keep the npm preset off. If `worker_planner` is unused, choose **Add → JSON Configuration** (in the beta, **Add Server → JSON Configuration**). Paste this object and replace the Windows example with the absolute path to your extracted `server.mjs`. On macOS and Linux it begins with `/`. Use forward slashes and keep spaces inside the single argument.
 
 ```json
 {
@@ -197,11 +215,11 @@ If `worker_planner` is unused, choose **Add → JSON Configuration**. Paste this
 }
 ```
 
-After **Parse & Continue**, check that the command is `node` and there’s one argument pointing to your file. Choose **Submit**, then try the direct test below.
+After **Parse & Continue**, check that the command is `node` and there’s one argument pointing to your file. Choose **Submit** on 1.2.1. In the beta, **Add** [saves the server enabled](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/apps/desktop-nsh/src/features/settings/pages/McpSettingsPage.tsx#L1044-L1066).
 
 </details>
 
-**Test without sending a chat message.** Enable the reviewed server. Keep approval prompts on. Wait for **Running**, then select the [wrench with the tool count](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpServerCard.vue#L271-L281) on that server. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
+**Test without sending a chat message.** Keep approval prompts on. Enable the reviewed server and wait for **Running**. In the beta, if a newly added server is enabled but still **Stopped**, [switch just that server off and back on](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.3.0-beta.1/native/deepchat-core/src/mcp.rs#L6805-L6817). Open the wrench or **Tools** as shown above. Choose `compare_worker_counts`, replace `{}` in **Arguments** with this JSON and select **Execute Tool**. This [calls the local planner directly](https://github.com/ThinkInAIXYZ/deepchat/blob/v1.2.1/src/renderer/src/components/mcp-config/components/McpToolPanel.vue#L84-L97). It starts no jobs.
 
 ```json
 {"source":"timings","deadlineMs":24000,"maxWorkers":3,"jobs":[{"arrivalMs":0,"runMs":18000},{"arrivalMs":6000,"runMs":18000},{"arrivalMs":12000,"runMs":18000}]}
@@ -218,7 +236,7 @@ Stop if either answer names the wrong deadline, differs from the table or can't 
 
 With two workers, the third request arrives at 12 seconds, starts at 18 and finishes at 36. That's 6 seconds waiting and 18 doing the work. At `17999`, all three exports miss even without waiting. This assumes equal worker speeds and no startup or retry delays.
 
-If the wrench shows zero, open **More → MCP diagnostics** and check **Connection**. After correcting the toolchain, switch just this server off and back on. If the direct call works but chat can't see the tool, check that agent's allowed servers. A model provider may see chat inputs and results.
+If you see zero tools, check **Connection** in **More → MCP diagnostics** (in the beta, **MCP diagnostics** on the server). After correcting the toolchain, switch just this server off and back on. If the direct call works but chat can't see the tool, check that agent's allowed servers. A model provider may see chat inputs and results.
 
 [Check each row in the chart or terminal](../worker-pilot/README.md#when-does-each-export-start). At 23,999 ms, request 3 is due at 35,999 and finishes at 36,000. To check private timings, keep the input and the CSV on your machine.
 
@@ -226,10 +244,10 @@ On macOS or Linux with a shared private disk and hard link support, [save Novemb
 
 **Planning a first monthly report in Next.js?** If a save is uncertain, [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) first. For a fresh trial, select `choose_worker_placement` in the same panel and paste only the JSON from the [monthly example](#where-can-a-first-monthly-worker-add-a-route).
 
-- **DeepChat 1.2.1 npm preset or standalone Planner 1.3.1** — find and remove `,"exampleFor":"nextjs_monthly"` before executing. Both reject that field. Look for “durable database”, then [review the separate plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs).
+- **First Worker 0.66.1 preset or standalone Planner 1.3.1** — find and remove `,"exampleFor":"nextjs_monthly"` before executing. Both reject that field. Look for “durable database”, then [review the separate plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs).
 - **Planner 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.10.1, 1.11.0 or 1.11.1** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
 
-When done, turn off any server you enabled for the test and restore the original MCP switch setting.
+When done, turn off any server you enabled for the test and wait for it to stop. Restore the original MCP switch setting. Remove only the entry you added if you no longer need it. Keep the extracted files while the entry points to them.
 
 ## Test a first Node.js worker without MCP
 

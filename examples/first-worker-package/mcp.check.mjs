@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.11.0");
+  equal(hello.serverInfo.version, "1.11.1");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -277,28 +277,31 @@ try {
   match(batchCheck, /^If a save is uncertain, use only the read-only check below and stop\. For a new synthetic trial, get approval before any download, install, file read or code run\./);
   deepEqual(Object.keys(batch), ["existingJob", "confirm", "before", "review", "setup", "test", "next", "run", "expected", "limits"]);
   match(batch.existingJob, /Do not run it again.*only the check below and stop.*never imports your calculation.*outcome is unknown.*original owner.*Never send paths, code, input or credentials/);
-  equal(batch.confirm, 'python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"');
+  match(batch.existingJob, /original trial\.py.*extracted.*checkout.*original absolute paths/);
+  equal(batch.confirm, 'python3 -ISB trial.py check "${module:?}" "${case_file:?}" "${trial:?}"');
   match(batch.before, /ask permission before downloading, installing, reading local files or running any code/);
-  const wheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
   deepEqual(batch.review.match(/https:\S+/g), [
-    "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md",
-    `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${wheel}`,
+    "https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip",
+    "https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip",
   ]);
-  equal(batch.setup, "printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' " +
-    `${wheel} | shasum -a 256 -c - && env -u PYTHONHOME PYTHONPATH="./${wheel}" ` +
-    "python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs");
-  equal(batch.test, "python3 -EB -m unittest -v report_jobs.test_jobs");
+  equal(batch.setup, String.raw`printf '%s  %s\n' 'e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f' python-calculation-trial.zip |
+  shasum -a 256 -c - &&
+  mkdir -m 700 calculation-lab &&
+  python3 -ISB -m zipfile -e python-calculation-trial.zip calculation-lab &&
+  cd ./calculation-lab/python-calculation-trial`);
+  equal(batch.test, "python3 -EsB -m unittest -v report_jobs.test_jobs");
   match(batch.next, /all eight tests pass.*synthetic JSON case with only input and expected.*separate approval to run the module/);
-  equal(batch.run, 'python3 -IB "$src/own_calculation/trial.py" run "$module" "$case" "$trial"');
-  match(batch.expected, /Run once.*JSON that matches expected.*lost reply.*only the check above/);
+  equal(batch.run, 'python3 -IB trial.py run "${module:?}" "${case_file:?}" "${trial:?}"');
+  match(batch.expected, /Run once.*JSON that matches expected.*3 cartons and 11 empty slots.*lost reply.*only the check above/);
   match(batch.limits, /cannot undo side effects.*Stop here\. Wiring FastAPI needs separate approval/);
   const batchText = [batchReason, batchCheck, batchGuide, "", ...Object.values(batch)].join("\n");
+  doesNotMatch(batchText, /\.whl\b|--submit|--deploy|--upload|API_KEY/);
   deepEqual(batchReply.content, [{ type: "text", text: batchText }]);
 
   // Recovery and its read-only check come before any command for a new trial.
   const recovery = batchText.slice(0, batchText.indexOf(batch.before));
   ok(recovery.endsWith(`${batch.existingJob}\n${batch.confirm}\n`));
-  doesNotMatch(recovery, /\b(?:npm|npx)\s|uv run|shasum|-m unittest|report_jobs|trial\.py" run/);
+  doesNotMatch(recovery, /\b(?:npm|npx)\s|uv run|shasum|-m unittest|report_jobs|trial\.py run/);
 
   deepEqual(await callResult(chooser.name, batchFacts), batchPlain);
   for (const [miss, path] of [

@@ -180,10 +180,12 @@ Select **/first-export** and confirm the destination. The command
 creates `first-export`, saves a synthetic request and starts a separate
 [worker](../first-export/worker.mjs). It checks the ID and month before
 each attempt. The retry returns the same SHA-256 and leaves any other
-exports alone. Exit Pi and inspect the result.
+exports alone. Exit Pi and inspect the result from the original project.
+Keep the `./` even if an older Pi message omits it. Otherwise `CDPATH`
+can take you to another project's export.
 
 ```sh
-cd first-export &&
+cd ./first-export &&
 node worker.mjs status november &&
 node --test worker.test.mjs
 ```
@@ -198,7 +200,7 @@ Stop if it's a link. Review `worker.mjs` and check for the matching
 `first-export.sqlite` before running this.
 
 ```sh
-(cd first-export && node worker.mjs status november)
+(cd ./first-export && node worker.mjs status november)
 ```
 
 Stop on an error or any ID or month other than `november` and `2026-11`.
@@ -209,7 +211,7 @@ you know the worker stopped, finish only November and check it again.
 **First Worker 0.84.0, 0.85.0, 0.85.1, 0.85.2, 0.86.0, 0.87.0 or this checkout**
 
 ```sh
-(cd first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)
+(cd ./first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)
 ```
 
 **Pinned Git extension with First Worker 0.54.0**
@@ -218,7 +220,7 @@ That version has no `work-checked` command. Only after confirming both
 the ID and month above, in the same unchanged private folder, run
 
 ```sh
-(cd first-export && node worker.mjs work november && node worker.mjs status november)
+(cd ./first-export && node worker.mjs work november && node worker.mjs status november)
 ```
 
 ## Keep the commands in this project

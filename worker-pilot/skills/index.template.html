@@ -184,15 +184,15 @@
       <p><a href="https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast">Read the forecast guide on TanStack Intent</a>. The registry may show an older version. Use the guides installed in your app.</p>
       <p>For another job, replace <code>primitive-local-forecast</code> in both <code>package.json</code> and the load command with one of these names.</p>
       <ul>
-        <li><code>primitive-compare-forecast</code> checks a standalone copy against a saved forecast on your machine before you choose a serverless host. Use First Worker 0.89.0.</li>
+        <li><code>primitive-compare-forecast</code> checks a standalone copy against a saved forecast on your machine before you choose a serverless host. Use First Worker 0.90.0.</li>
         <li><code>primitive-period-report</code> compares two months of fixed JSON orders on one machine.</li>
-        <li><code>primitive-postgres-report</code> runs your own TypeScript query against live PostgreSQL tables with First Worker 0.89.0 for new workers. Check an interrupted deployment before restarting.</li>
+        <li><code>primitive-postgres-report</code> runs your own TypeScript query against live PostgreSQL tables with First Worker 0.90.0 for new workers. Check an interrupted deployment before restarting.</li>
         <li><code>primitive-nextjs-postgres</code> reports on live PostgreSQL orders in a Next.js 16 App Router app.</li>
         <li><code>primitive-tanstack-postgres</code> reports on live PostgreSQL orders in a TanStack Start React app.</li>
       </ul>
       <p>In a trusted project, start in the app folder whose <code>package.json</code> lists <code>@primitivesystemsdev/first-worker</code>. Stay there even if npm hoisted the package or pnpm linked it. The workspace root can show different guides.</p>
       <p>For a fresh trial, use an empty private folder outside any workspace with Node 24.24+ on 24.x and npm 11. Save <code>{"private":true}</code> as <code>package.json</code>. With permission to download both tools, run this once. Stop on error. Keep existing apps and queues unchanged.</p>
-      <div class="terminal"><code>npm install --prefix . --ignore-scripts --save-exact @primitivesystemsdev/first-worker@0.89.0 @tanstack/intent@0.5.7</code></div>
+      <div class="terminal"><code>npm install --prefix . --ignore-scripts --save-exact @primitivesystemsdev/first-worker@0.90.0 @tanstack/intent@0.5.7</code></div>
       <p>The <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">separate forecast walkthrough</a> uses its own pinned version. Follow one trial throughout.</p>
       <ol>
         <li>

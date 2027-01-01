@@ -154,6 +154,8 @@ With explicit approval for one real job on shared capacity, pick [browser or CLI
 
 ## Python and FastAPI
 
+**Trying a standalone `calculate(batch)`?** If a trial may have started, check the saved result in the [original ZIP folder](python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or [checkout](python/own_calculation/README.md#check-the-receipt). Stop if you can’t confirm it. For a new trial, [test one known answer](python/own_calculation/README.md) before changing the app. Ask before downloading or executing code. Use synthetic data and a reviewed function without side effects. The trial simulates sign-in and keeps a local copy of the module.
+
 [Recover a batch](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails) in its original folder with `python3 -EBS -m first_worker receipt`. Match the revision. Never repeat `prepare` to find it. Ask before `status`, which may save an answer.
 
 [Starlette or Falcon](python/README.md#starlette-and-falcon)? GET by ID.

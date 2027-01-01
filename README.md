@@ -7,12 +7,13 @@ For a 90-second report, save the request and owner before returning `202` with a
 **Try a local CSV export.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.87.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.89.0 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
 
-- **TypeScript** · [Check your function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [save and reopen a report](examples/first-worker-package/README.md#create-the-worker).
+- **TypeScript** · After the CSV, [use the cached CLI](examples/first-worker-package/README.md#keep-a-result-from-your-own-function). Otherwise [check your function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [save and reopen a report](examples/first-worker-package/README.md#create-the-worker).
+- **Python** · [Test your own `calculate(batch)`](python/own_calculation/README.md) against one known answer. [Start with one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or check your original trial folder after closing the terminal.
 - **FastAPI** · [Add a worker](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) and [test two owners offline](python/first_worker/app_jobs/README.md#try-two-owners-offline).
 - **No worker host?** [Check input](examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) before [hosting standalone TypeScript on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Review costs. Approve upload and spending separately.
 
@@ -71,6 +72,7 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 - For the browser trial, [check the original request](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [check the files you downloaded](docs/hosted-export.md#check-a-browser-download-after-expiry).
 - For the Vite starter, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover).
 - [Reopen the November export](#reopen-the-november-export) and check the month.
+- For a Python `calculate(batch)` trial, [check the saved receipt](python/own_calculation/README.md#check-the-receipt) with the original module, case and folder. Don’t run the trial again.
 - Lost the Python batch revision after `prepare`? Once the command stops, run `python3 -EBS -m first_worker receipt` in the original `first-python-batch/` folder. [Follow the saved state](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)
 - Confirm [your own PostgreSQL query](examples/postgres-report/README.md#check-the-request) or [the Next.js orders report](docs/nextjs.md)

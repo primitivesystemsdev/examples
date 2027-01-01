@@ -1,8 +1,20 @@
 # How do I add a first background worker to a web app?
 
-**Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply).
+**Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a Python trial, [check the original ZIP folder](../python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or use the checkout command below.
 
 **Choosing your first worker?** [Time a Python export](../python/measure_exports.md), [size a pool from a timing log](../examples/dify/CLI.md#run-from-a-single-file) or try your TypeScript function below. Keep a working queue if it meets the deadline.
+
+**Have a Python `calculate(batch)`?** For a new trial, [test your standalone, synchronous function](../python/own_calculation/README.md) with a synthetic input and a known answer. [Download the source ZIP](../python/own_calculation/README.md#start-with-the-source-zip) if you have CPython 3.11+, SQLite, FastAPI, Pydantic 2 and HTTPX. The ranking example prints `"change": 0.5` and saves `rank-trial/trial.json`.
+
+For a trial from a checkout, reopen the result without importing the function. Set `src` to the original checkout’s `python/` directory and `module`, `case` and `trial` to your original Python file, JSON case and trial folder. Use absolute paths.
+
+```sh
+python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"
+```
+
+If the check can’t confirm the result, keep the files and stop. Don’t repeat the run.
+
+Using Worker Planner 1.11.0 or OpenCode? If the tool lists `python_function`, [preview the steps](../examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi) with synthetic facts only. Keep your code, paths and data out of chat.
 
 **TypeScript.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
 
@@ -11,7 +23,7 @@
 **Need to measure it first?** Start with a review.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.89.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 `"mode":"review"` checks the path and JSON. Read the code and imports. To time it with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`. Use a writable checkout. The temporary queue goes inside the app package.

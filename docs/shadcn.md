@@ -20,17 +20,17 @@ After a lost POST reply, use only GET with `report-route.mjs`, which checks the 
 
 ## Search GitHub without changing the project
 
-The [1.12.0 catalog](https://github.com/primitivesystemsdev/examples/blob/cf63d4a139d15895d8a35e34f308f1b4d8656eb6/registry.json) has nine items. [1.11.4](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/registry.json) and [1.11.3](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3) have eight. [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
+The [1.13.0 catalog](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/registry.json) has nine items, as did [1.12.0](https://github.com/primitivesystemsdev/examples/blob/cf63d4a139d15895d8a35e34f308f1b4d8656eb6/registry.json). [1.11.4](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/registry.json) and [1.11.3](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.3) have eight. [1.11.2](https://github.com/primitivesystemsdev/examples/blob/8e703787adc4f7f779ce81e8996b6c73303bca0c/registry.json) has seven, as did [1.11.1](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.1) and [1.11.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.11.0). [Registry 1.10.0](https://github.com/primitivesystemsdev/examples/blob/bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e/registry.json) has six. For the five in 1.8.0, use `b40deea550e1a89578207dec676d445874524dd3` in place of the commit below.
 
 Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
 
-> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"]`. Look up `ai-sdk-chat-route` separately. Use `view_items_in_registries` with the full names and commit to compare file counts and dependencies. Stop before installing anything.
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#a26f276ba9239197689f3a6b6f1d30034fb39c66"]`. Look up `ai-sdk-chat-route` separately. Use `view_items_in_registries` with the full names and commit to compare file counts and dependencies. Stop before installing anything.
 
 For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. You can start in an empty folder with Node 24.24+ on 24.x and npm 11. npm can download the CLI. This search needs no `components.json` and installs no examples.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6' -q 'background worker'
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#cf63d4a139d15895d8a35e34f308f1b4d8656eb6'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#a26f276ba9239197689f3a6b6f1d30034fb39c66' -q 'background worker'
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/ai-sdk-chat-route#a26f276ba9239197689f3a6b6f1d30034fb39c66'
 ```
 
 Already have a receipt for a Next.js report? Search for `Next.js report` in that registry. [Check the saved answer and charge](#check-a-fixed-report-after-the-tab-closes) with `next-report-recovery`. Skip the worker installers.
@@ -61,13 +61,13 @@ Already have an authenticated `GET /api/statements/[account]/[revision]/pdf`? **
 
 Need the server side? [Read an existing hosted receipt](../examples/statement-pdf/hosted.md#read-a-saved-render-from-postgresql) or [set up a route and worker on one persistent host](../examples/statement-pdf/next/README.md). After a lost reply, keep the original account, revision and receipt. Never resubmit to check.
 
-> Use `search_items_in_registries` with `{"registries":["primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"],"query":"Next.js PDF download"}`. Preview `{"items":["primitivesystemsdev/examples/next-statement-download#cf63d4a139d15895d8a35e34f308f1b4d8656eb6"]}` with `view_items_in_registries`. Stop before installing.
+> Use `search_items_in_registries` with `{"registries":["primitivesystemsdev/examples#a26f276ba9239197689f3a6b6f1d30034fb39c66"],"query":"Next.js PDF download"}`. Preview `{"items":["primitivesystemsdev/examples/next-statement-download#a26f276ba9239197689f3a6b6f1d30034fb39c66"]}` with `view_items_in_registries`. Stop before installing.
 
-From a TypeScript Next.js app configured for shadcn with React 19, Node 24.24+ on 24.x and npm 11, use the 1.12.0 URL. Leave the 1.11.3 alias in place. npm may download the CLI.
+From a TypeScript Next.js app configured for shadcn with React 19, Node 24.24+ on 24.x and npm 11, use the 1.13.0 URL. Leave the 1.11.3 alias in place. npm may download the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#cf63d4a139d15895d8a35e34f308f1b4d8656eb6' -q 'Next.js PDF download' &&
-item='https://primitivesystemsdev.github.io/examples/r/1.12.0/next-statement-download.json' &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#a26f276ba9239197689f3a6b6f1d30034fb39c66' -q 'Next.js PDF download' &&
+item='https://primitivesystemsdev.github.io/examples/r/1.13.0/next-statement-download.json' &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
@@ -80,7 +80,11 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" &&
 (cd next-statement-download && node --test status.test.mjs pickup-button.test.mjs)
 ```
 
-Expect 15 passing tests with simulated HTTP and browser controls. [Connect your account page](https://github.com/primitivesystemsdev/examples/blob/cf63d4a139d15895d8a35e34f308f1b4d8656eb6/examples/statement-pdf/next/DOWNLOAD.md#connect-your-account-page). Use a fresh nonsecret `sessionKey` per sign-in. Clear the control immediately on logout, expiry or account change. The server must recheck access to every page before delivery.
+Expect 16 passing tests with simulated HTTP and browser controls. If Back or Forward restores the page from the browser cache, the button drops the private PDF link and ignores any outstanding reply. Choose **Check statement** again to recheck access to the same revision.
+
+Already on 1.12.0? Keep its eight files together and expect 15 tests. Use a separate app to try the new Back behavior.
+
+[Connect your account page](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/examples/statement-pdf/next/DOWNLOAD.md#connect-your-account-page). Use a fresh nonsecret `sessionKey` per sign-in. Clear the control immediately on logout, expiry or account change. The server must recheck access to every page before delivery.
 
 ## Recover an AI SDK Chat decision
 
@@ -135,17 +139,14 @@ Use one operator on a private, persistent local disk with hard links. Pick one i
 
 Ask shadcn MCP without sharing the file.
 
-> Search for `invoice import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#c27148364c789763b64585ebfe393c6113d93fa8"]`. Pass both full names and their commit to `view_items_in_registries`. Compare dependencies and file counts. Stop before installing.
+> Search for `invoice import` with `search_items_in_registries` and `registries` set to `["primitivesystemsdev/examples#a26f276ba9239197689f3a6b6f1d30034fb39c66"]`. Pass both full names and their commit to `view_items_in_registries`. Compare dependencies and file counts. Stop before installing.
 
 From a shadcn TypeScript app root on macOS or Linux, use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the CLI. For the smaller item, replace the first line with `worker=csv-import-worker`.
 
 ```sh
 worker=csv-batch-worker
-rev=bacbe6a5a5e4d922fc292d5cbf894988e3cdfc9e
-if [ "$worker" = csv-import-worker ]; then
-  rev=c27148364c789763b64585ebfe393c6113d93fa8
-fi
-item="primitivesystemsdev/examples/$worker#$rev"
+item="https://primitivesystemsdev.github.io/examples/r/1.13.0/$worker.json"
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
@@ -156,25 +157,41 @@ mkdir -m 700 "$worker" &&
 npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Review the files and lockfile. [Try three invoices](https://github.com/primitivesystemsdev/examples/blob/c27148364c789763b64585ebfe393c6113d93fa8/examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker. After validation, `apply-checked` refuses a different CSV even if the total matches. Lost the reply? [Check the receipt](#check-which-csv-was-saved) with the original file before doing anything else.
+Review the files and lockfile. [Try three invoices](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/examples/csv-import-worker/INSTALL.md#try-three-invoices) with the small worker. After validation, `apply-checked` refuses a different CSV even if the total matches. Lost the reply? [Check the receipt](#check-which-csv-was-saved) with the original file before doing anything else.
 
-For the batch worker, preview synthetic invoices.
+For a new 1.13.0 batch worker, try two failures with synthetic invoices. Each run uses a temporary folder and removes it afterwards.
 
 ```sh
 node csv-batch-worker/stream/try.mjs
 ```
 
-Record 5,001 repeats record 1. The demo catches it before billing and removes its temporary copy. [Stage your own file](../examples/csv-import-worker/stream/INSTALL.md#stage-a-new-file) with permission.
+Record 5,001 repeats record 1. Preview catches the duplicate before creating a billing database. Now try a file with no repeated IDs.
+
+```sh
+node csv-batch-worker/stream/try.mjs --existing-billing
+```
+
+Ordinary preview passes. Record 5,001 matches an invoice in the demo billing database. `--check-billing` catches it before the first batch. The original invoice is still the only one in billing.
+
+With permission, [stage and verify a new file](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/examples/csv-import-worker/stream/INSTALL.md#stage-a-new-file) from inside `csv-batch-worker/`. Follow the guide through ordinary preview. Only before the first batch, if this folder’s `billing.sqlite` already holds invoices, run the extra check with your saved upload ID in place of `april`.
+
+```sh
+node stream/import.mjs preview april --check-billing
+```
+
+Require `"billingChecked":true` and the expected row count. Stop on a conflict and check existing receipts. Preview reserves no IDs. If you already started work, reconcile progress with billing first. Even `pending` can mean the first batch committed.
+
+On 1.12.0 or earlier, follow the installed `csv-batch-worker/README.md` without either new flag.
 
 ### Check a batched import
 
-Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 through 1.11.3, review the proposed range without importing anything.
+Stop other importers. From the folder containing the original `csv-batch-worker/`, use your saved ID and unchanged file. With 1.10.0 through 1.13.0, review the proposed range without importing anything.
 
 ```sh
 node csv-batch-worker/stream/approval.mjs review april "$HOME/Downloads/April invoices.csv"
 ```
 
-Stop on an error, `imported` or an unexpected row count. If you lost a reply, retry only the [range you approved](../examples/csv-import-worker/stream/INSTALL.md#approve-one-batch). A new range needs separate approval.
+Stop on an error, `imported` or an unexpected row count. If you lost a reply, retry only the range you approved using the instructions in your installed `csv-batch-worker/README.md`. A new range needs separate approval.
 
 **Still on [1.9.0](https://github.com/primitivesystemsdev/examples/releases/tag/registry-v1.9.0)?** Keep the original 14 files and check the saved request in place.
 
@@ -193,12 +210,12 @@ Require `matches`. Stop on any error or `imported`. For `pending` or `partial`, 
 
 If submission is uncertain, keep the original request and reconcile it in Runs. Never resubmit to check. This rehearsal starts with a saved receipt for an accepted run. Try the read side of the Next.js Server Action with a synthetic receipt, in-memory SQLite and simulated HTTP responses. This adds no page or worker.
 
-> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#bf01b1077551f52795b2e6cd3db666198fd28cf6"]}`. Check the file count and dependencies. Stop before installing.
+> Use `view_items_in_registries` with `{"items":["primitivesystemsdev/examples/next-report-recovery#a26f276ba9239197689f3a6b6f1d30034fb39c66"]}`. Check the file count and dependencies. Stop before installing.
 
-Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. For a fresh install, use the 1.11.4 URL from the app root. Leave the [1.11.3 alias](#save-a-project-alias) unchanged.
+Use a TypeScript app configured for shadcn on macOS or Linux with Node 24.24+ on 24.x and npm 11. For a fresh install, use the 1.13.0 URL from the app root. Leave the [1.11.3 alias](#save-a-project-alias) unchanged.
 
 ```sh
-item='https://primitivesystemsdev.github.io/examples/r/1.11.4/next-report-recovery.json'
+item='https://primitivesystemsdev.github.io/examples/r/1.13.0/next-report-recovery.json'
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
@@ -210,9 +227,9 @@ mkdir -m 700 next-report-recovery &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
 ```
 
-Already installed [1.11.3](https://primitivesystemsdev.github.io/examples/r/1.11.3/next-report-recovery.json) or the [1.11.2 item](https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json)? Keep its files together and use a separate app for 1.11.4.
+Already installed [1.11.4](https://primitivesystemsdev.github.io/examples/r/1.11.4/next-report-recovery.json), [1.11.3](https://primitivesystemsdev.github.io/examples/r/1.11.3/next-report-recovery.json) or the [1.11.2 item](https://primitivesystemsdev.github.io/examples/r/1.11.2/next-report-recovery.json)? Keep its files together and use a separate app for 1.13.0.
 
-For the new install, after review and approval, follow the [one-time SDK setup](../examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
+For the new install, after review and approval, follow the [one-time SDK setup](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/examples/next-hosted-report/REHEARSE.md#one-time-sdk-setup) in `next-report-recovery/README.md`. It downloads `@primitivesystemsdev/sdk@0.2.4` separately inside the rehearsal folder. Then run offline from the app root.
 
 ```sh
 env -i PATH="$PATH" node --no-global-search-paths next-report-recovery/bring-a-job/recover-report.mjs
@@ -220,7 +237,7 @@ env -i PATH="$PATH" node --no-global-search-paths next-report-recovery/bring-a-j
 
 Expect `missing` for a different owner, then `pending` and `matched` for the original owner. The sales total is 750 cents. The simulated operator check shows a $0.009000 approved hold and a $0.006000 settled cost. No job is submitted or money charged.
 
-Only a trusted operator should [check the saved charge](https://github.com/primitivesystemsdev/examples/blob/bf01b1077551f52795b2e6cd3db666198fd28cf6/examples/next-hosted-report/README.md#check-the-saved-app-record) with `checkRecorded`, the separate approval record and a SELECT-only connection to the primary. Recheck access every time. Keep billing details out of the browser. For `pending`, check later. An absent cost does not mean zero.
+Only a trusted operator should [check the saved charge](https://github.com/primitivesystemsdev/examples/blob/a26f276ba9239197689f3a6b6f1d30034fb39c66/examples/next-hosted-report/README.md#check-the-saved-app-record) with `checkRecorded`, the separate approval record and a SELECT-only connection to the primary. Recheck access every time. Keep billing details out of the browser. For `pending`, check later. An absent cost does not mean zero.
 
 For a fixed, non-sensitive snapshot, [prepare a hosted report once](../examples/next-hosted-report/README.md#prepare-your-report-once). This separate path can cost money. Use a private durable database and [check the session and access on every action](../examples/next-hosted-report/README.md#wire-the-two-actions). Keep the review read-only by default. Only for a new trial nobody has tried to approve, the [optional spend button](../examples/next-hosted-report/README.md#optional-spend-button-for-the-test-operator) lets the test operator approve the exact input and cost. Never enable it to recover a result.
 
@@ -375,7 +392,7 @@ mkdir -m 700 csv-import-worker &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add @primitive-systems/csv-import-worker --yes
 ```
 
-Follow [the installed README](../examples/csv-import-worker/INSTALL.md) to validate the sample, apply the three rows and check the receipt.
+Follow the installed `csv-import-worker/README.md` to validate the sample, apply the three rows and check the receipt.
 
 ### Check which CSV was saved
 

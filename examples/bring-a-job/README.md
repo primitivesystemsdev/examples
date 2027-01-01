@@ -4,6 +4,8 @@ If your web host discards local files between requests, keep the SQLite queue of
 
 Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal. Or [plan the next eight weekends](WEEKENDS.md) from a shop’s synthetic SQLite sales and check how many cases cover 95% of the simulations.
 
+Would this block a request? [Time six panels and a 5,400-panel batch](SHEETS.md) against your own budget. Compare sheet prices after cuts and delivery, then check the saved answer in a worker.
+
 Already matched your function? [Check the saved answer](#check-the-input-and-result) or [rehearse a lost reply offline](#rehearse-a-lost-reply-offline) before installing the builder or signing up.
 
 Starting with Django instead? [Compare an invoice match with the saved Django task](../django-match/README.md)

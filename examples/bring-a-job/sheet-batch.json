@@ -1,0 +1,24 @@
+{
+  "kerf": 3,
+  "allowRotation": false,
+  "parts": [
+    { "order": 1, "width": 600, "height": 600, "quantity": 1000 },
+    { "order": 1, "width": 300, "height": 300, "quantity": 400 },
+    { "order": 2, "width": 1200, "height": 600, "quantity": 650 },
+    { "order": 2, "width": 580, "height": 580, "quantity": 450 },
+    { "order": 3, "width": 620, "height": 400, "quantity": 900 },
+    { "order": 3, "width": 300, "height": 400, "quantity": 600 },
+    { "order": 4, "width": 600, "height": 500, "quantity": 600 },
+    { "order": 4, "width": 590, "height": 580, "quantity": 800 }
+  ],
+  "offers": [
+    { "width": 1200, "height": 600, "sheetCents": 1100, "deliveryCents": 35000 },
+    { "width": 1210, "height": 610, "sheetCents": 1550, "deliveryCents": 25000 },
+    { "width": 2440, "height": 1220, "sheetCents": 4950, "deliveryCents": 82000 },
+    { "width": 1800, "height": 900, "sheetCents": 2250, "deliveryCents": 40500 },
+    { "width": 1830, "height": 915, "sheetCents": 2400, "deliveryCents": 58000 },
+    { "width": 2400, "height": 1200, "sheetCents": 3900, "deliveryCents": 25000 },
+    { "width": 1525, "height": 1525, "sheetCents": 3380, "deliveryCents": 34500 },
+    { "width": 900, "height": 900, "sheetCents": 990, "deliveryCents": 12000 }
+  ]
+}

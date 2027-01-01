@@ -123,6 +123,8 @@ def main():
                 f"A new package could hide an existing {folder.name} module. Choose an unused name."
             )
         files = app_files()
+        # The default name may already point to a different module in this app.
+        files["README.md"] = files["README.md"].replace(b"report_jobs", folder.name.encode())
     else:
         files = project_files(with_pdf=args.with_pdf, calculation=args.calculation)
     try:

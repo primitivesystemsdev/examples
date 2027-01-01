@@ -236,6 +236,44 @@ class ForecastTest(unittest.TestCase):
                 current(self.db, owner, self.rev)
         self.assertEqual(len(self.service.requests), 1)
 
+    def test_reopen_existing_run_with_read_only_access(self):
+        start(self.db, self.api, 9, self.rev)
+        self.db.close()
+        self.service.me["scopes"] = ["read"]
+        self.service.calls.clear()
+        with closing(connect(self.path)) as db:
+            saved = refresh(db, self.api, 9, self.rev)
+            self.assertEqual(saved["result"], ANSWER)
+            self.assertEqual(
+                self.service.calls, [("GET", "/v1/me"), ("GET", "/v1/runs/" + RUN)]
+            )
+            self.service.calls.clear()
+            another = record_stock(db, 9, 38, 300, TARGET)
+            with self.assertRaises(Stopped):
+                start(db, self.api, 9, another)
+            self.assertEqual(self.service.calls, [("GET", "/v1/me")])
+            self.assertEqual(current(db, 9, another)["state"], "ready")
+
+    def test_lookup_rejects_wrong_target_or_scopes_before_reading_run(self):
+        self.service.me["scopes"] = ["read"]
+        for field, value in (
+            ("workspaceId", "ws_" + "f" * 32),
+            ("projectId", "prj_" + "f" * 32),
+            ("environment", "production"),
+            ("scopes", ["run"]),
+            ("scopes", ["read", "deploy"]),
+            ("scopes", ["read", "read"]),
+            ("scopes", "read"),
+        ):
+            with (
+                self.subTest(field=field, value=value),
+                patch.dict(self.service.me, {field: value}),
+            ):
+                self.service.calls.clear()
+                with self.assertRaises(Stopped):
+                    self.api.read(RUN)
+                self.assertEqual(self.service.calls, [("GET", "/v1/me")])
+
     def test_failed_preflight_never_sends(self):
         for obj, field, value in (
             (self.service.me, "workspaceId", TARGET.project),

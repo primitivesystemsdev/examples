@@ -2,9 +2,15 @@
 
 **Already sent a request?** [Check the original job](#already-sent-a-request) in the same account or local folder. Keep the ID and exact input. Don’t submit again.
 
-**Save a CSV request and close the terminal.** Start the worker later to build 100,000 sample rows. SQLite keeps the request and result in `first-export.sqlite`. [No checkout? Use npm](#use-local-node-and-npm).
+When a report outlasts a web request, save the job and its owner. Return `202` with a status URL and check access on every read.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux and a private, persistent disk with hard links. Review the [worker](examples/first-export/worker.mjs), [checker](examples/first-export/check-csv.mjs) and [saver](examples/first-export/save-csv.mjs). From the root of a fresh checkout, run offline without installs or credentials.
+- **TypeScript** · [Create a worker for your report function](examples/first-worker-package/README.md#create-the-worker) or [try an invoice](#run-your-first-background-job).
+- **Python** · [Process a timesheet with FastAPI](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/14d63f385423052aeb5037c7766bf3994724401a/README.md#reopen-a-report-without-a-checkout) in three commands after setup or [use your own `calculate(batch)`](python/own_calculation/README.md#start-with-the-source-zip).
+- **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit.
+
+**Try a CSV offline.** Save a request in SQLite, close the terminal and build 100,000 rows later. [No checkout? Use npm](#use-local-node-and-npm).
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux and a private, persistent disk with hard links. Review the [worker](examples/first-export/worker.mjs), [checker](examples/first-export/check-csv.mjs) and [saver](examples/first-export/save-csv.mjs). Start at the root of a fresh checkout.
 
 ```sh
 cd examples/first-export &&
@@ -13,13 +19,13 @@ pwd -P &&
 node worker.mjs request november 2026-11
 ```
 
-Did the command stop without a `pending` reply? [Check what was saved](#reopen-the-november-export). Otherwise keep the printed path and close the terminal. Open another in that same directory on the same disk.
+Didn’t get `pending`? [Check the original request](#reopen-the-november-export). Otherwise keep the printed path. Close the terminal and reopen that directory on the same disk.
 
 ```sh
 node check-csv.mjs november 2026-11
 ```
 
-Finish November only if the check exits 0 with `{"status":"pending"}` and no worker is running.
+Continue only if the check exits 0 with `{"status":"pending"}` and no worker is running.
 
 ```sh
 node worker.mjs work-checked november 2026-11 &&
@@ -27,14 +33,7 @@ node save-csv.mjs november 2026-11 november.csv &&
 node save-csv.mjs --check november 2026-11 november.csv
 ```
 
-Expect `verified`, 100,000 rows and 2,377,880 bytes. Repeat just the last line to compare `november.csv` with the saved result. [Already finished or lost a reply?](#reopen-the-november-export)
-
-**In a web app**, save the request and its owner before returning `202` with a status URL. Check access on every read.
-
-- **Node.js** · [Try Express](examples/express-export/README.md#keep-the-worker) · [Use your own function](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) · [Try a TypeScript invoice](#run-your-first-background-job)
-
-- **Python** · [Try your own `calculate(batch)` from one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or [add a worker to FastAPI](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
-- **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit on Primitive.
+Expect `verified`, 100,000 rows and 2,377,880 bytes. Repeat only the last line to check the file. [Lost a reply?](#reopen-the-november-export)
 
 <details>
 <summary>Where should a 90-second report run?</summary>
@@ -91,6 +90,7 @@ Keep the original ID, input and queue. If you signed in, use the same account.
 - For the browser trial, [check the original request](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) or [check the files you downloaded](docs/hosted-export.md#check-a-browser-download-after-expiry).
 - For the Vite starter, [check November in the original folder](https://github.com/primitivesystemsdev/vite-react-csv-worker#recover).
 - [Reopen the November export](#reopen-the-november-export) and check the month.
+- For the FastAPI timesheet, run only `python3 -EB hours.py read` in the original `fastapi-hours/`. Stop even if pending.
 - For a Python `calculate(batch)` trial, [check the saved receipt](python/own_calculation/README.md#check-the-receipt) with the original module, case and folder. Don’t run the trial again.
 - Lost the Python batch revision after `prepare`? Once the command stops, run `python3 -EBS -m first_worker receipt` in the original `first-python-batch/` folder. [Follow the saved state](python/first_worker/BATCH.md#if-a-reply-is-lost-or-a-command-fails).
 - [Confirm your function or invoice](docs/first-worker.md#did-my-request-save)

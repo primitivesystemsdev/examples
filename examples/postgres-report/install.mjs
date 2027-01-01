@@ -9,7 +9,8 @@ const text = name => asset(name).toString("utf8");
 
 // Read just one regular file. Setup never imports the application or connects to pg.
 function readModule(spec) {
-  const match = /^\.\/((?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.mts)#([a-zA-Z_$][\w$]*)$/.exec(spec);
+  // Match literal Next.js route groups and parameters, as in --check-entry.
+  const match = /^\.\/((?:(?:[\w-]+|\([\w-]+\)|\[[\w-]+\])\/)*[\w-]+(?:\.[\w-]+)*\.mts)#([a-zA-Z_$][\w$]*)$/.exec(spec);
   if (!match) throw new Error("Expected ./path/to/report.mts#exportName");
   const [, path, exportName] = match;
   assert.equal(realpathSync(path), resolve(path));

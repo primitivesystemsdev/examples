@@ -73,6 +73,22 @@ test("setup copies the report without importing it, and the offline loader check
   assert.equal(read(server, "events"), "loaded");
 });
 
+test("a Next.js route file keeps the same report and schema as a plain path", t => {
+  const root = project(t, "throw new Error('wrong file')");
+  const dir = "src/app/(finance)/reports/[id]";
+  mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, dir, "bills.mts"), source);
+  run(root, 0, ...init, "./" + dir + "/bills.mts#buildReport");
+  const plain = project(t);
+  run(plain, 0, ...init, entry);
+  for (const file of ["query.mts", "job.json", "schema.sql"]) {
+    const path = "postgres-worker/server/" + file;
+    assert.equal(read(root, path), read(plain, path));
+  }
+  assert.equal(existsSync(join(root, dir, "events")), false);
+  assert.equal(JSON.parse(run(root, 0, loader)).status, "loaded");
+});
+
 test("the bundled bills trial uses the same queue as the guide without reading the caller's module", t => {
   const args = [...init.slice(0, -1), "--bills"];
   const root = project(t);

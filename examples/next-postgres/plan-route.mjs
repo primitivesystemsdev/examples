@@ -95,7 +95,8 @@ function checkAppRoutes(routes, app) {
       } else if (depth === 1 && !groupedPage && entry.isDirectory() && entry.name === "reports") {
         checkReportsPage(`${path}/reports`);
         groupedPage = true;
-      } else if (!entry.isDirectory() || !/^[\w-]+$/.test(entry.name) || /^(reports|api)$/i.test(entry.name)) {
+      // A literal name like feed.xml is its own URL segment, as it is directly under app.
+      } else if (!entry.isDirectory() || !/^[\w.-]+$/.test(entry.name) || /^(reports|api)(\.|$)/i.test(entry.name)) {
         uncertain();
       }
     });

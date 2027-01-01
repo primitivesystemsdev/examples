@@ -212,10 +212,14 @@ export async function reports(request) {
 
 Keep `postgres-worker/` at the package root. Use Node.js, `pg` and dev `@types/pg`. [Connect access][next] first. Import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool` at the printed path (default `lib/report-access.ts`).
 
-**Fitted.** Setup rechecks paths. Keep imports and `reportPath`. With permission copy reviewed `postgres-worker/nextjs/` templates unchanged to free printed paths. Quote shell paths. For `src/app/reports/page.tsx`:
+**Fitted.** Setup rechecks paths. Keep imports and `reportPath`. With permission copy reviewed `postgres-worker/nextjs/` templates unchanged to free printed paths. Quote shell paths. With `page.tsx` in `src/app/reports/`, expect these paths.
 
-- `src/lib/report-access.ts` and `src/lib/order-report.ts`
-- `src/app/api/reports/[[...path]]/route.ts` and `src/app/NovemberReport.tsx`
+```text
+src/lib/report-access.ts
+src/lib/order-report.ts
+src/app/api/reports/[[...path]]/route.ts
+src/app/NovemberReport.tsx
+```
 
 **Manual only.** [Default paths][manual]. For `/api/reports`, follow `server/route.md` first. Stop without `reportPath`. For `src/app/`, put app and lib files under `src/` and add one `../` to the worker import. Never overwrite.
 
@@ -225,14 +229,14 @@ Approved demo only. Complete [setup](#try-the-default-route-on-a-disposable-data
 
 ### Connect TanStack Start
 
-After the route tests pass, keep `postgres-worker/` at the app root. Skip generation in the [TanStack guide][tanstack]. Use `pg` at runtime and `@types/pg` for development. In `src/lib/report-access.server.ts`, export `authorizedReportOwner(request)`, `reportOrigin` and `pool` before copying routes.
+After the route tests pass, keep `postgres-worker/` at the app root. Skip generation in the [TanStack guide][tanstack]. Use `pg` at runtime and `@types/pg` for development. In `src/lib/`, use `report-access.server.ts` to export `authorizedReportOwner(request)`, `reportOrigin` and `pool` before copying routes.
 
 With permission, copy both inactive templates. Stop if a destination exists. Run the app's build and type checks. The offline route tests cover the shared handler only.
 
-| From `postgres-worker/tanstack/` | Destination |
+| From `postgres-worker/tanstack/` | Under `src/` |
 | --- | --- |
-| `route.ts.template` | `src/routes/reports.$.ts` |
-| `client.ts.template` | `src/lib/order-report.ts` |
+| `route.ts.template` | `routes/reports.$.ts` |
+| `client.ts.template` | `lib/order-report.ts` |
 
 #### Try a lost reply with synthetic orders
 

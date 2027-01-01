@@ -54,7 +54,17 @@ test("lose the save reply, then confirm the same input in a new page", async t =
   }
 });
 
+function setPageOrigin(t, origin) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", { value: new URL(origin + "/orders"), configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "location", original);
+    else delete globalThis.location;
+  });
+}
+
 test("leave the reports page alone when the worker uses /api/reports", async t => {
+  setPageOrigin(t, "https://app.example");
   // Make the same one-line edit as the installed app. Never try a second URL on failure.
   const app = await mkdtemp(join(tmpdir(), "report-api-"));
   t.after(() => rm(app, { recursive: true, force: true }));
@@ -83,6 +93,7 @@ test("leave the reports page alone when the worker uses /api/reports", async t =
     const reply = await handle(path, init);
     locations.push(reply.headers.get("location"));
     if (paths.length === 1) throw new TypeError("Reply lost");
+    if (paths.length === 2) reply.headers.set("location", location.origin + reply.headers.get("location"));
     if (paths.length === 3) reply.headers.set("location", "/reports/" + id);
     return reply;
   });
@@ -94,6 +105,32 @@ test("leave the reports page alone when the worker uses /api/reports", async t =
   assert.deepEqual(paths, ["/api/reports", ...Array(2).fill("/api/reports/requests/confirm")]);
   assert.deepEqual(locations, Array(3).fill("/api/reports/" + id));
   assert.deepEqual(queries, ["INSERT", "SELECT", "SELECT", "SELECT"]);
+});
+
+test("a proxy can expand Location to the exact report URL on this site", async t => {
+  const origin = "https://app.example:8443";
+  setPageOrigin(t, origin);
+
+  const path = "/reports/" + id;
+  const paths = [];
+  let location = origin + path;
+  t.mock.method(globalThis, "fetch", async url => {
+    paths.push(url);
+    return url === "/reports"
+      ? Response.json({ status: "pending" }, { status: 202, headers: { location, "retry-after": "2" } })
+      : Response.json({ status: "succeeded", result: report }, { headers: { location } });
+  });
+  assert.deepEqual(await orderReport(id, month).saveOnce(), { status: "pending", retryAfter: "2" });
+  const { confirm } = orderReport(id, month);
+  assert.deepEqual(await confirm(), { status: "succeeded", result: report });
+
+  const wrong = [
+    "https://other.example:8443" + path, "http://app.example:8443" + path, "https://app.example" + path,
+    "//app.example:8443" + path, "https://user@app.example:8443" + path, origin + "/api" + path,
+    origin + path + "-other", origin + path + "?q=1", origin + path + "#frag", origin + "/old/.." + path,
+  ];
+  for (location of wrong) assert.deepEqual(await confirm(), { status: "unknown" }, location);
+  assert.deepEqual(paths, ["/reports", ...Array(1 + wrong.length).fill("/reports/requests/confirm")]);
 });
 
 test("a failed, missing or rejected report is different from an unreadable reply", async t => {

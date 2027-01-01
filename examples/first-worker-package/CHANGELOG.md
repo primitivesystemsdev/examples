@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.90.1]
+
+- Try the 200-row export from the npm page. The longer walkthroughs and recovery commands now ship in `GUIDE.md` beside the package README.
+- New Next.js and TanStack Start clients recognize a report receipt when a proxy adds the exact site origin to `Location`. The client still checks the path and ID, never follows the header and never repeats a save.
+
 ## [0.90.0]
 
 - Run `--where --schema` to see the seven facts that choose a worker. Try both examples to see when to keep an existing queue.

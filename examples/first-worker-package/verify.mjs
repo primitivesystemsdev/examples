@@ -86,7 +86,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys(), "CHANGELOG.md"].toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide, comparisonGuide, postgresGuide, queryGuide, nextGuide, ...periodFiles.keys(), "CHANGELOG.md", "GUIDE.md"].toSorted());
 assert(pkg.keywords.includes("nextjs"));
 assert(pkg.keywords.includes("sv-add"));
 assert(pkg.keywords.includes("opencode-plugin"));
@@ -136,7 +136,8 @@ try {
   const entries = run("tar", "-tvzf", archive).toString().trimEnd().split("\n");
   const expected = new Map([
     ["package.json", new URL("./manifest.json", import.meta.url)],
-    ["README.md", new URL("./README.md", import.meta.url)],
+    ["README.md", new URL("./npm.md", import.meta.url)],
+    ["GUIDE.md", new URL("./README.md", import.meta.url)],
     ["CHANGELOG.md", new URL("./CHANGELOG.md", import.meta.url)],
     ["LICENSE", new URL("LICENSE", root)],
     [guide, new URL("./forecast-skill.md", import.meta.url)],
@@ -159,6 +160,11 @@ try {
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
   const installedRoot = join(dir, "node_modules", pkg.name);
+  // npm truncated the previous registry README at 65,536 characters.
+  const quickstart = readFileSync(join(installedRoot, "README.md"), "utf8");
+  assert(quickstart.length < 65_536, "Keep the long walkthroughs in GUIDE.md");
+  assert(quickstart.includes("GUIDE.md"));
+  assert(quickstart.includes(`npx --workspaces=false --ignore-scripts ${pkg.name}@${pkg.version} --local-sample`));
   assert(readFileSync(join(installedRoot, "CHANGELOG.md"), "utf8").includes(`\n## [${pkg.version}]\n`),
     "Missing changelog heading for " + pkg.version);
   run(process.execPath, join(import.meta.dirname, "mcp.check.mjs"), join(installedRoot, cli));
@@ -196,7 +202,7 @@ try {
     mkdirSync(join(managed, ".."), { recursive: true });
     renameSync(installedRoot, managed);
     try {
-      const readme = readFileSync(join(managed, "README.md"), "utf8");
+      const readme = readFileSync(join(managed, "GUIDE.md"), "utf8");
       assert(readme.includes(`pi install --local npm:${pkg.name}@${pkg.version}`));
       const { pathToFileURL } = await import("node:url");
       const { default: register } = await import(pathToFileURL(join(managed, pkg.pi.extensions[0])));
@@ -419,10 +425,10 @@ try {
     assert.equal(planMissing().stdout, firstPlan.stdout);
 
     const fit = ["--init", "--postgres", "--nextjs", "--fit-app"];
-    const readme = readFileSync(join(installedRoot, "README.md"), "utf8");
+    const readme = readFileSync(join(installedRoot, "GUIDE.md"), "utf8");
     const command = `npx --workspaces=false --ignore-scripts --yes ${pkg.name}@${pkg.version}`;
-    assert(readme.includes(`\n${command} ${fit.join(" ")}\n`), "Missing fitted setup in the installed README");
-    assert(readme.includes(`\n${command} --plan-next-report --json\n`), "Missing JSON route plan in the installed README");
+    assert(readme.includes(`\n${command} ${fit.join(" ")}\n`), "Missing fitted setup in the installed guide");
+    assert(readme.includes(`\n${command} --plan-next-report --json\n`), "Missing JSON route plan in the installed guide");
     const init = () => execFileSync(bin, fit, options);
     const worker = join(app, "postgres-worker");
     assert(init().includes("route.ts.template -> src/app/api/reports/[[...path]]/route.ts"));
@@ -897,7 +903,7 @@ try {
     "VALIDATE_JSON must be a regular file");
   const longer = ["--timeout-seconds", "120"];
   local(bin, ["--stage-job", "total-1", "weekly-sales", "slow", ...longer], original);
-  const previewGuide = readFileSync(join(installedRoot, "README.md"), "utf8");
+  const previewGuide = readFileSync(join(installedRoot, "GUIDE.md"), "utf8");
   for (const flag of ["--schema", "--demo python"]) {
     assert(previewGuide.includes(`\nnpx --workspaces=false --ignore-scripts --yes ${pkg.name}@${pkg.version} --where ${flag}\n`));
   }

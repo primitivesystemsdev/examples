@@ -277,7 +277,7 @@ function describeNextReport(changedDirectory) {
 // Review the three sources and the substitutions together when a template changes.
 const templateDigests = {
   "route.ts": "3219cf8c1f0778b8e56a0ab632c91b9bc0aa61616774eb54e357fb3bd5d53644",
-  "client.ts": "85cf49084c995a1881c05302d39fe7658702f4bb740d68a2df31ed70fd5bcea6",
+  "client.ts": "2edf1c777148be3164e1e9cc031bb5818e7f1579da78f3e652ab5c993b2bacfa",
   "NovemberReport.tsx": "d483d528a37d65c9204572b574d0ecc1d2ab3742d024516e21235ce0f000a2e3",
 };
 

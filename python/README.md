@@ -1,10 +1,12 @@
 # Should I use FastAPI BackgroundTasks or a separate worker?
 
-**Already sent the request?** Check the original status URL as the same user. For a terminal batch, run `python3 -EBS -m first_worker receipt` in its original folder and [match the revision](first_worker/README.md#check-a-saved-batch). Never prepare or approve again to check.
+**Already sent the request?** Check the original status URL as the same user. For a batch saved with `first_worker`, run `python3 -EBS -m first_worker receipt` in its original folder and [match the revision](first_worker/README.md#check-a-saved-batch). Never prepare or approve again to check.
 
 Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) if losing the work on restart is acceptable. Otherwise save the request before replying and let a separate worker pick it up.
 
 **Adding a worker just to speed up one calculation?** [Time two ways to match the same 100 invoices](#does-the-invoice-match-need-a-worker). No install or account needed.
+
+**Saved ElevenLabs Scribe transcripts?** For one call, run `speaker_time.py` directly. For several, [stop after the first call and resume the rest](scribe_batch/README.md) from SQLite. The worker calculates speaker time from saved word timestamps without transcribing again.
 
 **Have a pure Python function?** [Save a Python file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. The test recovers 150 minutes after the source changes. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
 

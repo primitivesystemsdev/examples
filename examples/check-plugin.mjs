@@ -91,13 +91,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.10.1");
+assert.equal(registry.version, "1.11.0");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.88.0",
+  version: "0.89.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -106,7 +106,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5",
+  fileSha256: "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -115,8 +115,8 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.10.1";
-const pluginSha = "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5";
+const plannerVersion = "1.11.0";
+const pluginSha = "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -194,6 +194,7 @@ assert.deepEqual(JSON.parse(billsPrompt[0]), {
 assert.ok(plannerGuide.includes("](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14)"));
 for (const [exampleFor, sharedPrivateDisk, jobSize, data, calculation = "other"] of [
   ["typescript_function", false, "small", "non_sensitive", "standalone_typescript"],
+  ["python_function", true, "small", "non_sensitive"],
   ["lambda_forecast", false, "small", "non_sensitive", "standalone_typescript"],
   ["fastapi_csv", false, "large", "sensitive"],
   ["nicegui_invoice", true, "small", "non_sensitive"],
@@ -227,7 +228,8 @@ for (const [version, archive, helper] of [
   ["1.8.1", "6fe02af73ebd099fd9789db487246bb8782cf79af4d8b3615e5818d1552fda47", "b9e3d49920cb590396e2cf371ac1fb28f7c3c82e2e37f8a842036b9d1e4ad6be"],
   ["1.9.0", "3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb", "54d8ad025f5f2bf6c38de45b3ab015bee24f436167df39b70cc40369c3c41483"],
   ["1.10.0", "9c94f95904a8a81a3e8933a8b8b50dc2f0df949a61c98b26fc804e3c25da728d", "5e8522287480fa353ec50203b1e591635073383e6d92672f2b14f62dff096123"],
-  [registry.version, registry.packages[1].fileSha256, "4739b5b51dc0f1d817db6a1677cec3afc3f7ae63c5543f97c06ac5e2e51eeca5"],
+  ["1.10.1", "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5", "4739b5b51dc0f1d817db6a1677cec3afc3f7ae63c5543f97c06ac5e2e51eeca5"],
+  [registry.version, registry.packages[1].fileSha256, "a27adfa77c508be957d1402b8e4c7642da253aa7f1cbc70465b1a09de02de0df"],
 ]) {
   const title = `## Connect Worker Planner ${version}`;
   const parts = plannerSetup.split(`\n${title}\n`);
@@ -247,6 +249,14 @@ assert.deepEqual(JSON.parse(functionPrompts[0]), {
   mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
   sharedPrivateDisk: false, calculation: "standalone_typescript",
   jobSize: "small", data: "non_sensitive", exampleFor: "typescript_function",
+});
+const calculationPrompts = plannerSetup.split("\n").filter(line =>
+  line.startsWith("{") && line.includes('"exampleFor":"python_function"'));
+assert.equal(calculationPrompts.length, 1);
+assert.deepEqual(JSON.parse(calculationPrompts[0]), {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+  sharedPrivateDisk: true, calculation: "other",
+  jobSize: "small", data: "non_sensitive", exampleFor: "python_function",
 });
 const manualAnchor = "#connect-worker-planner-" + registry.version.replaceAll(".", "");
 const pythonSetup = plannerSetup.split("\n## Try a Python worker from source\n")[1].split("\n## ")[0];
@@ -586,6 +596,11 @@ assert.deepEqual(pythonPlanner, {
   command: "npx",
   args: ["--workspaces=false", "--ignore-scripts", "--yes", `@primitivesystemsdev/first-worker@${plannerNpm.version}`, "--mcp"],
 });
+// Claude's session-only command must launch the same pinned stdio server.
+const plannerSession = clients.match(/^claude --mcp-config '(.+)'$/m);
+assert.ok(plannerSession);
+assert.deepEqual(JSON.parse(plannerSession[1]), { mcpServers: { worker_planner: pythonPlanner } });
+assert.ok(clients.includes(`| ${registry.version} | \`npx -y @primitivesystemsdev/first-worker@${plannerNpm.version} --mcp\` | ${registry.version} |`));
 const tools = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
 const codex = [...clients.matchAll(/\x60{3}toml\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]);
 assert.deepEqual(codex, [[

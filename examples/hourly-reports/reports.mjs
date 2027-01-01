@@ -57,8 +57,18 @@ If you lose the reply, check the same hour from this folder.
 
 function openReports(action) {
   const file = join(import.meta.dirname, `${SERIES}.sqlite`);
-  if (action !== "save" && !existsSync(file)) {
-    throw new Error("Missing report history. Check the original directory. For a new run, use node reports.mjs save.");
+  if (!existsSync(file)) {
+    const queue = join(import.meta.dirname, "first-job", "requests.sqlite");
+    if (["", "-journal", "-wal", "-shm"].some(suffix => existsSync(queue + suffix))) {
+      throw new Error("Missing report history. Restore hourly-v1.sqlite and the original first-job/ together.");
+    }
+    // Creating empty history would block setup before the first request.
+    if (!existsSync(new URL("./first-job/client.mjs", import.meta.url))) {
+      throw new Error("Missing worker. For a fresh demo, run npm run setup in the hourly-reports folder.");
+    }
+    if (action !== "save") {
+      throw new Error("Missing report history. Check the original directory. For a new run, use node reports.mjs save.");
+    }
   }
   const readOnly = action === "status" || action === "last-input";
   const db = new DatabaseSync(file, { timeout: 5000, readOnly });

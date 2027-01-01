@@ -29,14 +29,29 @@ for (const hour of [1, 2]) {
       run(["first-job/worker.mjs", "work-next", "--id", receipt.id]);
     }
 
+    const history = join(cwd, "hourly-v1.sqlite");
+    if (hour === 1) {
+      // A premature save must leave the folder ready for setup.
+      run(["reports.mjs", "save"], 1);
+      assert.equal(existsSync(history), false);
+    }
     const setup = run(["reports.mjs", "setup"]);
     assert.match(setup, /node reports\.mjs save/);
     assert.doesNotMatch(setup, /demo-1|sample\.json/);
     assert.equal(existsSync(queue), false);
-    assert.equal(existsSync(join(cwd, "hourly-v1.sqlite")), false);
+    assert.equal(existsSync(history), false);
     assert.deepEqual(JSON.parse(run(["first-job/worker.mjs", "check-module"])), { status: "loaded" });
     finish();
-    if (hour === 2) {
+    if (hour === 1) {
+      // A queue without its matching history is not a new installation.
+      const backup = join(cwd, "history.sqlite");
+      const before = readFileSync(queue);
+      renameSync(history, backup);
+      run(["reports.mjs", "save"], 1);
+      assert.equal(existsSync(history), false);
+      assert.deepEqual(readFileSync(queue), before);
+      renameSync(backup, history);
+    } else {
       assert.equal(report("next").count, 1);
       copyFileSync(queue, older);
       finish();

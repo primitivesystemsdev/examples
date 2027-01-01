@@ -90,6 +90,12 @@ is `0 * * * *`. A daily schedule at 1 a.m. has different behavior.
 
 ## When progress stops
 
+- On a fresh checkout, running `save` before setup stops without creating
+  history. Run `npm run setup` once, then review the worker. If an older
+  copy already printed `unknown`, preserve the folder. An empty report
+  list alone cannot tell you whether a request reached a worker.
+- If the queue exists but the history is missing, restore the original
+  `first-job/` and `hourly-v1.sqlite` together before continuing.
 - `pending` means no result has been saved. Check for a running worker
   before starting one. An interrupted calculation can run again.
 - `conflict` means the saved ID has different input or a different job

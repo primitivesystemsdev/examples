@@ -514,6 +514,38 @@ test("one bounded pickup skips older jobs and recovers the saved receipt", posix
   assert.deepEqual(app.pending(), ["private-2"]);
 });
 
+test("a bounded checked pickup distinguishes a saved result from a failed calculation", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const named = app.queue("first-job-v2");
+  const worker = "first-job-v2/worker.mjs";
+  const file = join(app.root, "private-input.json");
+  named.save(1); // Older work must stay pending.
+  for (const [n, mode] of [[2, "bad-exit"], [3, "print"], [4, "linger"], [5, "throw"]]) {
+    named.save(n, mode);
+    const id = `private-${n}`;
+    writeFileSync(file, JSON.stringify({ n, mode, note: "private-input" }));
+    const limit = mode === "linger" ? "2000" : "10000";
+    const pickup = app.launch(app.root, worker, "work-checked", id, "--timeout-ms", limit, "--input-file", file);
+    await pickup.exit(1); // The supervisor must still reject the child reply and hide its output.
+    assert.equal(pickup.out, "");
+    if (mode === "throw") {
+      assert.match(pickup.err, /Use confirm/);
+      assert.doesNotMatch(pickup.err, /result-checked/);
+      continue;
+    }
+    if (mode === "linger") assert.match(pickup.err, /time limit/);
+    assert.match(pickup.err, /confirmed the saved result.*Do not resubmit.*result-checked.*original ID and exact input bytes/);
+    assert.doesNotMatch(pickup.err, /work-checked|retry|--timeout-ms/);
+    const result = execFileSync(process.execPath, [worker, "result-checked", id, "--input-file", file], {
+      cwd: app.root, env: {}, timeout: 10000,
+    });
+    assert.deepEqual(JSON.parse(result), { n, marker: "absent", note: "private-result" });
+  }
+  assert.deepEqual(named.pending(), ["private-1", "private-5"]);
+  assert.equal(app.trace(), "2\n3\n4\n5\n");
+});
+
 test("a selected job keeps its deadline after SIGTERM and leaves no child running", posix, async t => {
   const app = project(t);
   app.save(1);

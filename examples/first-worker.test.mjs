@@ -307,6 +307,37 @@ test("--try-function waits for approval and leaves an existing worker alone", (t
   assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "package.json", "rate.mts", "report.ts"]);
 });
 
+test("--try-function warns about hosted result limits without changing the local timing record", (t) => {
+  const cwd = tempDir(t);
+  const entry = join(cwd, "report.mts");
+  const atLimit = "é".repeat(32767); // Two UTF-8 bytes each, plus the JSON quotes.
+  for (const [result, reason] of [
+    [atLimit, null],
+    [atLimit + "x", /65537 bytes.*64 KiB/],
+    [null, /result is null.*found: false/],
+    [{ artifactId: canary }, /top-level artifactId.*sourceId/],
+    [{ artifactId: false, nested: { artifactId: canary } }, null],
+  ]) {
+    // Keep the same stageable input so only the returned JSON varies.
+    writeFileSync(entry, `export function report(_: { units: number }) { return ${JSON.stringify(result)}; }`);
+    const trial = spawnSync(process.execPath, [
+      command, "--try-function", "./report.mts#report", "--run-trusted", "--timing",
+    ], { cwd, env: {}, input: '{"units":3}', encoding: "utf8", timeout: 15_000 });
+    assert.ifError(trial.error);
+    assert.equal(trial.status, 0, trial.stderr);
+    const { calculationMs } = JSON.parse(trial.stdout);
+    assert.ok(Number.isFinite(calculationMs) && calculationMs >= 0);
+    assert.equal(trial.stdout, JSON.stringify({
+      mode: "temporary", id: "try-1", before: "pending", after: "succeeded", result,
+      queue: { pending: 0, completed: 1 }, calculationMs,
+    }) + "\n");
+    assert.ok(!trial.stderr.includes(canary) && !trial.stderr.includes(cwd) && !trial.stderr.includes("é"));
+    assert.equal(trial.stderr.includes("The hosted trial cannot use this result"), Boolean(reason));
+    if (reason) assert.match(trial.stderr, reason);
+    assert.deepEqual(readdirSync(cwd), ["report.mts"]);
+  }
+});
+
 test("--try-function distinguishes ESM helpers in CommonJS from a missing function", (t) => {
   const cwd = tempDir(t);
   const entry = join(cwd, "report.mts");

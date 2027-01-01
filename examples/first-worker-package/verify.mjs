@@ -236,7 +236,7 @@ try {
     import { resolve } from "node:path";
     import { pathToFileURL } from "node:url";
     import plugin from "@primitivesystemsdev/first-worker/server";
-    import { lambdaForecast, typescriptFunction } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
+    import { lambdaForecast, localTypescriptFunction, pythonFunction, typescriptFunction } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
     assert(!existsSync("node_modules/@opencode"));
     assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/server"),
       pathToFileURL(resolve("node_modules/@primitivesystemsdev/first-worker/opencode/job-input/index.js")).href);
@@ -310,6 +310,18 @@ try {
       assert.deepEqual(await pythonPlan({ ...input, exampleFor }), await pythonPlan(input));
     }
     const chooser = tools.get("primitive_choose_worker");
+    assert(chooser.input.properties.exampleFor.enum.includes("python_function"));
+    const batch = { sharedPrivateDisk: true, data: "non_sensitive", jobSize: "small" };
+    const calculation = await pythonPlan({ ...batch, exampleFor: "python_function" });
+    assert.equal(calculation.path, "local_worker");
+    assert.deepEqual(calculation.example, pythonFunction);
+    assert.match(calculation.nextCheck, /read-only check.*stop.*get approval/);
+    assert.equal((await pythonPlan(batch)).example, undefined);
+    for (const change of [{ data: "unknown" }, { jobSize: "large" },
+      { sharedPrivateDisk: false }, { existingQueueMeetsDeadline: true }]) {
+      const input = { ...batch, ...change };
+      assert.deepEqual(await pythonPlan({ ...input, exampleFor: "python_function" }), await pythonPlan(input));
+    }
     assert(chooser.input.properties.exampleFor.enum.includes("lambda_forecast"));
     const plan = async input => JSON.parse((await chooser.execute(input, call)).content);
     const forecast = { ...facts, data: "non_sensitive" };
@@ -331,7 +343,12 @@ try {
     const localTrial = await plan({ ...localFacts, exampleFor: "typescript_function" });
     assert.equal(localTrial.path, "local_worker");
     assert.match(localTrial.nextCheck, /read-only check.*private directory.*separate permission/);
-    assert.deepEqual(localTrial.example, typescriptFunction);
+    const { existingJob, checkInput, inputResult } = localTrial.example;
+    assert.match(existingJob, /confirm.*original ID and exact input bytes.*conflict even at exit 0/);
+    assert.match(checkInput, / --check-input < sample[.]json$/);
+    assert.match(inputResult, /ok true.*local input limit/);
+    assert.match(trial.example.checkInput, / --check-stage-input < sample[.]json$/);
+    assert.deepEqual(localTrial.example, localTypescriptFunction);
     assert.equal((await plan(localFacts)).example, undefined);
     assert.equal((await plan({ ...localFacts, data: "sensitive", exampleFor: "typescript_function" })).example, undefined);
     assert.deepEqual(await plan({ ...queue, exampleFor: "typescript_function" }), existing);

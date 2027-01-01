@@ -3,7 +3,7 @@ import { lstat, open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { checkJobInput } from "../../examples/check-job-input.mjs";
 import { choose } from "../../examples/worker-planner/placement.mjs";
-import { fastapiCsv, lambdaForecast, niceguiInvoice, typescriptFunction } from "../../examples/worker-planner/placement-example.mjs";
+import { fastapiCsv, lambdaForecast, localTypescriptFunction, niceguiInvoice, pythonFunction, typescriptFunction } from "../../examples/worker-planner/placement-example.mjs";
 
 const sample = "primitive-input.example.json";
 const unavailable = {
@@ -208,7 +208,7 @@ function gridExport(table) {
   };
 }
 
-const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function"];
+const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function", "python_function"];
 
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
@@ -236,14 +236,15 @@ function splitOptions(input) {
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, lambda_forecast for an offline AWS Lambda forecast, typescript_function to check an existing TypeScript function before choosing a queue, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, python_function to check a Python calculate(batch) before wiring FastAPI, lambda_forecast for an offline AWS Lambda forecast, typescript_function to check an existing TypeScript function before choosing a queue, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
       ...facts,
       includeExample: flag("Return a forecast for local_worker or compare_hosted, or an offline monthly route test for database_queue. For calculation other with small or unknown jobSize, database_queue also offers a read-only PostgreSQL query. Omit for a decision alone."),
       exampleFor: label([...exampleNames], "Omit includeExample. nextjs_monthly needs Next.js 16 App Router, database_queue, calculation other and small or unknown jobSize. fastify_approved needs local_worker, standalone_typescript, small and non_sensitive. " +
-        "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. Both Python examples accept any data label and use synthetic data. " +
+        "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. These two examples accept any data label and use synthetic data. " +
+        "python_function needs local_worker, calculation other, small and non_sensitive. Never send paths, code, input or credentials. " +
         "lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive. typescript_function returns a checklist for your own TypeScript report. It needs local_worker or compare_hosted, standalone_typescript, small and non_sensitive. " +
         "mui_x_csv (MUI X) and tanstack_table_csv (TanStack Table v8 with Express 5) need local_worker, calculation other and small jobSize. Otherwise returns the decision alone."),
     },
@@ -270,6 +271,11 @@ const chooseWorker = {
         result.nextCheck = "If a save is uncertain, reopen the original account and database, choose Check again and stop. " +
           "For a new synthetic trial, get approval, save North's request once, stop the app and run the worker. Reopen North and expect a minimum of two invoices.";
         result.example = niceguiInvoice;
+      } else if (options.exampleFor === "python_function" && result.path === "local_worker" &&
+          options.input.calculation === "other" && options.input.jobSize === "small" && options.input.data === "non_sensitive") {
+        result.nextCheck = "If a save is uncertain, use only the read-only check below and stop. " +
+          "For a new synthetic trial, get approval before any download, install, file read or code run. Check one known answer before wiring FastAPI.";
+        result.example = pythonFunction;
       }
       if (options.exampleFor === "lambda_forecast" && result.path === "compare_hosted" &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
@@ -284,7 +290,7 @@ const chooseWorker = {
             "The app and worker must share a private directory on persistent local disk. Get separate permission before any worker setup."
           : "If a submission is uncertain, check the original request and stop. " +
             "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
-        result.example = typescriptFunction;
+        result.example = result.path === "local_worker" ? localTypescriptFunction : typescriptFunction;
       }
       if (result.path === "local_worker" && options.exampleFor === "fastify_approved" &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&

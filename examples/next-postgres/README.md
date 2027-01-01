@@ -177,9 +177,32 @@ node --test examples/next-postgres/supabase/report-access.test.mjs
 
 For a fresh local [with-supabase starter](https://github.com/vercel/next.js/tree/217d3f3687a4137794e0b8e67ba0c5ac536ad9b3/examples/with-supabase), follow [the fitted route setup](#add-one-app-router-route). Use [report-access.ts](supabase/report-access.ts) as `lib/report-access.ts` in place of the generic snippet. Keep the starter’s `lib/supabase/server.ts` and cookie handling.
 
-1. Set `REPORT_USER_ID` in the app’s untracked `.env.local` to one signed-in test user’s UUID. Start the development app at `http://localhost:3000`.
-2. In the [fresh database exercise below](#lose-the-reply-on-purpose), use `PGHOST=127.0.0.1` and the same local PostgreSQL user and port in both processes. Before loading the synthetic orders, replace each `'demo-alice'` in a working copy of `demo-orders.sql` with that UUID in single quotes. Load that copy once. Leave the queue empty until the panel saves.
-3. After the hidden reply, sign back in as the original user and choose **Check report**. The route calls `getUser()` again and passes the verified UUID to the queue. A different user without the grant gets 401.
+Use a clean Bash or Zsh terminal at the app root, with [local PostgreSQL 17](../postgres-worker/README.md#run-one-report-locally). Set `REPORT_USER_ID` privately to the signed-in test user’s lowercase UUID. For hidden input, turn off shell tracing and run `IFS= read -rs REPORT_USER_ID` on its own line, paste the UUID and press Return.
+
+Run once for a fresh demo. The seed reads the UUID from a connection setting. The SQL files stay unchanged.
+
+```sh
+(
+  set +x
+  set -o pipefail
+  unset PGHOSTADDR PGSERVICE
+  export LC_ALL=C PGHOST=127.0.0.1 PGDATABASE=primitive_worker_demo
+  uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+  [[ ${REPORT_USER_ID-} =~ $uuid ]] || { echo 'Expected a lowercase test UUID' >&2; exit 1; }
+  cd postgres-worker/server || exit 1
+  [[ -r schema.sql && $(grep -Fc "'demo-alice'" demo-orders.sql) == 7 ]] || {
+    echo 'Expected the original orders demo files' >&2; exit 1
+  }
+  createdb --encoding=UTF8 --template=template0 "$PGDATABASE" &&
+  psql -X -v ON_ERROR_STOP=1 -f schema.sql &&
+  sed "s/'demo-alice'/current_setting('demo.report_owner')::uuid::text/g" demo-orders.sql |
+    PGOPTIONS="-c demo.report_owner=$REPORT_USER_ID" psql -X -v ON_ERROR_STOP=1 -f -
+)
+```
+
+Stop on any error, including an existing database. After `INSERT 0 10` and `COMMIT`, run `export REPORT_USER_ID` and start the development app at `http://localhost:3000` in that terminal. [Skip ahead to the panel](#try-the-panel) with an empty queue. Keep the UUID out of the panel. After the hidden reply, sign back in as the original user and choose **Check report**.
+
+For the worker step only, use a second terminal with the same local PostgreSQL user and port. Run `export PGHOST=127.0.0.1 PGDATABASE=primitive_worker_demo` there before `node demo.mjs work`.
 
 The local worker reads synthetic orders directly through `pg`. It has no browser session. Keep private data behind your existing access checks and row-level policies. This single-user demo refuses production requests.
 
@@ -190,6 +213,8 @@ For `/api/reports`, replace the `/reports` prefix throughout this exercise, incl
 Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server` through `demo-orders.sql` only. It loads ten synthetic orders, five for `demo-alice` in November. **Stop after loading the orders.** Skip the standalone `submit`, `confirm` and `status` commands. They use the ID `november`. If you submit both, the worker can finish `november` while the app still shows `next-november` as pending. Save and check in the app.
 
 Point the test app at that disposable database. Use a signed-in test account whose owner matches the synthetic `demo-alice` rows. If necessary, adapt the sample rows before loading them. Keep the real permission check. Leave the worker stopped.
+
+### Try the panel
 
 For `--fit-app`, keep the files at the destinations printed by setup. For a grouped page, keep the panel and client in place. For other manual npm setups, use the two remaining templates from the table above. For shadcn or the ZIP, copy [client.ts](client.ts) to `lib/order-report.ts` and [NovemberReport.tsx](NovemberReport.tsx) to `app/NovemberReport.tsx`. The panel opens on **Check report**. Only the fresh demo below offers a new save.
 

@@ -3,7 +3,7 @@
   "name": "io.github.primitivesystemsdev/worker-planner",
   "title": "Background Worker Planner",
   "description": "Plan a first background worker for TypeScript or Python reports and compare queue delays.",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
   "repository": {
     "url": "https://github.com/primitivesystemsdev/examples",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@primitivesystemsdev/first-worker",
-      "version": "0.86.0",
+      "version": "0.88.0",
       "transport": {
         "type": "stdio"
       },
@@ -27,8 +27,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.10.0/primitive-worker-planner-1.10.0.mcpb",
-      "fileSha256": "9c94f95904a8a81a3e8933a8b8b50dc2f0df949a61c98b26fc804e3c25da728d",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.10.1/primitive-worker-planner-1.10.1.mcpb",
+      "fileSha256": "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5",
       "transport": {
         "type": "stdio"
       }

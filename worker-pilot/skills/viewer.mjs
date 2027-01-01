@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "3528cab046c93267e6528d25b2e49f7101b54d13",
-  tag: "skills-v1.63.0",
-  version: "1.63.0",
+  commit: "463f024ddb6520c0d18bd9a12669a5294f955574",
+  tag: "skills-v1.64.0",
+  version: "1.64.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,27 +16,30 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "c846f40ccf510a0f6cee2a8122e4725d8c34a167ecf104803f0253d9e259213f",
-    withRepoId: "530de2ea97800ca25de195542340cc07a9a34e49e03c758069e0b0f2f1ef4a18",
-    pinned: "9c003a465105d3bb0648f27eaff8f6efd0b34e05c064440d9286878efec7c550" }],
+    withRepoId: "5b733ba0cbc456d325b182db909fac8edbc0f3a1eb9af23da77c1c66986d74ff",
+    pinned: "2977668e46ae3c783682099b59b43cff1a6526365718ccc6a7bb2ac71a46fcb8" }],
   ["first-postgres-worker", { ...examplesZip, sha: "38312002c78f5586b805b5aafeb8cd5a9955839980e505f913d2644381eb1715",
-    withRepoId: "4ba06b85d0efb4a6a7707e4485289cf051f03817b1fe23f2dd4dd62b0333c02b",
-    pinned: "11d827648234aa93fbd5a95a847eb8f9f1bdb0b521752c729d44234e46d6ee14" }],
+    withRepoId: "bd8457b05693b397886251e5169dbd5cbe78a538a56201d73b2325be5b45cb03",
+    pinned: "964a567b7c824b1c2663df81d22f6caa9fe1ae64ff4bacbad46a2ca159b1000f" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "7350b0a6f1e0cad04ae710b325641698c9b9da0c51ddcc6088351db3aa4d1b48",
-    withRepoId: "73b731e5f98d4d9443189502ec43d0b6a90ef3edf4fb6606956f1f1eee9f39db",
-    pinned: "8662dcf4e7da9a0edb7481da2cf77b2fb40e86ee582b77bb4b4fe5e3d40d0de2" }],
+    withRepoId: "7d352a28cfc16d4febd7acf25722efa1d085cb3dae22956790edef2636d2cb3b",
+    pinned: "11906341fe2585c9ac7113bba8a54da9d44333cd0904547e199808154b6d22f4" }],
   ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
-    withRepoId: "8fd4cfe26d27a8210816a9ed1a05e61ed99ece5456ca337c7ac4bae73fb96a66",
-    pinned: "15e1ec00dae56eb1b3294fc16be2146d65159ddb50f265f600ac06a8b3cfb310" }],
+    withRepoId: "303000cc5515ad9fb575bb5028f84d7ec3265db74db4735af852e09cb49d2a4c",
+    pinned: "8b8de716185478383d4c7c26033e2a45c8f0aae0081db12088b25ba55d2e22a5" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "f05abcb82893abe7b4bb2d90468c7eb0dc121b3e4b88758d03d8ec10479d3f43",
-    pinned: "0f56c942f8c779acc181d7440fc7776d6a8eff216d2c5e11d34e738c1e505b63" }],
+    withRepoId: "04d955c5ae36be7e48f8949f31e0d678bd974399831e4dd626377ad9d9c574f6",
+    pinned: "70fa31c0bd814ac7dedffa6ff90772543e04e00133bf7c6059193628c470addb" }],
   ["approved-job-receipt", { ...examplesZip, sha: "313ea78057af65ef66a05bdb2f7ad6fa97650969f6fab1791b851ab3d29ab98d",
-    withRepoId: "063d0b526790f7f360fbb9c1ce27abfb50d14a15d4fcc4119ce7af8025d3c6e9",
-    pinned: "7a7ce9233740b3640983000298e661a91637213d8dd51ded17530f0790b1936e",
+    withRepoId: "0d459be92ccde089a153af1f4f736a3c87020fcd510add5f30ab37c379cef77d",
+    pinned: "aa7428fb8cdcaf8e60f1e854b61f0d9132c9c1dfd96594680eb2a2f0eb7a1ea1",
     acceptance: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
+  ["first-python-worker", { ...examplesZip, sha: "823a5821b93f121de6383ef87492043e4e8ae2c126f031c56acd712886446e7c",
+    withRepoId: "33774578026d07b95e715598f1b88c2c771e19ba882efaed054da19d8f6176f0",
+    pinned: "88ea278646611f98228359364b1fcd428cc3826b617c7b86c636be49315a8859" }],
   ["first-typescript-worker", { ...examplesZip, sha: "63610276f225fe0edadd187d710eb219db540f8382dbaa42fa316f219f0bccb8",
-    withRepoId: "025cb4463bd533428f34dc3fedb12515698eae6212a3fe825f10b3d39d209344",
-    pinned: "66826d713aa18d4c0efc8529f08d571cfb896873e9dd9da9a02339cc10e48acd" }],
+    withRepoId: "402328537b694bc1f5321c503f366c80abf0cdd3ae8394e861889bbdd8d8e638",
+    pinned: "fd149d77b6d99866d2b2ebbe511d23bd0b02a5686c80923747619a669b20a855" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -134,6 +137,21 @@ const examples = {
       link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/SKILL.md#connect-an-existing-app",
       ask: "Check a lost reply",
       topic: "lost reply",
+    },
+  },
+  "first-python-worker": {
+    summary: "Lost the reply? Check the original trial before setup. For an app job, use its original queue. For a fresh trial of a standalone Python calculate(batch), compare one synthetic result with an answer you worked out by hand.",
+    question: "My terminal closed during a Python trial. I have the original module, JSON case and trial folder. Show me how to check trial.json without importing my module. Ask before reading files. If the result is uncertain, keep the folder and stop. Don’t rerun the trial.",
+    text: "Check a saved Python trial",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-python-worker/SKILL.md#already-tried",
+    ask: "Check a saved trial",
+    topic: "saved Python trial",
+    other: {
+      question: "I have a standalone Python calculate(batch) and a known answer for one synthetic input. If I might have tried this already, show me the read-only check and stop. For a new trial, help me review the imports and compare the result locally before choosing a worker. Ask before downloads, installs, file reads or execution.",
+      text: "Prepare one local calculation",
+      link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-python-worker/SKILL.md#before-a-fresh-trial",
+      ask: "Try a new calculation",
+      topic: "new Python calculation",
     },
   },
   "first-typescript-worker": {
@@ -258,7 +276,7 @@ function render(event) {
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
-  // The public catalog covers the seven guides from this repo. Next.js ships separately.
+  // The public catalog covers the eight guides from this repo. Next.js ships separately.
   const direct = zip?.repo === examplesZip.repo && ["codex", "claude-code"].includes(agent.value);
   const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
   byId("catalog").hidden = !direct;

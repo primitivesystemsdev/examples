@@ -41,6 +41,21 @@ def totals(value):
             and all(type(n) is int and abs(n) < 2**53 for n in value.values()))
 
 
+def difference(saved, port):
+    # Both results can be private. Report counts only, never names or amounts.
+    missing = len(saved.keys() - port.keys())
+    extra = len(port.keys() - saved.keys())
+    changed = sum(saved[name] != port[name] for name in saved.keys() & port.keys())
+    if not changed:
+        hint = "Compare the result shape."
+    elif not missing and not extra:
+        hint = "Recheck the calculation and defaults."
+    else:
+        hint = "Compare the result shape and recheck the calculation and defaults."
+    return (f"Different totals. TypeScript has {missing} missing, {extra} extra and "
+            f"{changed} changed. {hint} Keep both results.")
+
+
 def check(args):
     receipt = parse(read(args.receipt, 128 * 1024))
     if not isinstance(receipt, dict) or receipt.get("state") != "succeeded":
@@ -66,7 +81,7 @@ def check(args):
     if not totals(saved) or not totals(port):
         raise SystemExit("Use nonempty objects of safe integer totals without artifactId.")
     if saved != port:
-        raise SystemExit("Different totals. Keep both results and check the TypeScript port.")
+        raise SystemExit(difference(saved, port))
     print('{"mode":"local","matchesPythonResult":true}')
 
 

@@ -395,7 +395,12 @@ uses both workers in a temporary folder without starting an API. Both get
 check. A port that gives 41 also fails. All three pass their own TypeScript
 replay. The test removes its queues when it finishes.
 
-For a report you've already run, use the original receipt.
+**Already saved `trial.json` with the [0.0.14 wheel](../../python/first_worker/README.md#check-your-own-calculation-from-a-wheel)?**
+Skip the GET below. Set `receipt` to that file’s absolute path, use the
+same `calculation.py` and validated input, and pass `trial` instead of
+`may` to `check_port.py`. Keep the TypeScript ID `report-1`.
+
+For a report you've already run in your app, use the original receipt.
 
 1. Check the original account, owner, queue and approval. The receipt
    doesn't identify them. Save just the completed JSON body of
@@ -465,6 +470,14 @@ the exact TypeScript input and answer against the stage.
 For May both workers should return `{"total":40}`. Expect
 `matchesSavedResult` and `matchesPythonResult` both true. Stop on any error
 or difference. A match covers one input.
+
+If the totals differ, the check reports how many fields are missing,
+extra or different in TypeScript. For missing or extra fields, compare
+the names your functions return. For a changed number, check the math
+and any defaults. For example, 17 and 23 less a refund of 5 and a fee
+of 2 should give 33. A port that skips the fee can pass its own replay
+with 35.
+
 Keep the original receipt, files and queue. For a corrected port, use a
 new private folder.
 

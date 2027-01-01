@@ -44,6 +44,14 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 **Did your app return 500 after saving a report?** [Check the original receipt](app_jobs/README.md#check-a-saved-report-after-a-500).
 Updating the extension or downloading a wheel leaves your existing app untouched.
 
+**Changing the calculation?** From the parent of your existing `report_jobs/`,
+check `python3 -EBS -m report_jobs --help`. If it lists `pending`, use the
+original absolute database path in `REPORT_DB` and run
+`python3 -EBS -m report_jobs pending "$REPORT_DB"`. The counts cover this
+revision and all others across every owner. Running jobs count until their
+results commit. [Keep the original releases](app_jobs/README.md#recover-work-left-by-an-upgrade)
+to finish older work.
+
 Keep quick calculations in the request. If an existing worker meets your
 needs, reuse it. For a slow, repeatable calculation on one machine, try
 this router with your app’s sign-in. Each request can carry different
@@ -171,15 +179,15 @@ Skip the other setup methods and [test the generated router](#test-the-generated
 **Already saved a report?** Keep the original app, calculation and queue.
 [Check the receipt](app_jobs/README.md#check-a-saved-report-after-a-500) before doing anything else.
 
-You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-e1844525/python)
-and save the [0.0.13 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-e1844525/primitive_fastapi_forecast_demo-0.0.13-py3-none-any.whl)
+You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-a6c9bfed/python)
+and save the [0.0.14 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-a6c9bfed/primitive_fastapi_forecast_demo-0.0.14-py3-none-any.whl)
 in an empty private folder outside your app. From there, check it against
 a trusted digest and generate `report_jobs/`. Use Bash or Zsh, `shasum`
 and CPython 3.11+ with SQLite.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.13-py3-none-any.whl
-printf '%s  %s\n' '61d8450cb689f45f111d166f6af15e0866cffdbed8e57ef996a194d2d2c39147' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.14-py3-none-any.whl
+printf '%s  %s\n' '7cfdf39c8d0b7550e5e39e5deadcd68afc097e2ec7268098cad949682c59ebdf' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
@@ -189,6 +197,9 @@ editing. They use their own sample calculation. For one standalone function,
 [copy it into the new `calculation.py`](app_jobs/README.md#adapt-the-calculation)
 and save the request model beside `report_jobs/`. Then
 [check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
+With 0.0.14, `check_calculation` returns the verified receipt. To
+[compare a TypeScript port](../../examples/fastapi-match/README.md#check-your-own-totals),
+follow the same check’s optional `trial.json` step. The test queue is temporary.
 
 Test with FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
 a synthetic request and an answer you worked out independently. The sales
@@ -267,7 +278,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests with 0.0.9 through 0.0.13 or this checkout before editing
+Expect six passing tests with 0.0.9 through 0.0.14 or this checkout before editing
 `calculation.py`. In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both
 owners submit `{"amounts":[17,23]}` for `may`. A separate worker uses the

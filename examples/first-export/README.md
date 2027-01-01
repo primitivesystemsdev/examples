@@ -18,6 +18,8 @@ node worker.mjs status november
 
 Check the ID and month (`november` and `2026-11` here). Stop if either differs or the read fails, even if the worker suggests saving a request. Don’t resubmit or create a new queue.
 
+If this folder lacks `save-csv.mjs` or `node worker.mjs --help` omits `work-checked`, skip to [Older workers](#older-workers).
+
 - For `pending`, check whether a worker is already running. If so, check status again later. Otherwise [finish just this request](#finish-the-work-in-another-process).
 - For `succeeded`, [save a verified copy](#save-the-finished-csv) with the original ID and month and an unused filename. The receipt alone doesn’t verify the CSV. Neither command runs a job.
 
@@ -45,7 +47,7 @@ With only November saved and no result yet, expect `{"pending":1,"completed":0}`
 
 ## Finish the work in another process
 
-From the original directory, use the ID and month you requested. `work-checked` verifies the saved month before calculating or returning a saved result. Stop on any error. If you’re returning to an older queue, check `node worker.mjs --help` first. If it omits `work-checked`, [use the older command](#older-workers).
+From the original directory, use the ID and month you requested. `work-checked` verifies the saved month before calculating or returning a saved result. Stop on any error. If you’re returning to an older queue, check `node worker.mjs --help` first. If it omits `work-checked`, [check the older worker](#older-workers).
 
 ```sh
 node worker.mjs work-checked november 2026-11 &&
@@ -57,7 +59,7 @@ The second worker finds a finished result. Both report 100,000 rows and 2,377,88
 
 ### Older workers
 
-Run `node worker.mjs status november` in the original folder. Only for a matching pending ID and month with no active worker, use `node worker.mjs work november`. Keep the original worker, inputs and queue together.
+Keep the original worker and database together. [Check the saved row before pickup and recover the CSV](https://github.com/primitivesystemsdev/examples/blob/5ca2f28a0d7e288153de7266b41136d20d22560d/docs/first-worker.md#save-a-csv-from-an-older-starter). First Worker versions before 0.50.0, including 0.1.1 from Claude Code Templates, can report `pending` when a restored row still holds CSV data but has lost its digest. Running `work` then overwrites the saved data.
 
 ## Save the finished CSV
 

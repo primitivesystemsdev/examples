@@ -1,21 +1,22 @@
 # Primitive Systems · Background workers for web apps
 
-**Already sent a request?** [Check the original job](#already-sent-a-request) with GET using the same account and ID. Don’t repeat the POST.
+**Already sent a request?** [Check the original job](#already-sent-a-request) in the same account or local folder. Keep the ID and exact input. Don’t submit again.
 
-For a 90-second report, save the request and owner before returning `202` with a status URL. Check access on every read. Keep your queue if it already does this.
+Your report takes 90 seconds. The request times out after 10. Save the request and its owner before returning `202` with a status URL. Check access on every read.
 
-**Try a local CSV export.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Keep a queue that already meets the deadline. For a first worker, use SQLite if the app and worker share a private, persistent disk on one machine. Across machines, use a shared store such as PostgreSQL.
+
+**Test a CSV retry locally.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.89.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.0 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
 
-- **TypeScript** · After the CSV, [use the cached CLI](examples/first-worker-package/README.md#keep-a-result-from-your-own-function). Otherwise [check your function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [save and reopen a report](examples/first-worker-package/README.md#create-the-worker).
-- **Python** · [Test your own `calculate(batch)`](python/own_calculation/README.md) against one known answer. [Start with one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or check your original trial folder after closing the terminal.
-- **FastAPI** · [Add a worker](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) and [test two owners offline](python/first_worker/app_jobs/README.md#try-two-owners-offline).
-- **No worker host?** [Check input](examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) before [hosting standalone TypeScript on Primitive](docs/first-worker.md#try-your-90-second-report-on-primitive). Review costs. Approve upload and spending separately.
+- **Node.js** · [Save a result from your TypeScript or JavaScript function](examples/first-worker-package/README.md#keep-a-result-from-your-own-function) with the CLI cached by the sample.
+- **Python** · [Try your own `calculate(batch)` from one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or [add a worker to FastAPI](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+- **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit on Primitive.
 
 <details>
 <summary>Where should a 90-second report run?</summary>

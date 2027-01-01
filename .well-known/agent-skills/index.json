@@ -10,10 +10,10 @@
     },
     {
       "name": "first-fastapi-worker",
-      "description": "Compare FastAPI BackgroundTasks with a first background worker, estimate how many workers meet a deadline and check saved receipts after restart. Covers CSV, PDF, payments, SQLite, PostgreSQL, Full Stack FastAPI Template, NiceGUI and Streamlit.",
+      "description": "Test a FastAPI function before choosing a queue. Compare BackgroundTasks and workers, estimate capacity and recover receipts. SQLite, PostgreSQL, CSV, PDF, payments, Full Stack FastAPI Template, NiceGUI, Streamlit.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-2e451eebc50471f3d52a91d7ee5c7e7f3ba641171a4b3b6adedcd80050f90bad.zip",
-      "digest": "sha256:2e451eebc50471f3d52a91d7ee5c7e7f3ba641171a4b3b6adedcd80050f90bad"
+      "url": "../../skills/.well-known/agent-skills/first-fastapi-worker-5e9a28d20ab816d4fb7c3259529b611c8c730441d681f113a7f82c6e1e524d4d.zip",
+      "digest": "sha256:5e9a28d20ab816d4fb7c3259529b611c8c730441d681f113a7f82c6e1e524d4d"
     },
     {
       "name": "first-django-worker",

@@ -513,7 +513,7 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesyste
 
 Confirm only your chosen guide under `.agents/skills/`. Other agents can read this folder too. If offered `find-skills`, choose **No**. The CLI can save that answer in `~/.agents/.skill-lock.json`.
 
-Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `approved-job-receipt`, also read `references/acceptance.md` in the guide folder. The catalog can change. Compare `wellKnownDigest` in `skills-lock.json` with the guide’s `digest` in the [catalog](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json). Worker setup is separate.
+Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `approved-job-receipt`, also read `references/acceptance.md` in the guide folder. The catalog can change. Compare `wellKnownDigest` in `skills-lock.json` with the guide’s `digest` in the [catalog](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json). With the matching checkout you can [check the copied files and lock offline](docs/plugins.md#check-a-project-catalog-copy). Worker setup is separate.
 
 #### Pin one guide to a Git commit instead
 

@@ -41,6 +41,14 @@ class CatalogTest(unittest.TestCase):
         build(single)
         self.assertEqual((single / INDEX).read_bytes(), picker.read_bytes())
 
+    def test_repository_catalog_links_the_generated_archives(self):
+        build(self.site, site=True)
+        expected = json.loads((self.site / INDEX).read_bytes())
+        for entry in expected["skills"]:
+            entry["url"] = urljoin("https://primitivesystemsdev.github.io/examples/" + INDEX, entry["url"])
+        checkout = Path(__file__).resolve().parents[2]
+        self.assertEqual(json.loads((checkout / INDEX).read_bytes()), expected)
+
     def test_existing_project_catalog_stops_before_picker_write(self):
         current = self.site / INDEX
         current.parent.mkdir(parents=True)

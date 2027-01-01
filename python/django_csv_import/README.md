@@ -36,7 +36,7 @@ repository root or the extracted `django-invoice-import/` directory, run
 
 ```sh
 python -m pip install --only-binary=:all: Django==6.1.4 django-import-export==4.4.8 &&
-cd python &&
+cd ./python &&
 python -B -m django_csv_import.demo &&
 python -B -m django_csv_import.check
 ```
@@ -54,6 +54,35 @@ account, broker or hosted run is needed.
 Only the first demo child deliberately exits mid-transaction. The tests
 also exercise signed-in HTTP requests, CSRF, a 500-line import and a second
 worker finishing before the first can claim the upload.
+
+## Rehearse a restart with your own CSV
+
+Use the same environment as above and work from `python/`. If you have
+the older `7143c6d0` ZIP, use a current checkout for this step. That ZIP
+only supports the built-in restart demo.
+Try these three synthetic lines on macOS or Linux.
+
+```sh
+python -B -m django_csv_import.demo --stdin <<'CSV'
+reference,invoice,cents,target
+pack,N1,50,100
+odd,N2,30,65
+pack,N3,50,100
+CSV
+```
+
+Look for zero committed rows after the interruption, then a `ready` receipt
+with three rows and `"summary": {"odd": null, "pack": 2}`. Both 50-cent
+invoices are needed. The 30-cent invoice cannot cover 65 cents, but its
+line still imports.
+
+To try [your own synthetic file](#what-the-worker-accepts), run
+`python -B -m django_csv_import.demo --stdin < invoices.csv`. The demo
+validates the file before starting, checks the exact bytes against the
+receipt digest and compares every committed line with the original rows.
+It prints the reference names and deletes the temporary database on exit.
+Each run starts fresh. To recover an earlier upload in your app,
+[check its receipt](#check-the-original-request).
 
 ## Connect a development project
 

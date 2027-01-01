@@ -1,10 +1,13 @@
 import json
+import subprocess
+import sys
 from hashlib import sha256
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.middleware.csrf import get_token
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .jobs import work_one
 from .models import InvoiceLine, Upload
@@ -89,3 +92,35 @@ class ImportTests(TestCase):
         self.assertEqual(receipt["state"], "rejected")
         self.assertIn("rows", receipt)
         self.assertIn("summary", receipt)
+
+
+class DemoTests(SimpleTestCase):
+    def demo(self, body):
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "django_csv_import.demo", "--stdin"],
+            cwd=Path(__file__).resolve().parents[1], input=body, capture_output=True, timeout=65,
+        )
+
+    def test_restart_preserves_the_original_bytes_and_groups(self):
+        body = CSV.replace(b"\n", b"\r\n")
+        result = self.demo(body)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"Still pending with 0 committed rows.", result.stdout)
+        receipt, = (line for line in result.stdout.splitlines() if line.startswith(b"{"))
+        self.assertEqual(json.loads(receipt), {
+            "digest": sha256(body).hexdigest(), "state": "ready", "rows": 3,
+            "summary": {"pair": 2, "odd": None},
+        })
+        self.assertIn(b"Worker idle. No second upload.", result.stdout)
+        self.assertNotIn(b"private_", result.stdout)
+
+    def test_rejected_input_never_falls_back_to_the_sample(self):
+        for body in (b"", CSV + b"pair,private_a,50,100\n", CSV.ljust(65537)):
+            with self.subTest(length=len(body)):
+                result = self.demo(body)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"CSV rejected before starting the demo.", result.stderr)
+                self.assertNotIn(b"private_", result.stderr)
+                if len(body) > 65536:
+                    self.assertIn(b"Expected 1 to 65536 bytes.", result.stderr)

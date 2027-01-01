@@ -82,13 +82,24 @@ const canCopy = supportsCopy();
 let copying = false;
 
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
-// The local comparison pins a later release for --check-stage.
-const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0";
+// Keep new reports on one release from the input check through the comparison.
+const compareCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0";
 
 // Use the same literal example on screen and in the optional agent prompt.
-const entryCommand = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-entry './src/report.mts#buildReport'";
+const entryCommand = `${compareCli} --check-entry './src/report.mts#buildReport'`;
 // This check reads only the fixed sample from stdin.
-const inputCommand = `printf '%s\\n' '{"units":[3,5]}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-stage-input`;
+const inputCommand = `printf '%s\\n' '{"units":[3,5]}' | ${compareCli} --check-stage-input`;
+
+// Never carry a setup or pickup choice over to another report.
+const reportStep = element("report-step");
+function showReportStep() {
+  const step = reportStep.value;
+  element("report-new").hidden = step !== "new";
+  element("report-save").hidden = step !== "new" && step !== "ready";
+  element("report-run").hidden = step !== "pending";
+  element("report-confirm").hidden = step === "succeeded";
+  element("report-result").hidden = step !== "succeeded";
+}
 
 function showComparison() {
   const seconds = element("report-limit").value === "180" ? 180 : 120;
@@ -97,13 +108,14 @@ function showComparison() {
   // Set stage last so a failure can't leave an earlier path for the comparison.
   const review = [
     `${compareCli} --check-stage report-1 measure "$review" ${input} &&`,
-    'printf "%s\\n" "$review" && cat "$review/jobs/"* &&',
+    'cat "$review/jobs/"* &&',
     "stage=$review",
   ];
   element("stage").textContent = [
     "unset stage &&",
-    'scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&',
+    'scratch=$(mktemp -d "${HOME:?}/bring-job.XXXXXXXX") &&',
     'review="$scratch/review" &&',
+    'printf "%s\\n" "$review" &&',
     `${compareCli} --stage-job report-1 measure "$review" ${input} &&`,
     ...review,
   ].join("\n");
@@ -329,7 +341,7 @@ function refresh() {
   let first = nextCheck;
   if (compare) {
     first = "Unsure if an approval, save or submission went through? Stop and check the original request as its owner. Don’t retry it. " +
-      "For a new calculation, try the input check below, then check the file’s imports.";
+      "For a new calculation, try the input check, check the export, then save one report on your development machine. No host or account needed.";
   }
   if (database) {
     const start = query
@@ -369,7 +381,15 @@ function refresh() {
   // The import example keeps its files and SQLite databases on one machine.
   element("csv-import").hidden = path !== "local_worker";
   const localTypeScript = path === "local_worker" && facts.calculation === "standalone_typescript";
-  element("local-function").hidden = !localTypeScript;
+  element("local-function").hidden = !localTypeScript && !compare;
+  element("report-title").textContent = compare ? "Save or check one local report" : "Try your function or a sample CSV export";
+  element("report-zip").hidden = !localTypeScript;
+  element("report-connect").hidden = !localTypeScript;
+  element("report-disk").hidden = !compare;
+  element("report-checks").hidden = !compare;
+  element("report-compare").hidden = !compare;
+  reportStep.value = "check";
+  showReportStep();
   element("workspace-worker").hidden = !localTypeScript && !compare;
   element("workspace-title").textContent = compare ? "Compare a stock forecast offline" : "Try a Fetch route in a workspace";
   element("workspace-compare").hidden = !compare;
@@ -418,6 +438,7 @@ function linkPreset(key) {
 for (const target of copyTargets) {
   element(target.button).addEventListener("click", () => copyPrompt(target));
 }
+reportStep.addEventListener("change", showReportStep);
 ordersStart.addEventListener("change", showOrders);
 ordersPlan.addEventListener("change", showOrders);
 element("report-limit").addEventListener("change", showComparison);

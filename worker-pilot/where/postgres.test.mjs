@@ -12,13 +12,8 @@ const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
 const version = "0.49.0";
 const fitVersion = "0.71.0";
-// The recipe for a developer's own function pins a later published release.
-const recipeVersion = "0.54.0";
-// The local comparison needs --check-stage.
-const compareVersion = "0.59.0";
-const entryVersion = "0.71.0";
-// The input-only check needs --check-stage-input.
-const inputVersion = "0.82.0";
+// New TypeScript reports use the same CLI for the checks, save and comparison.
+const compareVersion = "0.82.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const COMPARE_CLI = CLI.replace(version, compareVersion);
 const WORKSPACE = "https://github.com/primitivesystemsdev/examples/tree/edddb625774e75fc6f36c262fcfba5e8a40b415d/examples/workspace-forecast";
@@ -161,7 +156,12 @@ function expectPage(page, preset, path) {
   assert.equal(page.element("compare-local").hidden, path !== "compare_hosted");
   const local = path === "local_worker" && facts.calculation === "standalone_typescript";
   const compare = path === "compare_hosted";
-  assert.equal(page.element("local-function").hidden, !local);
+  assert.equal(page.element("local-function").hidden, !local && !compare);
+  assert.equal(page.element("report-zip").hidden, !local);
+  assert.equal(page.element("report-connect").hidden, !local);
+  assert.equal(page.element("report-disk").hidden, !compare);
+  assert.equal(page.element("report-checks").hidden, !compare);
+  assert.equal(page.element("report-compare").hidden, !compare);
   assert.equal(page.element("workspace-worker").hidden, !local && !compare);
   assert.equal(page.element("workspace-compare").hidden, !compare);
   assert.equal(page.element("workspace-route").hidden, !local);
@@ -204,7 +204,7 @@ function expectLambda(page) {
   assert.equal(page.element("lambda-trial").hidden, false);
   assert.equal(page.element("lambda-sha").textContent, LAMBDA_SHA);
   assert.equal(page.element("guide").href, LAMBDA_SOURCE);
-  for (const id of ["input-check", "entry-check", "compare-local", "workspace-worker", ...CONDITIONAL_LINKS]) {
+  for (const id of ["input-check", "entry-check", "local-function", "compare-local", "workspace-worker", ...CONDITIONAL_LINKS]) {
     assert.equal(page.element(id).hidden, true, id);
   }
   assert.equal(page.element("terminal").textContent, `printf '%s\\n' '${JSON.stringify(LAMBDA_FACTS)}' | ${CLI} --where`);
@@ -723,7 +723,7 @@ test("the input check and bounded comparison follow the hosted choice immediatel
   assert.doesNotMatch(details, /<input|<textarea|<select/);
   assert.ok(html.indexOf('id="check"') < html.indexOf('id="input-check"'));
 
-  const command = `printf '%s\\n' '{"units":[3,5]}' | ${CLI.replace(version, inputVersion)} --check-stage-input`;
+  const command = `printf '%s\\n' '{"units":[3,5]}' | ${COMPARE_CLI} --check-stage-input`;
   const bounded = /one small synthetic input and one local run of each version\. Do not download anything for it by default\./;
   const page = await openBuiltPage(t);
   const text = id => page.element(id).textContent;
@@ -759,7 +759,7 @@ test("an eligible comparison starts with the same file-only check on screen and 
   assert.match(details, /Static ESM link passed.*Stop on error.*callable.*review and approval/s);
   assert.doesNotMatch(details, /<input|<textarea|--init|--run-trusted|--stage-job/);
   const page = await openBuiltPage(t, { hash: "#stateless" });
-  const command = `${CLI.replace(version, entryVersion)} --check-entry './src/report.mts#buildReport'`;
+  const command = `${COMPARE_CLI} --check-entry './src/report.mts#buildReport'`;
   const prompt = page.element("prompt").textContent;
   assert.equal(page.element("entry-command").textContent, command);
   assert.equal(prompt.split("--check-entry").length, 2);
@@ -1116,10 +1116,11 @@ test("the local comparison follows the stateless choice and keeps both limits to
     page.select("report-limit", String(seconds));
     const input = `--timeout-seconds ${seconds} < sample.json`;
     // Clear any earlier path first. Set the new one only after every step succeeds.
-    const review = 'printf "%s\\n" "$review" && cat "$review/jobs/"* &&\nstage=$review';
+    const review = 'cat "$review/jobs/"* &&\nstage=$review';
     assert.equal(page.element("stage").textContent, `unset stage &&
-scratch=$(mktemp -d "\${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+scratch=$(mktemp -d "\${HOME:?}/bring-job.XXXXXXXX") &&
 review="$scratch/review" &&
+printf "%s\\n" "$review" &&
 ${COMPARE_CLI} --stage-job report-1 measure "$review" ${input} &&
 ${COMPARE_CLI} --check-stage report-1 measure "$review" ${input} &&
 ${review}`);
@@ -1210,6 +1211,54 @@ test("workspace recovery follows the original ID even when the placement changes
   expectPage(page, "custom", "local_worker");
 });
 
+test("a report starts with a read-only check and forgets the selected step on a change", async t => {
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  const visible = (...expected) => {
+    const panels = ["new", "save", "run", "confirm", "result"];
+    assert.deepEqual(panels.filter(name => !page.element(`report-${name}`).hidden), expected);
+  };
+  const prompt = page.element("prompt").textContent;
+  assert.equal(page.element("report-title").textContent, "Save or check one local report");
+  visible("confirm");
+  page.select("report-step", "new");
+  visible("new", "save", "confirm");
+  page.select("report-step", "ready");
+  visible("save", "confirm");
+  page.select("report-step", "check");
+  visible("confirm");
+  page.select("report-step", "pending");
+  visible("run", "confirm");
+  page.select("report-step", "succeeded");
+  visible("result");
+  assert.equal(page.element("prompt").textContent, prompt);
+  assert.equal(page.location.hash, "#stateless");
+  await page.reload();
+  visible("confirm");
+  page.select("report-step", "new");
+  page.select("sharedPrivateDisk", "true");
+  expectPage(page, "custom", "local_worker");
+  visible("confirm");
+  page.select("report-step", "pending");
+  page.goTo("#lambda");
+  expectLambda(page);
+  page.goTo("#stateless");
+  visible("confirm");
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "database_queue");
+});
+
+test("the packing example uses the checked sample before saving, then compares the saved answer", async t => {
+  const page = await openBuiltPage(t, { hash: "#stateless" });
+  const ids = ["input-check", "entry-check", "local-function", "compare-local"];
+  const positions = ids.map(id => html.indexOf(`<details id="${id}"`));
+  assert.ok(positions.every((position, i) => position >= 0 && (!i || positions[i - 1] < position)));
+  const sample = html.match(/<pre id="box-input" tabindex="0">(.*?)<\/pre>/)[1];
+  assert.ok(page.element("input-command").textContent.includes(`'${sample}'`));
+  assert.deepEqual(JSON.parse(sample), { units: [3, 5] });
+  assert.match(html, /id="box-report".*export function buildReport.*Math\.ceil\(total \/ 6\).*id="report-compare".*\{"boxes":2\}.*separate approval/s);
+  assert.match(html, /id="report-disk".*read the original records.*id="report-step".*id="report-new"/s);
+});
+
 test("the local function recipe saves once and confirms before pickup", () => {
   assert.equal(buildElements().get("local-function").hidden, true);
   const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
@@ -1217,11 +1266,11 @@ test("the local function recipe saves once and confirms before pickup", () => {
   const worker = "node first-job/worker.mjs";
   const commands = [...recipe.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command.replaceAll("&lt;", "<"));
   assert.deepEqual(commands, [
-    `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${recipeVersion} --init --from './src/report.mts#buildReport'`,
+    `${COMPARE_CLI} --init --from './src/report.mts#buildReport'`,
     `${worker} check-module`,
     `${worker} request report-1 < sample.json`,
-    `${worker} confirm report-1 < sample.json`,
     `${worker} work-checked report-1 --timeout-ms 120000 < sample.json`,
+    `${worker} confirm report-1 < sample.json`,
     `${worker} result-checked report-1 < sample.json`,
   ]);
   // Someone who lost a reply must see the way back before any setup command.
@@ -1407,13 +1456,13 @@ test("the terminal and setup commands retain their reviewed CLI versions", () =>
   assert.ok(compare);
   for (const [name, text, ...expected] of [
     ["PostgreSQL setup", setup, fitVersion, version],
-    ["local function recipe", recipe, recipeVersion],
-    ["input-only check", input, inputVersion],
-    ["file-only check", entry, entryVersion],
+    ["local function recipe", recipe, compareVersion],
+    ["input-only check", input, compareVersion],
+    ["file-only check", entry, compareVersion],
     ["local comparison", compare, compareVersion],
     ["Cherry Studio", cherry, "0.67.0"],
     ["rest of the page", html.replace(setup, "").replace(recipe, "").replace(input, "").replace(entry, "").replace(compare, "").replace(cherry, ""), version],
-    ["viewer.mjs", read("viewer.mjs"), version, compareVersion, entryVersion, inputVersion],
+    ["viewer.mjs", read("viewer.mjs"), version, compareVersion],
     ["README.md", read("README.md"), version, compareVersion],
   ]) {
     const pins = [...text.matchAll(/first-worker(?:@|\/v\/)([^\s"<)]+)/g)].map(([, pin]) => pin);

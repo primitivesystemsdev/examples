@@ -810,6 +810,29 @@ throw new Error("${canary}");
   assert.deepEqual(readdirSync(join(cwd, "first-job")), ["job.json"]);
 });
 
+test("--check-inline-answer checks only a complete saved answer without printing it", t => {
+  function check(input, problem) {
+    const child = run(t, ["--check-inline-answer"], command, tmpdir(), input);
+    assert.equal(child.status, problem ? 1 : 0, child.stderr);
+    if (problem) {
+      assert.equal(child.stdout, "");
+      assert.match(child.stderr, problem);
+    } else {
+      assert.deepEqual(JSON.parse(child.stdout), { mode: "inline-only", inlineBytes: Buffer.byteLength(input) - 1 });
+    }
+  }
+  check("false\n");
+  check(JSON.stringify({ report: { artifactId: canary } }) + "\n");
+  check("null\n", /null/);
+  check(JSON.stringify({ artifactId: canary }) + "\n", /artifactId/);
+  check("", /result-checked/);
+  check("12", /result-checked/); // Truncated pipe that still looks like a number.
+  check('{"id":1,"id":2}\n', /result-checked/);
+  check(Buffer.from([34, 255, 34, 10]), /result-checked/); // Invalid UTF-8 inside a string.
+  check('"' + "é".repeat(32767) + '"\n');
+  check('"' + "é".repeat(32767) + 'x"\n', /64 KiB/);
+});
+
 test("--stage-job uses only the named queue for a shared ID and input", t => {
   const cwd = tempDir(t);
   const input = '{"units":4}';
@@ -828,6 +851,7 @@ test("--stage-job uses only the named queue for a shared ID and input", t => {
     const setup = run([command, "--init", "--from", file + "#price", ...name]);
     const selector = label ? " --name " + label : "";
     assert.ok(setup.includes("primitive-first-worker --check-entry" + selector + "\n"));
+    assert.ok(setup.includes("node " + worker + " result-checked demo-1 < sample.json |\n    primitive-first-worker --check-inline-answer"));
     for (const flag of ["--stage-job", "--check-stage"]) {
       const line = setup.split("\n").find(line => line.includes("primitive-first-worker " + flag));
       assert.ok(line.includes('demo-1 measure "') && line.includes('/review"' + selector + " --timeout-seconds 120"));

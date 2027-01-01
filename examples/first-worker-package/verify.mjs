@@ -502,6 +502,9 @@ try {
   assert.equal(hosted.path, "compare_hosted");
   assert.match(hosted.nextCheck, /^If a save is uncertain.*do not resubmit.*original store and stop.*separate approval/);
   assert.equal(placementFacts({ ...facts, data: "unknown" }).path, "database_queue");
+  const unmeasured = placementFacts({ ...facts, jobSize: "unknown" });
+  assert.equal(unmeasured.path, "database_queue");
+  assert.match(unmeasured.nextCheck, /--timing/);
   const sizing = JSON.parse(run(bin, "--size", "60000", "4", "--demo"));
   assert.equal(sizing.firstOnTimeSlots, 3);
   assert.deepEqual(sizing.comparisons.map(c => c.late), [5, 1, 0, 0]);
@@ -904,6 +907,8 @@ try {
   assert(!Object.hasOwn(replay, "result"));
   assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
   assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
+  const answer = local(process.execPath, [job, "result-checked", "total-1"], original);
+  assert.deepEqual(JSON.parse(local(bin, ["--check-inline-answer"], answer)), { mode: "inline-only", inlineBytes: 1 });
   const stage = ["--stage-job", "total-1", "measure", "review"];
   refused(stage, '{"a":2, "b":3}', "Conflict. Recover the original input bytes and job definition.");
   // Staging needs an unused path, so this also proves the refusal left nothing behind.
@@ -913,7 +918,6 @@ try {
     mode: "local", matchesSavedResult: true, job: "measure",
   });
   writeFileSync(join(staging, "original.json"), original, { flag: "wx" });
-  const answer = local(process.execPath, [job, "result-checked", "total-1"], original);
   const check = ["--check-answer", "review", "original.json"];
   const checkedAnswer = JSON.parse(local(bin, check, answer));
   assert.equal(checkedAnswer.mode, "local");

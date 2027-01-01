@@ -1,4 +1,4 @@
-// Pipe the original worker's result-checked into this after a successful local comparison.
+// Pipe the original worker's result-checked here. Only --check-inline-answer skips the stage checks.
 import { deepStrictEqual } from "node:assert/strict";
 import { hash } from "node:crypto";
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -21,6 +21,20 @@ const tooLarge = "The inline answer exceeds 64 KiB. Try a smaller sample.";
 
 let step = "Pipe result-checked into node check-answer.mjs STAGE ORIGINAL_INPUT [--rehearse].";
 try {
+  if (process.argv[2] === "--check-inline-answer") {
+    step = "Pipe the original worker's unmodified result-checked output into --check-inline-answer.";
+    if (process.argv.length !== 3 || process.stdin.isTTY) throw new Error();
+    const json = await readAnswer();
+    console.log(JSON.stringify({ mode: "inline-only", inlineBytes: json.length }));
+  } else {
+    await checkComparison();
+  }
+} catch (error) {
+  console.error(error instanceof Problem ? error.message : step);
+  process.exitCode = 1;
+}
+
+async function checkComparison() {
   const [stage, input, option, ...extra] = process.argv.slice(2);
   if (!input || extra.length || (option !== undefined && option !== "--rehearse") || process.stdin.isTTY) throw new Error();
   if (option && Object.hasOwn(process.env, "JOBS_API_KEY")) throw new Problem("Unset JOBS_API_KEY for the offline rehearsal.");
@@ -42,6 +56,15 @@ try {
   step = "Use the exact original input bytes, including whitespace.";
   const originalBytes = matched(input, proof.inputSha256);
   step = "Check the original worker, request ID and saved result. Do not submit again.";
+  const json = await readAnswer(proof);
+  step = "Offline rehearsal failed. Use Node 24.24+ on 24.x, a private temp directory and the intact terminal helper beside this file.";
+  const rehearsal = option ? await rehearse(proof, timeoutSeconds, originalBytes, json) : undefined;
+  console.log(JSON.stringify({
+    mode: "local", job: name, inlineBytes: json.length, timeoutSeconds, nextjsTimeoutSupported: timeoutSeconds <= 120, rehearsal,
+  }));
+}
+
+async function readAnswer(proof) {
   // result-checked prints the original JSON followed by LF. Hash those bytes
   // before parsing so whitespace or a repeated field cannot hide a mismatch.
   const parts = [];
@@ -53,24 +76,19 @@ try {
   }
   const saved = Buffer.concat(parts);
   const json = saved.at(-1) === 10 ? saved.subarray(0, -1) : saved;
-  if (hash("sha256", json) !== proof.resultSha256) throw new Error();
-  const inlineBytes = json.length;
-  if (inlineBytes > 65536) throw new Problem(tooLarge);
+  if (proof !== undefined && hash("sha256", json) !== proof.resultSha256) throw new Error();
+  if (json.length > 65536) throw new Problem(tooLarge);
   const answer = JSON.parse(json.toString("utf8"));
+  // Before comparison there is no digest. Require exactly one complete worker
+  // line, including its LF, to reject truncated numbers and noncanonical JSON.
+  if (proof === undefined && !saved.equals(Buffer.from(JSON.stringify(answer) + "\n"))) throw new Error();
   if (answer === null) {
     throw new Problem("The saved answer is null. For a fresh sample, return an explicit value such as { found: false }.");
   }
   if (answer.artifactId) {
     throw new Problem("A top-level artifactId signals a file. For an ordinary label, use another field in a fresh sample.");
   }
-  step = "Offline rehearsal failed. Use Node 24.24+ on 24.x, a private temp directory and the intact terminal helper beside this file.";
-  const rehearsal = option ? await rehearse(proof, timeoutSeconds, originalBytes, json) : undefined;
-  console.log(JSON.stringify({
-    mode: "local", job: name, inlineBytes, timeoutSeconds, nextjsTimeoutSupported: timeoutSeconds <= 120, rehearsal,
-  }));
-} catch (error) {
-  console.error(error instanceof Problem ? error.message : step);
-  process.exitCode = 1;
+  return json;
 }
 
 // Only the CLI's opt-in branch imports the terminal helper. Substitute the

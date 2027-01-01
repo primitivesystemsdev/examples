@@ -9,12 +9,14 @@ Keep a queue that already meets the deadline. For a first worker, use SQLite if 
 **Test a CSV retry locally.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
 
-- **Node.js** · [Save a result from your TypeScript or JavaScript function](examples/first-worker-package/README.md#keep-a-result-from-your-own-function) with the CLI cached by the sample.
+**Want a result you can reopen?** [Save the November export](#use-local-node-and-npm) or [finish a TypeScript invoice after closing the terminal](#run-your-first-background-job). Both use the same CLI as the sample.
+
+- **Node.js** · [Save a result from your TypeScript or JavaScript function](https://github.com/primitivesystemsdev/examples/blob/f1e98d080f8bf7f1750ee319749fc4707430259f/examples/first-worker-package/README.md#keep-a-result-from-your-own-function) using the cached CLI. Use the same npm cache and Node version as the sample.
 - **Python** · [Try your own `calculate(batch)` from one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or [add a worker to FastAPI](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
 - **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit on Primitive.
 
@@ -101,7 +103,7 @@ Skip the npm setup below. In `FIRST-WORKER.md`, follow **Save a request** throug
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. Run this only if you approve installing the CLI and creating `first-export/`. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.71.0 --init &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -172,7 +174,7 @@ Already tried to save the terminal invoice? Skip setup and `request`. Inside the
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.79.1 --init --example &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --example &&
 pwd -P
 ```
 
@@ -306,7 +308,7 @@ In your app package, choose a pure function that takes and returns plain JSON. U
 **Considering hosting?** Check the shape and size of a small synthetic `sample.json` before setup. This runs no app code and creates no queue.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --check-stage-input < sample.json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --check-stage-input < sample.json
 ```
 
 For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If the function expects numbers, try `7` without quotes in a fresh sample. Expect `"ok":true`. Keep saved inputs unchanged. A pass doesn’t test your code. Local workers can accept inputs that hosting rejects.
@@ -314,7 +316,7 @@ For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If th
 **Create a local worker** with your own file and export.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --from './src/report.ts#buildReport'
 ```
 
 Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.

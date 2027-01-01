@@ -222,7 +222,7 @@
               <p>Never run two installers in the same directory. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. For a framework, work from the app root, such as <code>apps/web</code>. Stop if <code>postgres-worker/</code> exists. Review the CLI and get approval before npm downloads it.</p>
               <div id="orders-next" hidden>
                 <p>In your <a href="https://github.com/primitivesystemsdev/examples/blob/622cf6ce66734eadaa80f57eabc036e1dc14bde5/examples/next-postgres/README.md#add-one-app-router-route">TypeScript App Router package</a>, <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.71.0">First Worker 0.71.0</a> checks names only. The plan loads no app code and writes no project files.</p>
-                <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report</pre>
+                <pre id="orders-command" tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report</pre>
                 <p>Stop on <code>REFUSED_*</code>, any error or a worker marked <code>found</code>. Check base paths, rewrites, trailing slashes and middleware. For an existing reports page, expect <code>PLAN_API_REPORTS</code> to keep it.</p>
                 <p><label for="orders-plan">Which plan and Route did you get with the worker missing?</label>
                   <select id="orders-plan" autocomplete="off">
@@ -258,6 +258,15 @@
                 <p id="orders-driver" hidden>For TanStack, connect the route with the framework guide. Outside an app, start at <strong>From the ZIP</strong> in <code>postgres-worker/server/README.md</code>. Those steps install the driver and use a disposable local PostgreSQL 17 database.</p>
               </div>
             </div>
+          </details>
+          <details id="orders-check" hidden>
+            <summary>Ask a coding agent to check the Next.js route</summary>
+            <p>Review the prompt before sharing it. Your model provider may see the selected route.</p>
+            <div class="copy-row">
+              <button id="copy-orders" type="button">Copy Next.js prompt</button>
+              <span id="orders-status" role="status"></span>
+            </div>
+            <pre id="orders-prompt" tabindex="0"></pre>
           </details>
           <p class="next">
             <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>

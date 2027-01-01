@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.90.2]
+
+- Before saving a TypeScript report for a hosted comparison, `--try-function` now flags sample inputs that staging would reject. Run `--check-stage-input` for the reason. The local result and timing stay the same.
+- If a saved job cannot be staged yet, the CLI now distinguishes a pending result from a conflict with the original input or worker.
+
 ## [0.90.1]
 
 - Try the 200-row export from the npm page. The longer walkthroughs and recovery commands now ship in `GUIDE.md` beside the package README.

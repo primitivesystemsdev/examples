@@ -136,6 +136,42 @@ test("check a stage only with a successful receipt, the original input and the s
   assert.deepEqual(snapshot(f.cwd), before);
 });
 
+test("name a pending or conflicting request in both modes without changing it", t => {
+  const f = fixture(t);
+  const unchecked = " The review directory was not checked. Use --name LABEL to select a different worker.\n";
+  const refuse = (bytes, verify) => {
+    const before = snapshot(f.cwd);
+    const staged = f.call([join(here, "../first-worker.mjs"), "--stage-job", "sample-1", "measure", f.stage], bytes, false);
+    const checked = f.checkStage(false, bytes);
+    verify(staged);
+    assert.equal(checked, staged.trimEnd() + unchecked);
+    assert.doesNotMatch(checked, /São Paulo|sample-1/);
+    // The request is unfinished, so running it would change the queue.
+    assert.deepEqual(snapshot(f.cwd), before);
+  };
+  const pending = error => assert.match(error,
+    /^Confirm a completed request in first-job\/ .*Pending\..*Check for an active worker.*read-only confirm/);
+  const conflict = error => assert.match(error,
+    /^Confirm a completed request in first-job\/ .*Conflict\..*original input bytes and job definition.*read-only confirm/);
+
+  refuse(sample, pending);
+  refuse(sample + "\n", conflict);
+  const config = join(f.cwd, "first-job/job.json");
+  const job = JSON.parse(readFileSync(config));
+  writeFileSync(config, JSON.stringify({ ...job, sha256: hash("sha256", "another definition") }));
+  refuse(sample, conflict);
+
+  // Other replies keep the general advice.
+  for (const [reply, code] of [
+    [{ id: "other", status: "pending" }, 0], [{ id: "other", status: "conflict" }, 0],
+    [{ id: "sample-1", status: "idle" }, 0], [{ id: "sample-1", status: "pending" }, 1],
+  ]) {
+    writeFileSync(f.worker, `console.log(${JSON.stringify(JSON.stringify(reply))}); process.exitCode = ${code};`);
+    refuse(sample, error => assert.equal(error,
+      "Confirm a completed request in first-job/ with the identical input bytes and job definition.\n"));
+  }
+});
+
 test("check and compare the requested review before collapsing parent components", { skip: process.platform === "win32" }, t => {
   const f = fixture(t);
   f.finish();

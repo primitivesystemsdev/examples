@@ -6,6 +6,7 @@ import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { trialIssue } from "./bring-a-job/sample.mjs";
+import { fitsStagedInput } from "./bring-a-job/stage.mjs";
 import { checkSampleInput } from "./check-job-input.mjs";
 import { describeJob, moduleHint, workspaceHint } from "./function-worker.mjs";
 
@@ -45,6 +46,15 @@ function pickupHint({ code, stdout, stderr }, spec) {
       ' Under "type": "commonjs", use .mts for ESM TypeScript helpers and the entry.';
     return "Node could not load the entry or an import. Check top-level code and use explicit file extensions. " +
       "Node ignores tsconfig aliases." + hint + " Review any changes before running again.";
+  }
+}
+
+// A disposable trial can accept JSON the hosted trial cannot. Keep local success
+// and the timing record unchanged. Staging supports only TypeScript entries.
+function warnAboutHostedInput(spec, input) {
+  if (/\.m?ts#/.test(spec) && !fitsStagedInput(input)) {
+    console.error("Local input accepted. To see why the hosted trial would reject this sample, " +
+      "use --check-stage-input < sample.json.");
   }
 }
 
@@ -103,6 +113,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     if (!trusted) {
       console.error("Entry digest only. No app code ran. Types, imports and the export were not checked. " +
         "Review the function and its imports before adding --run-trusted. Use only pure code and synthetic input.");
+      warnAboutHostedInput(spec, input);
       console.log(JSON.stringify({ mode: "review", entrySha256: job.sha256, inputBytes: input.length, timeoutMs }));
       return;
     }
@@ -163,6 +174,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
   }
   if (!process.exitCode) {
     // --size --trial-arrivals requires the original JSON line on stdout.
+    warnAboutHostedInput(spec, input);
     if (hostedHint) console.error("Local trial succeeded. The hosted trial cannot use this result. " + hostedHint);
     console.log(JSON.stringify(output));
   }

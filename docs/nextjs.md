@@ -10,6 +10,7 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 | PostgreSQL query for a billing statement | [Check the saved count from another device](../examples/next-postgres/bills/README.md#check-from-another-tab-or-device) with `checkBills(id)`. Keep the same cutoff, owner, query and worker. |
 | Support ticket report | [Use GET for the original report ID](../examples/next-postgres/backlog/README.md#check-the-request). Keep the same account, cutoff and worker. |
 | Monthly PostgreSQL route | As the same user, [confirm the original ID and month](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Keep the original route, whether it uses `/reports` or `/api/reports`. |
+| Vercel Workflow returned `still_pending` | [Call `checkSaved(owner, request)`](../workflow-devkit/README.md#the-workflow-finished-did-the-job) with the session owner and original request ID. Check `outcome` even on HTTP 200. |
 | Hosted Server Action | Call only [`check(id)`](../examples/next-hosted-report/README.md#wire-the-two-actions) with its request ID. |
 | Hosted terminal trial | [Inspect the original records folder](../examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) for its run ID. |
 | Next.js sales example (`sales-1`) | From the original starter root, run `node sales/read-total.mjs`. Keep the original queue, helper and input. |
@@ -19,7 +20,9 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 ## Choose where to start
 
-**Can I use `after()` for this?** If a missed log line is fine, yes. If someone will come back for a report, [save the request before returning 202](../examples/next-postgres/after/README.md). The worker can pick it up even if the callback never runs.
+- **Just logging a request?** Use [`after()` from `next/server`](../examples/next-postgres/after/README.md) if a missed log line is fine and the work fits the route’s time limit. No extra dependency needed.
+- **Need the report after a restart?** [Save the request in PostgreSQL before returning 202](../examples/next-postgres/README.md). A separate worker can read the live orders even if `after()` never runs. [Stop the app just after 202](https://primitivesystemsdev.github.io/examples/after/) in the browser simulation or [run it offline](../worker-pilot/after/README.md).
+- **Already using Vercel Workflow?** Keep the calculation in a step if it fits. For a bounded TypeScript calculation that needs a separate worker, [try the late report example](inventory.md#what-if-vercel-workflow-finishes-before-the-report). After three polls the workflow can finish while the job is still running. The test runs the Workflow SDK with simulated job replies and no paid execution.
 
 **Does the PDF have to match what the customer approved?** Keep that revision
 when rows change. With [the local SQLite demo](https://github.com/primitivesystemsdev/examples/releases/tag/statement-local-ccc7c658),

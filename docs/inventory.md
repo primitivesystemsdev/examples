@@ -33,6 +33,23 @@ The simulation draws 30 integer demands between 0 and 20 units per month, one pe
 
 Demand exceeded stock in **49.415%** of the simulated months. The average shortfall across **all** simulated months was **13.19085 units**. The test reruns the same seed, checks that 600 units cover the maximum demand, rejects excessive trial counts and verifies cancellation. This local check uses no hosted credit.
 
+## What if Vercel Workflow finishes before the report?
+
+Here the workflow returns `still_pending` after three polls. The worker can still finish. When the customer comes back, [call `checkSaved(owner, request)`](../workflow-devkit/handler.ts) with the signed-in owner and the original request ID. It reads the job once using the saved receipt.
+
+[Download `workflow-late-report.zip`](https://github.com/primitivesystemsdev/examples/releases/download/workflow-late-report-c9e0a6a4/workflow-late-report.zip). Verify SHA-256 `ee34afdcd9d2a4a4ca53b2ea60504f429f233a408814bee0643c5d96bc4a196f` before extracting into an empty private folder. From the folder containing `START.md` or the root of this repository, use Node 24.24+ on 24.x. Installation fetches packages from npm.
+
+```sh
+cd workflow-devkit
+npm ci --ignore-scripts
+npm run check
+npm test -- --reporter=verbose -t "stops after three polls"
+```
+
+[The test](../workflow-devkit/inventory.integration.test.ts) runs Vercel Workflow locally and simulates the Primitive job API. You don’t need an account or API key. It checks that three calls to `checkSaved` return a temporary error (503), a running job (202) and a report (200) with 49,415 stockouts, all with one job submission and no workflow restart.
+
+[Check the outcome](../workflow-devkit/README.md#the-workflow-finished-did-the-job) before showing the report. The handler also returns 200 for a failed job.
+
 ## Can 12 million trials still give the wrong answer?
 
 Yes. The example has 120 stores and 100,000 simulated months per store. A consumer processes five stores at a time. One delivery disappears and another arrives twice. Counting rows or adding up trials tells the operator that the report is complete.

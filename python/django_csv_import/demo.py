@@ -15,6 +15,8 @@ import django
 from django.conf import settings
 from django.db import connections
 
+from .parse import BadCSV, parse_rows
+
 KEY = "daily-1"
 URL = f"/imports/{KEY}"
 SAMPLE = (
@@ -50,9 +52,9 @@ def child(database, interrupt):
     if interrupt:
         insert = jobs.insert_rows
 
-        def stop_before_commit(*args, **kwargs):
-            insert(*args, **kwargs)
-            require(InvoiceLine.objects.count() == 5, "Expected five uncommitted lines.")
+        def stop_before_commit(upload, rows):
+            insert(upload, rows)
+            require(InvoiceLine.objects.count() == len(rows), "Missing uncommitted lines.")
             os._exit(73)  # Deliberately bypass Django's normal cleanup in this child only.
 
         with patch("django_csv_import.jobs.insert_rows", stop_before_commit):
@@ -82,7 +84,7 @@ def run_worker(database, *, interrupt):
             process.close()
 
 
-def exercise(database):
+def exercise(database, raw, expected):
     from django.contrib.auth import get_user_model
     from django.core.management import call_command
     from django.middleware.csrf import get_token
@@ -102,7 +104,7 @@ def exercise(database):
     page = client.get(URL)
     token = get_token(page)
     client.cookies[settings.CSRF_COOKIE_NAME] = page.META["CSRF_COOKIE"]
-    request = client.post(URL, data=SAMPLE, content_type="text/csv", HTTP_X_CSRFTOKEN=token)
+    request = client.post(URL, data=raw, content_type="text/csv", HTTP_X_CSRFTOKEN=token)
     request.user = north
     require(upload(request, KEY).status_code == 202, "Expected a pending upload.")
     print("North saved once. Discarded the response body.")
@@ -118,7 +120,7 @@ def exercise(database):
         response = read(north)
         require(response.status_code == 200, "North could not reopen the original request.")
         saved = json.loads(response.content)
-        require(saved["digest"] == sha256(SAMPLE).hexdigest(), "Expected the same CSV.")
+        require(saved["digest"] == sha256(raw).hexdigest(), "Expected the same CSV.")
         require(saved["state"] == state, "Unexpected receipt state.")
         require(Upload.objects.count() == 1, "Expected one saved upload.")
         require(InvoiceLine.objects.count() == rows, "Unexpected number of committed lines.")
@@ -128,24 +130,40 @@ def exercise(database):
     print("A fresh client found the pending request. South received 404.")
     run_worker(database, interrupt=True)
     reopen("pending", 0)
-    print("Worker stopped after inserting 5 rows. Still pending with 0 committed rows.")
+    count = len(expected)
+    noun = "row" if count == 1 else "rows"
+    print(f"Worker stopped after inserting {count} {noun}. Still pending with 0 committed rows.")
 
     run_worker(database, interrupt=False)
-    saved = reopen("ready", 5)
-    require(saved["rows"] == 5, "Expected five rows in the receipt.")
-    require(saved["summary"] == {"march": 2, "april": 2}, "Unexpected invoice match.")
+    saved = reopen("ready", count)
+    require(saved["rows"] == count, "Unexpected row count in the receipt.")
+    committed = InvoiceLine.objects.values_list("reference", "invoice", "cents", "target")
+    require(sorted(committed) == sorted(expected), "The saved lines differ from the CSV.")
     require(work_one() == "idle", "Unexpected extra work.")
-    print("North ready with 5 rows. March and April each need 2 invoices. South received 404.")
-    print("Worker idle. No second upload.")
+    return saved
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
-        raise SystemExit("The demo accepts no arguments and always creates a private database.")
+    custom = sys.argv[1:] == ["--stdin"]
+    if len(sys.argv) > 1 and not custom:
+        raise SystemExit("Usage: python -B -m django_csv_import.demo [--stdin]")
+    if custom and sys.stdin.isatty():
+        raise SystemExit("Redirect a synthetic invoice CSV to --stdin.")
+    raw = sys.stdin.buffer.read(65537) if custom else SAMPLE
+    try:
+        expected = parse_rows(raw)
+    except BadCSV as error:
+        raise SystemExit(f"CSV rejected before starting the demo. {error}") from None
     with TemporaryDirectory(prefix="django-import-") as folder:
         database = Path(folder) / "demo.sqlite3"
         configure(database)
         try:
-            exercise(database)
+            saved = exercise(database, raw, expected)
         finally:
             connections.close_all()
+    if custom:
+        print(json.dumps(saved, sort_keys=True))
+    else:
+        require(saved["summary"] == {"march": 2, "april": 2}, "Unexpected invoice match.")
+        print("North ready with 5 rows. March and April each need 2 invoices. South received 404.")
+    print("Worker idle. No second upload.")

@@ -775,6 +775,93 @@ test("an eligible comparison starts with the same file-only check on screen and 
   assert.equal(page.element("entry-command").textContent, "");
 });
 
+test("the Python trial links recovery first and copies only the eligible seven facts and selector", async t => {
+  const guide = "https://github.com/primitivesystemsdev/examples/blob/main/python/own_calculation/README.md";
+  const source = guide + "#start-with-the-source-zip";
+  const zip = "https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip";
+  const sha = "e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f";
+  const details = html.match(/<details id="python-trial" hidden>(.*?)<\/details>/s)?.[1];
+  assert.ok(details);
+  assert.deepEqual([...details.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
+    [guide + "#check-the-receipt", source, zip]);
+  assert.match(details, /Already started, or unsure\?.*Skip setup.*Never extract or run again.*New work\?/s);
+
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { hash: "#report", clipboard });
+  assert.equal(page.element("python-trial").hidden, true);
+  page.select("calculation", "other");
+  expectPage(page, "custom", "local_worker");
+  assert.equal(page.location.hash, "");
+  assert.equal(page.element("python-trial").hidden, false);
+  assert.equal(page.element("python-sha").textContent, sha);
+  assert.equal(page.element("function-check").hidden, true);
+  assert.equal(page.element("function-prompt").textContent, "");
+  const prompt = page.element("python-prompt").textContent;
+  const facts = { ...LAMBDA_FACTS, sharedPrivateDisk: true, calculation: "other" };
+  assert.deepEqual(JSON.parse(page.element("prompt").textContent.split("\n\n")[1]), facts);
+  assert.doesNotMatch(page.element("prompt").textContent, /python_function/);
+  assert.deepEqual(prompt.split("\n").filter(line => line.startsWith("{")).map(line => JSON.parse(line)),
+    [{ ...facts, exampleFor: "python_function" }]);
+  assert.match(prompt, /may already have started.*make no call.*read-only check.*stop.*For new work.*choose_worker_placement/s);
+  assert.match(prompt, /version 1\.11\.1.*lists python_function under exampleFor.*make no call.*call it once.*Expect local_worker/s);
+  assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [source, zip]);
+  assert.ok(prompt.endsWith(sha));
+  const button = page.element("copy-python");
+  assert.equal(button.disabled, false);
+  button.dispatchEvent(new Event("click"));
+  assert.equal(clipboard.writes[0].text, prompt);
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(page.element("python-status").textContent, /^Prompt copied/);
+  page.select("data", "sensitive");
+  assert.equal(page.element("python-status").textContent, "");
+});
+
+test("the Python trial clears on ineligible answers and a pending copy cannot revive it", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const cleared = () => {
+    assert.equal(page.element("python-trial").hidden, true);
+    assert.equal(page.element("python-prompt").textContent, "");
+    assert.equal(page.element("python-sha").textContent, "");
+    assert.equal(page.element("python-status").textContent, "");
+    assert.equal(page.element("copy-python").disabled, true);
+  };
+  page.select("calculation", "other");
+  const prompt = page.element("python-prompt").textContent;
+  assert.match(prompt, /python_function/);
+  for (const [field, value, path] of [
+    ["calculation", "standalone_typescript", "local_worker"],
+    ["jobSize", "large", "local_worker"], ["jobSize", "unknown", "local_worker"],
+    ["data", "sensitive", "local_worker"], ["data", "unknown", "local_worker"],
+    ["sharedPrivateDisk", "false", "database_queue"],
+    ["mayRunInRequest", "true", "inline"], ["mayRunInBrowser", "true", "browser"],
+    ["existingQueueMeetsDeadline", "true", "existing_queue"],
+  ]) {
+    const original = page.element(field).value;
+    page.select(field, value);
+    expectPage(page, "custom", path);
+    cleared();
+    page.select(field, original);
+    assert.equal(page.element("python-prompt").textContent, prompt);
+  }
+
+  const click = () => page.element("copy-python").dispatchEvent(new Event("click"));
+  click();
+  page.goTo("#queue");
+  expectPage(page, "queue", "existing_queue");
+  cleared();
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  cleared();
+  click();
+  assert.equal(clipboard.writes.length, 1);
+  assert.deepEqual(clipboard.reads, []);
+  await page.reload();
+  expectPage(page, "queue", "existing_queue");
+  cleared();
+});
+
 const FUNCTION_GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have";
 
 test("the function checklist starts hidden, puts recovery first and adds no setup", () => {

@@ -220,9 +220,33 @@ function functionPrompt(facts, path) {
   ].filter(Boolean).join("\n\n");
 }
 
+// Matches the ZIP in python/own_calculation/README.md. The links are in the template.
+const pythonSha = "e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f";
+
+function pythonPrompt(facts) {
+  return [
+    "Check where my standalone Python calculate(batch) could run. Do not read files, run commands, download, install or connect anything, or start jobs. " +
+      "Never ask for or send code, file paths, inputs, results or IDs.",
+    "First, ask whether a trial or job may already have started. If so, or if I am unsure, make no call. " +
+      "Point me to the read-only check in the local reference, using the original files, and stop. Never suggest a rerun to find out.",
+    "For new work, call choose_worker_placement only if all three are confirmed.\n" +
+      "- I already approved and connected Worker Planner, and I allow this call.\n" +
+      "- The connection details show version 1.11.1. Do not infer this from the schema.\n" +
+      "- The input schema lists python_function under exampleFor.",
+    "If any is missing or uncertain, make no call and do no setup. Show the local reference and stop. Otherwise, call it once with exactly this JSON.",
+    JSON.stringify({ ...facts, exampleFor: "python_function" }),
+    "Expect local_worker. Show path, then example with any recovery steps first. If path differs or example is missing, say so. " +
+      "Do not change my answers, call again or run anything returned. Stop and wait for my decision.",
+    `Local reference\n${element("python-source").href}`,
+    `ZIP for new work only\n${element("python-zip").href}`,
+    `SHA-256\n${pythonSha}`,
+  ].join("\n\n");
+}
+
 const copyTargets = [
   { button: "copy-prompt", prompt: "prompt", status: "copy-status" },
   { button: "copy-function", prompt: "function-prompt", status: "function-status" },
+  { button: "copy-python", prompt: "python-prompt", status: "python-status" },
 ];
 
 function resetCopy() {
@@ -331,6 +355,11 @@ function refresh() {
     facts.jobSize === "small" && facts.data === "non_sensitive");
   element("function-check").hidden = !checklist;
   element("function-prompt").textContent = checklist ? functionPrompt(facts, path) : "";
+  const python = path === "local_worker" && facts.calculation === "other" && facts.jobSize === "small" &&
+    facts.data === "non_sensitive" && facts.sharedPrivateDisk;
+  element("python-trial").hidden = !python;
+  element("python-sha").textContent = python ? pythonSha : "";
+  element("python-prompt").textContent = python ? pythonPrompt(facts) : "";
   element("compare-local").hidden = !compare;
   element("trial-receipt").hidden = !compare;
   element("trial-cost").hidden = !compare;

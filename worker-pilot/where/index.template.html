@@ -151,6 +151,19 @@
             <p id="workspace-compare" hidden><code>node demo.mjs guide compare</code> opens the offline comparison guide. Compare a saved forecast with a standalone copy. Expect 623 stockouts in 10,000 simulated months and <code>"matchesSavedResult":true</code>. Stop there. Nothing gets uploaded.</p>
             <p id="workspace-route" hidden><code>node demo.mjs guide route</code> explains the route. Use only the workspace steps to see a pending request (202) become a saved answer (200) after the worker exits.</p>
           </details>
+          <details id="python-trial" hidden>
+            <summary>Have a Python calculate(batch)? Check a known answer locally</summary>
+            <p><strong>Already started, or unsure?</strong> Skip setup. For a ZIP trial, use the saved-folder check in the README inside the original extracted folder. For a trial from a checkout, <a href="https://github.com/primitivesystemsdev/examples/blob/main/python/own_calculation/README.md#check-the-receipt">check the receipt</a> with the original files. Let an active run finish first. Without a matching receipt, the outcome is unknown. Keep the files and stop. Never extract or run again to find out.</p>
+            <p><strong>New work?</strong> Start with the synthetic carton case. Review the <a id="python-source" href="https://github.com/primitivesystemsdev/examples/blob/main/python/own_calculation/README.md#start-with-the-source-zip">setup steps</a> and get approval before downloading, installing packages or running code. Save <a id="python-zip" href="https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip">python-calculation-trial.zip</a> in a new private folder outside your app and check its SHA-256 before extracting. Stop on a mismatch.</p>
+            <pre id="python-sha" tabindex="0"></pre>
+            <p>Extract once and follow the README inside <code>python-calculation-trial/</code>. Stop unless all eight setup tests pass. Run only the carton case, once. Expect <strong>3 cartons</strong>, then check the saved receipt and stop. This doesn’t test your own function or app.</p>
+            <p><strong>Worker Planner 1.11.1 already approved and connected?</strong> This prompt checks your seven answers, which your model provider may see. Keep code, file paths and data out of the chat.</p>
+            <div class="copy-row">
+              <button id="copy-python" type="button">Copy Python prompt</button>
+              <span id="python-status" role="status"></span>
+            </div>
+            <pre id="python-prompt" tabindex="0"></pre>
+          </details>
           <details id="csv-import" hidden>
             <summary>Will my CSV keep importing if I close the tab?</summary>
             <p>Yes, if a separate worker keeps running. This example uses SQLite on one machine with a private disk and one trusted operator. Batches commit separately. Use a different approach if all invoices have to succeed or fail together.</p>
@@ -327,7 +340,7 @@
           <li>
             <div>
               <label for="calculation">What kind of code is it?</label>
-              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies. If your TypeScript reads live rows, choose Something else.</p>
+              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies. If your TypeScript reads live rows, choose Something else. Do the same for Python.</p>
             </div>
             <select id="calculation" aria-describedby="calculation-help" autocomplete="off">
               <option value="standalone_typescript" selected>Standalone TypeScript</option>

@@ -1,0 +1,15 @@
+{
+  "kerf": 3,
+  "allowRotation": false,
+  "parts": [
+    { "order": 1, "width": 600, "height": 600, "quantity": 3 },
+    { "order": 2, "width": 600, "height": 600, "quantity": 1 },
+    { "order": 2, "width": 300, "height": 300, "quantity": 2 }
+  ],
+  "offers": [
+    { "width": 1200, "height": 600, "sheetCents": 1100, "deliveryCents": 300 },
+    { "width": 1210, "height": 610, "sheetCents": 1550, "deliveryCents": 200 },
+    { "width": 2440, "height": 1220, "sheetCents": 3300, "deliveryCents": 800 },
+    { "width": 580, "height": 580, "sheetCents": 500, "deliveryCents": 0 }
+  ]
+}

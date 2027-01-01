@@ -203,7 +203,7 @@ function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
   // Slash commands must also work when the user copies them by hand.
   const prefix = ["kimi", "pi"].includes(agent.value) ? "/skill:"
-    : ["github-copilot", "windsurf"].includes(agent.value) ? "/" : "";
+    : ["github-copilot", "windsurf", "cline"].includes(agent.value) ? "/" : "";
   byId("prompt").textContent = prefix ? prefix + shownGuide + " " + question : "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
@@ -213,6 +213,9 @@ function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
   const selected = choose(guide, agent.value);
   const example = exampleFor(guide);
+  const cline = agent.value === "cline";
+  byId("cline-check").hidden = !cline;
+  byId("cline-command").textContent = cline ? "/" + guide : "";
   byId("zed-check").hidden = agent.value !== "zed";
   byId("kimi-check").hidden = agent.value !== "kimi";
   byId("pi-check").hidden = agent.value !== "pi";
@@ -243,7 +246,8 @@ function render(event) {
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
   // Only show the switch for guides with a second question.
-  byId("fastapi-question").hidden = !example.other;
+  byId("fastapi-question").hidden = false;
+  byId("other-question").hidden = !example.other;
   const approval = guide === "approved-job-receipt";
   byId("approval-files").hidden = !approval;
   byId("zip-checks-note").hidden = !approval;
@@ -335,9 +339,10 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 byId("other-question").addEventListener("click", () => {
+  const example = exampleFor(shownGuide);
+  if (!example.other) return;
   resetCopy();
   askOther = !askOther;
-  const example = exampleFor(shownGuide);
   showQuestion(example);
   byId("status").textContent = "Showing the " + (askOther ? example.other : example).topic + " question.";
 });

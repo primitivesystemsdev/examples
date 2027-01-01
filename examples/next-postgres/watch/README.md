@@ -4,6 +4,22 @@ Use the same signed-in account, saved ID and month. If you lost the reply, [chec
 
 This optional panel checks once when it appears. Only a confirmed `pending` report opens an `EventSource`. A `check` event asks the panel to confirm again. It can mean the report finished, access changed or the status read failed. Only `confirm()` compares the month and returns the result.
 
+## Try a lost reply offline
+
+Use Node 24.24 or 26.15 from the examples root. No install or account needed.
+
+```sh
+node examples/next-postgres/watch/try-report.mjs
+node examples/next-postgres/watch/try-report.mjs --switch-account
+```
+
+Both runs start with the same five sample orders. The route saves a request, the reply disappears and a new page checks the original ID and month. Once the event changes from `pending` to `check`, who is signed in?
+
+- Stay signed in as Alice and the report shows a double charge of 2,599 cents and a short payment of 2,500 cents.
+- Switch to Bob before confirmation and the result is `missing`. The event carries no amounts.
+
+The [walkthrough](try-report.mjs) calls the client, route and report function. It keeps one row in memory, supplies sample orders in place of a database and passes requests directly to the handler. It skips browser timers and worker leases. The row disappears when the process exits.
+
 ## Copy the two helpers
 
 Start with the [monthly route, client and manual panel](../README.md#check-an-existing-report-in-your-app) already working, without a base path, rewrites or trailing slash. Use a checkout that contains [report-event.ts](report-event.ts) and [watch-report.ts](watch-report.ts). From the app package root in Bash or Zsh, set the source folder and run this once. Stop on any error or existing destination.

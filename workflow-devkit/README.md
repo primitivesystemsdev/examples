@@ -45,8 +45,30 @@ waking specific sleeps.
    and checks the report. A transient read failure retries only that read.
 4. `state` describes the workflow. Inspect `result.outcome` separately.
    A completed workflow can report a failed job, missing output or
-   `still_pending` after three polls. Keep the receipt and read the same
-   job later. This sample stops there and never cancels the job.
+   `still_pending` after three polls. A job can finish after that last poll.
+
+## The workflow finished. Did the job?
+
+Run just the late report case from this directory after installing the packages.
+
+```sh
+npm test -- --reporter=verbose -t "stops after three polls"
+```
+
+The workflow returns `still_pending`. If the customer checks back, call
+[`checkSaved(owner, request)`](handler.ts) with the current session owner
+and the original request ID. The server looks up the receipt itself and
+[reads the job](saved.ts) once. It never calls `start()` or submits work.
+
+In the test, the first check gets a 503. The next returns 202 because the
+job is still running. The third returns 200 with 49,415 stockouts in 100,000
+trials. All three checks share the same receipt and there is just one POST
+for the whole exercise. The workflow’s own result stays `still_pending`.
+
+Check the body before showing a number. A 200 can also describe a failed,
+cancelled or timed out job, or missing output. On `check_unconfirmed`,
+keep the request ID and investigate or try the read again. A different
+owner gets 404 without contacting the worker.
 
 ## Before adapting this to a server
 

@@ -567,6 +567,10 @@ Expect `Static ESM link passed` and the source digest. The check uses Node's exp
 
 ### Save and finish one request
 
+**Coming from the Antigravity invoice?** To reopen it, [check the original save](../examples/antigravity/primitive-first-worker/skills/try-first-worker/SKILL.md#check-the-save) with the folder code you kept. For a new report, leave the trial folder intact and switch to your app package.
+
+The setup below assumes `src/report.ts` exports `buildReport` and `sample.json` holds its input. Starting without those files? [Try a latency report in a new subfolder](#start-a-report-inside-your-app-without-cloning). It includes `report.mts`, sample timings and its own setup command.
+
 **Adding a different job?** If this app already has an invoice worker, [give the new report its own VS Code tasks](../examples/own-function/editor/README.md#add-a-report-alongside-an-invoice). The original tasks still use `first-job/`. The report uses `first-job-report/` and `report-input.json`. To recover a report you already requested, run `primitive-report-confirm` in the original folder and skip setup.
 
 If `first-job/` already contains the worker you need, skip setup. Keep its worker, queue, entry and dependencies together, and use the [commands for its version](#run-a-15-minute-calculation). A newer CLI doesn't update it.

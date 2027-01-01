@@ -154,6 +154,8 @@ The [local Worker Planner](../examples/worker-planner/README.md) is a separate s
 
 [Compare the same six reports in Emacs](worker-in-emacs.md). Would a fourth worker get all of them under 44 seconds? Call the local server twice with mcp.el, without a model.
 
+[Try three overlapping exports with ORBIT](../examples/orbit/README.md). Its MCP client calls the local planner over stdio. Two workers leave the last report waiting for 30 seconds before its 45-second run. Would a third worker get all three reports back in a minute?
+
 ### Size an export in DeepChat
 
 Three people request an export six seconds apart. Each export takes 18 seconds. Can two workers get everyone a CSV within 24 seconds of asking?

@@ -83,7 +83,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.25");
+assert.equal(firstCfg.version, "1.0.26");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -348,7 +348,7 @@ assert.ok(pgRecovery.includes("POST /api/reports/requests/confirm"));
 assert.doesNotMatch(pgRecovery, /--init|npx |service\.mjs|saveOnce|POST \/(?:api\/)?reports(?!\/requests\/confirm\b)\b|node demo\.mjs (?:save|submit|work)\b/);
 const setup = pgInstructions.split("### Generate one worker\n")[1].split("### Standalone PostgreSQL trial")[0];
 assert.match(setup, /create-t3-app.+src\/app\/.+t3-postgres\/README\.md.+instead of the table/);
-const npmPin = "first-worker@0.59.0";
+const npmPin = "first-worker@0.92.1";
 const npmWorker = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/" + npmPin;
 const pgCommand = npmWorker + " --init --postgres";
 const installers = [...setup.matchAll(/^\| (\[[^\]]+\]|Standalone).*? \| `([^`]+)` \|$/gm)];
@@ -363,6 +363,13 @@ assert.deepEqual([...pgInstructions.matchAll(/`((?:npx |gh first-worker postgres
     "gh first-worker postgres",
     ...installers.map(m => m[2]),
   ]);
+// Explain the route folder substitution before the only setup command.
+const [beforeReportSetup, afterReportSetup] = querySetup.split(pgCommand + " --report './bills.mts#buildReport'");
+assert.ok(beforeReportSetup.includes(
+  "replace only `'./bills.mts#buildReport'` with the quoted literal path, such as `'./app/(finance)/reports/[id]/bills.mts#buildReport'`"));
+assert.ok(beforeReportSetup.includes("Run the edited command once in place of the sample."));
+assert.match(afterReportSetup, /without loading it[\s\S]+With permission, run `node postgres-worker\/server\/report\.mjs`[\s\S]+mismatch here or at pickup, stop/);
+assert.equal(querySetup.split("--init").length, 2);
 for (const step of [
   "node --test postgres-worker/server/route.test.mjs", "src/lib/report-access.server.ts",
   "`route.ts.template` to `src/routes/reports.$.ts`", "`client.ts.template` to `src/lib/order-report.ts`",
@@ -434,6 +441,7 @@ assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildRepo
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
 const workerPackages = skillGuide.match(/@primitivesystemsdev\/first-worker[^\s`]*/g);
 assert.deepEqual([...new Set(workerPackages)], ["@primitivesystemsdev/" + npmPin]);
+assert.ok(!skillGuide.includes("0.59.0"), "Update prose that names the previous npm pin");
 const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
 for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
   const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
@@ -505,6 +513,10 @@ assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-checke
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json"));
 const own = skillGuide.split("## Use a function from the app")[1].split("## Did the request save?")[0];
 assert.match(own, /Skip the temporary trial[\s\S]*gh first-worker try/);
+assert.ok(own.includes("substitute that literal path for `'./src/report.mts#buildReport'` in `--check-entry`"));
+for (const flag of ["--check-entry", "--init --from"]) {
+  assert.ok(own.includes("`" + npmWorker + " " + flag + " './src/report.mts#buildReport'`"), flag);
+}
 assert.match(own, /90-second report with a known answer, skip preview/);
 assert.match(own, /no worker or child is still running/);
 assert.ok(own.includes("--timeout-ms 1200000"));

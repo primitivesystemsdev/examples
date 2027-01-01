@@ -12,7 +12,7 @@ Reuse a queue that meets the deadline. Stay inline if cancellation is safe and w
 
 Choose **one** path from a reviewed checkout unless specified. [More frameworks and deployments](docs/worker-procedures.md).
 
-- **Django CSV import.** [Interrupt a five-invoice import](python/django_csv_import/README.md#try-a-restart). With its pinned packages in a clean Python 3.14 environment, run `cd python && python -B -m django_csv_import.demo && python -B -m django_csv_import.check`. Expect zero committed lines after interruption, five on pickup and 404 for the other owner. Keep the upload, ID and digest together. [Try a signed-in upload](python/django_csv_import/try_local/README.md) in a disposable app.
+- **Django CSV import.** [Interrupt a five-invoice import](python/django_csv_import/README.md#try-a-restart). With its pinned packages in a clean Python 3.14 environment, run `cd ./python && python -B -m django_csv_import.demo && python -B -m django_csv_import.check`. Expect zero committed lines after interruption, five on pickup and 404 for the other owner. Keep the upload, ID and digest together. [Try a signed-in upload](python/django_csv_import/try_local/README.md) in a disposable app.
 - **FastAPI CSV export.** [Restart the API before the worker](#fastapi) with Docker Compose. Use shared PostgreSQL across machines. Save before returning 202 and resume by part.
 - **Next.js 16 with live orders.** In the signed-in page’s TypeScript package use [Node and npm](#start-locally-with-nodejs). Share the PostgreSQL primary. Keep reports well under five minutes. If `postgres-worker/` exists, [check the original](#missing-http-or-tool-reply) and skip setup. Otherwise plan first.
 
@@ -28,7 +28,9 @@ Choose **one** path from a reviewed checkout unless specified. [More frameworks 
 
 For advice only, use the [checklist](skills/primitive-background-jobs/SKILL.md) read-only. Flag unknowns and hosted costs. Stop with a recommendation and a proposed test.
 
-Ask before sharing [seven answers](docs/first-worker.md#where-should-a-90-second-report-run). Omit code and records. Use `node examples/first-worker.mjs --where --demo` for the sample. For [OpenCode or Worker Planner](docs/worker-procedures.md#check-where-the-job-belongs), set `includeExample` only on request. Show the steps and stop before running them.
+With permission, run `node examples/first-worker.mjs --where --schema` in a reviewed checkout. [No checkout or using OpenCode or Worker Planner?](docs/worker-procedures.md#check-where-the-job-belongs) The examples differ by one fact. Keep an existing queue if it meets the deadline. Check the [seven answers](docs/first-worker.md#where-should-a-90-second-report-run) locally. Ask before sharing them and omit code and records.
+
+For a Python example, `node examples/first-worker.mjs --where --demo python` prints a plan without running Python. Set `includeExample` in a tool only on request. Show the steps and stop before running them.
 
 ## Run one 90-second report
 

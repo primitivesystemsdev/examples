@@ -18,7 +18,7 @@ try {
   }
 
   copy(new URL("./manifest.json", import.meta.url), "package.json");
-  copy(new URL("./README.md", import.meta.url), "README.md");
+  copy(new URL("./npm.md", import.meta.url), "README.md");
   copy(new URL("LICENSE", source), "LICENSE");
   // Keep npm guides separate from the repository's independently released skills.
   const guides = new Map([
@@ -30,6 +30,7 @@ try {
     ["skills/primitive-period-report/SKILL.md", "./period-skill.md"],
     ["skills/primitive-period-report/orders.mts", "../bring-a-job/orders.mts"],
     ["skills/primitive-period-report/november.json", "../bring-a-job/november.json"],
+    ["GUIDE.md", "./README.md"],
     ["CHANGELOG.md", "./CHANGELOG.md"],
   ]);
   for (const path of manifest.files) {

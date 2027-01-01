@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-QmQfLwECTR/VrB9/x4CzE/vuvtE6FYCM4Su+7mQU+LI='; script-src 'sha256-sySmj9gm4OP+wDAvIiZwYuhUuTyH8x0IRd127Y+jSYY='">
+  <title>Is after() enough for a Next.js background job? | Primitive Systems</title>
+  <meta name="description" content="Simulate a Next.js route stopping before or after a 202 reply. Compare a report in after() with one saved in Postgres for a separate worker.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --rust: #a53b20;
+  --line: #c2d2dc;
+  color-scheme: light;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { max-width: 65rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid #125eb2; outline-offset: 4px }
+code { font: .93em Menlo, Consolas, monospace; white-space: nowrap }
+h1, h2, p { margin: 0 }
+header, .source, nav, footer, .heading, .controls, .choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.3rem;
+}
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 5.6vw, 3.9rem);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  margin-top: clamp(.6rem, 2vw, 1.45rem);
+}
+h1 code, h2 code { font-weight: inherit; letter-spacing: -.065em }
+.intro { font-size: clamp(1.05rem, 2vw, 1.2rem); max-width: 67ch; margin-block: .85rem 1.5rem }
+.simulation { --pad: clamp(.9rem, 3vw, 1.75rem); background: white; border-top: .3rem solid var(--ink) }
+.heading { justify-content: space-between; padding: 1.1rem var(--pad) 0; gap: .2rem 1rem }
+h2 { font-size: clamp(1.25rem, 2.3vw, 1.55rem); letter-spacing: -.03em; line-height: 1.22 }
+.heading p, .note { color: var(--quiet); font-size: .94rem }
+.controls, #scenario { justify-content: space-between; padding: 1.15rem var(--pad) .85rem; align-items: start }
+fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0 }
+legend { font-weight: 700; padding: 0 }
+.choices { gap: 0 1rem }
+label { min-height: 2.8rem; cursor: pointer; display: flex; align-items: center; gap: .42rem }
+input { margin: 0; flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--teal) }
+label:has(:checked) { color: var(--teal); text-decoration: underline; text-underline-offset: .25em }
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  line-height: 1.4;
+  text-align: left;
+}
+th, td { padding: .72rem 1.1rem; vertical-align: top; text-align: inherit }
+th:first-child { width: 16%; padding-left: var(--pad); padding-right: .3rem }
+tr > :last-child { padding-right: var(--pad) }
+thead { background: var(--ink); color: white }
+thead th { vertical-align: middle; font-size: 1.07rem; letter-spacing: -.02em }
+thead th:last-child { background: var(--teal) }
+tbody th, tfoot th { color: var(--quiet) }
+tbody tr, tfoot tr { border-bottom: 1px solid var(--line) }
+tbody td:last-child, tfoot td:last-child { background: #eff9f7 }
+tfoot td { font-weight: 700; color: var(--teal) }
+[data-status="lost"] { color: var(--rust) }
+[data-status="hidden"] { color: var(--ink) }
+tfoot td::before {
+  content: "";
+  display: inline-block;
+  width: .58rem;
+  height: .58rem;
+  border: 2px solid;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: .02em;
+  margin-right: .5rem;
+}
+[data-status="lost"]::before { border-radius: 0; background: transparent; transform: rotate(45deg) }
+[data-status="hidden"]::before { background: transparent }
+.advice { padding: 1.15rem var(--pad) .55rem }
+#receipt { font-weight: 700; font-size: 1.13rem; letter-spacing: -.02em }
+#next { margin-top: .25rem; max-width: 79ch }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.note { padding: 0 var(--pad) 1.2rem; max-width: 86ch }
+.guide { max-width: 65ch; margin-top: 2rem; font-size: 1.06rem }
+.guide p { margin-top: .8rem }
+.guide a { font-weight: 600 }
+footer { margin-top: 2rem; border-top: 1px solid var(--line) }
+@media (max-width: 45rem) {
+  header { padding-block: 1rem }
+  nav { gap: .4rem 1rem; font-size: .95rem }
+  .simulation { margin-inline: -1rem; --pad: 1rem }
+  .controls { flex-direction: column }
+  th, td { padding: .65rem .6rem }
+  th:first-child { width: 4.75rem }
+  thead th { font-size: 1rem }
+}
+@media (max-width: 30rem) {
+  .choices { gap: 0 .85rem }
+  .choices label { font-size: .94rem }
+  .controls fieldset:first-child .choices { align-items: start; flex-direction: column }
+  table { font-size: .93rem }
+  th, td { padding-inline: .45rem }
+  th:first-child { font-size: .82rem; width: 3.5rem; padding-left: .55rem }
+  tr > :last-child { padding-right: .55rem }
+  tfoot td::before { display: none }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://primitivesystemsdev.github.io/examples/accepted/">Poll after 202</a>
+      <a href="https://primitivesystemsdev.github.io/examples/retry/">Replay a retry</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Is <code>after()</code> enough for a Next.js background job?</h1>
+    <p class="intro">For an optional log line, yes. Keep it within the route’s time limit.
+      If a customer expects to download a report tomorrow, save the request before you reply.</p>
+
+    <section class="simulation" aria-labelledby="title">
+      <div class="heading">
+        <h2 id="title">One order report, two ways to run it</h2>
+        <p>Local simulation. No jobs run here.</p>
+      </div>
+      <div class="controls" id="controls" hidden>
+        <fieldset>
+          <legend>What happens to the web process?</legend>
+          <div class="choices">
+            <label><input type="radio" name="stage" value="normal"> Stays up</label>
+            <label><input type="radio" name="stage" value="restart" checked> Stops after 202</label>
+            <label><input type="radio" name="stage" value="lost"> Stops before reply</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Who checks the saved report?</legend>
+          <div class="choices">
+            <label><input type="radio" name="account" value="same" checked> Same account</label>
+            <label><input type="radio" name="account" value="different"> Different account</label>
+          </div>
+        </fieldset>
+      </div>
+      <p id="scenario">The web process stops just after sending 202. The original account checks the saved report.</p>
+      <table aria-label="What happens to the report at each step">
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">Report in <code>after()</code></th>
+            <th scope="col">Postgres and a worker</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Route</th>
+            <td id="callback-0">The route schedules the report in after() and keeps no record of the request.</td>
+            <td id="worker-0">The route saves the request ID and month in Postgres for a separate worker.</td>
+          </tr>
+          <tr>
+            <th scope="row">Reply</th>
+            <td id="callback-1">The browser gets 202. The process stops before the callback starts.</td>
+            <td id="worker-1">The browser gets 202. The process stops with the request already saved.</td>
+          </tr>
+          <tr>
+            <th scope="row">Later</th>
+            <td id="callback-2">There’s no saved job to pick up after the restart.</td>
+            <td id="worker-2">The worker finishes. The original account can read the report.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Result</th>
+            <td id="callback-status" data-status="lost">Callback lost</td>
+            <td id="worker-status" data-status="ready">Report ready</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="advice" role="status" aria-atomic="true">
+        <p id="receipt">The browser received 202 Accepted in both cases.</p>
+        <span class="sr" id="summary"></span>
+        <p id="next">Check the saved report with the original account, request ID and month.</p>
+      </div>
+      <p class="note">The worker runs in every simulation. A saved request can stay pending while the worker is down.
+        Switching accounts just before confirmation returns 404 with no report data.</p>
+    </section>
+
+    <section class="guide">
+      <h2>Where does <code>after()</code> fit?</h2>
+      <p>In the Next.js example, the Route Handler saves the report request in Postgres.
+        Only the log line goes in <code>after()</code>. You can drop that line and still get the report.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/next-postgres/after">Add the optional log to your route</a>
+        and run the callback tests.</p>
+      <p><strong>Lost the reply?</strong> Check the original ID and month from the same account.
+        Don’t submit another job.
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/next-postgres/watch#try-a-lost-reply-offline">Try a lost reply offline</a>.</p>
+      <p>Already have a workflow system that handles durable steps and retries? Keep it.
+        If you’re choosing one, the <a href="https://nextjs.org/docs/app/guides/background-jobs">Next.js background jobs guide</a>
+        walks through Workflow SDK.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/after">Simulation source</a>
+    <a href="https://nextjs.org/docs/app/api-reference/functions/after">Next.js <code>after()</code> reference</a>
+  </footer>
+  <script type="module">"use strict";
+// Teaching model of a Next.js report POST that returns 202. It runs no server, database or worker.
+// callback puts the report itself in after(). worker commits the request to Postgres before 202.
+// Stages are "normal", "restart" (stops after 202, before after() runs) and "lost" (stops before both).
+// A healthy separate worker always finishes the job. A "different" account switches just before confirming.
+function replay(stage, account) {
+  if (!["normal", "restart", "lost"].includes(stage)) {
+    throw new TypeError('stage must be "normal", "restart" or "lost"');
+  }
+  if (!["same", "different"].includes(account)) {
+    throw new TypeError('account must be "same" or "different"');
+  }
+
+  const delivered = stage !== "lost";
+  const ran = stage === "normal";
+  const sameOwner = account === "same";
+  const [web, saved] = {
+    normal: [
+      "The browser gets 202 and the callback runs.",
+      "The browser gets 202. A worker picks up the request.",
+    ],
+    restart: [
+      "The browser gets 202. The app stops before the callback starts.",
+      "The browser gets 202. The app stops with the request already saved.",
+    ],
+    lost: [
+      "The app stops before sending 202 or running the callback.",
+      "The app stops before sending 202. The request is already saved.",
+    ],
+  }[stage];
+
+  const action = sameOwner ? "" : "Switch back to the original account. ";
+  const timing = stage === "normal" ? "Send" : "Once the app is back, send";
+  return {
+    receipt: delivered ? "The browser received 202 Accepted." : "The browser never got a receipt.",
+    callback: {
+      status: ran ? "ran" : "lost",
+      steps: [
+        "The route schedules the report in after().",
+        web,
+        ran
+          ? "The report finishes. There’s no saved request to check later."
+          : "The callback is gone. There’s no saved request to pick up.",
+      ],
+    },
+    worker: {
+      status: sameOwner ? "ready" : "hidden",
+      steps: [
+        "The route saves the request ID and month in Postgres.",
+        saved,
+        sameOwner
+          ? "The worker finishes. You see five orders and two discrepancies."
+          : "The worker finishes. This account gets 404 with no report data.",
+      ],
+    },
+    next: `${action}${timing} POST /reports/requests/confirm with the original ID and month. Don’t submit a new job.`,
+  };
+}
+
+
+const byId = id => document.getElementById(id);
+const stages = [...document.querySelectorAll('input[name="stage"]')];
+const accounts = [...document.querySelectorAll('input[name="account"]')];
+const selected = radios => radios.find(radio => radio.checked).value;
+const labels = {
+  ran: "Callback ran",
+  lost: "Callback lost",
+  ready: "Report ready",
+  hidden: "Report hidden (404)",
+};
+
+function update() {
+  const result = replay(selected(stages), selected(accounts));
+  for (const path of ["callback", "worker"]) {
+    const { steps, status } = result[path];
+    steps.forEach((step, index) => {
+      byId(`${path}-${index}`).textContent = step;
+    });
+    const cell = byId(`${path}-status`);
+    cell.dataset.status = status;
+    cell.textContent = labels[status];
+  }
+  byId("receipt").textContent = result.receipt;
+  byId("summary").textContent = `${labels[result.callback.status]}. ${labels[result.worker.status]}.`;
+  byId("next").textContent = result.next;
+}
+
+for (const radio of [...stages, ...accounts]) radio.addEventListener("change", update);
+update();
+byId("scenario").hidden = true;
+byId("controls").hidden = false;
+</script>
+</body>
+</html>

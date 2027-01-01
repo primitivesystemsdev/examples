@@ -19,6 +19,8 @@ Save the request, return a receipt and let a worker finish the report. Keep the 
 
 ## Choose where to start
 
+**Can I use `after()` for this?** If a missed log line is fine, yes. If someone will come back for a report, [save the request before returning 202](../examples/next-postgres/after/README.md). The worker can pick it up even if the callback never runs.
+
 **Does the PDF have to match what the customer approved?** Keep that revision
 when rows change. With [the local SQLite demo](https://github.com/primitivesystemsdev/examples/releases/tag/statement-local-ccc7c658),
 lose the POST reply, find the same job and open its 50-page PDF.

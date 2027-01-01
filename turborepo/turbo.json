@@ -1,0 +1,8 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "save": { "cache": false },
+    "status": { "cache": false },
+    "work": { "cache": false }
+  }
+}

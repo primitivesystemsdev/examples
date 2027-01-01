@@ -1,0 +1,16 @@
+{
+  "name": "dispatch-workspace",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "engines": { "node": ">=24.24.0 <25 || >=26.15.1 <27" },
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "setup": "npm run setup --workspace dispatch",
+    "save": "turbo run save --filter=dispatch --cache=local:,remote:",
+    "status": "turbo run status --filter=dispatch --cache=local:,remote:",
+    "work": "turbo run work --filter=dispatch --cache=local:,remote:",
+    "result": "npm run result --workspace dispatch",
+    "test": "npm test --workspace dispatch"
+  },
+  "devDependencies": { "turbo": "2.11.19" }
+}

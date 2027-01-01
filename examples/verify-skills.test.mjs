@@ -50,7 +50,9 @@ const ref160 = "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2";
 const ref161 = "3e40e585a299be2a6765c1b163f53e5ea1a826da";
 const ref162 = "d9ded0a0ba77cc338b1241db6f305124e98f57e8";
 const ref163 = "3528cab046c93267e6528d25b2e49f7101b54d13";
-const guide163 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
+const guide164 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide163 = guide164;
 const guide162 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.62.0.txt", import.meta.url)
   : guide163(name);
@@ -535,6 +537,7 @@ test("the 1.12.0 through 1.34.0 Node guides need explicit pins for sync and Copi
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
     assert.ok(docs.includes(mode + " " + ref163));
+    assert.ok(docs.includes(mode + " " + ref164));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -602,7 +605,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref163);
+  assert.equal(pkg.skills[0].ref, ref164);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -678,7 +681,8 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const sourceResult = inspect(sourceInfo, "source");
   assert.equal(sourceResult.status, 0, sourceResult.stderr);
   assert.equal(inspect(sourceInfo, ref162).status, 0);
-  const current = inspect(sourceInfo, ref163);
+  assert.equal(inspect(sourceInfo, ref163).status, 0);
+  const current = inspect(sourceInfo, ref164);
   assert.equal(current.status, 0, current.stderr);
   assert.doesNotMatch(current.stdout, /invoice example generates it separately/);
   assert.notEqual(inspect(sourceInfo, ref161).status, 0);
@@ -687,11 +691,14 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const missingFiles = { count: 1, first };
   assert.match(inspect({ ...sourceInfo, missingFiles }, "source").stderr, /missing files/);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref162).stderr, /missing files/);
+  assert.match(inspect({ ...sourceInfo, missingFiles }, ref164).stderr, /missing files/);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref163).stderr, /missing files/);
   assert.notEqual(inspect(sourceInfo, "skills-v1.62.0").status, 0);
+  assert.notEqual(inspect(sourceInfo, "skills-v1.64.0").status, 0);
   assert.notEqual(inspect(sourceInfo, "skills-v1.63.0").status, 0);
   editSameSize(file);
   assert.match(inspect(sourceInfo, ref162).stderr, /different worker guide/);
+  assert.match(inspect(sourceInfo, ref164).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, ref163).stderr, /different worker guide/);
 
   cpSync(guide148(name), file);
@@ -722,6 +729,7 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   cpSync(guide161(name), file);
   const released = { ...info, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1] };
   assert.notEqual(inspect(released, ref162).status, 0);
+  assert.notEqual(inspect(released, ref164).status, 0);
   assert.notEqual(inspect(released, ref163).status, 0);
   const checked = inspect(released, ref161);
   assert.equal(checked.status, 0, checked.stderr);
@@ -2081,9 +2089,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref163 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref164 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref163 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref164 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -2102,6 +2110,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref149));
     assert.ok(guide.includes(ref150));
     assert.ok(guide.includes(ref151));
+    assert.ok(guide.includes(ref163));
     assert.ok(guide.includes(ref162));
     assert.ok(guide.includes(ref161));
     assert.ok(guide.includes(ref160));
@@ -2113,6 +2122,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref154));
     assert.ok(guide.includes(ref153));
     assert.ok(guide.includes(ref152));
+    assert.ok(guide.includes(name + "@skills-v1.64.0"));
     assert.ok(guide.includes(name + "@skills-v1.63.0"));
     assert.ok(guide.includes(name + "@skills-v1.62.0"));
     assert.ok(guide.includes(name + "@skills-v1.61.0"));
@@ -2176,9 +2186,35 @@ for (const [name, tree] of [
   checkRepoId(name, tree, ref163, "skills-v1.63.0", guide163);
 }
 
+for (const [name, tree] of [
+  ["first-node-csv-worker", "55773f2aa9cf10be52e86f00436a371fddd69532"],
+  ["first-fastapi-worker", "66ee206577b9885c4d2e606349e228a0598acb17"],
+  ["first-django-worker", "01d668aa79c1bfee7f29ce0ba11949322cc9454f"],
+  ["approved-job-receipt", "376f3cf96906263e24b0bb36f0b5cc6794b43d9b"],
+  ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-postgres-worker", "89b945a333c9c06d56014ad6f703321354d985a0"],
+  ["first-typescript-worker", "fd98991ab640538149dece5954cf7dda3f75890f"],
+  ["first-python-worker", "8d8bdac8718a8577812b67684c782256c03cf6fe"],
+]) {
+  checkPickerGuide(name, tree, "1.64.0", ref164, ref163, guide164(name));
+  checkRepoId(name, tree, ref164, "skills-v1.64.0", guide164);
+}
+
+test("the Python picker starts with 1.64.0 and retains the plain source check", t => {
+  const name = "first-python-worker";
+  const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  assert.ok(guide.includes("rev=" + ref164 + "\nskill=" + name));
+  assert.ok(guide.includes(name + "@skills-v1.64.0"));
+  assert.ok(guide.includes("--python-source"));
+  const { run } = check(t, "codex");
+  for (const selection of [name, name + "@" + ref163, name + "@skills-v1.63.0"])
+    assert.notEqual(run(selection).status, 0);
+});
+
 test("document the current and first TypeScript picker releases", () => {
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-  assert.ok(guide.includes("rev=" + ref163 + "\nskill=" + typescript));
+  assert.ok(guide.includes("rev=" + ref164 + "\nskill=" + typescript));
+  assert.ok(guide.includes(typescript + "@skills-v1.64.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.63.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.62.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.61.0"));
@@ -2434,6 +2470,10 @@ test("verify the 1.62.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.63.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref163, guide163, guide161, "62771e3a1624c5bd710e07a81055f28b1f3287bc58405726b86d0ea6e53e2095");
+});
+
+test("verify the 1.64.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref164, guide164, guide161, "62771e3a1624c5bd710e07a81055f28b1f3287bc58405726b86d0ea6e53e2095");
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

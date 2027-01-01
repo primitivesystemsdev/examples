@@ -1,5 +1,5 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "3528cab046c93267e6528d25b2e49f7101b54d13";
+export const revision = "463f024ddb6520c0d18bd9a12669a5294f955574";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -9,6 +9,7 @@ export const guides = Object.freeze([
   Object.freeze({ id: "first-nextjs-export", label: "Next.js CSV" }),
   Object.freeze({ id: "first-pydantic-ai-worker", label: "Pydantic AI" }),
   Object.freeze({ id: "approved-job-receipt", label: "AI SDK" }),
+  Object.freeze({ id: "first-python-worker", label: "Python function" }),
   Object.freeze({ id: "first-typescript-worker", label: "TypeScript function" }),
 ]);
 
@@ -37,6 +38,7 @@ const sources = new Map([
   ["first-django-worker", examplesSource],
   ["first-pydantic-ai-worker", examplesSource],
   ["approved-job-receipt", examplesSource],
+  ["first-python-worker", examplesSource],
   ["first-typescript-worker", examplesSource],
   // This guide has its own repository and is not in the examples release.
   ["first-nextjs-export", {

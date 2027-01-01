@@ -65,23 +65,23 @@ If your queue already finishes the report on time, keep it. Still choosing? The 
 
 Skip the first action, **Install for all projects**. Choose **Show the OpenDock page** to see the [listing URL](https://www.opendock.net/plugins/primitivesystemsdev--first-worker), dismiss it and choose **Back**. The menu and listing leave the version open. You can use `primitive_choose_worker` below without the listing’s `npx --offline` step. OpenCode keeps its own plugin cache.
 
-**Using [OpenDock 0.2.1](https://github.com/qunqin24/opendock/blob/688d0dc561a205da4e2cb32efa32f7e29f02fe84/packages/opencode-plugin/src/index.ts#L183-L212)?** After reviewing the package below, you can use `opendock_install` with `{"name":"@primitivesystemsdev/first-worker@0.81.0","scope":"project"}` instead of editing the file. Check the exact version and project scope in the permission request. Decline if either differs. In 0.2.0 this tool drops the version, so use the file instead.
+**Using [OpenDock 0.2.1](https://github.com/qunqin24/opendock/blob/688d0dc561a205da4e2cb32efa32f7e29f02fe84/packages/opencode-plugin/src/index.ts#L183-L212)?** After reviewing the package below, you can use `opendock_install` with `{"name":"@primitivesystemsdev/first-worker@0.92.2","scope":"project"}` instead of editing the file. Check the exact version and project scope in the permission request. Decline if either differs. In 0.2.0 this tool drops the version, so use the file instead.
 
 Check `plugins` in `.opencode/opencode.jsonc` or `.opencode/opencode.json` before reloading. If you installed globally, check those filenames under `$XDG_CONFIG_HOME/opencode` (default `~/.config/opencode`). Replace a bare name in place. Keep just one entry.
 
 **Already added First Worker from [Pansy](https://hub.pansyai.dev/plugins/@primitivesystemsdev/first-worker)?** OpenCode V2 still reads the card’s `plugin` entry. It leaves the version open. Check which version loaded before you continue. To pin a version, replace the existing entry and keep just one copy.
 
-For a new setup, review [First Worker 0.81.0 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) and [its plugin code](https://github.com/primitivesystemsdev/examples/blob/44e16a8bc095e43bb7f6ed28a53e8ec0b56bdd6f/opencode/job-input/index.js). In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
+For a new setup, review [First Worker 0.92.2 on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.92.2?activeTab=code), including `opencode/job-input/index.js`. In a trusted project, add one entry to `plugins` in the [OpenCode configuration](https://opencode.ai/docs/plugins/). Use only one source for this plugin. Keep unrelated settings. Here’s a new `opencode.json`.
 
 ```json
 {
-  "plugins": ["@primitivesystemsdev/first-worker@0.81.0"]
+  "plugins": ["@primitivesystemsdev/first-worker@0.92.2"]
 }
 ```
 
-OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check. If you pinned 0.79.0, you can keep that too. Skip any example its schema doesn’t list.
+OpenCode downloads the plugin. Already using [0.36.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.36.0) or [0.41.0](https://github.com/primitivesystemsdev/examples/blob/7820b2d868faf5baa49410dbc975b976ac34a2cf/opencode/job-input/index.js)? Keep it for the original seven-answer prompt and input check. If you pinned 0.79.0, 0.81.0 or 0.92.1, you can keep that too. Skip any example its schema doesn’t list.
 
-**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.81.0`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
+**Check the loaded plugin.** Reopen the project in OpenCode, then run `opencode plugin list` from that directory. With the pin above, look for `primitive-job-input` and `0.92.2`. An early check can show `No plugins found`. If the list stays empty, shows dashes or reports another version, stop and check for duplicate sources.
 
 Updating your app’s lockfile leaves the OpenCode pin unchanged. To use the version installed in your app, [resolve its directory](#check-a-sample-in-opencode) and replace the entry.
 
@@ -121,7 +121,7 @@ See [what each answer changes](../examples/worker-planner/README.md#choose-where
 
 **New forecast?** This example fits a self-contained TypeScript calculation that can outlast the request. It needs non-sensitive data, a request of at most 256 KiB and a result of at most 64 KiB. The app and worker share no disk. For live queries, [preview a database worker](#preview-a-postgresql-worker) instead.
 
-**Check the schema before asking.** Run `opencode plugin list` and note the loaded version or local path. Open `opencode/job-input/index.js` from that exact copy. For 0.81.0, use the [release source](https://github.com/primitivesystemsdev/examples/blob/44e16a8bc095e43bb7f6ed28a53e8ec0b56bdd6f/opencode/job-input/index.js). Find `primitive_choose_worker` and check that `exampleNames`, the list behind `exampleFor`, includes `lambda_forecast`. If it’s missing, skip the prompt and read the [Lambda example](../examples/lambda-forecast/README.md#try-it-without-aws).
+**Check the schema before asking.** Run `opencode plugin list` and note the loaded version or local path. Open `opencode/job-input/index.js` from that exact copy. For 0.92.2, you can use the [package code on npm](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.92.2?activeTab=code). Find `primitive_choose_worker` and check that `exampleNames`, the list behind `exampleFor`, includes `lambda_forecast`. If it’s missing, skip the prompt and read the [Lambda example](../examples/lambda-forecast/README.md#try-it-without-aws).
 
 Send this prompt and the JSON below in one message.
 
@@ -190,7 +190,9 @@ If `example` is absent, show `nextCheck` and stop. Get separate approval for dow
 
 ### Plan a Next.js report
 
-For a new report, try this synthetic prompt with the pinned plugin. It also works with 0.74.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
+**Save uncertain?** Stay in the original app and [check the saved request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app). Skip planning and setup.
+
+For a new report, try this synthetic prompt with the pinned plugin. Version 0.92.2 uses CLI 0.92.1 for both plans and `example.missing.setup`. The prompt also works with 0.74.0. Plugins 0.61.6 and 0.71.0 lack `exampleFor`.
 
 ```text
 I need a monthly orders report in Next.js 16. Call primitive_choose_worker once.
@@ -205,15 +207,25 @@ Show the returned JSON and stop. Don't read files, run commands or start a job.
 
 For `database_queue`, choose one check in the trusted TypeScript App Router package serving the signed-in page. Two apps can both return valid plans. Ask before downloading or running the CLI. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Both checks read names only and write no project files.
 
-**JSON for the agent.** Plugins 0.74.0 and 0.79.0 return `example.planJson.run` with CLI 0.73.0. Check the exit code and one JSON object on stdout against `example.planJson`. Require `stop: true` and `setupAuthorized: false` even for a successful plan. Keep any existing worker. For a missing worker, show the paths and review checks. Stop in all cases, including refusals and mismatches. Never run `example.missing.setup` from this result.
-
-**Text plan.** Use `example.plan` below. If you have plugin 0.72.0 or 0.73.0, this works without an upgrade. Those versions omit `example.planJson`.
+**JSON for the agent.** Prefer this check when the agent reads the result. Use `example.planJson.run`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json
+```
+
+Check the exit code and one JSON object on stdout against `example.planJson`. Require `stop: true` and `setupAuthorized: false` even for a successful plan. Exit 0 can mean the worker already exists, so it never gives permission to install. Keep any existing worker. For a missing worker, show the paths and review checks. Stop in all cases, including refusals and mismatches. Never run `example.missing.setup` from this result. Any next step needs separate approval.
+
+For example, an app with `app/(dashboard)/reports/page.tsx` and `app/(marketing)/feed.xml/route.ts` gets `PLAN_API_REPORTS`. The existing page keeps `/reports`. The plan puts the report API at `/api/reports` in `app/api/reports/[[...path]]/route.ts`, but creates nothing.
+
+**Text plan.** To read the result yourself, use `example.plan`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report
 ```
 
 Stop on errors, `REFUSED_*` or unfamiliar output. If the Worker line says `found`, keep that worker and skip setup. For `missing` with `PLAN_REPORTS` (`/reports`) or `PLAN_API_REPORTS` (`/api/reports`), check rewrites, middleware and existing callers. Ask separately before running `example.missing.setup` once. Review the inactive templates and fitted paths before approving `example.missing.test`. It simulates storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before use. Skip the standalone setups below.
+
+**Older plugins.** Versions 0.74.0, 0.79.0 and 0.92.1 use CLI 0.73.0 for JSON and 0.71.0 for text. Versions 0.72.0 and 0.73.0 offer only the text plan. If you keep one of these, use the command it returns.
 
 ### Try a stock forecast
 

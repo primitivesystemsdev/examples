@@ -45,10 +45,10 @@ try {
     throw new Error("Expected the reviewed overdue bills query");
   }
 
-  // Stage the four files from Worker Planner 1.11.1 before packing (see examples.yml).
+  // Stage the four files from Worker Planner 1.11.2 before packing (see examples.yml).
   // Reject stale local builds. Never download or rebuild the server here.
   const planner = {
-    "server.mjs": "5becd7053aa100921048c94c71424c04999098f961e82b4821265c25226e705d",
+    "server.mjs": "902ff6602a4ac5d54295848240f52b8e7b3edc5821c3b7563f2f091272cae0fd",
     "comparison.html": "8efa83a9b635672a7c528496cdf98aa5a51f3236d5cd867e41b2f34ebb115a00",
     "THIRD-PARTY-NOTICES.txt": "ab6ac8a43c3646a94dd56315cd76bbfb950a0b6a53201791eae5b626c80a6202",
     "LICENSE": "e50040d3e65743d8190ef804b93462ebbc8759d954a616d8d5dc54b27e5f6f7c"
@@ -56,7 +56,7 @@ try {
   for (const [name, digest] of Object.entries(planner)) {
     const path = join(stage, "examples/worker-planner/dist", name);
     if (hash("sha256", readFileSync(path)) !== digest) {
-      throw new Error("Expected Worker Planner 1.11.1 release bytes for " + name);
+      throw new Error("Expected Worker Planner 1.11.2 release bytes for " + name);
     }
   }
 

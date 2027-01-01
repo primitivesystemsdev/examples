@@ -299,8 +299,9 @@ try {
       ...facts, calculation: "other", jobSize: "unknown", exampleFor: "nextjs_monthly",
     }, call);
     const { example: report } = JSON.parse(next.content);
-    const prefix = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0";
+    const prefix = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1";
     assert.equal(report.plan, prefix + " --plan-next-report");
+    assert.equal(report.planJson.run, report.plan + " --json");
     assert.equal(report.missing.setup, prefix + " --init --postgres --nextjs --fit-app");
     assert.equal(report.missing.test, example.test);
     assert.deepEqual(next.content.match(/--init/g), ["--init"]);

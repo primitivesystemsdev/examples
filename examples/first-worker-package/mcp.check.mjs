@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.11.1");
+  equal(hello.serverInfo.version, "1.11.2");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -89,7 +89,10 @@ try {
   equal(monthly.example, undefined);
   equal(monthly.svelteReport, undefined);
   match(monthly.nextReport.recovery, /orderReport\(id,\s*month\)\.confirm\(\)/);
-  equal(monthly.nextReport.plan, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report");
+  equal(monthly.nextReport.plan, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json");
+  match(monthly.nextReport.refused, /REVIEW_BY_HAND.*workerStatus unknown.*stop/);
+  match(monthly.nextReport.found, /REVIEW_EXISTING_WORKER.*Skip setup/);
+  match(monthly.nextReport.missing, /REVIEW_BEFORE_SETUP.*workerStatus missing.*Ask separately/);
   ok(!JSON.stringify(monthly).includes("--init"));
 
   // Inspect both the agent's fields and the instructions a person sees. Never run them.

@@ -24,15 +24,45 @@ Use this after a successful [npm CLI forecast preview](README.md#check-the-npm-f
 
 **Already tried to upload or submit, or unsure?** Stop. Check the active version in the project after a possible upload. After any submission attempt, [read the original records](#read-the-original-records).
 
-In Bash or Zsh, set the absolute paths to the original private folder and your installed copy of First Worker 0.66.0. Use directories without symlinks. This check works offline.
+**Have an approved copy of First Worker 0.81.0?** In Bash or Zsh, set `first` to its absolute path. Keep the quotes in case the path has spaces. Skip the two install blocks.
+
+```sh
+first="/absolute/path/to/node_modules/.bin/primitive-first-worker"
+```
+
+**Used npx for the forecast?** It may have left you without a local command. Make an empty private folder outside the app and the stage. Keep it off synced drives. This first step works offline.
+
+```sh
+unset first first_home
+first_home=$(mktemp -d "${HOME:?}/first-worker.XXXXXXXX") &&
+first_home=$(cd "$first_home" && pwd -P) &&
+printf '%s\n' "$first_home"
+```
+
+**Get permission before the next block.** It uses npm 11 to download the pinned package without running install scripts. It sets `first` only if the install succeeds.
+
+```sh
+(
+  cd "${first_home:?}" || exit 1
+  contents=$(ls -A) && [ -z "$contents" ] && npm --version | grep -q '^11\.' ||
+    { echo 'Stop. Use the new empty folder and npm 11.' >&2; exit 1; }
+  npm install --prefix "$first_home" --global=false --workspaces=false --ignore-scripts --no-save --package-lock=false --no-audit --no-fund --fetch-retries=0 @primitivesystemsdev/first-worker@0.81.0
+) &&
+first="$first_home/node_modules/.bin/primitive-first-worker"
+```
+
+If the install fails, stop and keep the folder. Don't rerun the block. After it succeeds, save the printed folder path. In a new shell, set `first` as you would for an approved copy.
+
+**With either copy**, set the absolute path to the original private forecast folder. Use directories without symlinks. The following checks work offline.
 
 ```sh
 forecast="/absolute/path/to/forecast-worker"
-first="/absolute/path/to/node_modules/.bin/primitive-first-worker"
-test -x "${first:?}" && ls -l "${forecast:?}"
+test -x "${first:?}" &&
+test "$(node -p 'require(process.argv[1]).version' "${first%/.bin/*}/@primitivesystemsdev/first-worker/package.json")" = 0.81.0 &&
+ls -l "${forecast:?}"
 ```
 
-Stop on any error. Look for `validate.json` and `preview.json` next to `review/`.
+Stop if any step fails or the folder is empty. Look for `validate.json` and `preview.json` next to `review/`.
 
 - **Both present.** If you used `mode=terminal` or already copied the files, skip the copy and run the recheck below.
 - **Neither present.** If you used `mode=check`, copy the files once from the folder printed by that check.
@@ -159,13 +189,17 @@ Read the saved answer without running the calculation again. Two exports can agr
 )
 ```
 
-Keep both hashes. From your app root, use First Worker 0.61.1 for both checks. Keep your original worker. With permission, npm 11 can download 0.61.1. If it’s already installed, replace `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1` with the quoted absolute path to its `node_modules/.bin/primitive-first-worker`.
+Keep both hashes and the original worker. From the app root, choose one copy of First Worker for this check and the later npm destination check.
+
+- **`first` passed the [0.81.0 check](#reuse-the-npm-forecast).** Run both blocks as written. They need no download.
+- **Already have 0.61.1 or 0.81.0 installed?** Set `first` to the quoted absolute path to its `node_modules/.bin/primitive-first-worker`.
+- **No installed copy?** With permission and npm 11, replace `"${first:?}"` in both blocks with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1`.
 
 Check the original input, saved answer, stage and both offline previews. The last flag applies only when `trial` names the terminal helper. Stop unless the job, timeout and estimate match your review. This reads local files and grants no approval.
 
 ```sh
 unset job_name job_seconds job_cost reviewed_files
-matched=$(npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --trial-settings \
+matched=$("${first:?}" --trial-settings \
   "${scratch:?}" "${records:?}" "${input_file:?}" \
   --max-credit-micro-usd "${max_credit:?}" ${trial:+--terminal}) &&
 reviewed_files=$(shasum -a 256 "${input_file:?}" "${stage:?}/comparison.json" "${records:?}/result.json") &&
@@ -244,11 +278,11 @@ cmp "$stage/comparison.json" "$records/comparison.json" &&
 gh first-worker check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
-Or use the same npm command as before, from the app root.
+Or use the same First Worker copy as before, from the app root. If you chose npx, replace `"${first:?}"` again.
 
 ```sh
 cmp "$stage/comparison.json" "$records/comparison.json" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.1 --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
+"${first:?}" --check-preview "$stage" "$scratch/validate.json" "$records/preview.json" --timeout-seconds "${job_seconds:?}" --max-credit-micro-usd "${max_credit:?}" --development-project "${JOBS_PROJECT_ID:?}"
 ```
 
 Expect exit 0 and `The saved preview targets the specified development project.` on stderr. Stop if either is missing. The check reads saved files. It can't confirm account access, plan expiry, current pricing or balance.

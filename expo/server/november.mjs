@@ -19,14 +19,25 @@ async function run(script, ...args) {
   return stdout;
 }
 
-export async function report(action) {
+async function checkedReport(action) {
   const args = action === "status" ? [id] : [id, month];
   const row = JSON.parse(await run("worker.mjs", action, ...args));
   if (row.id !== id || row.month !== month) throw Error("Unexpected request");
-  if (row.status === "pending") return { status: "pending" };
+  if (row.status === "pending") return { receipt: { status: "pending" } };
   if (row.status !== "succeeded" || row.rows !== rows ||
       row.bytes !== bytes || row.sha256 !== digest) throw Error("Unexpected report");
-  return { status: "succeeded", rows: row.rows };
+
+  // A receipt can survive damage to the CSV. Verify before showing Ready
+  // and use these same bytes for a download in this request.
+  const csv = await run("save-csv.mjs", "--stdout", id, month);
+  if (csv.length !== bytes || createHash("sha256").update(csv).digest("hex") !== digest) {
+    throw Error("Unexpected CSV");
+  }
+  return { receipt: { status: "succeeded", rows: row.rows }, csv };
+}
+
+export async function report(action) {
+  return (await checkedReport(action)).receipt;
 }
 
 export async function finish() {
@@ -35,9 +46,9 @@ export async function finish() {
 }
 
 export async function download() {
-  const csv = await run("save-csv.mjs", "--stdout", id, month);
-  if (csv.length !== bytes || createHash("sha256").update(csv).digest("hex") !== digest) {
-    throw Error("Unexpected CSV");
+  const { receipt, csv } = await checkedReport("status");
+  if (receipt.status === "pending") {
+    return Response.json(receipt, { status: 202, headers: { "Cache-Control": "no-store" } });
   }
   return new Response(csv, {
     headers: {

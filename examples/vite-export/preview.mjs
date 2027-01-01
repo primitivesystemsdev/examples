@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { preview } from 'vite'
-import { GET, POST } from '../report+api.mjs'
+import { GET, POST } from '../november-server/src/app/report+api.mjs'
 
 const host = '127.0.0.1'
 const port = 4173

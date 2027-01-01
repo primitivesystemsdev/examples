@@ -1,6 +1,6 @@
 # Validate a job in an existing TypeScript server
 
-> **Coming from [Astro Tips](https://astro-tips.dev/recipes/recover-a-background-job/)?** [Recover a missing reply without installing Astro](../astro/README.md#recover-a-receipt-without-installing-astro). For an upload preview, [set up the current app](../astro/README.md#run-the-astro-form) and [validate `jobs/link-review.ts`](../astro/README.md#preview-the-upload-offline). Skip the order example below. The older app in the recipe lacks the pinned builder and the hosted checks for the bundle digest and input schema.
+> **Coming from [Astro Tips](https://astro-tips.dev/recipes/recover-a-background-job/)?** [Recover a missing reply without installing Astro](../astro/README.md#recover-a-receipt-without-installing-astro). The [linked checkout](https://github.com/primitivesystemsdev/examples/tree/fce2e499a73aea939f60008cbef112aaf9199b0a/astro) already pins the builder and checks the hosted digest and schema. From `astro/`, run just `npm ci --ignore-scripts --include=dev --include=optional` in a fresh checkout, then follow the [Astro preview](../astro/README.md#preview-the-upload-offline) and [deployment steps](../astro/README.md#deploy-the-link-review-for-the-first-time). Skip the order example below.
 
 Check a four-unit order at 125 cents per unit. The expected total is 500 cents. The local test runs your trusted code. The CLI separately checks the manifest and builds the module. Neither needs sign-in, a global CLI or a running service.
 

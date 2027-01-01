@@ -60,9 +60,13 @@ async function close(server) {
   await once(server, "close");
 }
 
-async function exercise(limited) {
+async function exercise(limited, hostedCopy = false) {
   const local = await fixture({ limited, delay: 350 });
-  const app = await serve(local.jobs);
+  // Exercise the hosted wording with the same loopback client and no project credentials.
+  const jobs = hostedCopy
+    ? { ...local.jobs, target: "prj_" + "1".repeat(32) + "/" + local.jobs.version }
+    : local.jobs;
+  const app = await serve(jobs);
   const url = "http://127.0.0.1:" + app.address().port;
   const get = (cookie = "", path = "/") => fetch(url + path, { headers: { cookie } });
   const post = (page, cookie, origin = url) => {
@@ -107,6 +111,14 @@ async function exercise(limited) {
     await state("uncertain");
     assert.match(await (await get(cookie, "/notes")).text(), /Packing for dawn/);
     const recovery = await state("uncertain");
+    if (hostedCopy) {
+      assert.match(recovery, /If you have a run ID, check it instead/);
+      assert.match(recovery, /Retry submission \(may spend credit\)/);
+      assert.doesNotMatch(recovery, /Recover this request/);
+    } else {
+      assert.match(recovery, /Recover this request/);
+      assert.doesNotMatch(recovery, /may spend credit/);
+    }
     const fresh = (await get()).headers.get("set-cookie").split(";")[0];
     await submit(recovery, fresh, "/?changed");
     await submit(html, cookie, "/?changed");
@@ -138,6 +150,7 @@ async function exercise(limited) {
 }
 await exercise(false);
 await exercise(true);
+await exercise(false, true);
 
 // Exercise the optional SDK configuration without a network transport or real credentials.
 const { hosted } = await import("./service.mjs");

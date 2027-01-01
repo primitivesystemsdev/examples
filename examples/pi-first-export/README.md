@@ -176,52 +176,37 @@ and input unchanged. See [how to check a lost reply](../first-job.md#did-my-requ
 
 ## Run the CSV example
 
-Select **/first-export** and confirm the destination. The command
-creates `first-export`, saves a synthetic request and starts a separate
-[worker](../first-export/worker.mjs). It checks the ID and month before
-each attempt. The retry returns the same SHA-256 and leaves any other
-exports alone. Exit Pi and inspect the result from the original project.
-Keep the `./` even if an older Pi message omits it. Otherwise `CDPATH`
-can take you to another project's export.
-
-```sh
-cd ./first-export &&
-node worker.mjs status november &&
-node --test worker.test.mjs
-```
-
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes.
+Select **/first-export** and confirm the destination. The command creates
+`first-export`, saves November and starts a [worker](../first-export/worker.mjs).
+It checks the ID and month on each attempt. The retry returns the same
+SHA-256. Expect 100,000 rows and 2,377,880 bytes in SQLite.
 
 ## Check an interrupted CSV export
 
-Do not repeat `/first-export`. Keep the SQLite files together. From the
-original project, check that `first-export/` is the folder Pi created.
-Stop if it's a link. Review `worker.mjs` and check for the matching
-`first-export.sqlite` before running this.
+Don't resubmit. Stop the app and workers. Check that the original private
+`first-export/` folder and database belong together. If the folder is a
+link, a restore is uncertain or you find a SQLite journal, WAL or SHM file,
+stop and keep the files together.
 
-```sh
-(cd ./first-export && node worker.mjs status november)
-```
+With this extension, copy the check Pi printed after the demo. If you lost
+the message, **only with the original folder in place**, select
+**/first-export** in the same project. It refuses to create a second worker.
+Cancel if asked to create one. Opening the project runs no check.
 
-Stop on an error or any ID or month other than `november` and `2026-11`.
-If it succeeded, [read the CSV](../first-export/README.md).
-If it's pending, let any active worker finish and check again. Once
-you know the worker stopped, finish only November and check it again.
+Review both paths before running the command in a terminal (PowerShell 7 on
+Windows). It uses the installed package's checker even if the original
+worker predates `check-csv.mjs`. It never runs code from the worker folder.
+If an older extension only suggests `status`, use the
+[offline check for older folders](../first-export/README.md#older-workers).
 
-**First Worker 0.84.0, 0.85.0, 0.85.1, 0.85.2, 0.86.0, 0.87.0 or this checkout**
-
-```sh
-(cd ./first-export && node worker.mjs work-checked november 2026-11 && node worker.mjs status november)
-```
-
-**Pinned Git extension with First Worker 0.54.0**
-
-That version has no `work-checked` command. Only after confirming both
-the ID and month above, in the same unchanged private folder, run
-
-```sh
-(cd ./first-export && node worker.mjs work november && node worker.mjs status november)
-```
+- `succeeded` means the November CSV matches its saved size and digest.
+  [Check or save the file](../first-export/README.md#save-the-finished-csv).
+- `pending` means there's no stored result. Only if the queue was never
+  restored, no worker is running and the original worker supports
+  `work-checked`, run `node worker.mjs work-checked november 2026-11`
+  from the original worker directory. Then run the printed check again.
+- On error or uncertainty, stop. Don't fall back to `work` or `work-next`.
+  The 0.54.0 Git extension lacks `work-checked`.
 
 ## Keep the commands in this project
 

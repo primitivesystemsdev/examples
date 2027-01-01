@@ -156,10 +156,26 @@ test("the CSV demo checks the original request before offering a new trial", asy
 
   const [resume, fresh] = result.nextCheck.split("For a new approved trial");
   assert.match(resume, /^If a save is uncertain, skip setup and do not resubmit\./);
-  assert.match(resume, /worker\.mjs status november in the directory with the original first-export\.sqlite.*Stop if.*work-checked november 2026-11 only with permission, a matching pending ID and month.*Only after status reports succeeded, save/);
-  assert.match(resume, /--check november 2026-11 november\.csv and stop.*save to an unused filename/);
+  assert.match(resume, /Stop the app and workers\. Keep first-export\.sqlite and its matching SQLite files together in the trusted original folder\..*Stop if the queue is restored or uncertain, or if -journal, -wal or -shm files remain\..*node check-csv\.mjs/);
+  assert(resume.includes("If check-csv.mjs is missing, stop and follow https://github.com/primitivesystemsdev/examples/blob/5ca2f28a0d7e288153de7266b41136d20d22560d/docs/first-worker.md#save-a-csv-from-an-older-starter instead. "));
+  assert.match(resume, /check-csv\.mjs november 2026-11 first in that original folder\. If it fails, stop\. Do not fall back to status\. Then run node worker\.mjs status november and require the same status, ID november and month 2026-11\. Stop on any error or mismatch\./);
+  assert.match(resume, /If both report pending and no worker is active, run node worker\.mjs work-checked november 2026-11 once with permission\. After pickup or a lost reply, repeat both exact checks in order\./);
+  assert.match(resume, /If both report succeeded and the file might already exist, use node save-csv\.mjs --check november 2026-11 november\.csv and stop\. Only if both report succeeded and no save was attempted, save to an unused filename/);
   assert.doesNotMatch(resume, /--init|worker\.mjs request|work-next/);
-  assert.match(fresh, /--init and no other flags.*worker\.mjs request november 2026-11 from first-export\//);
+  assert.match(fresh, /--init and no other flags.*worker\.mjs request november 2026-11 from first-export\/ once and then make the same checks\.$/);
+});
+
+test("the CSV demo lists its exact commands in order with the new request last", async () => {
+  const { nextCheck } = await runPlacement(["--demo", "csv"], untouchable);
+  const commands = nextCheck.match(/node [a-z-]+\.mjs(?: (?:--check|status|work-checked|request|november\.csv|november|2026-11))+/g);
+  assert.deepEqual(commands, [
+    "node check-csv.mjs november 2026-11",
+    "node worker.mjs status november",
+    "node worker.mjs work-checked november 2026-11",
+    "node save-csv.mjs --check november 2026-11 november.csv",
+    "node save-csv.mjs november 2026-11 november.csv",
+    "node worker.mjs request november 2026-11",
+  ]);
 });
 
 test("the CSV demo returns the same output after a caller changes a result", async () => {
@@ -173,6 +189,7 @@ test("the CSV demo uses commands from the first export README", async () => {
   const { nextCheck } = await runPlacement(["--demo", "csv"], untouchable);
   const readme = await readFile(new URL("../examples/first-export/README.md", import.meta.url), "utf8");
   for (const command of [
+    "node check-csv.mjs november 2026-11",
     "node worker.mjs status november",
     "node worker.mjs work-checked november 2026-11",
     "node save-csv.mjs --check november 2026-11 november.csv",

@@ -1656,8 +1656,8 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /node worker\.mjs work-checked november 2026-11 &&/);
   assert.doesNotMatch(first.stdout, /node worker\.mjs work /);
-  assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "check-result-sdk.mjs", "check-result.mjs", "jobs", "package.json", "save-csv.mjs", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
-  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+  assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "check-csv.mjs", "check-result-sdk.mjs", "check-result.mjs", "jobs", "package.json", "save-csv.mjs", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
+  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "check-csv.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
     assert.deepEqual(readFileSync(join(path, file)), readFileSync(new URL("./first-export/" + file, import.meta.url)));
   }
   const manifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
@@ -1666,6 +1666,61 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   writeFileSync(worker, "my changes");
   assert.equal(install().status, 1);
   assert.equal(readFileSync(worker, "utf8"), "my changes");
+});
+
+test("a generated CSV starter checks its own queue and a restored copy offline", (t) => {
+  const cwd = tempDir(t);
+  const app = join(cwd, "first-export");
+  const restored = join(tempDir(t), "restored");
+  const offline = join(tempDir(t), "offline.mjs");
+  writeFileSync(offline, `import net from "node:net";
+net.Socket.prototype.connect = () => process.exit(99);
+`);
+  const request = ["november", "2026-11"];
+  const check = (dir, args, expected) => {
+    const before = contents(dir);
+    const result = spawnSync(process.execPath, ["--import", pathToFileURL(offline).href, "check-csv.mjs", ...args], {
+      cwd: dir, env: {}, encoding: "utf8", timeout: 10_000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, expected ? 0 : 1, result.stderr);
+    assert.equal(result.stdout, expected ? JSON.stringify({ status: expected }) + "\n" : "");
+    assert.deepEqual(contents(dir), before);
+    return result.stderr;
+  };
+  assert.equal(initIn(cwd, ["--init"]).status, 0);
+  const worker = join(app, "worker.mjs");
+  assert.equal(initIn(app, ["request", ...request], worker).status, 0);
+  check(app, request, "pending");
+  assert.match(check(app, ["november", "2026-10"]), /month does not match/);
+  assert.match(check(app, ["december", "2026-11"]), /Expected one request/);
+  const work = initIn(app, ["work-checked", ...request], worker);
+  assert.equal(work.status, 0, work.stderr);
+
+  for (const [name, data] of contents(app)) {
+    mkdirSync(dirname(join(restored, name)), { recursive: true });
+    writeFileSync(join(restored, name), data);
+  }
+  writeFileSync(join(restored, "worker.mjs"), 'throw new Error("worker ran");');
+  check(restored, request, "succeeded");
+  const db = new DatabaseSync(join(restored, "first-export.sqlite"));
+  try {
+    db.exec("UPDATE exports SET sha256 = NULL");
+  } finally {
+    db.close();
+  }
+  assert.match(check(restored, request), /Incomplete or inconsistent CSV/);
+
+  // An older project without the helper gets instructions, not a new file.
+  rmSync(join(app, "check-csv.mjs"));
+  const before = contents(cwd);
+  for (const dir of [cwd, app]) {
+    const refused = initIn(dir, ["--init"]);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, "");
+    assert.match(refused.stderr, /Before any work.*node check-csv\.mjs ID YYYY-MM.*missing.*--check-csv ID YYYY-MM/);
+    assert.deepEqual(contents(cwd), before);
+  }
 });
 
 for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
@@ -1688,7 +1743,7 @@ for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
     assert.doesNotMatch(setup.replace(pattern, ""), /^ +\S/m); // Every command block stands alone.
     assert.deepEqual(blocks.map(block => block.match(/node [^&)]+/g).map(line => line.trim())), [
       ["node worker.mjs request november 2026-11"],
-      ["node worker.mjs status november"],
+      ["node check-csv.mjs november 2026-11"],
       ["node worker.mjs work-checked november 2026-11", "node worker.mjs status november"],
       ["node save-csv.mjs november 2026-11 november.csv"],
       ["node save-csv.mjs --check november 2026-11 november.csv"],
@@ -1714,7 +1769,7 @@ for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
     const pending = { id: "november", month: "2026-11", status: "pending" };
     assert.deepEqual(receipts(request), [pending]);
     const requested = readFileSync(database);
-    assert.deepEqual(receipts(confirm), [pending]);
+    assert.deepEqual(receipts(confirm), [{ status: "pending" }]);
     assert.match(sh(work.replace("2026-11", "2026-10"), 1), /already saved for 2026-11/);
     assert.match(sh(save, 1), /pending/);
     assert.deepEqual(readFileSync(database), requested);
@@ -1723,7 +1778,7 @@ for (const [shell, ...flags] of [["/bin/bash"], ["/bin/zsh", "-f"]]) {
     const finished = { ...pending, status: "succeeded", rows: 100_000, bytes: 2_377_880, sha256 };
     assert.deepEqual(receipts(work), [finished, finished]);
     const completed = readFileSync(database);
-    assert.deepEqual(receipts(confirm), [finished]);
+    assert.deepEqual(receipts(confirm), [{ status: "succeeded" }]);
     assert.match(sh(check, 1), /does not exist/);
 
     assert.deepEqual(receipts(save), [{ ...finished, status: "saved", file: "november.csv" }]);
@@ -1782,8 +1837,9 @@ test("--init keeps a CSV retry in the original queue before and after submission
     const result = initIn(cwd, ["--init"]);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /separate queue.*do not resubmit.*node worker\.mjs status ID.*month/);
-    assert.doesNotMatch(result.stderr, /work-checked|node worker\.mjs work /);
+    assert.match(result.stderr, /separate queue.*do not resubmit.*stop writers.*node check-csv\.mjs ID YYYY-MM.*month/);
+    assert.match(result.stderr, /Stop on an error or an uncertain restore/);
+    assert.doesNotMatch(result.stderr, /work-checked|node worker\.mjs (?:status|work) /);
     assert.deepEqual(contents(parent), before);
     assert.equal(existsSync(join(starter, "first-export")), false);
   };
@@ -1941,7 +1997,7 @@ test("offline options never import the hosted client", (t) => {
   // --init only copies these files, so placeholders are enough.
   const dir = dirname(script);
   mkdirSync(join(dir, "first-export/jobs"), { recursive: true });
-  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+  for (const file of ["README.md", "check-csv.mjs", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
     writeFileSync(join(dir, "first-export", file), "placeholder");
   }
   writeFileSync(join(dir, "../LICENSE"), "placeholder");

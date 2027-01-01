@@ -2,14 +2,16 @@
 
 A customer starts a 90-second report and closes the tab. Save the request, finish the work in a separate process and show the result when they return.
 
-**Already submitted a job?** Don't submit again. Go back to the original account, job ID and folder, then check the [local job](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save), [hosted terminal trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) or [free hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request).
+**Already submitted a job?** Don't submit again. Go back to the original account, job ID and folder, then check the [CSV export](#reopen-the-worker), [local function](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save), [hosted terminal trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) or [free hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request).
+
+**No function yet?** After the demo, [keep a CSV worker](#keep-a-csv-worker).
 
 ## See a crash and retry locally
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. Run this in an empty private folder after approving the package download.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.1 --local-sample
 ```
 
 The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It needs no account and submits no hosted job. Check the output for these values.
@@ -21,12 +23,45 @@ The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It n
 
 The demo removes its temporary database.
 
+## Keep a CSV worker
+
+This optional path saves a 100,000-row synthetic report in SQLite. **Any outstanding or uncertain request? Skip setup.** For this CSV, [check the original](#reopen-the-worker).
+
+Use the demo's npm cache. Start in an empty private folder on a disk that survives restarts.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.1 --init &&
+cd ./first-export &&
+pwd -P
+```
+
+Stop on error. Save the printed path and review `worker.mjs`. Request the report once.
+
+```sh
+node worker.mjs request november 2026-11
+```
+
+### Reopen the worker
+
+Lost the reply? Don't request again. Stop the app and workers. Return to the path you saved and check the original ID and month.
+
+```sh
+cd '/saved/path/first-export' &&
+node check-csv.mjs november 2026-11
+```
+
+**Stop on any error, missing checker or uncertain restore.** A restored queue can lose a finished result. Keep the SQLite files together and follow the [recovery steps](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-the-november-request).
+
+- For `pending`, only in a queue that hasn't been restored, run `node worker.mjs work-checked november 2026-11` once. Repeat the read-only check.
+- For `succeeded` on macOS or Linux, if you may have saved the file, run `node save-csv.mjs --check november 2026-11 november.csv`. Expect `verified` and stop.
+- For a first save after `succeeded`, run `node save-csv.mjs november 2026-11 november.csv`. Expect `saved`.
+
 ## Check your own function
 
 Choose a pure TypeScript function that takes one JSON value and returns JSON. After the demo, use the same npm cache. From your app package, save a small synthetic input as `sample.json`. Replace the path and export name below, then run it in Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.1 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`. This checks the path and input without importing the module or creating a queue. Check the export and review the code and its imports, then [create a worker and keep the result](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function).
@@ -48,4 +83,4 @@ For a coding agent, replace `--local-sample` in the first command with `--where 
 - [Worker Planner for MCP](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-with-mcp) compares placement and worker counts without starting jobs.
 - [OpenCode V2](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode) has an optional plugin for the same placement choice.
 
-For the complete commands and recovery steps, open `node_modules/@primitivesystemsdev/first-worker/GUIDE.md` in a local install or read the [full guide on GitHub](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md).
+For complete commands and recovery steps, open `node_modules/@primitivesystemsdev/first-worker/GUIDE.md` in a local install or read the [full guide on GitHub](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md).

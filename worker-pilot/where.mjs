@@ -60,13 +60,19 @@ function csvDemo() {
     reason: "This sample assumes a local Node app on one persistent private disk with no queue. " +
       "A large synthetic CSV should finish after the request ends. It needs no live database. " + plan.reason,
     nextCheck: "If a save is uncertain, skip setup and do not resubmit. " +
-      "Run node worker.mjs status november in the directory with the original first-export.sqlite. " +
-      "Stop if the read fails, the ID isn't november or the month isn't 2026-11. " +
-      "Run node worker.mjs work-checked november 2026-11 only with permission, " +
-      "a matching pending ID and month and no active worker. " +
-      "Check status again after pickup. If the file might already exist, " +
+      "Stop the app and workers. Keep first-export.sqlite and its matching SQLite files together in the trusted original folder. " +
+      "Stop if the queue is restored or uncertain, or if -journal, -wal or -shm files remain. " +
+      "If check-csv.mjs is missing, stop and follow " +
+      "https://github.com/primitivesystemsdev/examples/blob/5ca2f28a0d7e288153de7266b41136d20d22560d/docs/first-worker.md#save-a-csv-from-an-older-starter instead. " +
+      "Run node check-csv.mjs november 2026-11 first in that original folder. If it fails, stop. Do not fall back to status. " +
+      "Then run node worker.mjs status november and require the same status, ID november and month 2026-11. " +
+      "Stop on any error or mismatch. " +
+      "If both report pending and no worker is active, run node worker.mjs work-checked november 2026-11 once with permission. " +
+      "After pickup or a lost reply, repeat both exact checks in order. " +
+      "If both report succeeded and the file might already exist, " +
       "use node save-csv.mjs --check november 2026-11 november.csv and stop. " +
-      "Only after status reports succeeded, save to an unused filename with node save-csv.mjs november 2026-11 november.csv. " +
+      "Only if both report succeeded and no save was attempted, " +
+      "save to an unused filename with node save-csv.mjs november 2026-11 november.csv. " +
       "For a new approved trial, run First Worker with --init and no other flags in an empty private folder. " +
       "Review the generated code. Run node worker.mjs request november 2026-11 from first-export/ once and then make the same checks.",
     guide: "https://github.com/primitivesystemsdev/examples/blob/2d901f87721efaf1c28bff29964a85e87a202a33/examples/first-worker-package/README.md#check-the-november-request",

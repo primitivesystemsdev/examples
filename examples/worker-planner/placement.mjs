@@ -44,8 +44,12 @@ const ROUTES = {
     guide: "will-the-job-finish-if-the-customer-never-retries",
   },
   compare_hosted: {
-    reason: "Compare a hosted Primitive job with a worker that polls your database. You have a small, non-sensitive TypeScript calculation. Keep ownership and request IDs in your app. Uploading code or data needs separate approval.",
-    nextCheck: "Run a synthetic input locally in the app and in a standalone process. Compare results and check current limits and price before choosing a host.",
+    reason: "Compare a hosted Primitive job with a worker that polls your database. You have a small, non-sensitive TypeScript calculation. " +
+      "For recovery after a 202, keep the owner, request ID and input in durable storage. Serverless scratch space can disappear between requests. " +
+      "Uploading code or data needs separate approval.",
+    nextCheck: RECOVER + "For a new trial with approval, review the function and its imports locally. " +
+      "Get separate approval to run the same synthetic input locally in the app and in a standalone process. " +
+      "Compare results and check current limits and price before choosing a host.",
     guide: "take-the-finished-calculation-to-a-serverless-app",
   },
 };

@@ -203,7 +203,9 @@ export const typescriptFunction = {
   existingJob: "Could this report already have been submitted? Stop and skip every step below. " +
     "As the original owner, use only a read-only check in the original app with the original ID. Do not submit again. " +
     "Never send IDs, files, code, real inputs or secrets through this tool.",
-  before: "Open the private app package. Ask permission to download the CLI and run two local checks. " +
+  before: "Open the private app package on your development machine. " +
+    "--run-trusted creates .first-worker-try-* here, so the package directory must be writable. Access to /tmp alone is insufficient. " +
+    "Ask permission to download the CLI and run two local checks. " +
     "Each command may download it. --yes skips the npm prompt. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.",
   setup: `${reportFunction} and sample.json are only illustrations. Use your real local paths, a standalone TypeScript export and a synthetic, non-sensitive input you know. ` +
     "Write down the correct answer. Keep the entry, input and local JSON result within 256 KiB each.",

@@ -82,7 +82,8 @@ test("every result is safe text with a real guide heading", () => {
 test("default saved-job plans separate a lost reply from a fresh trial", () => {
   const local = choose({ ...HOSTED, sharedPrivateDisk: true });
   const database = choose({ ...HOSTED, data: "sensitive" });
-  for (const decision of [local, database]) {
+  const hosted = choose(HOSTED);
+  for (const decision of [local, database, hosted]) {
     assert.match(decision.nextCheck, /^If a save is uncertain, skip setup and do not resubmit.*owner, ID and input.*original store and stop.*For a new trial with approval/);
     assert.doesNotMatch(decision.reason, /Save the request/);
   }
@@ -90,6 +91,8 @@ test("default saved-job plans separate a lost reply from a fresh trial", () => {
   assert.match(local.nextCheck, /stop the app.*one result under the original ID/);
   assert.equal(local.guide, GUIDE + "where-will-the-worker-run");
   assert.match(database.nextCheck, /local test database.*only the owner/);
+  assert.match(hosted.reason, /owner, request ID and input in durable storage.*scratch space can disappear/);
+  assert.match(hosted.nextCheck, /review the function and its imports.*separate approval.*same synthetic input.*standalone process/);
 });
 
 test("check lost replies before choosing between approved revisions and live rows", () => {

@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "primitive-worker-planner",
   "display_name": "Background Worker Planner",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Choose where a background job runs and compare queue delays against a deadline.",
   "long_description": "Decide whether a job can stay in the request, use the browser, reuse a queue or run in a separate worker. Compare waiting times for one to 64 workers using sample jobs or up to 128 timings. Both tools run locally without accounts, uploads or access to project files.",
   "author": {

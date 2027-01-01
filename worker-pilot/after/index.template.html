@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Is after() enough for a Next.js background job? | Primitive Systems</title>
+  <meta name="description" content="Simulate a Next.js route stopping before or after a 202 reply. Compare a report in after() with one saved in Postgres for a separate worker.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://primitivesystemsdev.github.io/examples/accepted/">Poll after 202</a>
+      <a href="https://primitivesystemsdev.github.io/examples/retry/">Replay a retry</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Is <code>after()</code> enough for a Next.js background job?</h1>
+    <p class="intro">For an optional log line, yes. Keep it within the route’s time limit.
+      If a customer expects to download a report tomorrow, save the request before you reply.</p>
+
+    <section class="simulation" aria-labelledby="title">
+      <div class="heading">
+        <h2 id="title">One order report, two ways to run it</h2>
+        <p>Local simulation. No jobs run here.</p>
+      </div>
+      <div class="controls" id="controls" hidden>
+        <fieldset>
+          <legend>What happens to the web process?</legend>
+          <div class="choices">
+            <label><input type="radio" name="stage" value="normal"> Stays up</label>
+            <label><input type="radio" name="stage" value="restart" checked> Stops after 202</label>
+            <label><input type="radio" name="stage" value="lost"> Stops before reply</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Who checks the saved report?</legend>
+          <div class="choices">
+            <label><input type="radio" name="account" value="same" checked> Same account</label>
+            <label><input type="radio" name="account" value="different"> Different account</label>
+          </div>
+        </fieldset>
+      </div>
+      <p id="scenario">The web process stops just after sending 202. The original account checks the saved report.</p>
+      <table aria-label="What happens to the report at each step">
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">Report in <code>after()</code></th>
+            <th scope="col">Postgres and a worker</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Route</th>
+            <td id="callback-0">The route schedules the report in after() and keeps no record of the request.</td>
+            <td id="worker-0">The route saves the request ID and month in Postgres for a separate worker.</td>
+          </tr>
+          <tr>
+            <th scope="row">Reply</th>
+            <td id="callback-1">The browser gets 202. The process stops before the callback starts.</td>
+            <td id="worker-1">The browser gets 202. The process stops with the request already saved.</td>
+          </tr>
+          <tr>
+            <th scope="row">Later</th>
+            <td id="callback-2">There’s no saved job to pick up after the restart.</td>
+            <td id="worker-2">The worker finishes. The original account can read the report.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Result</th>
+            <td id="callback-status" data-status="lost">Callback lost</td>
+            <td id="worker-status" data-status="ready">Report ready</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="advice" role="status" aria-atomic="true">
+        <p id="receipt">The browser received 202 Accepted in both cases.</p>
+        <span class="sr" id="summary"></span>
+        <p id="next">Check the saved report with the original account, request ID and month.</p>
+      </div>
+      <p class="note">The worker runs in every simulation. A saved request can stay pending while the worker is down.
+        Switching accounts just before confirmation returns 404 with no report data.</p>
+    </section>
+
+    <section class="guide">
+      <h2>Where does <code>after()</code> fit?</h2>
+      <p>In the Next.js example, the Route Handler saves the report request in Postgres.
+        Only the log line goes in <code>after()</code>. You can drop that line and still get the report.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/next-postgres/after">Add the optional log to your route</a>
+        and run the callback tests.</p>
+      <p><strong>Lost the reply?</strong> Check the original ID and month from the same account.
+        Don’t submit another job.
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/next-postgres/watch#try-a-lost-reply-offline">Try a lost reply offline</a>.</p>
+      <p>Already have a workflow system that handles durable steps and retries? Keep it.
+        If you’re choosing one, the <a href="https://nextjs.org/docs/app/guides/background-jobs">Next.js background jobs guide</a>
+        walks through Workflow SDK.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/after">Simulation source</a>
+    <a href="https://nextjs.org/docs/app/api-reference/functions/after">Next.js <code>after()</code> reference</a>
+  </footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>

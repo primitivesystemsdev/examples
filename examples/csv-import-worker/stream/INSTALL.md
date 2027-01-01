@@ -12,6 +12,14 @@ node stream/try.mjs
 
 Invoice 5,001 repeats invoice 1. Preview catches it before ten batches can commit. The demo removes its temporary copy.
 
+To try the [billing check](#check-existing-billing-records), start with one synthetic invoice in a throwaway billing database.
+
+```sh
+node stream/try.mjs --existing-billing
+```
+
+A second file passes ordinary preview. Its last record uses an invoice ID already in billing. `--check-billing` catches it before the first new batch. This demo also removes its temporary copy.
+
 ## Stage a new file
 
 Use UTF-8 without a BOM, LF or CRLF and the header `invoice_id,amount_cents` or `invoice_id,amount_cents,note`. Notes can span lines and are discarded on import. Use 1–32 uppercase letters, digits, underscores or hyphens for invoice IDs, starting with a letter or digit. Cents take 1–9 digits with no leading zeros except zero. Limits are 64 MiB, 100,000 invoices and a parser record limit of 8,192.

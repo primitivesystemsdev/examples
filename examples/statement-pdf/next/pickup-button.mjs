@@ -10,7 +10,7 @@ export function mountPickup(host, { account, revision, basePath, fetchImpl }) {
   mounted.get(host)?.();
   const doc = host.ownerDocument;
   const view = doc.defaultView;
-  const life = new AbortController();
+  let life = new AbortController();
   const check = doc.createElement("button");
   check.type = "button";
   check.textContent = "Check statement";
@@ -39,16 +39,30 @@ export function mountPickup(host, { account, revision, basePath, fetchImpl }) {
     if (restoreFocus) check.focus();
   }
 
+  // Back/Forward can restore this same mounted control. Drop the file and
+  // interrupt the old check without requesting a replacement.
+  function onHistory(event) {
+    if (!event.persisted) return;
+    life.abort();
+    life = new AbortController();
+    clearLink();
+    check.removeAttribute("aria-disabled");
+    if (status.textContent) status.textContent = "Check this statement again.";
+  }
+  view.addEventListener("pagehide", onHistory);
+  view.addEventListener("pageshow", onHistory);
+
   check.onclick = async event => {
     // Keep keyboard focus on the button while the GET is in flight.
-    if (life.signal.aborted || check.hasAttribute("aria-disabled") || event.detail > 1) return;
+    const current = life.signal;
+    if (current.aborted || check.hasAttribute("aria-disabled") || event.detail > 1) return;
     check.setAttribute("aria-disabled", "true");
     clearLink();
     status.textContent = "Checking this statement…";
     try {
-      const signal = AbortSignal.any([life.signal, AbortSignal.timeout(30_000)]);
+      const signal = AbortSignal.any([current, AbortSignal.timeout(30_000)]);
       const result = await getStatement({ account, revision, basePath, fetchImpl, signal });
-      if (life.signal.aborted) return;
+      if (current.aborted) return;
       status.textContent = result.message;
       if (result.state !== "ready") return;
 
@@ -64,16 +78,19 @@ export function mountPickup(host, { account, revision, basePath, fetchImpl }) {
       timer = view.setTimeout(expire, 60_000);
       status.textContent += " Choose Save PDF within one minute.";
     } catch {
+      if (current.aborted) return;
       clearLink();
       status.textContent = "Could not offer a download. Check this same statement again.";
     } finally {
-      check.removeAttribute("aria-disabled");
+      if (!current.aborted) check.removeAttribute("aria-disabled");
     }
   };
 
   function dispose() {
     if (life.signal.aborted) return;
     mounted.delete(host);
+    view.removeEventListener("pagehide", onHistory);
+    view.removeEventListener("pageshow", onHistory);
     life.abort();
     clearLink();
     check.onclick = null;

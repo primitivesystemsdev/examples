@@ -82,16 +82,16 @@ Expect thirteen passing tests. Both approvals reach the claim together. A separa
 
 ### Check the app SDK before signing up
 
-Run your app on Node 24.24+ on 24.x or 26.15.1+ on 26.x. A new app needs **`@primitivesystemsdev/sdk@0.2.4`** in production. With `engine-strict` enabled, npm rejects SDK 0.2.3 on Node 26.
+Run your app on Node 24.24+ on 24.x or 26.15.1+ on 26.x. For a new app, install **`@primitivesystemsdev/sdk@0.2.5`** in production. With `engine-strict` enabled, npm rejects SDK 0.2.3 on Node 26.
 
-Already working on Node 24 with 0.2.3? Keep it and skip the install.
+Already using 0.2.4 or 0.2.5? Keep it and skip the install. On Node 24 you can also keep 0.2.3.
 
 Keep the examples checkout and deployment CLI on Node 24.24+ on 24.x. The standalone rehearsal ZIP includes SDK 0.2.4 and also works on Node 26.15.1+ on 26.x. The signed CLI release includes a different package, `@primitivesystems/sdk`.
 
 For a new app, run this from the app root with permission.
 
 ```sh
-npm install --ignore-scripts --save-prod --save-exact @primitivesystemsdev/sdk@0.2.4
+npm install --ignore-scripts --save-prod --save-exact @primitivesystemsdev/sdk@0.2.5
 ```
 
 From the app root, using the app's Node version, check which SDK the helper loads and that it can read a run snapshot. The npm SDK 0.2.0 lacks `runs.snapshot`, which the helper needs to verify the result. This stays offline and needs no key. Stop unless you see `Ready to check receipts`.
@@ -106,19 +106,20 @@ From the app root, using the app's Node version, check which SDK the helper load
     const [major, minor, patch] = process.versions.node.split(".").map(Number);
     const newAppNode = (major === 24 && minor >= 24) ||
       (major === 26 && (minor > 15 || (minor === 15 && patch >= 1)));
-    const supported = newAppNode && (version === "0.2.4" || (version === "0.2.3" && major === 24));
+    const supported = newAppNode && (version === "0.2.5" || version === "0.2.4" ||
+      (version === "0.2.3" && major === 24));
     if (name !== "@primitivesystemsdev/sdk" || !supported) {
       throw Error("Unsupported SDK " + version + " on Node " + process.versions.node + " at " + entry);
     }
     const { Jobs } = await import(entry);
     const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev" });
     if (typeof jobs.runs.snapshot !== "function") throw Error("Check the app SDK version");
-    console.log("Ready to check receipts");
+    console.log("Ready to check receipts with SDK " + version);
   '
 )
 ```
 
-If the check fails, look for a nested install beside the helper. It can override the app dependency. If you copied the rehearsal’s `node_modules` by mistake, move that copy outside the app and repeat the check.
+If the check fails or shows a different version than expected, look for a nested install beside the helper. It can override the app dependency. If you copied the rehearsal’s `node_modules` by mistake, move that copy outside the app and repeat the check.
 
 ### Deploy and save the review
 

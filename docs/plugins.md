@@ -464,12 +464,26 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
 | [Vercel AI SDK guide and acceptance checks](#did-the-approved-job-start) copied from the checkout | `--approval-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
-| A project copy from the [seven-guide catalog](../README.md#preview-seven-worker-guides-without-cloning) | Check the catalog digest and files below |
+| A project copy from the [seven-guide catalog](../README.md#preview-seven-worker-guides-without-cloning) | [Check the copied files and lock](#check-a-project-catalog-copy) |
 | A worker guide from a release ZIP | [Compare every file with the ZIP](offline-skills.md#add-the-reviewed-copy) |
 
-**Catalog copy.** Find your guide in `skills-lock.json`. Expect `sourceType` to be `well-known` and `installMode` to be `copy`. Match `wellKnownDigest` to the guide’s [catalog digest](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json) at install time. Keep `LICENSE` even though the source checks reject that extra file.
+### Check a project catalog copy
+
+If you have the examples checkout that matches the catalog, run this from its root with Node 24 or 26. Replace `../my-app` and the guide name with yours. Use `claude-code` for a copy in `.claude/skills/`.
+
+```sh
+node examples/check-catalog-copy.mjs ../my-app first-typescript-worker codex
+```
+
+Expect `OK first-typescript-worker for codex matches this checkout.` This checks the selected folder, including its license and any reference file, and its entry in `skills-lock.json`. It accepts project copies from either catalog URL using `skills@1.12.2`. It reads local files without starting an agent or installing anything. Review the guide before using it.
+
+Use a trusted, idle project with regular files and no links in the guide. The check stops on extra files, a lock over 1 MiB or a different version. Keep an older copy intact and compare it with the matching checkout or ZIP.
+
+**Without a checkout.** Find your guide in `skills-lock.json`. Expect `sourceType` to be `well-known` and `installMode` to be `copy`. Match `wellKnownDigest` to the guide’s [catalog digest](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json) at install time. Keep `LICENSE` even though the source checks reject that extra file.
 
 To check the files in `.agents/skills/`, [verify the matching release ZIP](offline-skills.md#verify-before-copying) with its own SHA-256. The two ZIPs use different paths. Skip copying and run only the [file comparison](offline-skills.md#add-the-reviewed-copy). Stop unless it prints `All files match.`
+
+### Check a source or GitHub copy
 
 For a [Git-pinned `skills add --copy` install](../README.md#pin-one-guide-to-a-git-commit-instead), use the source check for that guide from an examples checkout at the same revision. For example, run this for Django after replacing `../my-app` with your project directory.
 

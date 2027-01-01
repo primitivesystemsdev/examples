@@ -73,7 +73,13 @@ Ask before downloads, writes or running commands. From the package that owns the
 
 Follow the [save and confirm commands](../AGENTS.md#run-one-90-second-report) before choosing a pickup method.
 
-- For a running Node app, keep one foreground `node first-job/worker.mjs serve` process per private queue, separate from HTTP. Skip manual pickup while it runs. [Read the saved result in the app](../examples/own-function/CONTINUOUS.md#read-the-result-in-the-app) with `readJobStatusChecked` on the original ID and bytes. Pass only a succeeded receipt to `readJobResult`. Validate the answer and recheck access before showing it.
+- **Continuous pickup in a Node app.** The default 30-second limit cuts this report short. Allow two minutes per job, including startup. Review pending IDs and get approval for all pending and incoming work. In a separate terminal, run one worker per private queue from the same package directory.
+
+  ```sh
+  node first-job/worker.mjs serve --timeout-ms 120000
+  ```
+
+  Skip manual pickup while it runs. A timeout stops the loop, but the result may already be saved. [Check the original request](#missing-node-cli-reply) before restarting. [Read the saved result in the app](../examples/own-function/CONTINUOUS.md#read-the-result-in-the-app) with `readJobStatusChecked` on the original ID and bytes. Pass only a succeeded receipt to `readJobResult`. Validate the answer and recheck access before showing it.
 - On one machine with shared private, persistent disk, [return 202 from the app](first-worker.md#return-202-from-a-node-route).
 - If asked about hosting, [check the saved entry](../examples/first-worker-package/README.md#can-this-function-run-on-its-own) first. For `first-job/`, use `--check-entry` without a path. If it needs runtime imports, stop before staging. `--check-stage` can match even when the copy lacks a helper.
   - Only for a small, self-contained calculation with non-sensitive input, [stage and compare locally](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with `--timeout-seconds 120` on both commands. Review all three files before comparison. Stop there. A local match cannot predict hosted runtime. Upload and spending need separate approvals.

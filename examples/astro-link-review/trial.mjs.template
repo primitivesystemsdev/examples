@@ -1,0 +1,57 @@
+// In the offline ZIP, stand in for one caller of the Astro queue adapter.
+// Only "save" creates a queue. The same private pickup code survives every exit.
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { lstatSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { finishReview } from "./finish-review.mjs";
+import { localQueue } from "./queued.mjs";
+import { input } from "./src/lib/notes.mjs";
+import { pickupCode } from "./src/lib/report.mjs";
+
+const root = import.meta.dirname;
+const receipts = join(root, ".link-review-receipts");
+const state = join(root, "first-job-links", "state");
+
+async function save(jobs) {
+  if ([receipts, state].some(path => lstatSync(path, { throwIfNoEntry: false }))) {
+    throw new Error("This folder already has a receipt or queue. Use node trial.mjs check.");
+  }
+  mkdirSync(state, { mode: 0o700 });
+  execFileSync(process.execPath, ["first-job-links/worker.mjs", "prepare-state"], { cwd: root });
+
+  // Record the expected ID before submitting. Only a matching SQLite row confirms the save.
+  const idempotencyKey = randomUUID();
+  const id = "run_" + idempotencyKey.replaceAll("-", "");
+  const code = pickupCode(jobs.target, id);
+  mkdirSync(receipts, { mode: 0o700 });
+  writeFileSync(join(receipts, code), id, { flag: "wx", mode: 0o600, flush: true });
+  const saved = await jobs.client.runs.create("link-review", { input, idempotencyKey });
+  if (saved.id !== id || saved.status !== "queued") throw new Error("Could not confirm the save.");
+  return "Review queued. The caller can exit now.";
+}
+
+async function trial(args) {
+  const [action] = args;
+  if (args.length !== 1 || !["save", "check", "finish"].includes(action)) {
+    throw new Error("Use node trial.mjs save, check or finish.");
+  }
+  const jobs = await localQueue();
+  if (action === "save") return save(jobs);
+  const dir = lstatSync(receipts, { throwIfNoEntry: false });
+  if (!dir?.isDirectory() || dir.mode & 0o077) throw new Error("Expected a private receipt folder.");
+  const codes = readdirSync(receipts);
+  if (codes.length !== 1) throw new Error("Expected one pickup receipt.");
+  const [code] = codes;
+  if (action === "check") return finishReview([code, "--check"], jobs);
+  await finishReview([code], jobs);
+  return "Review saved. Run node trial.mjs check to read it.";
+}
+
+try {
+  console.log(await trial(process.argv.slice(2)));
+} catch (error) {
+  console.error(error.message);
+  console.error("Keep the original folder. After a lost reply use node trial.mjs check. Never repeat setup.");
+  process.exitCode = 1;
+}

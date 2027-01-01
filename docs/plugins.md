@@ -470,6 +470,7 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Copy | Check |
 | --- | --- |
 | Unmodified Python `SKILL.md` copied from the checkout | `--python-source PATH CLIENT` |
+| [Python guide copied by `skills add` from a Git commit](#check-the-git-pinned-python-guide) | `--python-git PATH COMMIT CLIENT` |
 | Unmodified TypeScript `SKILL.md` copied from the checkout | `--typescript-source PATH CLIENT` |
 | Unmodified Node `SKILL.md` copied from the checkout | `--worker-source PATH CLIENT` |
 | Unmodified PostgreSQL `SKILL.md` copied from the checkout | `--postgres-source PATH CLIENT` |
@@ -496,6 +497,38 @@ Use a trusted, idle project with regular files and no links in the guide. The ch
 **Without a checkout.** Find your guide in `skills-lock.json`. Expect `sourceType` to be `well-known` and `installMode` to be `copy`. Match `wellKnownDigest` to the guide’s [catalog digest](https://primitivesystemsdev.github.io/examples/.well-known/agent-skills/index.json) at install time. Keep `LICENSE` even though the source checks reject that extra file.
 
 To check the files in `.agents/skills/`, [verify the matching release ZIP](offline-skills.md#verify-before-copying) with its own SHA-256. The two ZIPs use different paths. Skip copying and run only the [file comparison](offline-skills.md#add-the-reviewed-copy). Stop unless it prints `All files match.`
+
+### Which worker guide did Goose find?
+
+[Goose can find the same skill name in several folders](https://github.com/aaif-goose/goose/blob/v1.64.0/documentation/docs/guides/context-engineering/using-skills.md). Check the directory it selected before using a guide. For a Python calculation, [read the guide first](../skills/first-python-worker/SKILL.md). If you already submitted a job, check its original queue or [read your saved trial](../skills/first-python-worker/SKILL.md#already-tried) before trying another run.
+
+Use [Goose CLI 1.64.0](https://github.com/aaif-goose/goose/releases/tag/v1.64.0), Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Start in a trusted project root. Set `checkout` to this reviewed examples checkout. Pick one name from [the guide index](../skills/index.json).
+
+```sh
+checkout=/absolute/path/to/examples
+skill=first-python-worker
+goose skills list | cat
+```
+
+**Already listed or installed?** Skip the install. The check below works for project catalog copies only. For a Git or ZIP install, [choose the matching check](#choose-the-check-for-your-copy).
+
+**New copy.** In your own terminal, approve only the selected guide in `.agents/skills/`. Other agents can read that directory. This downloads the installer and guides and updates `skills-lock.json`. Decline `find-skills` if offered. The installer can save that answer in your home directory.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/ \
+  --project --agent goose --skill "$skill" --copy --no-telemetry
+```
+
+**Check the copy.** Pipe a fresh list so the terminal doesn't shorten the paths. Listing needs no model call. Goose may refresh its model catalog on startup.
+
+```sh
+(
+  set -o pipefail
+  goose skills list | node "$checkout/examples/check-catalog-copy.mjs" . "$skill" goose
+)
+```
+
+Expect a successful exit and `OK first-python-worker for goose matches this checkout.` The checker compares the lock and files, then checks that Goose listed that exact folder once. On failure, keep the files and inspect the Location column and checkout version. On success, read `.agents/skills/first-python-worker/SKILL.md` locally. In a configured Goose session with Skills enabled, `/skills first-python-worker` loads it.
 
 ### Check a source or GitHub copy
 
@@ -639,15 +672,18 @@ Look for `codex first-typescript-worker matches` for Codex. Stop on a mismatch. 
 
 **Lost the terminal reply?** Skip installation. [Check the original trial](https://github.com/primitivesystemsdev/examples/blob/463f024ddb6520c0d18bd9a12669a5294f955574/skills/first-python-worker/SKILL.md#already-tried) without importing the module. Keep the original files and stop if the receipt cannot be confirmed.
 
-For the [Git copy](../README.md#pin-one-guide-to-a-git-commit-instead), check `first-python-worker` in `skills-lock.json`. Expect `installMode` to be `copy` and both `ref` and `commit` to equal `463f024ddb6520c0d18bd9a12669a5294f955574`. For a quick file check from the project root, use `shasum -a 256 .agents/skills/first-python-worker/SKILL.md` for Codex or replace `.agents` with `.claude` for Claude Code. Expect `01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b`. Stop on a mismatch.
-
-For the whole folder, use an examples checkout at that exact commit and replace `../my-app` with your project path.
+For the [Python guide copied from Git](../README.md#pin-one-guide-to-a-git-commit-instead) with `skills@1.12.2`, check the project lock and installed file together. You only need [the current verifier](../examples/verify-skills.mjs) and Node 24.24+ on 24.x. Review the script and save it beside the project folder as `verify-skills.mjs`. Run this from the project root. Use `claude-code` for a Claude Code copy.
 
 ```sh
-node examples/verify-skills.mjs --offline --python-source ../my-app codex
+rev=463f024ddb6520c0d18bd9a12669a5294f955574
+node ../verify-skills.mjs --offline --python-git . "$rev" codex
 ```
 
-Expect `codex first-python-worker matches`. Use `claude-code` for a Claude Code copy or [`opencode` for OpenCode V2](#check-a-copied-guide-in-opencode-v2). For a copy from the website, [check the catalog files and lock instead](#check-a-project-catalog-copy).
+Expect `codex first-python-worker matches skills-lock.json and commit` followed by the full revision above. The check reads the local lock and guide without starting an agent or downloading anything. It compares the repository, path, copy mode, revision and file hashes. On a mismatch, keep both files for review. Don't change the expected revision to match the lock.
+
+**File only.** From your Codex project, `shasum -a 256 .agents/skills/first-python-worker/SKILL.md` should print `01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b`. Use `.claude` for Claude Code. This skips the lock, so check `installMode` (`copy`), `commit` and `ref` yourself.
+
+For a [plain source copy](#choose-the-check-for-your-copy), use `--python-source` from the matching checkout. For [OpenCode V2](#check-a-copied-guide-in-opencode-v2), keep the project path check. For a copy from the website, [check the catalog files and lock](#check-a-project-catalog-copy).
 
 For a new trial, open a fresh session and ask “Use `first-python-worker` to plan one synthetic test of my existing `calculate(batch)`. Show how I can check the result after closing the terminal. Don’t read files, install packages or run code yet.”
 
@@ -1730,6 +1766,8 @@ From a trusted project, check `claude plugin list --json` first. If either `work
 
 ### Use Build with Claude
 
+**Tried to save your own report?** Skip setup. [Confirm the original request](https://github.com/primitivesystemsdev/examples/blob/08a0c1c8ed95be9e78df7c4d4ab4575988da4610/examples/first-worker-plugin/skills/add-background-job/SKILL.md#did-the-request-save) in the same app folder with the original ID and unchanged input. First Worker 0.59.0 prints `demo-1` after setup. The plugin’s app example uses `report-1`. Saving the same input under both IDs queues two jobs.
+
 **Already tried saving the terminal invoice?** [Check `demo-1` in the original trial folder](#build-a-worker-in-claude-code). Skip installation and the new trial below. Another queue can show the same ID and 250-cent total.
 
 [Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.25`. If `claude plugin list --json` shows `worker-quickstart` from either catalog, skip installation. Otherwise, with permission, run these in Claude Code. Skip the first line if the marketplace is present.
@@ -1745,6 +1783,16 @@ Check `claude plugin list --json` for `worker-quickstart@buildwithclaude` enable
 - [1.0.15](https://github.com/primitivesystemsdev/examples/blob/587965d8eb536c0f63ac5079553dfde8f16c4492/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node) uses first-worker 0.47.0.
 
 Stop if neither matches. Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+**Your own report with 1.0.25.** For a new, pure calculation on one private, persistent disk, skip the invoice and go straight to [Keep a worker](https://github.com/primitivesystemsdev/examples/blob/08a0c1c8ed95be9e78df7c4d4ab4575988da4610/examples/first-worker-plugin/skills/add-background-job/SKILL.md#keep-a-worker). The standalone check can reject imports that work locally. Substitute your file and export below.
+
+```text
+/worker-quickstart:add-background-job Follow “Keep a worker” with npm for ./src/report.mts#buildReport and my synthetic sample.json. Stop if first-job exists or an earlier save is uncertain. Ask before downloads, writes or running code. Skip the printed demo-1 commands. Save report-1 once with approval, then stop.
+```
+
+In the same app folder, continue at `confirm report-1` in the guide. Only the entry file is pinned. If [imported code changed](../examples/first-job.md#when-a-workspace-package-changes), stop before pickup and restore the reviewed build.
+
+**Sample invoice.**
 
 ```text
 /worker-quickstart:add-background-job Follow “Try a restart in Node” with npm. Leave my app untouched. Ask before downloads, writes or execution. Use a new private folder outside the app and show me the output of pwd -P there. Skip the printed preview and request example. After review and approval, save the sample as demo-1 once. Stop at one pending, zero completed.

@@ -1289,6 +1289,53 @@ test("check the indexed Python guide at just the selected project paths", t => {
   assert.match(raw("codex").stderr, /codex first-python-worker should contain one regular SKILL.md/);
 });
 
+test("check the Git-pinned Python copy and its lock without a checkout", t => {
+  const { project } = check(t);
+  const script = join(project, "verify-skills.mjs");
+  cpSync(verify, script);
+  const name = "first-python-worker";
+  const lock = join(project, "skills-lock.json");
+  // Direct project copy from skills@1.12.2. No package.json declaration.
+  const row = {
+    source: "primitivesystemsdev/examples", sourceType: "github", installMode: "copy",
+    skillPath: "skills/" + name + "/SKILL.md", ref: ref164, commit: ref164,
+    computedHash: "917df96f7624a936bb63aab27164c2bfa3daec68cae9efb777cc53637d41f7d0",
+  };
+  const save = (change = {}) => writeFileSync(lock, JSON.stringify({
+    version: 2, skills: { [name]: { ...row, ...change }, unrelated: {} },
+  }));
+  const run = (ref = ref164, client = "codex") => spawnSync(process.execPath,
+    [script, "--offline", "--python-git", ".", ref, client], { encoding: "utf8", cwd: project });
+  assert.match(run().stderr, /Expected a regular skills-lock/);
+  save();
+  for (const client of ["codex", "claude-code"]) {
+    const result = run(ref164, client);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), client + " " + name + " matches skills-lock.json and commit " + ref164);
+  }
+  assert.notEqual(run("skills-v1.64.0").status, 0);
+  assert.notEqual(run(ref163).status, 0);
+  for (const change of [{ commit: ref163 }, { ref: ref163 }, { source: "other/examples" },
+    { sourceType: "well-known" }, { skillPath: "other/SKILL.md" }, { installMode: "symlink" }, { via: "." }]) {
+    save(change);
+    const result = run();
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /pinned worker source/);
+  }
+  save({ computedHash: "0".repeat(64) });
+  assert.match(run().stderr, /differs from skills-lock/);
+  save();
+  editSameSize(join(project, ".agents", "skills", name, "SKILL.md"));
+  assert.match(run().stderr, /differs from the reviewed file/);
+  writeFileSync(lock, '{"private-value"');
+  const invalid = run();
+  assert.match(invalid.stderr, /Invalid JSON in skills-lock/);
+  assert.doesNotMatch(invalid.stderr, /private-value/);
+  rmSync(lock);
+  symlinkSync(script, lock);
+  assert.match(run().stderr, /Expected a regular skills-lock/);
+});
+
 test("OpenCode checks the Python guide path and its pinned source", t => {
   const { project } = check(t, "opencode");
   const name = "first-python-worker";

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
-  appendFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync,
+  appendFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync,
   symlinkSync, truncateSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,21 +56,21 @@ function install(t, guide = nestedGuide, agent = 'codex') {
   return { temp, project, skills, folder, entry, lock, lockPath, saveLock };
 }
 
-function run(args, flags = []) {
+function run(args, flags = [], input) {
   return spawnSync(process.execPath, [...flags, cli, ...args], {
-    encoding: 'utf8', env: {}, timeout: 10_000,
+    encoding: 'utf8', env: {}, timeout: 10_000, input,
   });
 }
 
-function passes(args, flags) {
-  const result = run(args, flags);
+function passes(args, flags, input) {
+  const result = run(args, flags, input);
   assert.equal(result.stderr, '');
   assert.equal(result.stdout, `OK ${args[1]} for ${args[2]} matches this checkout.\n`);
   assert.equal(result.status, 0);
 }
 
-function fails(args, hint) {
-  const result = run(args);
+function fails(args, hint, input) {
+  const result = run(args, [], input);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
   assert.match(result.stderr, hint);
@@ -86,6 +86,33 @@ for (const guide of guides) {
     });
   }
 }
+
+// Model the piped table. Location is the canonical skill directory.
+const header = 'Name                 | Description | Description tokens | Content tokens | Location\n';
+const row = (name, path) => [name.padEnd(24), 'Sample     ', '24'.padEnd(18), '400'.padEnd(14), path + '  ']
+  .join(' | ') + '\n';
+
+for (const guide of guides) {
+  test('checks the directory Goose reports for ' + guide.name, (t) => {
+    const { project, folder } = install(t, guide);
+    const report = header + row('other', '/UNTRUSTED') + row(guide.name, realpathSync.native(folder));
+    passes([project, guide.name, 'goose'], ['--permission', '--allow-fs-read=*'], report);
+  });
+}
+
+test('requires an unambiguous Goose listing of the verified project copy', (t) => {
+  const { project, folder } = install(t);
+  const guide = nestedGuide.name;
+  const correct = row(guide, realpathSync.native(folder));
+  const wrong = row(guide, '/UNTRUSTED');
+  const args = [project, guide, 'goose'];
+  for (const input of ['', header, header + wrong, header + correct + wrong, correct,
+    header + correct.replace('400', '...'), (header + correct).padEnd(TOO_LARGE, 'x')]) {
+    fails(args, /^Pipe goose skills list /, input);
+  }
+  appendFileSync(join(folder, nestedFile), 'UNTRUSTED');
+  fails(args, FILES, header + correct);
+});
 
 test('needs only filesystem read permission', (t) => {
   const { project } = install(t);

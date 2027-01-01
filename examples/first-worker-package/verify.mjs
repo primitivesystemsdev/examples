@@ -885,7 +885,7 @@ try {
   assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
   assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const stage = ["--stage-job", "total-1", "measure", "review"];
-  refused(stage, '{"a":2, "b":3}', "identical input bytes");
+  refused(stage, '{"a":2, "b":3}', "Conflict. Recover the original input bytes and job definition.");
   // Staging needs an unused path, so this also proves the refusal left nothing behind.
   assert.equal(local(bin, stage, original).toString(),
     "Staged jobs/measure.ts locally from first-job/. Inspect all three job files before running them.\n");

@@ -307,6 +307,49 @@ test("--try-function waits for approval and leaves an existing worker alone", (t
   assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "package.json", "rate.mts", "report.ts"]);
 });
 
+test("--try-function flags a local-only input before saving a TypeScript report", (t) => {
+  const cwd = tempDir(t);
+  const entry = join(cwd, "report.mts");
+  const input = JSON.stringify({ fromMs: 1800000000000, label: canary });
+  const attempt = (args, bytes = input) => {
+    const child = spawnSync(process.execPath, [command, ...args], {
+      cwd, env: {}, input: bytes, encoding: "utf8", timeout: 15_000,
+    });
+    assert.ifError(child.error);
+    assert.doesNotMatch(child.stderr, /fromMs|1800000000000|label/);
+    assert.ok(!child.stderr.includes(cwd) && !child.stderr.includes(canary));
+    return child;
+  };
+  const args = ["--try-function", "./report.mts#report"];
+  const check = attempt(["--check-stage-input"]);
+  assert.equal(check.status, 1);
+  assert.match(check.stderr, /between -1000000000 and 1000000000 inclusive/);
+  writeFileSync(entry, 'throw new Error("review must not import the report");');
+  const review = attempt(args);
+  assert.equal(review.status, 0, review.stderr);
+  assert.equal(JSON.parse(review.stdout).mode, "review");
+  const hint = /Local input accepted\..*hosted trial.*--check-stage-input < sample\.json/;
+  assert.match(review.stderr, hint);
+
+  writeFileSync(entry, "export function report({ fromMs }: { fromMs: number }) { return new Date(fromMs).getUTCFullYear(); }");
+  const trial = attempt([...args, "--run-trusted", "--timing"]);
+  assert.equal(trial.status, 0, trial.stderr);
+  assert.match(trial.stderr, hint);
+  const { calculationMs } = JSON.parse(trial.stdout);
+  assert.ok(Number.isFinite(calculationMs) && calculationMs >= 0);
+  assert.equal(trial.stdout, JSON.stringify({
+    mode: "temporary", id: "try-1", before: "pending", after: "succeeded", result: 2027,
+    queue: { pending: 0, completed: 1 }, calculationMs,
+  }) + "\n");
+  const mixed = attempt(args, JSON.stringify([{ units: 1 }, { units: canary }]));
+  assert.equal(mixed.status, 0, mixed.stderr);
+  assert.match(mixed.stderr, hint);
+  const valid = attempt(args, '{"fromMs":1000000000}');
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.doesNotMatch(valid.stderr, /hosted trial|--check-stage-input/);
+  assert.deepEqual(readdirSync(cwd), ["report.mts"]);
+});
+
 test("--try-function warns about hosted result limits without changing the local timing record", (t) => {
   const cwd = tempDir(t);
   const entry = join(cwd, "report.mts");

@@ -213,13 +213,17 @@ function stageProblem(output, files) {
 async function readStagedInput() {
   step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
   const { bytes: input, value } = await readSample();
+  return { input, ...stagedInput(value) };
+}
+
+function stagedInput(value) {
   step = "Use a JSON object or a list of numbers, short strings, booleans or flat records.";
   const inputEnvelope = Array.isArray(value) ? "items" : undefined;
   const sample = toStagedInput(value, inputEnvelope);
   // The SDK sends compact JSON, and its input wrapper counts toward the hosted limit.
   step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
   if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
-  return { input, inputEnvelope, sample };
+  return { inputEnvelope, sample };
 }
 
 function manifestText(manifest) {
@@ -229,16 +233,31 @@ function manifestText(manifest) {
   return settings;
 }
 
+// Check the smallest possible manifest because the actual job settings are not known yet.
+function checkMinimumManifest(sample) {
+  step = shapeLimits;
+  const { schema: inputSchema } = shape(sample, "row", field);
+  manifestText({ name: "a", timeoutSeconds: 30, maxAttempts: 1, inputSchema });
+}
+
+// --try-function has already checked the original bytes. Leave detailed
+// diagnostics to --check-stage-input and keep the local trial independent.
+export function fitsStagedInput(bytes) {
+  try {
+    checkMinimumManifest(stagedInput(JSON.parse(bytes)).sample);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Read stdin only. Never look for an app, worker or review directory.
 async function checkStageInput(extra) {
   step = "Use --check-stage-input < sample.json with no other arguments. Pipe or redirect one synthetic JSON value.";
   try {
     if (extra.length || process.stdin.isTTY) throw new Error();
     const { inputEnvelope, sample } = await readStagedInput();
-    step = shapeLimits;
-    const { schema: inputSchema } = shape(sample, "row", field);
-    // The job settings are not known yet. The shortest ones reject only samples that no job name could fit.
-    manifestText({ name: "a", timeoutSeconds: 30, maxAttempts: 1, inputSchema });
+    checkMinimumManifest(sample);
     console.log(JSON.stringify({ mode: "input-only", ok: true, inputEnvelope: inputEnvelope ?? null }));
   } catch (error) {
     console.error(error instanceof ShapeRefusal ? error.message : step);
@@ -246,12 +265,12 @@ async function checkStageInput(extra) {
   }
 }
 
-const args = process.argv.slice(2);
-const checking = args[0] === "--check-stage";
-if (checking) args.shift();
-let step = `Use node stage.mjs ${checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY"} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
-if (!checking && args[0] === "--check-stage-input") await checkStageInput(args.slice(1));
-else try {
+let step;
+async function main(args) {
+  const checking = args[0] === "--check-stage";
+  if (checking) args.shift();
+  step = `Use node stage.mjs ${checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY"} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
+  if (!checking && args[0] === "--check-stage-input") return checkStageInput(args.slice(1));
   const [id, name, output, ...options] = args;
   if (!id || !name || !output) throw new Error();
   let directory = "first-job";
@@ -276,12 +295,19 @@ else try {
 
   const { input, inputEnvelope, sample } = await readStagedInput();
 
-  step = `Confirm a completed request in ${directory}/ with the identical input bytes and job definition.`;
-  if (checking) step += " The review directory was not checked. Use --name LABEL to select a different worker.";
+  const unchecked = checking ? " The review directory was not checked. Use --name LABEL to select a different worker." : "";
+  step = `Confirm a completed request in ${directory}/ with the identical input bytes and job definition.${unchecked}`;
   const read = spawnSync(process.execPath, [join(directory, "worker.mjs"), "confirm", id],
     { env: {}, input, encoding: "utf8", timeout: 10_000, maxBuffer: 16384 });
   if (read.status !== 0) throw new Error();
   const receipt = JSON.parse(read.stdout);
+  if (receipt.id === id && (receipt.status === "pending" || receipt.status === "conflict")) {
+    const advice = receipt.status === "pending"
+      ? "Pending. No result yet. Check for an active worker before pickup."
+      : "Conflict. Recover the original input bytes and job definition.";
+    step = `Confirm a completed request in ${directory}/ before continuing. ${advice} ` +
+      `Use the read-only confirm command. Do not resubmit.${unchecked}`;
+  }
   if (receipt.id !== id || receipt.status !== "succeeded" || !/^[0-9a-f]{64}$/.test(receipt.sha256)) throw new Error();
 
   step = "Missing or invalid result size. Run a fresh sample with a current worker in a separate app.";
@@ -347,7 +373,13 @@ No staged code ran.`);
     console.log("Staged jobs/" + name + ".ts locally from " + directory + "/. Inspect all three job files before running them.");
     if (inputEnvelope) console.log("Keep the original array for --compare-job. The staged job accepts an object with that array in items.");
   }
-} catch {
-  console.error(step);
-  process.exitCode = 1;
+}
+
+if (import.meta.main) {
+  try {
+    await main(process.argv.slice(2));
+  } catch {
+    console.error(step);
+    process.exitCode = 1;
+  }
 }

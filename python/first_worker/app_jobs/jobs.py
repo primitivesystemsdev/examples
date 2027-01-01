@@ -130,6 +130,14 @@ class Jobs:
                 SELECT 1 FROM app_jobs WHERE result IS NULL AND revision<>? LIMIT 1
             """, (self.revision,)).fetchone() is not None
 
+    def pending_counts(self):
+        """Count pending work at this revision and at all others, across all owners."""
+        return self._fetch_one("""
+            SELECT count(CASE WHEN revision=? THEN 1 END),
+                   count(CASE WHEN revision<>? THEN 1 END)
+            FROM app_jobs WHERE result IS NULL
+        """, (self.revision, self.revision))
+
     def work_request(self, owner, key):
         """Run only this owner's pending request at the current revision."""
         if type(key) is not str or not key:

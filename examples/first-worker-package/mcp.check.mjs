@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.10.0");
+  equal(hello.serverInfo.version, "1.10.1");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -151,6 +151,8 @@ try {
   const forecast = { ...latency, sharedPrivateDisk: false };
   const plain = await call(chooser.name, forecast);
   equal(plain.path, "compare_hosted");
+  match(plain.reason, /owner, request ID and input in durable storage.*scratch space can disappear/);
+  match(plain.nextCheck, /^If a save is uncertain.*do not resubmit.*original store and stop.*separate approval/);
   equal(plain.example, undefined);
   const lambda = { ...forecast, exampleFor: "lambda_forecast" };
   const { structuredContent, content } = await callResult(chooser.name, lambda);
@@ -180,6 +182,7 @@ try {
   const trialCli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.1";
   equal(steps.checkInput, trialCli + " --check-stage-input < sample.json");
   equal(steps.checkFunction, trialCli + " --try-function './src/report.mts#buildReport' < sample.json");
+  match(steps.before, /development machine.*--run-trusted.*package directory must be writable/);
   match(steps.review, /separate explicit approval/);
   equal(steps.run, trialCli + " --try-function './src/report.mts#buildReport' --run-trusted --timeout-ms 120000 < sample.json");
   const localFacts = { ...forecast, sharedPrivateDisk: true };

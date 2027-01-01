@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.88.0]
+
+- Worker Planner 1.10.1 explains how to recover after a lost reply in a serverless app. Before running a TypeScript report, check that the app package is writable. The local trial creates its temporary queue there.
+- Both local preview examples now read your staged job name from `comparison.json`. If you chose `weekly-sales`, validation and the deployment dry run use `jobs/weekly-sales.ts`.
+
 ## [0.87.0]
 
 - Keep your Next.js reports page in its route group. If `app/(dashboard)/reports/page.tsx` is the only entry in that reports folder, [plan a new worker](https://github.com/primitivesystemsdev/examples/blob/main/examples/next-postgres/README.md#keep-a-grouped-reports-page) at `/api/reports`. Stop if another route could serve the same path.

@@ -2,13 +2,13 @@
 // Read-only and offline. Failures print one fixed hint and never echo project data or paths.
 import { createHash } from 'node:crypto';
 import {
-  closeSync, constants, fstatSync, lstatSync, openSync, opendirSync, readFileSync, readSync,
+  closeSync, constants, fstatSync, lstatSync, openSync, opendirSync, readFileSync, readSync, realpathSync,
 } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 
 const LICENSE_SHA256 = 'e50040d3e65743d8190ef804b93462ebbc8759d954a616d8d5dc54b27e5f6f7c';
 const MAX_BYTES = 1024 * 1024;
-const AGENT_FOLDERS = new Map([['codex', '.agents'], ['claude-code', '.claude']]);
+const AGENT_FOLDERS = new Map([['codex', '.agents'], ['claude-code', '.claude'], ['goose', '.agents']]);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SOURCES = new Set([
   'https://primitivesystemsdev.github.io/examples/',
@@ -109,9 +109,33 @@ function checkFiles(root, files) {
   return combined.digest('hex');
 }
 
-function check(args) {
+// Goose 1.64.0 prints one row per selected skill. Never open a path from its report.
+async function checkGooseList(guide, installed) {
+  try {
+    need(!process.stdin.isTTY);
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of process.stdin) {
+      size += chunk.length;
+      need(size <= MAX_BYTES);
+      chunks.push(chunk);
+    }
+    const rows = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)).split(/\r?\n/);
+    const header = rows.shift().split(' | ').map(cell => cell.trimEnd());
+    need(header.length === 5 && header.join('|') === 'Name|Description|Description tokens|Content tokens|Location');
+    const matches = rows.filter(row => row.split(' | ', 1)[0].trimEnd() === guide);
+    need(matches.length === 1);
+    const cells = matches[0].split(' | ').map(cell => cell.trimEnd());
+    need(cells.length === 5 && cells.slice(2, 4).every(count => /^[1-9]\d*$/.test(count)));
+    need(cells[4] === realpathSync.native(installed));
+  } catch {
+    throw new Error('Pipe goose skills list from this project. Check that Goose lists exactly one match at the verified folder.');
+  }
+}
+
+async function check(args) {
   const [project, guide, agent] = args;
-  step('Run node examples/check-catalog-copy.mjs PROJECT GUIDE codex|claude-code', () => {
+  step('Run node examples/check-catalog-copy.mjs PROJECT GUIDE codex|claude-code|goose', () => {
     need(args.length === 3 && project && AGENT_FOLDERS.has(agent));
   });
   const catalog = step('This checkout is incomplete or inconsistent. Use a fresh trusted checkout.', loadCatalog);
@@ -154,11 +178,12 @@ function check(args) {
   });
   step('The files match but the lock hash differs. Review skills-lock.json before continuing.',
     () => need(recorded === calculated));
+  if (agent === 'goose') await checkGooseList(guide, installed);
   return `OK ${guide} for ${agent} matches this checkout.`;
 }
 
 try {
-  console.log(check(process.argv.slice(2)));
+  console.log(await check(process.argv.slice(2)));
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

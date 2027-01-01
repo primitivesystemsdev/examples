@@ -4001,6 +4001,7 @@ const sharedFixtures = new Map([
   ["e749905863819198be6d7c1ae2322ec6ea1c9b15916c91187e32293c8af41a18", "1.37.0"],
 ]);
 const synced = mode === "--synced-worker";
+const pythonGit = mode === "--python-git";
 const copilot = mode === "--copilot-worker";
 const openclaw = mode === "--openclaw-worker";
 const rawWorker = mode === "--worker-source";
@@ -4025,7 +4026,14 @@ if (github) {
   clients.set("devin", ".devin");
   for (const client of ["github-copilot", "cursor", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
 }
-if (openclaw) {
+if (pythonGit) {
+  const [ref, client] = targets;
+  const pin = githubCopies.get(python + "@" + ref);
+  assert(offline && project && targets.length === 2 && clients.has(client) &&
+    /^[a-f0-9]{40}$/.test(ref) && pin?.ref === ref,
+  "Use --offline --python-git PATH REVIEWED_COMMIT codex|claude-code");
+  await checkLockedWorker(pin, project, python, client);
+} else if (openclaw) {
   // Keep the original ZIP check pinned even if a different guide wins discovery.
   const ref = args[1] ?? guides148;
   assert(offline && args.length <= 2 && [guides148, guides161, guides162, guides163, guides164, guides165, "source"].includes(ref),
@@ -4041,7 +4049,7 @@ if (openclaw) {
   const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
   assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
-  if (synced) await checkSyncedWorker(pin);
+  if (synced) await checkLockedWorker(pin, ".", implementation, "codex");
   else await checkCopilotWorker(pin, tagged);
 } else if (args.length) {
   const validMode = copy || rawSource || mode === "--installed" || (singleChecklist && Object.hasOwn(aliases, selection));
@@ -4108,7 +4116,7 @@ if (!offline) assert(siteRelease, "Unrecognized website checklist index");
 const skills = offline ? [] : JSON.parse(siteIndex).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || openclaw || rawSource || (selection && selection !== name)) continue;
+  if (synced || pythonGit || copilot || openclaw || rawSource || (selection && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
@@ -4271,33 +4279,41 @@ async function skillFile(root, folder, name, target, allowArchive = false) {
   return { file: join(installed, "SKILL.md"), archive };
 }
 
-// A frozen sync can reuse a locally edited SKILL.md without comparing its bytes.
-async function checkSyncedWorker(pin) {
+// A frozen sync can reuse a locally edited SKILL.md. Direct Git copies have
+// no package declaration, but still need the reviewed commit and content hash.
+async function checkLockedWorker(pin, root, name, client) {
   async function manifest(path) {
-    const stat = await lstat(path);
-    assert(stat.isFile() && stat.size < 4 * 1024 * 1024, "Expected a regular " + path + " under 4 MiB");
-    const text = await readFile(path, "utf8");
+    const file = join(root, path);
+    const stat = await lstat(file).catch(() => null);
+    assert(stat?.isFile() && stat.size < 4 * 1024 * 1024, "Expected a regular " + path + " under 4 MiB");
+    const text = await readFile(file, "utf8");
     try { return JSON.parse(text); } catch { assert.fail("Invalid JSON in " + path); }
   }
   const source = "primitivesystemsdev/examples";
-  const declared = (await manifest("package.json"))?.skills;
-  assert(Array.isArray(declared) && declared.some(s => s?.source === source && s.ref === pin.ref &&
-    Array.isArray(s.skills) && s.skills.length === 1 && s.skills[0] === implementation),
-  "Expected the pinned worker declaration in package.json");
+  if (synced) {
+    const declared = (await manifest("package.json"))?.skills;
+    assert(Array.isArray(declared) && declared.some(s => s?.source === source && s.ref === pin.ref &&
+      Array.isArray(s.skills) && s.skills.length === 1 && s.skills[0] === name),
+    "Expected the pinned worker declaration in package.json");
+  }
   const lock = await manifest("skills-lock.json");
-  const row = lock?.skills?.[implementation];
-  assert(lock?.version === 2 && row?.via === "." && row.sourceType === "github" && row.source === source &&
-    row.ref === pin.ref && row.commit === pin.ref && row.skillPath === "skills/" + implementation + "/SKILL.md",
+  const row = lock?.skills?.[name];
+  const direct = row?.installMode === "copy" && !Object.hasOwn(row, "via");
+  assert(lock?.version === 2 && (synced ? row?.via === "." : direct) &&
+    row.sourceType === "github" && row.source === source && row.ref === pin.ref &&
+    row.commit === pin.ref && row.skillPath === "skills/" + name + "/SKILL.md",
   "Expected the pinned worker source in skills-lock.json");
 
-  const { file } = await skillFile(".", ".agents", implementation, "skills sync");
+  const { file } = await skillFile(root, clients.get(client), name, synced ? "skills sync" : client);
   assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
   const bytes = await readFile(file);
-  assert(hash("sha256", bytes) === pin.source, "The synced worker guide differs from the reviewed file");
-  // skills 1.12.2 hashes each path, byte length and body. This guide is a single LF file.
+  assert(hash("sha256", bytes) === pin.source, synced
+    ? "The synced worker guide differs from the reviewed file" : "Python guide differs from the reviewed file");
+  // skills 1.12.2 hashes each path, byte length and body. Both guides are single LF files.
   const entry = Buffer.concat([Buffer.from("SKILL.md\0" + bytes.length + "\0"), bytes]);
   assert(hash("sha256", entry) === row.computedHash, "Worker content differs from skills-lock.json");
-  console.log("Verified the synced worker guide at", file);
+  if (synced) console.log("Verified the synced worker guide at", file);
+  else console.log(client, name, "matches skills-lock.json and commit", pin.ref);
 }
 
 async function readSkillReport(label, usage) {

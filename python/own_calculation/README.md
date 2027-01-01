@@ -11,6 +11,9 @@ The wheel instructions below are for a checkout.
 An existing trial folder without a matching receipt means the outcome is
 unknown. Keep it and stop. Don't repeat the run.
 
+Adding a ranking endpoint? [Check the FastAPI handler](#check-the-fastapi-handler)
+with simulated sign-in and a disposable queue.
+
 ## Start with the source ZIP
 
 [Download `python-calculation-trial.zip`](https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip). It contains the unmodified trial helper,
@@ -112,3 +115,59 @@ top-level imports. Keep dependencies fixed, leave out relative imports
 and app startup code, and avoid writes, network calls and subprocesses.
 The trial stores a local copy of the module and the result. Keep the folder
 private.
+
+## Check the FastAPI handler
+
+**Lost a reply from your app?** GET the original report URL as the same
+owner. Match the revision and input digest against the original approval.
+If either differs or the report is missing, stop and check the original
+account, ID and queue. Never POST to find a result.
+
+For a fresh offline check, start beside the
+[0.0.15 `report_jobs` folder](../first_worker/README.md#check-your-own-calculation-from-a-wheel)
+after its eight tests pass. Set `src` to the absolute path of the
+`python` directory in your reviewed checkout. You need its
+[request model](rank_request.py) and [route check](check_rank_request.py)
+in addition to the ZIP or wheel.
+
+Keep the template and any saved trial intact. Run this in Bash or Zsh
+with the Python environment that passed the setup tests. For the uv
+environment above, replace `python3` with `./.trial/env/bin/python`.
+
+```sh
+: "${src:?set src to the checkout python directory}" &&
+  mkdir -m 700 rank-route &&
+  mkdir -m 700 rank-route/report_jobs &&
+  cp report_jobs/__init__.py report_jobs/jobs.py report_jobs/routes.py \
+    report_jobs/LICENSE rank-route/report_jobs/ &&
+  cp "$src/rank_report/score.py" rank-route/report_jobs/calculation.py &&
+  cp "$src/own_calculation/rank_request.py" \
+    "$src/own_calculation/check_rank_request.py" rank-route/ &&
+  python3 -EsB rank-route/check_rank_request.py
+```
+
+Expect `change 0.5` for `{"ranks":[[2,1],[2,1]]}`. The check uses
+in-process HTTP and temporary SQLite. It rejects malformed ranks before
+saving anything and verifies that two owners can use the same ID without
+seeing each other’s results. An authorized retry returns the same pending
+receipt (202) or saved result (200). Changing approved inputs under
+the same owner and ID returns 409.
+
+To use this with [your app’s sign-in and approval checks](../first_worker/app_jobs/README.md#connect-your-existing-app),
+mount the router once with your authenticated owner dependency. Use a
+fresh queue and keep the app and separate worker on the same local disk.
+
+```python
+from rank_request import RankRequest
+from report_jobs.routes import reports
+
+app.include_router(reports(database, current_owner, approved, batch_model=RankRequest))
+```
+
+Set `database` to the same absolute SQLite path in both processes.
+For `POST /reports/ranks`, approve the owner, ID, calculation revision
+and validated body together. Send 1–100 pairs of integer ranks
+`[l2, cosine]` from 0 to 3, with 0 for a miss. Use `GET /reports/ranks`
+to check the result. For your own function, match the fields and bounds
+to what `calculate(batch)` accepts and check a known answer
+before [running the worker](../first_worker/app_jobs/README.md#finish-just-this-owners-report).

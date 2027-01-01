@@ -570,6 +570,20 @@ For a retained 1.61.0 install, use `"first-typescript-worker@3e40e585a299be2a676
 
 Look for `codex first-typescript-worker matches` for Codex. Stop on a mismatch. In a new session, ask “Can this report finish within the request deadline? Show me the synthetic timing test. Ask before downloads, writes or execution.” The timed trial discards its queue. Saving a job that survives a restart takes separate approval.
 
+### Check the Git-pinned TypeScript guide
+
+If you might have saved `report-1`, [check that request first](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure). Skip setup and never resend to check.
+
+For the [README’s Git install](../README.md#pin-one-guide-to-a-git-commit-instead), check that `ref` and `commit` in `skills-lock.json` both match `3e40e585a299be2a6765c1b163f53e5ea1a826da`. A newer checkout can have a different digest. From the project root, use `.agents` for Codex or replace it with `.claude` for Claude Code.
+
+```sh
+shasum -a 256 .agents/skills/first-typescript-worker/SKILL.md
+```
+
+Expect `044c6f9618c79ad1afd8b4280a1f040f6aacd684aab8790beb01c9728e149482`. Stop on a mismatch. This checks one file. For a full directory check, run `node examples/verify-skills.mjs --offline --typescript-source ../my-app codex` from an examples checkout at that commit. Substitute your project path and use `claude-code` for Claude Code.
+
+For a new job, open a fresh project chat and ask “Use `first-typescript-worker` to walk me through `buildReport` with `[50,75,125]`. What result should I expect? Show me how to time it. Ask before downloading, running code or saving a job.” The sample should return `{"count":3,"total":250}`.
+
 ## Try a first Django worker
 
 **Already requested March?** Skip installation. [Read the original queue](https://github.com/primitivesystemsdev/examples/blob/d9ded0a0ba77cc338b1241db6f305124e98f57e8/skills/first-django-worker/SKILL.md#finish-one-saved-request) with the same code and account. `READY` does not rule out a running worker. Use `--work-demo` only if your copy supports it, the request is `READY`, no worker is active and you have permission. Read again to confirm `march-close SUCCESSFUL`.

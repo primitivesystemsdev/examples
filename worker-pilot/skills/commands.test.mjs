@@ -38,6 +38,8 @@ const clientRows = [
   ["kimi", "Kimi Code CLI", ".agents", "universal"],
   ["pi", "Pi", ".agents", "universal"],
 ];
+const skillPrefix = (guide, client) => ["kimi", "pi"].includes(client) ? "/skill:" + guide + " "
+  : ["claude-code", "windsurf", "github-copilot", "cline"].includes(client) ? "/" + guide + " " : "";
 
 const build = () => execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { encoding: "utf8" });
 const page = build();
@@ -132,6 +134,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("postgres-setup").hidden, guide !== "first-postgres-worker");
   assert.equal(get("own-report").hidden, guide !== "first-node-csv-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
+  assert.equal(get("claude-check").hidden, client !== "claude-code");
   assert.equal(get("cline-check").hidden, client !== "cline");
   assert.equal(get("cline-command").textContent, client === "cline" ? "/" + guide : "");
   assert.equal(get("zed-check").hidden, client !== "zed");
@@ -145,6 +148,12 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("zip-checks").textContent,
     guide === approval ? `${folder}/skills/${approval}/references/acceptance.md` : "");
   for (const id of ["preview", "install", "list", "file"]) assert.equal(get(id).textContent, expected[id]);
+  const prompt = get("prompt").textContent;
+  const prefix = skillPrefix(guide, client);
+  if (prefix) {
+    assert(prompt.startsWith(prefix));
+    assert.match(prompt.slice(prefix.length), /^[^\s/“”][^“”]*$/);
+  } else assert.match(prompt, /^“[^\s/“”][^“”]*”$/);
   assert.equal(get("setup").hidden, false);
   assert.equal(get("alternatives").hidden, true);
 }
@@ -173,6 +182,73 @@ for (const row of guideRows) {
     });
   }
 }
+
+test("the picker copies the Claude Code command for the active guide and question", async () => {
+  const copied = [];
+  const ui = openPage("#first-fastapi-worker/opencode", { writeText: text => copied.push(text) });
+  const assertPrompt = async (shown, text) => {
+    assert.equal(ui.get("prompt").textContent, shown);
+    await ui.copyButton("prompt").onclick();
+    assert.equal(copied.at(-1), text);
+  };
+  const commands = new Map();
+  for (const [guide] of guideRows) {
+    ui.pickGuide(guide);
+    const single = guide === "first-pydantic-ai-worker";
+    for (let i = 0; i < (single ? 1 : 2); i++) {
+      await ui.copyButton("prompt").onclick();
+      const question = copied.at(-1);
+      assert.match(question, /^[^\s/“”][^“”]*$/);
+      const command = `/${guide} ${question}`;
+      if (i === 0) commands.set(guide, command);
+      await assertPrompt(`“${question}”`, question);
+      // Cline and Kimi have their own prefixes to clear.
+      for (const from of ["opencode", "cline", "kimi"]) {
+        ui.pickClient(from);
+        ui.pickClient("claude-code");
+        assert.equal(ui.location.hash, `#${guide}/claude-code`);
+        await assertPrompt(command, command);
+      }
+      ui.pickClient("opencode");
+      await assertPrompt(`“${question}”`, question);
+      if (single) continue;
+      // Switch questions inside Claude Code, then leave with the new one.
+      ui.pickClient("claude-code");
+      ui.get("other-question").onclick();
+      assert(ui.get("prompt").textContent.startsWith(`/${guide} `));
+      assert(!ui.get("prompt").textContent.includes(question));
+      ui.pickClient("opencode");
+    }
+  }
+  ui.pickClient("claude-code");
+  for (const change of [ui.pickGuide, guide => ui.pickLink(`#${guide}/claude-code`)]) {
+    for (const [guide, command] of commands) {
+      change(guide);
+      await assertPrompt(command, command);
+    }
+  }
+});
+
+test("Claude Code keeps the exact lost-receipt and FastAPI alternate questions", async () => {
+  for (const [guide, question] of [
+    [approval, "I clicked Approve in AI SDK Chat and lost the reply. How can I check the original request as its owner? Ask first and keep the checks read-only. Match the saved message ID and input. For a paid job, check the attempt and run ID too. Report any unknown outcome. Don’t run setup, resubmit or start a worker."],
+    ["first-fastapi-worker", "I need a PDF showing the fewest invoices that add up to a payment, or that there is no match. How can our FastAPI app save the payment before returning 202, let a worker make the PDF and serve the same file after a restart? Check our current setup and show me a plan before changing anything."],
+  ]) {
+    let copied;
+    const ui = openPage(`#${guide}/opencode`, { writeText: text => { copied = text; } });
+    ui.get("other-question").onclick();
+    for (const [client, shown, text] of [
+      ["opencode", `“${question}”`, question],
+      ["claude-code", `/${guide} ${question}`, `/${guide} ${question}`],
+      ["opencode", `“${question}”`, question],
+    ]) {
+      ui.pickClient(client);
+      assert.equal(ui.get("prompt").textContent, shown);
+      await ui.copyButton("prompt").onclick();
+      assert.equal(copied, text);
+    }
+  }
+});
 
 test("Kimi invokes the selected project skill and clears its prefix on a client switch", async () => {
   let copied;
@@ -825,7 +901,7 @@ test("shows the Pydantic AI question and plain source link, then restores Django
 
 test("opens the TypeScript function guide from a link and clears its lost-save question on a guide switch", () => {
   const guide = "first-typescript-worker";
-  const hash = `#${guide}/claude-code`;
+  const hash = `#${guide}/opencode`;
   const { get, checked, location, pickGuide, pickLink } = openPage(hash);
   const read = () => [...["prompt", "example", "other-question"].map(id => get(id).textContent), get("example").href];
   const link = `https://github.com/${examplesRepo}/blob/${pin}/skills/${guide}/SKILL.md`;
@@ -836,8 +912,8 @@ test("opens the TypeScript function guide from a link and clears its lost-save q
   assert.equal(slow[3], link);
 
   const node = "first-node-csv-worker";
-  const fresh = openPage(`#${node}/claude-code`);
-  for (const change of [pickGuide, id => pickLink(`#${id}/claude-code`)]) {
+  const fresh = openPage(`#${node}/opencode`);
+  for (const change of [pickGuide, id => pickLink(`#${id}/opencode`)]) {
     get("other-question").onclick();
     assert.equal(get("prompt").textContent, "“I may have saved report-1 and lost the reply. How can I check the exact project I used without saving again? Keep the check read-only and compare the input with worker-sample.json. If you can’t tell whether it saved, stop there. Don’t run setup, resubmit or start a worker.”");
     assert.equal(get("other-question").textContent, "Ask about a slow function");
@@ -892,8 +968,7 @@ test("keeps the selected AI SDK question and checklist across clients, then rese
       assert.equal(get("example").href, approvalBase + "SKILL.md#" + (recovery ? "connect-an-existing-app" : "run-one-local-forecast"));
       assert.equal(get("zip-checks").textContent, folder + "/skills/" + approval + "/references/acceptance.md");
       await copyButton("prompt").onclick();
-      const prefix = ["kimi", "pi"].includes(client) ? "/skill:" + approval + " "
-        : ["windsurf", "github-copilot", "cline"].includes(client) ? "/" + approval + " " : "";
+      const prefix = skillPrefix(approval, client);
       assert.equal(get("prompt").textContent, prefix ? copied : "“" + copied + "”");
       if (prefix) assert(copied.startsWith(prefix));
       else assert(!copied.startsWith("/"));
@@ -1203,7 +1278,7 @@ test("offers the installed guides in a closed disclosure without scripts", () =>
 test("the project URL installs one guide and clears stale commands on other choices", async () => {
   const [, attributes, body] = page.match(/<details id="catalog"([^>]*)>([\s\S]*?)<\/details>/);
   assert.equal(attributes.trim(), 'class="packaged path" hidden');
-  assert.match(body, /Project.*find-skills.*<strong>No<\/strong>/);
+  assert.match(body, /--project.*globally.*find-skills.*<strong>No<\/strong>/);
   assert.doesNotMatch(body, /--yes|--global/);
   const copied = [];
   const ui = openPage("#first-node-csv-worker/codex", { writeText: async value => copied.push(value) });
@@ -1214,9 +1289,9 @@ test("the project URL installs one guide and clears stale commands on other choi
       ui.pickClient(agent);
       const supported = repo === examplesRepo && (agent === "codex" || agent === "claude-code");
       assert.equal(ui.get("catalog").hidden, !supported);
-      assert.equal(ui.get("browse").textContent, supported ? base + " --list" : "");
+      assert.equal(ui.get("browse").textContent, supported ? base + " --list --no-telemetry" : "");
       assert.equal(ui.get("catalog-file").textContent, supported ? `${dir}/skills/${guide}/SKILL.md` : "");
-      const install = `${base} --skill ${guide} --agent ${agent} --copy`;
+      const install = `${base} --project --skill ${guide} --agent ${agent} --copy --no-telemetry`;
       assert.equal(ui.get("add").textContent, supported ? install : "");
       if (supported) {
         await ui.copyButton("add").onclick();

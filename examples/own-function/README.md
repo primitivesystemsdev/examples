@@ -47,6 +47,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 | Keep a calculation beside a Next.js route | [Run a report in `(dashboard)/reports/[id]`](#keep-a-report-in-a-nextjs-route-folder) with a local worker. |
 | Move your own calculation off a serverless route | [Build a job from a completed request](../bring-a-job/README.md) and check it locally before uploading code. |
 | Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |
+| Add a first worker to SolidStart | [Save an approved report and check it after a restart](solidstart/README.md) on one persistent Node host. |
 | Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
 | See when a result is saved on your Mac | [Watch one ID in xbar](xbar/README.md) and verify it in the terminal. |
 | Check what got saved when the editor closed | [VS Code tasks or Neovim with Overseer](editor/README.md) compare the file on disk with one saved ID before running it. |

@@ -1,6 +1,6 @@
 {
   "name": "worker-planner",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Plan a first background worker for TypeScript reports, Next.js, Lambda or Python. Check queue delays. Starts no jobs.",
   "author": {
     "name": "Primitive Systems",
@@ -12,5 +12,5 @@
   "network": {
     "hosts": ["github.com", "release-assets.githubusercontent.com"]
   },
-  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.0/primitive-worker-planner-1.11.0.mcpb"
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.1/primitive-worker-planner-1.11.1.mcpb"
 }

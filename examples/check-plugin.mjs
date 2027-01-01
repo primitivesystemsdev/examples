@@ -91,13 +91,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.11.0");
+assert.equal(registry.version, "1.11.1");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.89.0",
+  version: "0.90.0",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -106,7 +106,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef",
+  fileSha256: "22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -115,8 +115,8 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.11.0";
-const pluginSha = "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef";
+const plannerVersion = "1.11.1";
+const pluginSha = "22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -229,7 +229,8 @@ for (const [version, archive, helper] of [
   ["1.9.0", "3e460590f8822ef783700996c46ee88d8f60cee8265429386fe51a27e56417eb", "54d8ad025f5f2bf6c38de45b3ab015bee24f436167df39b70cc40369c3c41483"],
   ["1.10.0", "9c94f95904a8a81a3e8933a8b8b50dc2f0df949a61c98b26fc804e3c25da728d", "5e8522287480fa353ec50203b1e591635073383e6d92672f2b14f62dff096123"],
   ["1.10.1", "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5", "4739b5b51dc0f1d817db6a1677cec3afc3f7ae63c5543f97c06ac5e2e51eeca5"],
-  [registry.version, registry.packages[1].fileSha256, "a27adfa77c508be957d1402b8e4c7642da253aa7f1cbc70465b1a09de02de0df"],
+  ["1.11.0", "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef", "a27adfa77c508be957d1402b8e4c7642da253aa7f1cbc70465b1a09de02de0df"],
+  [registry.version, registry.packages[1].fileSha256, "4a40835526bde971ae3269399493a5d5312417f9ff08c4f39092d896139e99fe"],
 ]) {
   const title = `## Connect Worker Planner ${version}`;
   const parts = plannerSetup.split(`\n${title}\n`);
@@ -259,6 +260,12 @@ assert.deepEqual(JSON.parse(calculationPrompts[0]), {
   jobSize: "small", data: "non_sensitive", exampleFor: "python_function",
 });
 const manualAnchor = "#connect-worker-planner-" + registry.version.replaceAll(".", "");
+// A catalog version alone cannot identify the server a client will run.
+const plannerCommit = plannerGuide.match(/\[server source\]\(https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/([a-f0-9]{40})\/examples\/worker-planner\/server\.mjs\)/);
+assert.ok(plannerCommit);
+const plannerFiles = "https://github.com/primitivesystemsdev/examples/blob/" + plannerCommit[1] + "/";
+const currentSetup = plannerSetup.split("\n## Connect Worker Planner " + registry.version + "\n")[1].split("\n## ")[0];
+assert.ok(currentSetup.includes(plannerFiles + "examples/worker-planner/server.mjs"));
 const pythonSetup = plannerSetup.split("\n## Try a Python worker from source\n")[1].split("\n## ")[0];
 assert.ok(pythonSetup.includes(`[Worker Planner ${registry.version} bundle](${manualAnchor})`));
 assert.ok(pythonSetup.includes(`[First Worker ${registry.packages[0].version} over npm](../../docs/mcp-clients.md#plan-a-python-worker-with-npm)`));
@@ -591,6 +598,7 @@ for (const path of ["README.md", "docs/field-guide.md", "docs/plugins.md", "docs
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
 // These are examples in Markdown only. Never edit or read an actual client profile.
 const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
+assert.ok(clients.includes(plannerFiles + "examples/worker-planner/placement-example.mjs"));
 const [pythonPlanner, deepChat, plannerInput, ...configs] = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
 assert.deepEqual(pythonPlanner, {
   command: "npx",

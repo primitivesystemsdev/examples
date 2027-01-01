@@ -14,7 +14,7 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/f5c470743d4fa57eca057924566cf0afdbcbb467/examples/worker-planner/server.mjs). The [1.11.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.0/primitive-worker-planner-1.11.0.mcpb) has SHA-256 `f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-1110) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/examples/worker-planner/server.mjs). The [1.11.1 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.1/primitive-worker-planner-1.11.1.mcpb) has SHA-256 `22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-1111) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
@@ -32,13 +32,13 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** An upgrade is optional. In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.11.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.11.1` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-After a new install, check `claude plugin list --json` for **installed** version `1.11.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+After a new install, check `claude plugin list --json` for **installed** version `1.11.1`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
 
@@ -55,7 +55,7 @@ Call choose_worker_placement once with the facts below. Show path and example.ex
 
 Expect `compare_hosted`. If the app and worker can both write to one private directory on the same machine’s persistent disk, change only `sharedPrivateDisk` to `true`. Expect `local_worker`.
 
-In Worker Planner 1.11.0, `example.checkInput` uses `--check-input` for a local worker and `--check-stage-input` for a hosted comparison. Both checks run locally. A millisecond timestamp can pass the first check and exceed the hosted range. Versions 1.10.0 and 1.10.1 show the hosted check for both paths. Use `--check-input` for local jobs.
+In Worker Planner 1.11.0 or 1.11.1, `example.checkInput` uses `--check-input` for a local worker and `--check-stage-input` for a hosted comparison. Both checks run locally. A millisecond timestamp can pass the first check and exceed the hosted range. Versions 1.10.0 and 1.10.1 show the hosted check for both paths. Use `--check-input` for local jobs.
 
 Ask before downloading or running the CLI. Write down what a synthetic input should produce. Check the input and inspect the function path. Neither check loads your code. Review the entry and imports, then get separate approval to run the code. Use a writable development checkout for the trial. It creates a temporary queue in the app package and leaves no receipt to recover.
 
@@ -91,16 +91,16 @@ Next, review the [no-shared-disk example](https://github.com/primitivesystemsdev
 
 ## Check an existing Python function
 
-**Already started a trial or lost the reply?** With permission, [check the receipt](https://github.com/primitivesystemsdev/examples/blob/f5c470743d4fa57eca057924566cf0afdbcbb467/python/own_calculation/README.md#check-the-receipt) in the original folder. This never imports the calculation. If you cannot confirm the result, keep the folder and stop. Never repeat the trial to check. For a report saved in your app, read its original URL as the original owner instead.
+**Already started a trial or lost the reply?** Skip setup. With permission, [check the extracted ZIP trial](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or [check the checkout trial](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/README.md#check-the-receipt) in the original folder. This never imports the calculation. If you cannot confirm the result, keep the folder and stop. Never repeat the trial to check. For a report saved in your app, read its original URL as the original owner instead.
 
-For a new synchronous `calculate(batch)`, check that `choose_worker_placement` lists `python_function` under `inputSchema.properties.exampleFor.enum`. If it’s missing, [read the local trial guide](https://github.com/primitivesystemsdev/examples/blob/f5c470743d4fa57eca057924566cf0afdbcbb467/python/own_calculation/README.md) without changing your connection. Otherwise try these synthetic facts. Keep paths, files and data out of chat.
+For a new synchronous `calculate(batch)`, check that `choose_worker_placement` lists `python_function` under `inputSchema.properties.exampleFor.enum`. If it’s missing, [read the ZIP guide](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/README.md#start-with-the-source-zip) without changing your connection. Otherwise try these synthetic facts. Keep paths, files and data out of chat.
 
 ```text
-Call only choose_worker_placement once. Show path, example.existingJob and example.confirm. Stop before reading files, downloading or running anything.
+Call only choose_worker_placement once. Show path, example.existingJob, example.confirm and example.review. Stop before reading files, downloading or running anything.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"python_function"}
 ```
 
-Expect `local_worker`. The planner prints a checklist. For a fresh trial, ask before reading files or installing packages. Review the module and imports and get separate approval to run them. [Try one synthetic input with a known answer](https://github.com/primitivesystemsdev/examples/blob/f5c470743d4fa57eca057924566cf0afdbcbb467/python/own_calculation/README.md#try-your-own-file) before wiring the function into FastAPI. Keep the trial folder private.
+Expect `local_worker`. In Worker Planner 1.11.1, look for `python-calculation-trial.zip` in `example.review`. Version 1.11.0 offers a wheel. For a new trial, ask before downloading, reading files, installing packages or running tests. [Verify and extract one ZIP](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/README.md#start-with-the-source-zip) in a private folder. Review the source and stop unless all eight tests pass. Get separate approval to [try your function with a known answer](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/ZIP.md#your-own-function) after reviewing its imports. Keep the trial folder private.
 
 ## Plan a first Python worker
 

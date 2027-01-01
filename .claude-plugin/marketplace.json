@@ -37,7 +37,7 @@
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
       "description": "Plan a first background worker for TypeScript reports, Next.js, Lambda or Python. Check queue delays. Starts no jobs.",
-      "version": "1.11.0"
+      "version": "1.11.1"
     }
   ],
   "metadata": {

@@ -49,6 +49,13 @@
       "files": [
         "SKILL.md"
       ]
+    },
+    {
+      "name": "first-python-worker",
+      "version": "01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b",
+      "files": [
+        "SKILL.md"
+      ]
     }
   ]
 }

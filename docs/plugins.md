@@ -12,6 +12,8 @@
 
 **OpenCode V2** · Replace `codex` on the last line with `opencode` to [check for another project guide with the same ID](#check-a-copied-guide-in-opencode-v2). If you already copied the guide, skip straight to that check.
 
+For an [existing Python calculation](../skills/first-python-worker/SKILL.md), set `skill=first-python-worker` and `check=--python-source`. If you already ran a trial, [check its receipt](../python/own_calculation/README.md#check-the-receipt) in the original folder before doing any setup.
+
 For a [pure TypeScript function](#time-a-typescript-function-before-choosing-a-queue), set `skill=first-typescript-worker` and `check=--typescript-source`. For a [PostgreSQL report](../skills/first-postgres-worker/SKILL.md), change the two settings below to `skill=first-postgres-worker` and `check=--postgres-source`. Expect `codex first-postgres-worker matches`.
 
 ```sh
@@ -1707,7 +1709,7 @@ The local Node trial uses first-worker 0.59.0. Expect `{"count":3,"total":250}` 
 
 ### Use the worker guides
 
-Use `first-worker` for a [pure TypeScript function](../skills/first-typescript-worker/SKILL.md), a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Use `first-worker` for a [Python calculation](../skills/first-python-worker/SKILL.md), a [pure TypeScript function](../skills/first-typescript-worker/SKILL.md), a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 [Add or refresh the catalog](#use-the-primitive-tools-catalog) first. Already installed this plugin locally? Replace `install` with `update` below.
 
@@ -1716,11 +1718,12 @@ claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect seven skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
+Expect eight skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
+/first-worker:first-python-worker My terminal closed during a scoring trial. I have the original module, case and trial folder. Show me how to check the answer without importing my code.
 /first-worker:first-typescript-worker Does my slow TypeScript function need a queue? Show me how to time it on synthetic input. Ask before downloads, writes or execution.
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
 /first-worker:first-postgres-worker Our Next.js app lost the reply to POST /reports. How do I confirm the original request without saving it again? Show the steps before touching the database.

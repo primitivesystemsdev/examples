@@ -40,6 +40,8 @@ const postgres = "first-postgres-worker";
 const postgresSource = "84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890";
 const typescript = "first-typescript-worker";
 const typescriptSource = "0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f";
+const python = "first-python-worker";
+const pythonSource = "01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -3780,8 +3782,9 @@ const rawDjango = mode === "--django-source";
 const rawPydantic = mode === "--pydantic-source";
 const rawPostgres = mode === "--postgres-source";
 const rawTypescript = mode === "--typescript-source";
+const rawPython = mode === "--python-source";
 const rawApproval = mode === "--approval-source";
-const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawTypescript || rawApproval;
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawTypescript || rawPython || rawApproval;
 const github = mode === "--gh-installed";
 const singleChecklist = mode === "--installed-checklist";
 const selection = github || singleChecklist ? targets.shift() : undefined;
@@ -3820,7 +3823,7 @@ if (openclaw) {
   "Use --offline with --installed PATH, --installed-checklist PATH NAME, " +
     "--worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
     "--pydantic-source PATH, --postgres-source PATH, --typescript-source PATH, " +
-    "--approval-source PATH or --gh-installed PATH SKILL[@REV] " +
+    "--python-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -3838,7 +3841,7 @@ async function read(path) {
 // for commands that omit a revision, even when a newer release is available.
 const selectedGuide = selection?.split("@")[0];
 if (github) {
-  assert([implementation, forecast, django, pydantic, postgres, typescript, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+  assert([implementation, forecast, django, pydantic, postgres, typescript, python, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
     "No verifier for this GitHub install");
 }
 for (const [name, raw, sourceHash] of [
@@ -3848,6 +3851,7 @@ for (const [name, raw, sourceHash] of [
   [pydantic, rawPydantic, pydanticSource],
   [postgres, rawPostgres, postgresSource],
   [typescript, rawTypescript, typescriptSource],
+  [python, rawPython, pythonSource],
   [approval, rawApproval, approvalSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;

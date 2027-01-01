@@ -319,6 +319,46 @@ Starting each year with 100 units, the warehouse ran short in 379 of 1,000 years
 
 **Could a larger forecast outlast an API Gateway request?** The handler is separate from the five registry files. From an examples checkout, [try the Lambda handler without AWS](../examples/lambda-forecast/README.md#try-it-without-aws). After a lost 202, the owner recovers the same 379 stockouts with GET. If Lambda never received the run ID, stop at `409 unknown` and reconcile the original run before doing anything else.
 
+### Save the same forecast and read it later
+
+Already requested `reserve-100`? Skip to `confirm` below. For a new trial, use the job above or the 1.11.3 alias version. First Worker's `--init --forecast` runs a different simulation. The `--from` option needs a function.
+
+On private, persistent local disk, check that `stock-run.mjs`, `stock-input.json` and `first-job-stock/` are unused. Save this as `stock-run.mjs` at the project root.
+
+```js
+import job from "./jobs/stock-year.ts";
+export function calculate(input) {
+  return job.run(job.input.parse(input), { signal: AbortSignal.timeout(5000) });
+}
+```
+
+Review the adapter and its imports before running them. npm may download First Worker.
+
+```sh
+(set -C; umask 077; printf '%s\n' '{"seed":41,"reserve":100,"years":1000}' > stock-input.json) &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --init --from './stock-run.mjs#calculate' --name stock &&
+node first-job-stock/worker.mjs check-module &&
+node first-job-stock/worker.mjs request reserve-100 < stock-input.json
+```
+
+Reopen the project in a new terminal. Confirm the original input after a lost request or worker reply. Keep the queue, input, adapter, job and SDK unchanged. The worker pins only the adapter’s contents.
+
+```sh
+node first-job-stock/worker.mjs confirm reserve-100 < stock-input.json
+```
+
+Stop on errors or `conflict`, even if the command exited successfully. Run this only if the status is `pending` and no worker is running.
+
+```sh
+node first-job-stock/worker.mjs work-checked reserve-100 < stock-input.json
+```
+
+Once the status is `succeeded`, read the saved answer. Expect `"stockouts":379`.
+
+```sh
+node first-job-stock/worker.mjs result-checked reserve-100 < stock-input.json
+```
+
 <a id="let-this-project-search-both-examples"></a>
 
 ## Save a project alias

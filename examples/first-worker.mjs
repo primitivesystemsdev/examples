@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer STAGE ORIGINAL_INPUT [--rehearse] | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -81,6 +81,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           In a new worker, work-checked ID YYYY-MM checks the saved month.
           Already requested a CSV? Skip setup. In the original trusted
           first-export directory, run node worker.mjs status ID with your ID.
+  --check-csv ID YYYY-MM
+          In the original first-export directory, check one saved request without
+          running worker code. Stop writers first. A partial restore can make an
+          older worker show pending for an incomplete CSV. Keep the database and
+          companions together. Do not retry on an error or an uncertain backup.
   --init --postgres
           Create postgres-worker for an app with PostgreSQL and no shared disk.
           Includes a TypeScript report, HTTP routes and an optional worker
@@ -201,6 +206,15 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           with your permissions. Use only trusted offline code with no side effects.
           Compare the result with the saved answer for the same input bytes.
           If hostedTrialIssue appears, the local match stands. Stop before building or uploading.
+  --check-answer STAGE ORIGINAL_INPUT [--rehearse]
+          After matchesSavedResult, check whether the saved answer fits the hosted trial.
+          Pipe it from the original worker. Use the original input file for both commands.
+          node first-job/worker.mjs result-checked ID < sample.json |
+            primitive-first-worker --check-answer review sample.json
+          Offline. Never runs the staged code or submits anything. The timeout comes
+          from the stage, so --timeout-seconds is refused.
+          On macOS or Linux, add --rehearse last to simulate a saved receipt and a
+          lost HTTP reply with temporary files. Unset JOBS_API_KEY first.
   --check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON [--timeout-seconds N] [--max-credit-micro-usd LIMIT [--development-project ID]]
           Check saved offline validate and deploy --dry-run output against
           the staged files. Never runs the staged code or deploys anything.
@@ -1178,6 +1192,7 @@ const trials = new Map([
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],
+  ["--check-answer", { file: "check-answer.mjs", count: 2 }],
   ["--check-preview", { file: "check-preview.mjs", count: 3 }],
   ["--trial-settings", { file: "check-preview.mjs", count: 3, keepCommand: true }],
 ]);
@@ -1215,7 +1230,8 @@ const saveCsv = args.length === 3 && (local || args[0] === "--run-free-sample") 
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const planNext = args.includes("--plan-next-report");
 const planJson = !separate && args.length === 2 && args[0] === "--plan-next-report" && args[1] === "--json";
-const simple = planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
+const checkCsv = args[0] === "--check-csv";
+const simple = checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count, stdinOnly }) {
@@ -1225,6 +1241,7 @@ function trialArguments({ count, stdinOnly }) {
   if (command === "--check-entry" && !values.length) return true;
   if (values.length < count || values.slice(0, count).some(value => !value || value.startsWith("-"))) return false;
   const extra = values.slice(count);
+  if (command === "--check-answer") return !extra.length || (extra.length === 1 && extra[0] === "--rehearse");
   if (command === "--trial-settings") {
     return extra[0] === "--max-credit-micro-usd" &&
       (extra.length === 2 || (extra.length === 3 && extra[2] === "--terminal"));
@@ -1261,8 +1278,15 @@ if (args.includes("--schema") && (!placing || separate || args.length !== 2)) {
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
-} else if ((saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
+} else if ((checkCsv || saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
+  process.exitCode = 1;
+} else if (checkCsv) {
+  const { runCheckCsv } = await import("./first-export/check-csv.mjs");
+  process.exitCode = runCheckCsv(args.slice(1));
+} else if (args[0] === "--check-answer" && args[3] === "--rehearse" && Object.hasOwn(process.env, "JOBS_API_KEY")) {
+  // The child never receives credentials. Check before spawning it.
+  console.error("Unset JOBS_API_KEY for the offline rehearsal.");
   process.exitCode = 1;
 } else if (planNext) {
   const changedDirectory = Boolean(npmChangedDirectory());
@@ -1306,7 +1330,10 @@ If you installed the npm package, reinstall it.`);
 } else if (trial) {
   const file = fileURLToPath(new URL("./bring-a-job/" + trial.file, import.meta.url));
   const values = trial.keepCommand ? args : args.slice(1);
-  const child = spawnSync(process.execPath, [...(trial.flags ?? []), file, ...values], { stdio: "inherit", env: {} });
+  // The offline rehearsal needs a private scratch directory for its temporary receipts.
+  const env = args[0] === "--check-answer" && args[3] === "--rehearse"
+    ? { [process.platform === "win32" ? "TEMP" : "TMPDIR"]: tmpdir() } : {};
+  const child = spawnSync(process.execPath, [...(trial.flags ?? []), file, ...values], { stdio: "inherit", env });
   if (child.status === null) console.error("Could not complete the local job command.");
   process.exitCode = child.status ?? 1;
 } else if (placing || sizing) {

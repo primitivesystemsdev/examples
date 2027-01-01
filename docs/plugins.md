@@ -10,6 +10,8 @@
 
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
 
+**OpenCode V2** · Replace `codex` on the last line with `opencode` to [check for another project guide with the same ID](#check-a-copied-guide-in-opencode-v2). If you already copied the guide, skip straight to that check.
+
 For a [pure TypeScript function](#time-a-typescript-function-before-choosing-a-queue), set `skill=first-typescript-worker` and `check=--typescript-source`. For a [PostgreSQL report](../skills/first-postgres-worker/SKILL.md), change the two settings below to `skill=first-postgres-worker` and `check=--postgres-source`. Expect `codex first-postgres-worker matches`.
 
 ```sh
@@ -479,11 +481,33 @@ Expect `codex first-django-worker matches`. Check `skills-lock.json` separately.
 
 The source checks compare your copy byte for byte with the guide in the checkout. They also stop if the checkout's own guide has changed from the reviewed version. Compare an older source copy with the checkout it came from.
 
-Use the directory to choose the last argument. For a project copy made by `skills@1.12.2`, use `codex` for `.agents/skills/` even if you chose Cursor, GitHub Copilot, OpenCode or [Windsurf](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/src/agents/definitions.ts#L810-L815). Use `claude-code` for `.claude/skills/`. The check reads files without starting an agent.
+For a source copy in `.agents/skills/`, use [`opencode` for OpenCode V2](#check-a-copied-guide-in-opencode-v2). Use `codex` for the shared directory if you chose Codex, Cursor, GitHub Copilot or [Windsurf](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/src/agents/definitions.ts#L810-L815) with `skills@1.12.2`. Use `claude-code` for `.claude/skills/`. The check reads files without starting an agent.
 
 For the seven **1.62.0** guides from this repository, run `gh --version` and use `--gh-installed` below. GitHub CLI 2.108.0 adds the repository ID to the file. The check recognizes the full files from 2.94.0 and 2.108.0 and prints each matching digest. Use the exact commit for a pinned install or the release tag for an automatic install. Keep the file intact if the check fails. The source check is for copies without GitHub metadata.
 
 Use the [verifier from this checkout](../examples/verify-skills.mjs) for the commands below. The verifier at the guide’s own commit predates the 1.62.0 installation records. Keep the guide pinned when you check it.
+
+### Check a copied guide in OpenCode V2
+
+Each check covers one guide ID. For the default Node copy above, run this from the checkout root with your trusted project path in place of `../my-app`. Expect `opencode first-node-csv-worker matches`.
+
+```sh
+node examples/verify-skills.mjs --offline --worker-source ../my-app opencode
+```
+
+For a different plain copy under `.agents/skills/`, use [its source flag](#choose-the-check-for-your-copy). For example, check the [TypeScript guide](../skills/first-typescript-worker/SKILL.md) with this command.
+
+```sh
+node examples/verify-skills.mjs --offline --typescript-source ../my-app opencode
+```
+
+Expect `opencode first-typescript-worker matches`. A file such as `.opencode/skills/first-typescript-worker.md` can take precedence over the shared copy. On a conflict, stop and review both paths before starting a chat. The check covers the two project skill directories only. Check parent projects, user settings, explicit sources and permissions separately.
+
+For an older Git pin whose source check lacks `opencode`, verify its files with `codex` at the original revision and check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence) manually. A `codex` match covers the shared copy only.
+
+In a new session, confirm the TypeScript guide is selected before trying its sample export.
+
+> @first-typescript-worker Can `./src/report.mts#buildReport` finish inside the request? Show me the timing steps for `[50,75,125]` and how to confirm `report-1` after a lost reply. Ask before downloading, running code or saving anything.
 
 ### Check which worker guide Amp sees
 

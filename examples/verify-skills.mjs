@@ -3686,12 +3686,13 @@ const singleChecklist = mode === "--installed-checklist";
 const selection = github || singleChecklist ? targets.shift() : undefined;
 const copy = github ? githubCopies.get(selection) : undefined;
 if (rawWorker) clients.set("grok", ".grok");
+if (rawSource || github) clients.set("opencode", ".agents");
 if (github) {
   clients.set("kiro-cli", ".kiro");
   clients.set("junie", ".junie");
   clients.set("windsurf", ".windsurf");
   clients.set("devin", ".devin");
-  for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
+  for (const client of ["github-copilot", "cursor", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
 }
 if (openclaw) {
   // Keep the original ZIP check pinned even if a different guide wins discovery.

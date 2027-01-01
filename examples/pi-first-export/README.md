@@ -188,23 +188,32 @@ Don't resubmit. Stop the app and workers. Check that the original private
 link, a restore is uncertain or you find a SQLite journal, WAL or SHM file,
 stop and keep the files together.
 
-With this extension, copy the check Pi printed after the demo. If you lost
+**Removed the extension?** Pi's printed command needs the installed package.
+First Worker 0.91.1 also leaves a checker in each new `first-export/`.
+If you trust that unchanged copy, run this from the original folder.
+
+```sh
+node check-csv.mjs november 2026-11
+```
+
+**Still installed?** Use the check Pi printed after the demo. If you lost
 the message, **only with the original folder in place**, select
-**/first-export** in the same project. It refuses to create a second worker.
-Cancel if asked to create one. Opening the project runs no check.
+**/first-export** in the same project. Cancel if asked to create one.
+Review both paths before running the command in a terminal (PowerShell 7
+on Windows). Pi's command never runs code from the worker folder.
 
-Review both paths before running the command in a terminal (PowerShell 7 on
-Windows). It uses the installed package's checker even if the original
-worker predates `check-csv.mjs`. It never runs code from the worker folder.
-If an older extension only suggests `status`, use the
-[offline check for older folders](../first-export/README.md#older-workers).
+If neither checker is available or an older extension only suggests
+`status`, use the [offline check for older folders](../first-export/README.md#older-workers).
 
-- `succeeded` means the November CSV matches its saved size and digest.
-  [Check or save the file](../first-export/README.md#save-the-finished-csv).
+- `succeeded` verifies the CSV in SQLite. Already tried saving a file?
+  [Check that copy](../first-export/README.md#did-the-file-save) first.
+  For the 0.91.1 sample, run `node save-csv.mjs --check november 2026-11 november.csv`
+  with the original filename. Expect `verified`. If you never tried saving,
+  [save the finished CSV](../first-export/README.md#save-the-finished-csv).
 - `pending` means there's no stored result. Only if the queue was never
   restored, no worker is running and the original worker supports
   `work-checked`, run `node worker.mjs work-checked november 2026-11`
-  from the original worker directory. Then run the printed check again.
+  from the original worker directory. Then repeat the same check.
 - On error or uncertainty, stop. Don't fall back to `work` or `work-next`.
   The 0.54.0 Git extension lacks `work-checked`.
 

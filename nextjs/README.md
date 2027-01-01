@@ -6,6 +6,10 @@ Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and data
 
 ## Create a local app
 
+**Already requested a CSV?** Keep the original checkout and queue. In the same browser session, check **Recent requests** before doing any setup. **Generate CSV** starts a new request.
+
+**Starting a new project?** [Create an app with a link to each CSV request](https://github.com/primitivesystemsdev/examples/blob/main/docs/nextjs.md#create-a-new-app-with-request-links). The November example below lists only the latest ten requests.
+
 Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. Start in an empty parent directory. If you already have the project, open its directory (`nextjs` in the full repository) and start at `test -f ./reader.test.mjs`. If npm selects a parent workspace, use a standalone checkout.
 
 Review the [source](https://github.com/primitivesystemsdev/examples/tree/main/nextjs) and [project notes](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install).

@@ -1360,7 +1360,7 @@ Queue two reports, close the terminal and finish November while October stays pe
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init &&
-cd first-export &&
+cd ./first-export &&
 pwd -P &&
 node --test --test-name-pattern=work-checked worker.test.mjs &&
 node worker.mjs request october 2026-10 &&

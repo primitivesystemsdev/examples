@@ -10,6 +10,8 @@ Here a small Python command checks the bytes against the worker’s saved
 receipt. You can come back in another terminal and verify the file without
 running the export again.
 
+Need an Excel file? [Build a workbook after the request ends](#build-a-workbook-after-the-request-ends).
+
 ## Check a download on another machine
 
 Have the original tutorial CSV but no queue or receipt? Review [read-back.mjs](../examples/first-export/read-back.mjs) and save it beside the download. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Give it the month you asked for, even if the filename says something else.
@@ -105,3 +107,76 @@ Use a receipt you trust. A match tells you the bytes are intact. The
 Python command doesn’t check the business logic, month or row count.
 
 For real work, use opaque IDs without personal data. Keep the receipt, CSV and database private. See the [worker guide](../examples/first-export/README.md) for other commands.
+
+## Build a workbook after the request ends
+
+A buyer wants 100,000 sales rows in Excel. Save the request and close the
+terminal. Later, run the CSV worker followed by the [workbook writer](../python/save_xlsx.py).
+The [CSV reader](../python/month_end_total.py) checks the synthetic rows
+before openpyxl writes them one at a time. The reader still loads this
+2.4 MB CSV in memory.
+
+Start at a reviewed checkout’s root with Python 3.11+, Node 24.24+ on
+24.x or 26.15.1+ on 26.x, npm 11 and a private local disk that supports
+hard links on macOS or Linux. This setup downloads the pinned packages.
+
+```sh
+repo=$PWD &&
+trial=$(mktemp -d "$HOME/sales-xlsx.XXXXXXXX") &&
+cd "$trial" &&
+python3 -m venv .venv &&
+.venv/bin/python -m pip install --only-binary=:all: openpyxl==3.1.5 et-xmlfile==2.0.0 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --init &&
+cd first-export &&
+cp "$repo/python/month_end_total.py" "$repo/python/save_xlsx.py" . &&
+pwd -P
+```
+
+Keep that last path. Review the generated files. Skip the CLI’s printed
+walkthrough and run this once in `first-export/`.
+
+```sh
+node worker.mjs request november 2026-11
+```
+
+After `pending`, you can close the terminal. Return to the same folder
+in another terminal. Finish just November and write the workbook.
+
+```sh
+node worker.mjs work-checked november 2026-11 &&
+../.venv/bin/python -EsB save_xlsx.py november 2026-11
+```
+
+**Lost a reply?** Keep the original directory. Wait for any active worker
+to exit. From that same `first-export/` folder, check the stored CSV with
+the package cached during setup.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-csv november 2026-11
+```
+
+Stop on an error or an uncertain restore. An old backup can look pending
+even after work finished. Only resume the two commands above for a pending
+request in the original, unrestored queue.
+
+A `succeeded` receipt covers the CSV only. If `xlsx-november-2026-11/` is
+absent, run just the Python command above. If present, verify it without
+running the job or launching Excel.
+
+```sh
+../.venv/bin/python -EsB save_xlsx.py --check november 2026-11
+```
+
+Expect `rows=100000 total_cents=49796904`. Open
+`xlsx-november-2026-11/sales.xlsx` and filter **Sales** by row 42. You
+should see 714 cents. Month stays text. Row and cents are numbers.
+[The reader test](../python/test_save_xlsx.py) checks all 100,000 rows.
+
+Keep the folder and its `receipt.json` private and out of Git. The check
+compares both file digests with the local receipt. It relies on a trusted
+receipt. A partial folder or a mismatch means stop and keep the files.
+Use this only with the unchanged starter’s columns and synthetic data.
+
+
+Need to share just the larger orders? [Serve a filtered workbook to one
+buyer](../python/first_worker/november-xlsx.md) with an expiry check in FastAPI.

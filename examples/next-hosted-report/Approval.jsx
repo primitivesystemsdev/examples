@@ -39,9 +39,12 @@ export default function Approval({ children, id, viewKey, reviewSha256, maxCredi
     setPhase(spend ? "attempted" : "check");
     if (spend) {
       try {
-        await approveAction(id, reviewSha256);
+        const reply = await approveAction(id, reviewSha256);
+        // Only "accepted" confirms a run. Even "blocked" can follow a saved claim.
+        // Never reopen a panel that a history restore closed while waiting.
+        if (reply?.status === "accepted") setPhase(now => now === "attempted" ? "accepted" : now);
       } catch {
-        // A lost reply and a returned status both lead to the same read-only check.
+        // A lost reply leaves the outcome uncertain. Only the read-only check can resolve it.
       }
     }
   }
@@ -50,6 +53,7 @@ export default function Approval({ children, id, viewKey, reviewSha256, maxCredi
     <>
       <p role="status">{phase === "attempted"
         ? "Approval attempted. It may still be in progress. Check this request only. Do not approve again."
+        : phase === "accepted" ? "Run accepted. Check this request for the result. Do not approve again."
         : "Approval closed. Check this request only."}</p>
       <Trial id={id} viewKey={viewKey} checkAction={checkAction} />
     </>

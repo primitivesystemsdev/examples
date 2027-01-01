@@ -444,6 +444,31 @@ test("OpenCode V2 checks the project skill ID even when the GitHub copy matches"
   assert.match(run(selected).stderr, /OpenCode V2.*first-node-csv-worker/);
 });
 
+test("OpenCode V2 checks a copied TypeScript guide before reporting a match", t => {
+  const { project } = check(t, "opencode");
+  const name = "first-typescript-worker";
+  const file = join(project, ".agents", "skills", name, "SKILL.md");
+  const raw = (...clients) => spawnSync(process.execPath,
+    [verify, "--offline", "--typescript-source", project, ...clients], { encoding: "utf8" });
+  const clean = raw("opencode");
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.match(clean.stdout, /opencode first-typescript-worker matches/);
+  assert.match(raw("opencode", "codex").stderr, /one client per directory/);
+
+  const native = join(project, ".opencode", "skills", name + ".md");
+  // OpenCode resolves this flat file by its path even with another name in the header.
+  cpSync(join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md"), native);
+  const conflict = raw("opencode");
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /OpenCode V2 may load another skill.*first-typescript-worker/);
+  assert.doesNotMatch(conflict.stdout, /matches/);
+  assert.equal(raw("codex").status, 0);
+
+  rmSync(native);
+  editSameSize(file);
+  assert.match(raw("opencode").stderr, /opencode first-typescript-worker differs/);
+});
+
 test("verify the current worker source separately from older pinned installs", t => {
   const { project } = check(t);
   const run = () => spawnSync(process.execPath,

@@ -278,8 +278,10 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests with 0.0.9 through 0.0.14 or this checkout before editing
-`calculation.py`. In `test_handoff`, two owners reuse `march` and get
+Before editing `calculation.py`, expect six tests with wheels 0.0.9 through
+0.0.14 and eight with this checkout. The extra tests cover cancellation
+and cleanup in the [local calculation check](app_jobs/README.md#check-your-edited-calculation).
+In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both
 owners submit `{"amounts":[17,23]}` for `may`. A separate worker uses the
 original server-side approval to [finish just owner 7's report](app_jobs/README.md#finish-just-this-owners-report).

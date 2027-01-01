@@ -41,8 +41,9 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect six passing tests before replacing `calculation.py`. Four depend
-on the invoice example. One submits different batches for two
+Expect eight passing tests before replacing `calculation.py`. Two check
+what happens when a local trial stops early. Of the six router and queue
+tests, four depend on the invoice example. One submits different batches for two
 synthetic owners (`1` and `UUID(int=1)`) using the same request ID.
 It drops the approval grants and reads the results after two separate
 worker processes finish. In `test_custom_report`, two owners request the
@@ -238,8 +239,8 @@ Start with a fresh `report_jobs/` in an otherwise empty private folder.
 Leave existing apps, workers and queues alone. Use the source with
 `check_calculation` in [test_jobs.py](test_jobs.py) or a copy generated
 by 0.0.11 with `--app-jobs`. The 0.0.10 download and earlier copies lack
-this check. The six [invoice and sales tests](#try-two-owners-offline)
-run before editing. Their sales example uses its own temporary function.
+this check. Run the [tests](#try-two-owners-offline) before editing.
+Their sales example uses its own temporary function.
 
 For one standalone function, copy it into the **new**
 `report_jobs/calculation.py` and add the adapter below it. Leave the
@@ -297,6 +298,21 @@ The worker gets the original approval. Another app checks the result.
 Try changing just the expected 40 to 41. Expect an assertion failure,
 then restore 40. For your own function, supply your model, sample request
 and a known answer from a separate calculation.
+
+**Want a time limit?** With this helper, replace the `receipt =` line above
+to allow up to two minutes for the local check.
+
+```python
+receipt = asyncio.run(asyncio.wait_for(
+    check_calculation(Sales, {"amounts": [17, 23]}, expected), timeout=120,
+))
+```
+
+On timeout, the check stops its direct worker and waits for it to exit
+before removing the temporary queue. Cleanup can take longer. Expect
+`TimeoutError`. This cannot stop processes your calculation starts or
+undo side effects. Copies generated from 0.0.14 or earlier can leave
+the worker running after cancellation.
 
 **Keeping the calculation in Python?** [Mount the route](#mount-the-sales-route)
 and [finish just the approved request](#finish-just-this-owners-report).

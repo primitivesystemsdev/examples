@@ -8,11 +8,11 @@ import sqlite3
 import subprocess
 import sys
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 from uuid import UUID
 
 from fastapi import FastAPI
@@ -20,7 +20,50 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, ConfigDict, Field
 
 from .jobs import Jobs, encode
-from .routes import reports
+from .routes import Batch, reports
+
+
+async def _stop_trial(start):
+    # Cancellation of the trial must not interrupt process creation.
+    while not start.done():
+        with suppress(asyncio.CancelledError):
+            await asyncio.shield(start)
+    if start.cancelled():
+        return
+    child = start.result()
+    if child.returncode is None:
+        with suppress(ProcessLookupError):
+            child.kill()
+    try:
+        child.stdin.close()
+    finally:
+        # Process.wait() can be retried after cancellation without another kill.
+        while True:
+            try:
+                await child.wait()
+                break
+            except asyncio.CancelledError:
+                continue
+
+
+async def _run_trial(args, cwd, approval):
+    start = asyncio.create_task(asyncio.create_subprocess_exec(
+        *args, cwd=cwd, stdin=asyncio.subprocess.PIPE,
+    ))
+    try:
+        child = await asyncio.shield(start)
+        await child.communicate(approval)
+    except BaseException as original:
+        if start.done() and (start.cancelled() or start.exception() is not None):
+            raise  # No process handle was returned.
+        # Runner shutdown may cancel a newly queued cleanup task before it runs.
+        try:
+            await _stop_trial(start)
+        except Exception as error:
+            original.add_note(f"Trial worker cleanup failed ({type(error).__name__}).")
+        raise
+    if child.returncode:
+        raise subprocess.CalledProcessError(child.returncode, args)
 
 
 async def check_calculation(batch_model, payload, expected):
@@ -68,10 +111,10 @@ async def check_calculation(batch_model, payload, expected):
             "jobs = import_module(sys.argv[1] + '.jobs').Jobs(sys.argv[2])\n"
             "sys.exit(0 if jobs.work_approved(*json.load(sys.stdin)) else 1)\n"
         )
-        await asyncio.to_thread(
-            subprocess.run, [sys.executable, "-EsB", "-c", worker, __package__, str(path)],
+        await _run_trial(
+            [sys.executable, "-EsB", "-c", worker, __package__, str(path)],
             cwd=Path(__file__).resolve().parents[len(__package__.split("."))],
-            input=json.dumps([7, key, jobs.revision, batch]), text=True, check=True,
+            approval=json.dumps([7, key, jobs.revision, batch]).encode(),
         )
         async with client(8) as api:
             if (await api.get(url)).status_code != 404:
@@ -84,6 +127,78 @@ async def check_calculation(batch_model, payload, expected):
                     or not isinstance(result, dict) or encode(result) != answer):
                 raise AssertionError("Saved receipt or result differs from the fixture.")
             return {**record, "result": result}
+
+
+class TrialShutdownTest(unittest.IsolatedAsyncioTestCase):
+    async def test_second_cancel_waits_for_worker_before_removing_queue(self):
+        started, stopping, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        spawn = asyncio.create_subprocess_exec
+        child = None
+        database = None
+
+        async def pause_worker(*args, **options):
+            nonlocal child, database
+            database = Path(args[-1])
+            child = await spawn(*args, **options)
+            wait = child.wait
+
+            async def pause_approval(data):
+                started.set()
+                await wait()  # Real child waits for input on its private pipe.
+
+            async def pause_cleanup():
+                stopping.set()
+                await release.wait()
+                return await wait()
+
+            child.communicate = pause_approval
+            child.wait = pause_cleanup
+            return child
+
+        with patch.object(asyncio, "create_subprocess_exec", pause_worker):
+            task = asyncio.create_task(check_calculation(
+                Batch, {"invoices": [125], "payment": 125}, {"minimumInvoices": 1},
+            ))
+            try:
+                async with asyncio.timeout(15):
+                    await started.wait()
+                    self.assertIsNone(child.returncode)
+                    task.cancel("first")
+                    await stopping.wait()
+                    task.cancel("again")
+                    await asyncio.sleep(0)  # Deliver the second cancellation at the barrier.
+                    self.assertFalse(task.done())
+                    self.assertTrue(database.is_file())
+                    release.set()
+                    with self.assertRaises(asyncio.CancelledError) as caught:
+                        await task
+                    self.assertEqual(caught.exception.args, ("first",))
+                    self.assertIsNotNone(child.returncode)
+                    self.assertFalse(database.exists())
+            finally:
+                release.set()
+                if not task.done():
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
+                if child is not None and child.returncode is None:
+                    with suppress(ProcessLookupError):
+                        child.kill()
+                    await child.wait()
+
+    async def test_cleanup_failure_preserves_original_error(self):
+        original = OSError("approval pipe failed")
+        child = MagicMock(returncode=None)
+        child.communicate = AsyncMock(side_effect=original)
+        child.kill.side_effect = ProcessLookupError  # Already exited.
+        child.stdin.close.side_effect = RuntimeError("pipe close failed")
+        child.wait = AsyncMock(return_value=1)
+        with patch.object(asyncio, "create_subprocess_exec", return_value=child):
+            with self.assertRaises(OSError) as caught:
+                await _run_trial(["unused"], None, b"{}")
+        self.assertIs(caught.exception, original)
+        self.assertIn("Trial worker cleanup failed (RuntimeError).", original.__notes__)
+        child.wait.assert_awaited_once_with()
 
 
 class ReportsTest(unittest.IsolatedAsyncioTestCase):

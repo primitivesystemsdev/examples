@@ -1,11 +1,11 @@
-// Print MCP client configuration for an unpacked Worker Planner 1.11.0 bundle.
+// Print MCP client configuration for an unpacked Worker Planner 1.11.1 bundle.
 // Reads only the two files listed here. Launches nothing and writes no files.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
 const release = [
-  ["server.mjs", 753933, "c19e9a4bbd078ddf879fd5ed7523954ffece2ebad613713ad118814c4c6b014f"],
+  ["server.mjs", 754350, "5becd7053aa100921048c94c71424c04999098f961e82b4821265c25226e705d"],
   ["comparison.html", 519138, "8efa83a9b635672a7c528496cdf98aa5a51f3236d5cd867e41b2f34ebb115a00"],
 ];
 
@@ -108,7 +108,7 @@ try {
   const root = canonical(directory ?? process.cwd());
   const command = canonical(process.execPath);
 
-  problem = "connect: Both files must match release 1.11.0 and be regular files with no links.";
+  problem = "connect: Both files must match release 1.11.1 and be regular files with no links.";
   // Check type and size of both files before opening either.
   for (const [name, size] of release) {
     const info = lstatSync(join(root, name));

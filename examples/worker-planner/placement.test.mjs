@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { placementExamples, describeExample } from "./placement-example.mjs";
-import { choose, describePlacement } from "./placement.mjs";
+import { choose, describePlacement, placementInputSchema } from "./placement.mjs";
 
 const GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#";
 const VALUES = {
@@ -161,4 +161,57 @@ test("accepts frozen or null-prototype input and returns fresh values", () => {
   const expected = { ...first };
   first.reason = "changed";
   assert.deepEqual(choose(input), expected);
+});
+
+test("the input schema has exactly the seven required facts and their allowed values", () => {
+  const schema = placementInputSchema();
+  assert.deepEqual(JSON.parse(JSON.stringify(schema)), schema);
+  const { description, properties, examples, ...rest } = schema;
+  assert.deepEqual(rest, {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    required: Object.keys(VALUES),
+    additionalProperties: false,
+  });
+  assert.deepEqual(Object.keys(properties), Object.keys(VALUES));
+  for (const [key, values] of Object.entries(VALUES)) {
+    const { description: help, ...shape } = properties[key];
+    assert.ok(typeof help === "string" && help.length > 0, key);
+    assert.deepEqual(shape, typeof values[0] === "boolean" ? { type: "boolean" } : { type: "string", enum: values });
+  }
+  assert.match(properties.jobSize.description, /at most 256 KiB including wrappers.*at most 64 KiB.*under one hour per attempt/);
+  assert.match(description, /stop and ask.*never source code or job data.*not defaults.*4 KiB/);
+  assert.equal(examples.length, 2);
+});
+
+test("one changed fact in the schema examples moves the same workload to another route", () => {
+  const [queued, compared] = placementInputSchema().examples;
+  assert.deepEqual(Object.keys(VALUES).filter((key) => queued[key] !== compared[key]), ["existingQueueMeetsDeadline"]);
+  assert.equal(choose(queued).path, "existing_queue");
+  assert.equal(choose(compared).path, "compare_hosted");
+});
+
+test("schema changes and choose() do not affect each other or later schemas", () => {
+  const expected = structuredClone(placementInputSchema());
+  const decision = choose(HOSTED);
+  const schema = placementInputSchema();
+  for (const property of Object.values(schema.properties)) {
+    property.enum?.splice(0, Infinity, "invented");
+    property.type = "null";
+    property.description = "changed";
+  }
+  schema.required.length = 0;
+  schema.examples[0].data = "invented";
+  schema.examples.pop();
+  delete schema.properties.data;
+  schema.additionalProperties = true;
+  assert.deepEqual(placementInputSchema(), expected);
+  assert.deepEqual(choose(HOSTED), decision);
+  assert.throws(() => choose({ ...HOSTED, jobSize: "invented" }), TypeError);
+
+  const input = placementInputSchema().examples[1];
+  choose(input).path = "changed";
+  input.data = "sensitive";
+  assert.equal(choose(input).path, "database_queue");
+  assert.deepEqual(placementInputSchema(), expected);
 });

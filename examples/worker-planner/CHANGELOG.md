@@ -1,5 +1,10 @@
 # Worker Planner changelog
 
+## 1.11.1
+
+- [Try a Python calculation](README.md#preview-a-python-calculation-you-already-have) from a single source ZIP. Verify the download, run eight setup tests and check one known answer. You can reopen an earlier result from the original extracted folder or checkout without importing the calculation.
+- The shared placement module now exposes `placementInputSchema()` to describe the seven facts a CLI caller must supply. The two MCP tools keep their existing inputs.
+
 ## 1.11.0
 
 - If you have a Python `calculate(batch)` function, [preview a local trial](README.md#preview-a-python-calculation-you-already-have) before wiring up FastAPI. The planner prints the steps. It never needs your code or files.

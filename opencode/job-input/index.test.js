@@ -451,7 +451,10 @@ test("Python plans preserve the placement and return only the requested matching
         assert.deepEqual(trial, { ...choose(local), nextCheck: trial.nextCheck, example: pythonFunction });
         assert.match(trial.nextCheck, /read-only check.*stop.*get approval before any download, install, file read or code run/);
         assert.deepEqual(Object.keys(trial.example).slice(0, 2), ["existingJob", "confirm"]);
-        assert.match(trial.example.confirm, /trial[.]py" check /);
+        assert.equal(trial.example.confirm, 'python3 -ISB trial.py check "${module:?}" "${case_file:?}" "${trial:?}"');
+        assert(trial.example.review.includes("https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip"));
+        assert.match(trial.example.setup, /shasum -a 256 -c - &&\s+mkdir -m 700 calculation-lab &&\s+python3 -ISB -m zipfile/);
+        assert.equal(trial.example.run, 'python3 -IB trial.py run "${module:?}" "${case_file:?}" "${trial:?}"');
       } else {
         assert.deepEqual(trial, choose(local));
       }

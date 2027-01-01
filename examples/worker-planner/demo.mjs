@@ -33,7 +33,7 @@ const typescriptLabels = {
 const pythonLabels = {
   ...start, confirm: "Read-only check for an earlier trial",
   before: "Before a new trial", review: "Review before setup", setup: "Prepare",
-  test: "Test the generated worker", next: "Review calculate(batch) and the synthetic case",
+  test: "Run the eight setup tests unless the uv setup already ran them", next: "Review calculate(batch) and the synthetic case",
   ...finish,
 };
 

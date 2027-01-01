@@ -68,19 +68,28 @@
         <p id="outcome" role="status" aria-atomic="true"></p>
       </div>
       <p class="caption">The dashed line marks the simulated restart. Both apps keep their disks. Neither starts a job on restart.
-        <a href="#first-worker">Try a first worker in Python</a>.
-        <a href="#receipt-csv">Try a callback crash with two customers</a>.
-        <a href="#lost-202">What if the 202 never reached you?</a></p>
+        <a href="#first-worker">Does my job need a worker?</a></p>
     </section>
+
+    <div class="trial" id="report-files">
+      <p><strong>Try a worker without a checkout.</strong> Already ran the hours trial?
+        In the original <code>fastapi-hours/</code> folder, run only <code>python3 -EB hours.py read</code>.
+        For a new trial, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/14d63f385423052aeb5037c7766bf3994724401a/README.md#reopen-a-report-without-a-checkout">get the hours ZIP and checksum</a>.
+        Three commands save a time report, run a local worker and read <code>{"units": 7}</code> after the simulated page closes.</p>
+      <p><strong>Reopen a sales PDF?</strong> <a href="https://github.com/primitivesystemsdev/examples/blob/015db4a6d651104d40cb55ea847cbc76daa58ab1/python/fpdf_report/ZIP.md#check-the-original-request">Check your PDF request</a>
+        in the original folder or <a href="https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-pdf-015db4a6">get the FastAPI PDF ZIP and checksum</a> for a new trial.</p>
+    </div>
 
     <section class="proof">
       <h2>What happened on a real server?</h2>
       <p>We ran each app separately. The client read the 202, then we stopped Uvicorn with the callback paused at the start of the calculation.
-        After a restart, the first app had no record of the request. The second returned <code>pending</code> at the same URL.</p>
+        After a restart, the first app had no record of the request. The second returned <code>pending</code> at the same URL.
+        <a href="#lost-202">What if the 202 never reached you?</a></p>
       <p>With the API stopped, a separate worker read the saved request and finished the forecast.
         It found <strong>49,415 stockouts in 100,000 trials</strong>. We read the answer from the original URL after restarting.
         Each app received just one POST.</p>
-      <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
+      <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.
+        <a href="#receipt-csv">Try a callback crash with two customers</a>.</p>
       <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-it-without-cloning">Run the test from one Python file</a>
       <p>Use uv on macOS or Linux. If you already have the repo, <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-the-abrupt-stop-test">run the abrupt-stop test from your checkout</a>.</p>
     </section>

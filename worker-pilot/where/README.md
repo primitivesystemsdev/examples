@@ -22,14 +22,14 @@ For a first worker on one machine, look for a save route, private queue director
 
 ## Check your own function when you have no queue
 
-Your TypeScript report takes 90 seconds and there’s no queue. The data is small and not sensitive. If your agent already has Worker Planner connected, it can get a checklist for your function without seeing the code. With no shared disk, either 1.9.0 or 1.10.0 works. If the app and worker share a private disk, you need 1.10.0 already connected. The checklist is the same, but the placement advice differs.
+Your TypeScript report takes 90 seconds and there’s no queue. The data is small and not sensitive. If your agent already has Worker Planner connected, it can get a checklist for your function without seeing the code. Worker Planner 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 only has the checklist for a report without a shared disk.
 
 **Already tried to submit the report, or unsure?** Stop here. Check the original request or receipt as its owner. Never submit again to find out.
 
 1. Open the [report with no shared disk](https://primitivesystemsdev.github.io/examples/where/#stateless) or the [report on one server](https://primitivesystemsdev.github.io/examples/where/#report) and check all seven answers against your app. Continue only if the page suggests **Compare two worker options** or **Run a local worker**.
 2. Open **Take these answers to a coding agent**, then **Have a TypeScript function but no queue? Ask Worker Planner**.
 3. Choose **Copy TypeScript prompt** and paste it into your agent. You can also select the text under that button.
-4. Tell the agent whether the report may already have been submitted. For new work, it checks that the planner lists `typescript_function`. For a shared disk, it also confirms version 1.10.0. Then it makes one call.
+4. Tell the agent whether the report may already have been submitted. For new work, it checks that the planner lists `typescript_function`. For a shared disk, it also checks the connection details for a version with the local checklist. Then it makes one call.
 
 With no shared disk, expect `compare_hosted` from this call.
 
@@ -43,9 +43,11 @@ With a shared private disk, expect `local_worker` from this call.
 {"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
 ```
 
-Look for the checklist in `example`. Read `example.existingJob` first, then `example.checkInput`. If the path differs or `example` is missing, stop and compare the call with the answers on the page. Don’t change the disk answer to get a hosted checklist.
+Look for the checklist in `example`. Read `example.existingJob` first. For a new report, check `example.checkInput`. If the path differs or `example` is missing, stop and compare the call with the answers on the page. Don’t change the disk answer to get a hosted checklist.
 
-The planner returns commands without running them. Your function hasn’t been read or tested yet. Decide separately whether to download the CLI, check a synthetic sample or run the function. If the planner doesn’t list `typescript_function`, or you share a disk and can’t confirm version 1.10.0, make no call and [read the source example](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have) instead.
+A local worker uses `--check-input`. A hosted comparison uses `--check-stage-input` to check the stricter input rules locally. Versions 1.10.0 and 1.10.1 show the hosted check for both paths. For a local job, use `--check-input` instead.
+
+The planner returns commands without running them. Your function hasn’t been read or tested yet. Decide separately whether to download the CLI, check a synthetic sample or run the function. If the planner doesn’t list `typescript_function`, or you share a disk and can’t confirm a version with the local checklist, make no call and [read the source example](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#check-a-typescript-report-you-already-have) instead.
 
 If you change the disk answer, the prompt changes with it, so copy it again. If your answers no longer fit, the block disappears and its prompt is cleared. A large or sensitive job doesn’t fit, even on a shared disk. The Lambda and approved PDF examples have their own steps and don’t show it.
 

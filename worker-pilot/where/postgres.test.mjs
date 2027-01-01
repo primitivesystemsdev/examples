@@ -873,7 +873,8 @@ test("the function checklist starts hidden, puts recovery first and adds no setu
   assert.ok(!positions.includes(-1));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.match(details, /Never submit again.*id="function-prompt" tabindex="0".*Expect <code>compare_hosted<\/code>.*example\.existingJob.*decide separately/s);
-  assert.match(details, /share a private disk, it must be version 1\.10\.0\. Without a shared disk, either 1\.9\.0 or 1\.10\.0 works\..*<code>local_worker<\/code> with one.*can’t confirm version 1\.10\.0, make no call.*Don’t change the disk answer/s);
+  assert.match(details, /1\.11\.1, 1\.11\.0, 1\.10\.1 and 1\.10\.0 support both paths.*1\.9\.0 works only without a shared disk.*<code>local_worker<\/code> with one.*can’t confirm a version with the local checklist, make no call.*Don’t change the disk answer/s);
+  assert.match(details, /local worker.*<code>--check-input<\/code>.*hosted comparison.*<code>--check-stage-input<\/code>.*1\.10\.0 and 1\.10\.1.*local job.*--check-input/s);
   assert.doesNotMatch(details, /npx|npm|--init|<input|<textarea/);
   assert.match(details, /<button id="copy-function" type="button">Copy TypeScript prompt<\/button>/);
   assert.match(details, /id="function-status" role="status"/);
@@ -890,8 +891,12 @@ test("the function prompt appears only for an eligible report and clears on ever
     assert.equal(page.element("function-check").hidden, true, label);
     assert.equal(text("function-prompt"), "", label);
   };
+  const { version } = JSON.parse(read("../../examples/worker-planner/package.json"));
   const expectShown = (label, path) => {
     assert.equal(page.element("function-check").hidden, false, label);
+    const supported = text("function-prompt").split("\n").find(line => line.startsWith("This checklist works"));
+    assert.ok(supported?.match(/\d+\.\d+\.\d+/g)?.includes(version), `${label} must accept Worker Planner ${version}`);
+    assert.equal(supported.includes("1.9.0"), path === "compare_hosted", label);
     const calls = text("function-prompt").split("\n").filter(line => line.startsWith("{"));
     assert.equal(calls.length, 1, label);
     const { exampleFor, ...facts } = JSON.parse(calls[0]);
@@ -1054,7 +1059,7 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   assert.doesNotMatch(prompt, /npx|npm|--/);
   assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
   // The hosted check still works with 1.9.0.
-  assert.match(prompt, /Worker Planner 1\.9\.0 or 1\.10\.0 connection I already have/);
+  assert.match(prompt, /Worker Planner 1\.11\.1, 1\.11\.0, 1\.10\.1, 1\.10\.0 or 1\.9\.0\./);
   assert.doesNotMatch(prompt, /local_worker|confirm from the connection details/);
   // The guide shows the same call.
   assert.ok(read("README.md").includes(`\n${call}\n`));
@@ -1067,24 +1072,25 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   assert.match(page.element("copy-status").textContent, /^Prompt copied\./);
 });
 
-test("the local function prompt needs a confirmed 1.10.0 and never switches to hosted", async (t) => {
+test("the local function prompt checks the planner version and never switches to hosted", async (t) => {
   const page = await openBuiltPage(t, { hash: "#report" });
   const prompt = page.element("function-prompt").textContent;
   const call = prompt.split("\n").find(line => line.startsWith("{"));
   assert.deepEqual(JSON.parse(call), { ...LAMBDA_FACTS, sharedPrivateDisk: true, exampleFor: "typescript_function" });
   const steps = [
-    "Worker Planner 1.10.0 connection I already have",
     "Do not read files, run commands, install anything or start jobs",
     "may already have been saved, approved or submitted",
     "Never submit again",
     "lists typescript_function under exampleFor",
     "If the tool or value is missing, make no call",
-    "the planner is version 1.10.0",
+    "Worker Planner 1.11.1, 1.11.0, 1.10.1 or 1.10.0.",
+    "the planner is one of the listed versions",
     "If the version is different, missing or uncertain, make no call",
     "If both checks pass, call choose_worker_placement once",
     call,
     "Expect local_worker",
     "If path differs or example is missing, say so and stop without a second call",
+    "For 1.10.0 or 1.10.1, skip the hosted input check in example.checkInput",
     "do not change my answers or switch to a hosted option",
     "Do not run any returned command",
     "separate decision",

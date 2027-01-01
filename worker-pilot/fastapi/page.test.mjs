@@ -95,7 +95,8 @@ test("each stop point shows what survives, and a new choice drops the finished j
 test("the restart simulation leads to the matching local FastAPI trial and recovery guide", () => {
   const replay = markup.split('id="replay"')[1].split("</section>")[0];
   assert.match(replay, /simulated restart/);
-  assert.ok(replay.includes('href="#first-worker"'));
+  assert.deepEqual([...replay.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["#first-worker"]);
+  assert.ok(markup.includes('href="#lost-202"'));
   const trial = markup.split('id="first-worker"')[1].split("<details")[0];
   const repo = "https://github.com/primitivesystemsdev/examples";
   const pin = "23308fa4b0127f0e6936703399c7e4cf0ce4fc0e";
@@ -105,6 +106,29 @@ test("the restart simulation leads to the matching local FastAPI trial and recov
   }
   assert.match(trial, /one POST.*7 cartons with 1 empty slot/);
   assert.match(trial, /Check the original receipt[\s\S]*Don’t POST again/);
+});
+
+test("hours and PDF recovery precede each fresh trial, even without JavaScript", () => {
+  const [, offer] = markup.match(/<\/section>\s*<div class="trial" id="report-files">([\s\S]*?)<\/div>/);
+  assert.doesNotMatch(offer, /\bhidden\b|<(?:details|fieldset|button)\b/);
+  const [hours, pdfOffer] = [...offer.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(match => match[1]);
+  const starter = "https://github.com/primitivesystemsdev/fastapi-background-worker";
+  const pin = "14d63f385423052aeb5037c7766bf3994724401a";
+  assert.ok(hours.includes("original <code>fastapi-hours/</code>"));
+  const read = hours.indexOf("python3 -EB hours.py read");
+  assert.ok(read >= 0 && read < hours.indexOf("<a "));
+  assert.ok(hours.includes(`href="${starter}/blob/${pin}/README.md#reopen-a-report-without-a-checkout"`));
+  assert.match(hours, /hours ZIP and checksum[\s\S]*"units": 7/);
+  assert.doesNotMatch(hours, /hours\.py save|--work/);
+
+  const repo = "https://github.com/primitivesystemsdev/examples";
+  const pdf = "015db4a6d651104d40cb55ea847cbc76daa58ab1";
+  const links = [...pdfOffer.matchAll(/<a href="([^"]+)">/g)].map(match => match[1]);
+  assert.deepEqual(links, [
+    `${repo}/blob/${pdf}/python/fpdf_report/ZIP.md#check-the-original-request`,
+    `${repo}/releases/tag/fastapi-pdf-${pdf.slice(0, 8)}`,
+  ]);
+  assert.match(pdfOffer, /original folder/);
 });
 
 test("each invoice choice replays from the lost reply", () => {

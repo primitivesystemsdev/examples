@@ -92,7 +92,7 @@ Using Jupyter or Voilà? [Queue an invoice match from a widget](invoice_widget.i
 
 Using marimo? [Approve two stock forecasts and compare their results after restarting the notebook](marimo_stock/README.md). Each local worker finishes one approved calculation.
 
-Need a PDF? [Stop FastAPI, build a report and download it again without running the calculation](forecast_pdf/README.md). The saved copy works with just Python and SQLite.
+Need a PDF? [Reopen a stock forecast after FastAPI stops](forecast_pdf/README.md) with just Python and SQLite. For a year of sales, [check your original PDF request](fpdf_report/ZIP.md#check-the-original-request) or [get the FastAPI PDF ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-pdf-015db4a6) for a fresh trial.
 
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.92.2]
+
+- Ask Worker Planner or OpenCode where to put a Next.js orders export. The JSON plan keeps an existing reports page and shows when a worker already exists. Both tools use the same First Worker 0.92.1 check.
+- An existing worker can return exit 0. Keep that worker and its queue. For a missing worker, review the route and ask before creating files.
+
 ## [0.92.1]
 
 - Use a PostgreSQL report inside a Next.js route group or parameter folder. Quote the full path, for example `'./src/app/(finance)/reports/[id]/bills.mts#buildReport'`.

@@ -665,12 +665,15 @@ test("offers only a fitted Next.js plan for an eligible monthly report", async (
   assert.equal(path, "database_queue");
   assert.match(nextCheck, /recovery only.*stop before setup/);
   assert.match(example.recovery, /original route and database.*confirm\(\).*Check report.*Never resubmit/);
-  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0";
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1";
   assert.equal(example.plan, cli + " --plan-next-report");
   assert.deepEqual(example.routes, { PLAN_REPORTS: "/reports", PLAN_API_REPORTS: "/api/reports" });
-  assert.match(example.refused, /REFUSED_.*exit 2.*stop/);
+  assert.match(example.before, /package serving the signed-in page.*Ask before running/);
+  assert.match(example.refused, /REFUSED_.*exit 2.*stop.*Do not run setup/);
   assert.match(example.found, /keep the existing worker and skip setup/);
-  assert.match(example.missing.before, /Worker line says missing.*Ask separately/);
+  assert.match(example.missing.before, /example\.plan exits 0.*Worker line says missing.*PLAN_API_REPORTS.*Ask separately/);
+  assert.match(example.missing.review, /changed destinations.*reportPath.*Ask before running/);
+  assert.match(example.missing.expected, /Stop for approval.*permission on every request/);
   assert.equal(example.missing.setup, cli + " --init --postgres --nextjs --fit-app");
   assert.equal(example.missing.test, "node --test postgres-worker/server/route.test.mjs");
   assert.deepEqual(content.match(/--init/g), ["--init"]);
@@ -692,7 +695,7 @@ test("the optional JSON guidance matches every planner layout and never authoriz
   assert.deepEqual(Object.keys(example), [
     "recovery", "before", "plan", "routes", "refused", "found", "missing", "planJson",
   ]);
-  assert.equal(guide.run, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json");
+  assert.equal(guide.run, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json");
   assert.deepEqual(guide.always, { schemaVersion: 1, stop: true, setupAuthorized: false });
   assert.match(guide.before, /Optional.*example\.recovery.*signed-in page.*Ask before running.*downloading/);
   assert.match(guide.read, /exit code separately.*exactly one JSON object.*never as commands/);
@@ -703,9 +706,13 @@ test("the optional JSON guidance matches every planner layout and never authoriz
 
   const root = await mkdtemp(join(tmpdir(), "next-plan-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const planner = fileURLToPath(new URL("../../examples/next-postgres/plan-route.mjs", import.meta.url));
+  const cli = fileURLToPath(new URL("../../examples/first-worker.mjs", import.meta.url));
   const run = (cwd) => {
-    const { status, stdout } = spawnSync(process.execPath, [planner, "--json"], { cwd, encoding: "utf8" });
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [cli, "--plan-next-report", "--json"], {
+      cwd, env: {}, encoding: "utf8", timeout: 10000,
+    });
+    assert.ifError(error);
+    assert.equal(stderr, "");
     return { status, plan: JSON.parse(stdout) };
   };
   const filled = (value) => typeof value === "string" && value.length > 0;
@@ -750,6 +757,29 @@ test("the optional JSON guidance matches every planner layout and never authoriz
     }
   }
   assert.equal(count, 8);
+
+  // A grouped reports page keeps its URL. The handler belongs outside the group.
+  const grouped = join(root, "grouped");
+  const reports = join(grouped, "app/(dashboard)/reports");
+  const feed = join(grouped, "app/(marketing)/feed.xml");
+  await mkdir(feed, { recursive: true });
+  await writeFile(join(feed, "route.ts"), "");
+  await mkdir(reports, { recursive: true });
+  await writeFile(join(grouped, "package.json"), "{}");
+  await writeFile(join(reports, "page.tsx"), "");
+  const { status, plan } = run(grouped);
+  assert.equal(status, 0);
+  assert.equal(plan.code, "PLAN_API_REPORTS");
+  assert.equal(plan.reportPath, example.routes.PLAN_API_REPORTS);
+  assert.equal(plan.route, "app/api/reports/[[...path]]/route.ts");
+  assert.equal(plan.passReportPath, true);
+  assert.equal(plan.setupAuthorized, false);
+  await writeFile(join(reports, "layout.tsx"), "");
+  const unclear = run(grouped);
+  assert.equal(unclear.status, 2);
+  assert.equal(unclear.plan.code, "REFUSED_UNCERTAIN_ROUTE");
+  assert.equal(unclear.plan.nextStep, "REVIEW_BY_HAND");
+  assert.equal(unclear.plan.setupAuthorized, false);
 });
 
 test("the worker chooser hides invalid input and respects cancellation", async (t) => {

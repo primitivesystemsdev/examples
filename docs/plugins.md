@@ -1607,7 +1607,9 @@ From a trusted project, check `claude plugin list --json` first. If either `work
 
 ### Use Build with Claude
 
-[Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.25`. With permission, run these in Claude Code. Skip the first line if the marketplace is present.
+**Already tried saving the terminal invoice?** [Check `demo-1` in the original trial folder](#build-a-worker-in-claude-code). Skip installation and the new trial below. Another queue can show the same ID and 250-cent total.
+
+[Build with Claude](https://buildwithclaude.com/plugin/worker-quickstart) offers `worker-quickstart@buildwithclaude` version `1.0.25`. If `claude plugin list --json` shows `worker-quickstart` from either catalog, skip installation. Otherwise, with permission, run these in Claude Code. Skip the first line if the marketplace is present.
 
 ```text
 /plugin marketplace add davepoon/buildwithclaude

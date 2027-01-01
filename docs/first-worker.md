@@ -6,16 +6,19 @@
 
 **TypeScript.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
 
+**90-second report and no shared disk?** For a small, non-sensitive standalone function, [check hosted fit locally](#where-should-a-90-second-report-run). Skip the timing trial to save one run. [Use PostgreSQL for live queries](#preview-a-live-query).
+
+**Need to measure it first?** Start with a review.
+
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
-`"mode":"review"` checks the path and JSON. Read the code and imports. To run locally with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`.
+`"mode":"review"` checks the path and JSON. Read the code and imports. To time it with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`. Use a writable checkout. The temporary queue goes inside the app package.
 
-Check `result`. `calculationMs` covers one call including waits. Stay inline if it fits under load and can stop with the request. The trial discards its queue. Never recover using `try-1`.
+Check `result`. `calculationMs` covers one call including waits. Stay inline if it fits under load and can stop with the request. A clean trial discards its queue. Never recover using `try-1`.
 
-- **One machine, private persistent disk?** Skip setup if `first-job/` exists. Otherwise [save a report](../examples/first-worker-package/README.md#create-the-worker) using the same export you reviewed (`--from './src/report.mts#buildReport'` here). When you [connect the route](#return-202-from-a-node-route), save the owner, stable ID and input before 202. Authorize every read.
-- **No shared disk?** [Compare Primitive locally](#where-should-a-90-second-report-run) for small, non-sensitive standalone TypeScript jobs. [Use PostgreSQL for live queries](#preview-a-live-query).
+**One machine, private persistent disk?** Skip setup if `first-job/` exists. Otherwise [save a report](../examples/first-worker-package/README.md#create-the-worker) using the same export you reviewed (`--from './src/report.mts#buildReport'` here). When you [connect the route](#return-202-from-a-node-route), save the owner, stable ID and input before 202. Authorize every read.
 
 **Lost the terminal reply?** If you tried to save `report-1`, run only `node first-job/worker.mjs confirm report-1 --input-file sample.json` in the original package on the same disk with the unchanged file. Use `demo-1` only for the separate example printed by setup.
 
@@ -68,17 +71,26 @@ Local workers can load helpers. For a [standalone comparison](../examples/first-
 
 Keep your existing queue if it meets the deadline. Short work can stay in the request if cancellation is safe. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough).
 
-**No shared disk and already timed your function?** `--try-function` discarded its queue. If you tried saving separately, [confirm the original ID](#did-my-request-save) instead.
+**No shared disk in production?** For a new report, check the sample and export without running your code or creating a worker. If you already tried saving, [confirm the original ID](#did-my-request-save) instead.
 
-For a new local comparison, keep the same [small synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) and standalone TypeScript export. In Bash or Zsh, start in the app package on your development machine. Get approval for downloads and a private `first-job/` on persistent disk. Skip setup if it exists.
+In Bash or Zsh, start in the app package on your development machine. Get approval for the CLI download. Set `entry` to your standalone TypeScript export and use a [small synthetic input](../examples/bring-a-job/README.md#input-and-result-limits).
 
-Check [the input limits](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) before creating a worker. A millisecond timestamp like `1800000000000` can work locally and still block staging. The first command checks the sample without loading your app. A refusal stops setup. For a top-level list, `"inputEnvelope":"items"` means the CLI adds the wrapper later. Keep your sample unchanged.
+A millisecond timestamp like `1800000000000` can work locally and still [exceed the input limits](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample). For a top-level list, `"inputEnvelope":"items"` means the CLI adds the wrapper later. Keep your sample unchanged.
 
 ```sh
+checked_entry=
 entry='./src/report.mts#buildReport'
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-stage-input < sample.json &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --check-entry "$entry" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --from "$entry"
+  checked_entry="$entry"
+```
+
+Stop on either error. Check for dynamic imports, `require()` and side effects yourself. The JSON result must fit in 64 KiB. A local comparison runs the report once to save the answer and once more to check the staged copy. `--try-function` leaves no saved answer.
+
+Stay in the same shell with the same code and input. Stop if `first-job/` exists. Get approval to create it on a private, persistent disk on your development machine.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --from "${checked_entry:?Run both checks in this shell first}"
 ```
 
 1. Review the code before running it. Follow the printed steps through `result-checked` for **`demo-1` only**. Save once. After a lost reply, `confirm` with unchanged bytes. Run a pending job only with approval and no active worker.
@@ -375,17 +387,20 @@ Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 
 Try this single-user demo on a private Mac or Linux machine with npm and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Expo Router and a separate Node worker share a local SQLite file. There’s no sign-in.
 
 ```sh
-npx create-expo@5.1.11 reports --template https://github.com/primitivesystemsdev/examples/tree/c15745160e0fda7f6123ab2d53bb0d35e7144de3/expo
-cd reports
-npm run web
+npx create-expo@5.1.11 reports --template https://github.com/primitivesystemsdev/examples/tree/747aa45b41d2d3a2ec4c4b16ee7560b9ec71df84/expo &&
+  cd reports &&
+  npm ls --depth=0 --include=dev &&
+  npm run web
 ```
+
+If npm lists missing packages, keep the generated folder. [Finish installing there](../expo/README.md#run-on-expo-web) before starting the app.
 
 1. Use the local web URL and skip the Expo Go QR code. Leave Expo running.
 2. In a second terminal in `reports`, run `npm run setup:worker` once.
 3. Choose **Check saved request**, then **Save request**. If the reply goes missing, choose **Check saved request** again.
 4. Once you see **Saved**, close the tab. Run `npm run work:november` in the second terminal. Reopen the page to see 100,000 rows.
 
-[Verify the local CSV](../expo/README.md#run-on-expo-web). Without a shared disk, [try a separate 200-row hosted export](hosted-export.md#try-the-export-without-cloning-the-repo) only with approval.
+Download the CSV and [verify the local file](../expo/README.md#run-on-expo-web). Ready to replace the sample? [Check your own calculation offline](../expo/README.md#check-your-own-report-offline) without changing the queue. Without a shared disk, [try a separate 200-row hosted export](hosted-export.md#try-the-export-without-cloning-the-repo) only with approval.
 
 ## Try a Python worker
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.92.1]
+
+- Use a PostgreSQL report inside a Next.js route group or parameter folder. Quote the full path, for example `'./src/app/(finance)/reports/[id]/bills.mts#buildReport'`.
+- `--plan-next-report` can plan an orders route when an unrelated route group contains a literal segment such as `feed.xml`. Ambiguous reports and API paths still stop the plan.
+
 ## [0.92.0]
 
 - Before staging a completed TypeScript report, pipe `result-checked` into `--check-inline-answer`. Check the saved JSON against the trial’s inline result rules without running the report again.

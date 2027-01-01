@@ -245,6 +245,23 @@ test("unrelated route groups leave both plans and all imports unchanged", (t) =>
   }
 });
 
+test("a grouped feed.xml route plans like the same route directly under app", (t) => {
+  for (const [app, extra, reportPath] of [
+    ["app", [], "/reports"], ["src/app", ["src/app/reports/page.tsx"], "/api/reports"],
+  ]) {
+    const [direct, grouped] = ["", "(marketing)/"].map(prefix =>
+      fit(fixture(t, ["package.json", ...extra, `${app}/${prefix}feed.xml/route.ts`])));
+    assert.equal(direct.reportPath, reportPath);
+    assert.deepEqual(grouped, direct);
+  }
+  for (const name of ["reports.csv", "Reports.v2", "api.v1", "(.)reports", "(...)reports", "[[...slug]]"]) {
+    const result = fit(fixture(t, ["package.json", `app/(private-name)/${name}/`]));
+    assert.equal(result.ok, false, name);
+    assert.match(result.message, /^REFUSED_UNCERTAIN_ROUTE\n/, name);
+    assert.ok(!result.message.includes("private-name"));
+  }
+});
+
 test("one grouped reports page matches a direct page exactly", (t) => {
   const workerFiles = ["postgres-worker/server/route.mjs", "postgres-worker/check-job-input.mjs"];
   for (const [app, group, page] of [["app", "(dashboard)", "page.tsx"], ["src/app", "(team)", "page.jsx"]]) {

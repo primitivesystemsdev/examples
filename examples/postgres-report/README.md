@@ -68,6 +68,8 @@ After checking the sample or reviewing your own module, run the First Worker CLI
 primitive-first-worker --init --postgres --report './bills.mts#buildReport'
 ```
 
+Quote Next.js paths such as `'./src/app/(finance)/reports/[id]/bills.mts#buildReport'`. Some CLIs reject these folders even when `--check-entry` passes. If `postgres-worker/` exists or you might have saved a request, stop and [check the original](#check-the-request). For a fresh setup on an older CLI, copy the reviewed file unchanged to an unused plain path such as `./src/bills.mts` and keep the same export.
+
 Setup copies one module into `postgres-worker/server/query.mts`. It does not install packages, load your code or connect to PostgreSQL. Keep the generated folder intact. A different source file's contents or named export selects another schema. Installing the same bytes and export twice points at the same schema in the same database.
 
 ## Check a worker after an interrupted deploy

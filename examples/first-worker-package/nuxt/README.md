@@ -85,18 +85,24 @@ curl -sS --fail-with-body -X POST -H 'x-demo-action: save' http://127.0.0.1:3000
 
 Expect `{"status":"pending"}`. On an error or lost reply, [read the
 receipt](#recover-a-missing-reply) instead of repeating the save.
-If it already succeeded, skip pickup. If it's `pending` and no worker
-is running, stop Nuxt and finish only that ID and month.
+
+### Finish the saved request
+
+If it already succeeded, skip pickup. For `pending`, stop Nuxt and check
+`node ./first-export/worker.mjs --help` from the app root.
+
+**No `work-checked`?** In the original `first-export/` directory,
+[check the saved row before pickup](https://github.com/primitivesystemsdev/examples/blob/0ce29e7ed5a92f4c15f442db94c3a0e7b4c6d3b3/docs/first-worker.md#save-a-csv-from-an-older-starter).
+After a partial restore, older workers can report `pending` even when the
+CSV is still in SQLite. Running `work` can overwrite it. Follow that guide
+for pickup and saving the CSV.
+
+If help lists `work-checked` and no worker is running, finish only the
+original ID and month.
 
 ```sh
 (cd first-export && node worker.mjs work-checked november 2026-11)
 ```
-
-**Older worker?** Keep the original trusted folder. If
-`(cd first-export && node worker.mjs --help)` omits `work-checked`,
-[check the original receipt](#recover-a-missing-reply).
-Only for a matching pending request with no active worker, use
-`(cd first-export && node worker.mjs work november)` instead.
 
 Start Nuxt again with the same command. Read the saved ID and month.
 
@@ -123,7 +129,8 @@ original trusted worker, check from the app root without starting Nuxt.
 
 Neither read queues work. Check the CLI receipt says `november` and
 `2026-11`. Stop on a mismatch. Skip pickup for `succeeded`. On `pending`,
-check whether another worker is already running before starting one.
+check for an active worker. If none is running, [finish the saved
+request](#finish-the-saved-request) without submitting again.
 
 Stop on `unknown`, even with an older handler that returns HTTP 200.
 Check the original directory, database, ID and month.

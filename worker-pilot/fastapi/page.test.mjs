@@ -92,6 +92,21 @@ test("each stop point shows what survives, and a new choice drops the finished j
   shows("running", /no record/i, [1, 0], /pending/i, [1, 0]);
 });
 
+test("the restart simulation leads to the matching local FastAPI trial and recovery guide", () => {
+  const replay = markup.split('id="replay"')[1].split("</section>")[0];
+  assert.match(replay, /simulated restart/);
+  assert.ok(replay.includes('href="#first-worker"'));
+  const trial = markup.split('id="first-worker"')[1].split("<details")[0];
+  const repo = "https://github.com/primitivesystemsdev/examples";
+  const pin = "23308fa4b0127f0e6936703399c7e4cf0ce4fc0e";
+  assert.ok(trial.includes(`href="${repo}/releases/tag/fastapi-cartons-${pin.slice(0, 8)}">fastapi-cartons.zip</a>`));
+  for (const anchor of ["run-it", "move-it-into-an-app", "if-you-lose-a-reply"]) {
+    assert.ok(trial.includes(`href="${repo}/blob/${pin}/python/own_calculation/CARTON-DEMO.md#${anchor}"`), anchor);
+  }
+  assert.match(trial, /one POST.*7 cartons with 1 empty slot/);
+  assert.match(trial, /Check the original receipt[\s\S]*Don’t POST again/);
+});
+
 test("each invoice choice replays from the lost reply", () => {
   const page = openPage();
   const check = ["check", "pending", "pending"];

@@ -13,6 +13,7 @@ const report = result?.error ? { state: "review" }
   : Astro.url.searchParams.has("changed") ? { state: "changed" }
   : await read(row, Astro.locals.jobs);
 const { state, pair } = report;
+const hosted = Astro.locals.jobs.target.startsWith("prj_");
 ---
 <!doctype html>
 <html lang="en">
@@ -28,13 +29,15 @@ const { state, pair } = report;
       <p>Compare {notes.length} articles by topic. Skip pairs that already link to each other.</p>
       <section data-state={state}>
         {state === "ready" && <p>Ready to check this edition.</p>}
-        {state === "uncertain" && <p>{Astro.locals.jobs.target.startsWith("sqlite/")
-          ? "The receipt is missing. Check the original disk. Recovery looks up this request without starting another."
-          : "The receipt is missing. Recovery sends the original input and key again."}</p>}
+        {state === "uncertain" && <p>{hosted
+          ? "The reply is missing. If you have a run ID, check it instead. Otherwise retry only with approval. The same key finds an accepted run or can start a billable one if the first request never arrived."
+          : Astro.locals.jobs.target.startsWith("sqlite/")
+            ? "The receipt is missing. Check the original disk. Recovery looks up this request without starting another."
+            : "The receipt is missing. Recovery sends the original input and key again."}</p>}
         {["ready", "uncertain"].includes(state) &&
           <form method="POST" action={actions.review}>
             <input type="hidden" name="review" value={formId(row)} />
-            <button>{state === "ready" ? "Start link review" : "Recover this request"}</button>
+            <button>{state === "ready" ? "Start link review" : hosted ? "Retry submission (may spend credit)" : "Recover this request"}</button>
           </form>}
         {state === "pending" && (report.command ?
           <>

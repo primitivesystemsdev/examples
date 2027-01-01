@@ -186,10 +186,68 @@ Expect an offline preview of just `jobs/link-review.ts` and `jobs/link-review.js
 
 ## Optional hosted service
 
-Keep [serve.mjs](serve.mjs) local. Review this [job](jobs/link-review.ts) and [manifest](jobs/link-review.json) against the [runtime limits](https://primitivesystems.dev/limits). The job has no outbound network access. Get approval and a fresh preview for the intended project before any deployment. Have an operator confirm the development project, active version, available credit and permission to spend.
+### Deploy the link review for the first time
+
+Keep [serve.mjs](serve.mjs) local. Use the verified CLI and app from the
+[offline preview](#preview-the-upload-offline). Review the [job](jobs/link-review.ts)
+and [manifest](jobs/link-review.json) against the [runtime limits](https://primitivesystems.dev/limits).
+The worker has no outbound network access.
+
+For a first upload, choose an empty development project in an eligible
+workspace with credit. If you already tried to deploy, check that project's
+versions in the [console](https://primitivesystems.dev/console) before making
+another plan. A lost reply can leave a version active.
+
+From the app root, use a private shell with tracing off. Set
+`JOBS_PROJECT_ID` to the project ID from Settings. Have your secret manager
+export a **Read and deploy** key as `JOBS_API_KEY` in that shell only.
+Keep it out of Astro, files and chat. Stop on any error.
+
+```sh
+review_cli() {
+  : "${JOBS_API_KEY:?Missing deployment key}"
+  JOBS_API_URL=https://primitivesystems.dev ../tool/node_modules/.bin/primitivectl "$@" \
+    --project "${JOBS_PROJECT_ID:?}" --environment development --json
+}
+review_cli doctor --connect && review_cli jobs
+```
+
+Confirm the workspace, project, development environment, key expiry and
+scopes. Continue only with an empty job list. Skip `init`.
+
+```sh
+review_cli deploy --dry-run jobs/link-review.ts
+```
+
+Confirm the same project and development environment. Compare both files,
+limits, `digest` and `bodyHash` with the offline preview. Only with approval to upload and activate `link-review`,
+set `deploy_plan` to the unexpired `planId` from this **deploy dry run**.
+Never use the ID from `validate`.
+
+```sh
+review_cli deploy --apply "${deploy_plan:?}"
+```
+
+Look for `active` and the reviewed digest. Save the returned `versionId`
+for the server’s `version` below. If the reply is missing, check the console
+instead of deploying again. Close the deployment shell. This deploys only
+the worker. The Astro demo stays local.
+
+### Connect the site after deployment
+
+Before a run, confirm approval to spend and check [credit and project
+budget](https://primitivesystems.dev/pricing). The initial hold is 360 seconds
+per run, or (120 seconds + 60 seconds) × 2 attempts. If approval covers only
+a specific version, stop before submitting.
 
 After authorizing the editor on each request, pass a fresh result of `await hosted({ apiKey, workspaceId, projectId, version })` from [service.mjs](service.mjs) as `locals.jobs` in your server middleware. Supply trusted server configuration and a development key with only read and run scopes. The helper checks project identity, scopes, active version, timeout, attempt count, bundle digest and input schema. If you change the job, review the manifest and update `reviewedDigest` in the helper from the fresh preview’s top-level `digest`. Keep that value independent of the server response.
 
 Do not cache the helper result. SDK 0.2.0 submits by name. A version switch between the check and submission can still cost credit, so coordinate deployments with submissions. No form field selects the service, key, job or run.
+
+If the submission reply is lost and you have the run ID,
+[check that run](https://primitivesystems.dev/guides/idempotency). Without an ID,
+retry only while a first billable run is still approved. Keep the original
+project, environment, job, idempotency key and exact input. Only SQLite
+can recover the missing receipt here by lookup alone.
 
 The hosted configuration test rebuilds this single-file job locally and uses synthetic service responses. The [Astro Actions guide](https://docs.astro.build/en/guides/actions/) covers adding this POST and redirect pattern to other forms.

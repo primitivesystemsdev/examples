@@ -156,8 +156,9 @@ export function reportActions(query, authorize) {
       if (approving && receipt.status === "prepared" && hash("sha256", row.answer) !== receipt.plan.resultSha256) {
         return { status: "blocked" };
       }
+      // A recheck needs a key too. The owner can stay the same after the key is withdrawn.
       // Only the app can identify a review as safe to download in full.
-      const allowed = grant => grant?.owner === owner && (!csv ||
+      const allowed = grant => grant?.owner === owner && Boolean(grant.apiKey) && (!csv ||
         (typeof grant.csvReviewSha256 === "string" && grant.csvReviewSha256 === receipt.reviewSha256));
       if (!allowed(access)) return { status: "missing" };
       if (csv) ok(hash("sha256", row.original) === receipt.plan.inputSha256);

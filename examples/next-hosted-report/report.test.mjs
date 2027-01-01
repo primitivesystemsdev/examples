@@ -259,6 +259,13 @@ test("two approvals, one submission, lost browser reply, new action instance", a
   await checkCharge(t, query, state, review, saved.runId);
   state.revoke = true;
   assert.deepEqual(await actions().check(id), { status: "missing" });
+  // Same owner, but the app withdraws only the key while the evidence is read.
+  state.owner = owner;
+  const keyOnly = reportActions(query, () => ({ owner, apiKey: state.owner && "fake-check" }));
+  assert.deepEqual(await keyOnly.check(id), { status: "missing" });
+  assert.equal(state.calls.at(-1)[0], "GET /v1/runs/" + saved.runId + "/evidence");
+  assert.equal(state.owner, null);
+  assert.equal(state.posts.length, 1);
   assert.deepEqual(receipt(), saved);
   assert.ok(state.calls.every(([path, key]) => path.startsWith("GET ") && key === "Bearer fake-check"));
 });
@@ -427,7 +434,7 @@ test("a missing upstream receipt stays unknown, even after another click", async
 });
 
 test("wrong project, changed approval, revoked access or changed comparison data cannot submit", async t => {
-  const { actions, state, query } = fixture(t);
+  const { actions, state, query, receipt } = fixture(t);
   await assert.rejects(prepareReport(query, { ...sample, projectId: "prj_" + "7".repeat(32) }));
   const { reviewSha256 } = await prepareReport(query, sample);
   assert.deepEqual(await actions().approve(id, "wrong"), { status: "blocked" });
@@ -455,6 +462,16 @@ test("wrong project, changed approval, revoked access or changed comparison data
   state.revoke = true;
   assert.deepEqual(await actions().approve(id, reviewSha256), { status: "check" });
   assert.equal(state.posts.length, 0);
+  // Same owner, but the app withdraws only the key during preflight.
+  const prepared = receipt();
+  state.owner = owner;
+  const keyOnly = reportActions(query, () => ({ owner, apiKey: state.owner && "fake-approve" }));
+  assert.deepEqual(await keyOnly.approve(id, reviewSha256), { status: "check" });
+  assert.equal(state.calls.at(-1)[0], "GET /v1/jobs");
+  assert.equal(state.owner, null);
+  assert.equal(state.posts.length, 0);
+  assert.equal(prepared.status, "prepared");
+  assert.deepEqual(receipt(), prepared);
 
   // The saved answer may already differ, or either value can change during preflight.
   for (const change of ["answer before", "answer during", "input during"]) {

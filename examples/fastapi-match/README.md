@@ -395,7 +395,8 @@ uses both workers in a temporary folder without starting an API. Both get
 check. A port that gives 41 also fails. All three pass their own TypeScript
 replay. The test removes its queues when it finishes.
 
-**Already saved `trial.json` with the [0.0.14 wheel](../../python/first_worker/README.md#check-your-own-calculation-from-a-wheel)?**
+**Already saved `trial.json` with 0.0.14 or 0.0.15?**
+For the 17 + 23 sample, [check the saved trial](../../python/first_worker/README.md#check-the-saved-sales-trial).
 Skip the GET below. Set `receipt` to that file’s absolute path, use the
 same `calculation.py` and validated input, and pass `trial` instead of
 `may` to `check_port.py`. Keep the TypeScript ID `report-1`.

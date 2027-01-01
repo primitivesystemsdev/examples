@@ -27,7 +27,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** Keep `CurrentUser`. On one machine with persistent disk, use SQLite for [a sales total](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks) or [an invoice match](full-stack-fastapi.md). Across machines, [queue the invoice match in PostgreSQL](../postgres_reports/full_stack/README.md).
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
-- **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
+- **Have a calculation to run?** [Check one FastAPI request against a known answer](#check-your-own-calculation-from-a-wheel) or [create a worker for a fixed batch](#run-your-own-function).
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **Starting a Typer CLI?** [Add an invoice report when you create the project](https://github.com/primitivesystemsdev/sqlite-report-worker/blob/4d80648bff14b912b8d32a795a193d8c04c4b231/cpa/README.md). [Compare a saved November result](../../examples/fastapi-match/WORKER.md#check-the-result-you-already-saved) without running the Python worker again.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
@@ -176,30 +176,35 @@ Skip the other setup methods and [test the generated router](#test-the-generated
 
 #### Check your own calculation from a wheel
 
-**Already saved a report?** Keep the original app, calculation and queue.
+**Already have `trial.json`?** [Check the saved sales trial](#check-the-saved-sales-trial) without running it again.
+
+**Already saved a report in your app?** Keep the original app, calculation and queue.
 [Check the receipt](app_jobs/README.md#check-a-saved-report-after-a-500) before doing anything else.
 
-You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-a6c9bfed/python)
-and save the [0.0.14 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-a6c9bfed/primitive_fastapi_forecast_demo-0.0.14-py3-none-any.whl)
+You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-1d814551/python)
+and save the [0.0.15 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl)
 in an empty private folder outside your app. From there, check it against
 a trusted digest and generate `report_jobs/`. Use Bash or Zsh, `shasum`
 and CPython 3.11+ with SQLite.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.14-py3-none-any.whl
-printf '%s  %s\n' '7cfdf39c8d0b7550e5e39e5deadcd68afc097e2ec7268098cad949682c59ebdf' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl
+printf '%s  %s\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
-Stop on any error. [Run the six tests](#test-the-generated-router) before
-editing. They use their own sample calculation. For one standalone function,
-[copy it into the new `calculation.py`](app_jobs/README.md#adapt-the-calculation)
-and save the request model beside `report_jobs/`. Then
-[check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
-With 0.0.14, `check_calculation` returns the verified receipt. To
-[compare a TypeScript port](../../examples/fastapi-match/README.md#check-your-own-totals),
-follow the same check’s optional `trial.json` step. The test queue is temporary.
+Stop on any error. [Run the eight tests](#test-the-generated-router) before
+editing. Then [copy the sales function and request model](app_jobs/README.md#adapt-the-calculation)
+and [check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
+To keep the verified receipt, add the optional `trial.json` lines **before**
+running that check. They work with 0.0.15 and 0.0.14. The trial deletes its
+temporary queue on exit.
+
+For a slow function, use the optional timeout in the same example with
+0.0.15. On cancellation the check stops its direct worker and waits for
+it to exit. Cleanup can take longer than the timeout. It cannot stop
+descendant processes or undo side effects.
 
 Test with FastAPI, Pydantic 2 and HTTPX in your active Python environment. Supply
 a synthetic request and an answer you worked out independently. The sales
@@ -224,6 +229,33 @@ and save [the wheel](https://github.com/primitivesystemsdev/examples/releases/do
 in its own empty directory. Run the command above with that filename and SHA-256
 `026352fd0ff164e660aae6a582704b71186ea4d84e6b33c6945ffea24bc37ed2`. Its
 `from sales import total` example leaves `sales.py` outside the approved revision.
+
+##### Check the saved sales trial
+
+From the folder with your own `trial.json` and original `report_jobs/`,
+check the 17 + 23 sample using just Python. This reads the files without
+importing the calculation, starting a worker or submitting a request.
+
+```sh
+python3 -ISB - <<'PY'
+import json
+from hashlib import sha256
+from pathlib import Path
+
+saved = json.loads(Path("trial.json").read_bytes())
+expected = {
+    "id": "trial", "state": "succeeded", "result": {"total": 40},
+    "revision": sha256(Path("report_jobs/calculation.py").read_bytes()).hexdigest(),
+    "inputSha256": sha256(b'{"amounts":[17,23]}').hexdigest(),
+}
+if json.dumps(saved, sort_keys=True) != json.dumps(expected, sort_keys=True):
+    raise SystemExit("Check the original sales trial, input and calculation.")
+print("Saved total matches 40.")
+PY
+```
+
+Keep the original files to [compare a TypeScript port](../../examples/fastapi-match/README.md#check-your-own-totals).
+This checks one synthetic example. A receipt alone cannot identify an owner.
 
 #### Generate the router from a wheel
 
@@ -279,7 +311,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
 ```
 
 Before editing `calculation.py`, expect six tests with wheels 0.0.9 through
-0.0.14 and eight with this checkout. The extra tests cover cancellation
+0.0.14 and eight with 0.0.15 or this checkout. The extra tests cover cancellation
 and cleanup in the [local calculation check](app_jobs/README.md#check-your-edited-calculation).
 In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both

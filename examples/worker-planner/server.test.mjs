@@ -284,7 +284,7 @@ test("only an explicit request adds a local walkthrough in both response formats
 
 test("a monthly Next.js opt-in offers only the planner, after recovery, on a fitting database path", { timeout: 60_000 }, async () => {
   const exampleFor = "nextjs_monthly";
-  const plan = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report";
+  const plan = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json";
   for (const capabilities of [uiSupport, {}]) {
     await session(capabilities, async client => {
       const { tools } = await client.listTools();
@@ -318,9 +318,14 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
         assert.match(nextCheck, /recovery.*stop before setup/);
         assert.match(nextReport.recovery, /same account.*orderReport\(id, month\)\.confirm\(\).*unchecked/);
         assert.equal(nextReport.plan, plan);
-        assert.match(nextReport.refused, /REFUSED_.*stop/);
-        assert.match(nextReport.found, /skip setup/);
-        assert.match(nextReport.missing, /PLAN_REPORTS \(\/reports\).*PLAN_API_REPORTS \(\/api\/reports\)/);
+        assert.match(nextReport.before, /existing postgres-worker.*skip setup.*signed-in page/);
+        assert.match(nextReport.refused, /schemaVersion 1.*stop true.*setupAuthorized false/);
+        assert.match(nextReport.refused, /exit 2.*ok false.*REFUSED_.*REVIEW_BY_HAND.*workerStatus unknown.*stop/);
+        assert.match(nextReport.found, /Exit 0.*REVIEW_EXISTING_WORKER.*workerStatus existing.*Skip setup/);
+        assert.match(nextReport.missing, /exit 0.*ok true.*REVIEW_BEFORE_SETUP.*workerStatus missing.*Ask separately/);
+        assert.match(nextReport.missing, /PLAN_REPORTS uses \/reports.*PLAN_API_REPORTS.*\/api\/reports/);
+        assert.ok(nextReport.missing.includes("app/(dashboard)/reports/page.tsx alongside app/(marketing)/feed.xml/route.ts, expect PLAN_API_REPORTS"));
+        assert.ok(nextReport.missing.endsWith("/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs"));
         const text = [rest.reason, nextCheck, rest.guide, "", ...Object.values(nextReport)].join("\n");
         assert.deepEqual(reply.content, [{ type: "text", text }]);
         assert.ok(text.indexOf(nextReport.recovery) < text.indexOf(plan));

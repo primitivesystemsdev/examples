@@ -150,6 +150,7 @@
 | Find a worker with shadcn MCP | [Browse the eight items](docs/shadcn.md#search-github-without-changing-the-project), [recover a chat approval](docs/shadcn.md#recover-an-ai-sdk-chat-decision) or [choose a CSV importer and preview duplicates](docs/shadcn.md#choose-a-csv-importer) |
 | Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
 | My AI tool times out before a report is ready | [Return early and check the original job in AI SDK Chat, `generateText` or Mastra](docs/agent-tool-timeout.md) |
+| Approve a background job in Chainlit | [Close the chat, run a stock forecast in a separate process and reopen the answer](examples/chainlit-forecast/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Reopen a report after the app stops | [Recover the same forecast in assistant-ui](examples/assistant-ui-report/README.md) |

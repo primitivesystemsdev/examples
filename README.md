@@ -2,28 +2,44 @@
 
 **Already sent a request?** [Check the original job](#already-sent-a-request) in the same account or local folder. Keep the ID and exact input. Don’t submit again.
 
-Your report takes 90 seconds. The request times out after 10. Save the request and its owner before returning `202` with a status URL. Check access on every read.
+**Save a CSV request and close the terminal.** Start the worker later to build 100,000 sample rows. SQLite keeps the request and result in `first-export.sqlite`. [No checkout? Use npm](#use-local-node-and-npm).
 
-Keep a queue that already meets the deadline. For a first worker, use SQLite if the app and worker share a private, persistent disk on one machine. Across machines, use a shared store such as PostgreSQL.
-
-**Test a CSV retry locally.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux and a private, persistent disk with hard links. Review the [worker](examples/first-export/worker.mjs), [checker](examples/first-export/check-csv.mjs) and [saver](examples/first-export/save-csv.mjs). From the root of a fresh checkout, run offline without installs or credentials.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --local-sample
+cd examples/first-export &&
+test ! -e first-export.sqlite &&
+pwd -P &&
+node worker.mjs request november 2026-11
 ```
 
-The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
+Did the command stop without a `pending` reply? [Check what was saved](#reopen-the-november-export). Otherwise keep the printed path and close the terminal. Open another in that same directory on the same disk.
 
-**Want a result you can reopen?** [Save the November export](#use-local-node-and-npm) or [finish a TypeScript invoice after closing the terminal](#run-your-first-background-job). Both use the same CLI as the sample.
+```sh
+node check-csv.mjs november 2026-11
+```
 
-- **Node.js** · [Save a result from your TypeScript or JavaScript function](https://github.com/primitivesystemsdev/examples/blob/f1e98d080f8bf7f1750ee319749fc4707430259f/examples/first-worker-package/README.md#keep-a-result-from-your-own-function) using the cached CLI. Use the same npm cache and Node version as the sample.
+Finish November only if the check exits 0 with `{"status":"pending"}` and no worker is running.
+
+```sh
+node worker.mjs work-checked november 2026-11 &&
+node save-csv.mjs november 2026-11 november.csv &&
+node save-csv.mjs --check november 2026-11 november.csv
+```
+
+Expect `verified`, 100,000 rows and 2,377,880 bytes. Repeat just the last line to compare `november.csv` with the saved result. [Already finished or lost a reply?](#reopen-the-november-export)
+
+**In a web app**, save the request and its owner before returning `202` with a status URL. Check access on every read.
+
+- **Node.js** · [Try Express](examples/express-export/README.md#keep-the-worker) · [Use your own function](docs/first-worker.md#start-a-report-inside-your-app-without-cloning) · [Try a TypeScript invoice](#run-your-first-background-job)
+
 - **Python** · [Try your own `calculate(batch)` from one ZIP](python/own_calculation/README.md#start-with-the-source-zip) or [add a worker to FastAPI](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
 - **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit on Primitive.
 
 <details>
 <summary>Where should a 90-second report run?</summary>
 
-Use SQLite when your app and worker share one private, persistent disk on one machine. Across machines, [use your PostgreSQL primary](examples/first-worker-package/README.md#start-a-postgresql-worker) or [export from FastAPI with PostgreSQL](python/postgres_reports/readings/README.md).
+Keep a queue that already meets the deadline. Use SQLite when your app and worker share one private, persistent disk on one machine. Across machines, [use your PostgreSQL primary](examples/first-worker-package/README.md#start-a-postgresql-worker) or [export from FastAPI with PostgreSQL](python/postgres_reports/readings/README.md).
 
 [Time a TypeScript function](examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) or [estimate how many workers your FastAPI export needs](python/measure_exports.md). Keep quick work inline if it fits the deadline.
 
@@ -42,7 +58,7 @@ Approve the code upload separately from sending input and spending credit. For [
 <details>
 <summary>Find a starter for your app or framework</summary>
 
-The local sample removes its temporary database. It can’t verify a hosted request. [Keep the CSV](examples/first-worker-package/README.md#export-200-rows-offline) or [try it in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample).
+The 200-row `--local-sample` trial removes its temporary database. It can’t verify a hosted request. [Keep the CSV](examples/first-worker-package/README.md#export-200-rows-offline) or [try it in your browser](https://primitivesystemsdev.github.io/examples/retry/#sample).
 
 - **Python** · [Try a three-shift timesheet](examples/python-project-job/README.md), then run your own file with SQLite.
 - **AWS Lambda behind API Gateway** · [Rehearse a lost reply](examples/lambda-forecast/README.md#try-it-without-aws) and reopen the receipt in a fresh process without an AWS account.
@@ -103,7 +119,7 @@ Skip the npm setup below. In `FIRST-WORKER.md`, follow **Save a request** throug
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. Run this only if you approve installing the CLI and creating `first-export/`. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -120,7 +136,13 @@ Expect `{"id":"november","month":"2026-11","status":"pending"}`. Close the termi
 
 ### Reopen the November export
 
-Even if you missed the reply, open a new terminal in the original `first-export/`. Check `pwd -P` against the saved path and verify the disk holding `first-export.sqlite`. Another queue can have the same ID and month. If you find a journal, WAL or shared memory file without its database, [keep the files and find the original queue](docs/first-worker.md).
+Stop the app and workers. Return to the original `first-export/` (`examples/first-export/` in this repo). Match `pwd -P` and the disk. Another queue can have the same ID and month.
+
+Keep the SQLite files together. If `first-export.sqlite` is missing or the restore is uncertain, stop and find the original queue or a consistent backup. Lost results can look pending.
+
+**Restored a backup?** [Check the saved row](docs/first-worker.md#save-a-csv-from-an-older-starter) before using the original worker. Skip the steps below.
+
+**Older starter?** Check `node worker.mjs --help` for `work-checked` and `node save-csv.mjs --help` for `--check`. If either file or option is missing, [check the saved row before pickup](docs/first-worker.md#save-a-csv-from-an-older-starter) and skip the commands below. Older workers can report `pending` after a partial restore.
 
 ```sh
 node worker.mjs status november
@@ -128,15 +150,13 @@ node worker.mjs status november
 
 Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If you see `The saved export is incomplete`, keep the original files. Don’t run `work` or resubmit.
 
-**Missing `save-csv.mjs` or its `--check` option?** If you used First Worker 0.1.1 from the original Claude Code Templates guide, you can still get your CSV. [Check or save the original CSV with a separate helper](docs/first-worker.md#save-a-csv-from-an-older-starter). Keep the worker and database in place. Skip setup and submission.
-
-If the status is `succeeded`, go straight to the download. For `pending` with no active worker, check `node worker.mjs --help`. If it lists `work-checked`, run the command below once. If it doesn’t, [use the older command](examples/first-export/README.md#older-workers) with the original worker.
+In the checkout, also run `node check-csv.mjs november 2026-11`. Stop on any error or disagreement. For `succeeded`, skip pickup. Only for `pending` with no active worker, run this once.
 
 ```sh
 node worker.mjs work-checked november 2026-11
 ```
 
-Lost the reply? Check status again. After `succeeded`, save the CSV from SQLite and read the first two lines.
+Lost the reply? Repeat the checks above. After `succeeded`, check any existing file with `--check` below. For a new file, save the CSV from SQLite and read the first two lines.
 
 ```sh
 node save-csv.mjs november 2026-11 november.csv &&
@@ -174,7 +194,7 @@ Already tried to save the terminal invoice? Skip setup and `request`. Inside the
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --example &&
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --init --example &&
 pwd -P
 ```
 
@@ -308,7 +328,7 @@ In your app package, choose a pure function that takes and returns plain JSON. U
 **Considering hosting?** Check the shape and size of a small synthetic `sample.json` before setup. This runs no app code and creates no queue.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --check-stage-input < sample.json
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --check-stage-input < sample.json
 ```
 
 For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If the function expects numbers, try `7` without quotes in a fresh sample. Expect `"ok":true`. Keep saved inputs unchanged. A pass doesn’t test your code. Local workers can accept inputs that hosting rejects.
@@ -316,7 +336,7 @@ For `[{"units":3},{"units":5},{"units":"7"}]`, expect `Check list item 3.` If th
 **Create a local worker** with your own file and export.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --init --from './src/report.ts#buildReport'
 ```
 
 Stop on any error. Skip the printed `demo-1` commands. Review `first-job/job.json`, your module and its imports. The check runs top-level code with your permissions.
@@ -364,6 +384,14 @@ For a new version of your calculation, [keep the previous queue and create a new
 [Check whether a saved job finishes without a client retry](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries). [Queue, scheduling and deployment examples](EXAMPLE-CATALOG.md#queues-and-deployment)
 
 ## Did a retry write the same CSV twice?
+
+**Test a CSV retry locally.** No account needed. With approval to download, use an empty private folder, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.91.0 --local-sample
+```
+
+The worker crashes after saving 200 synthetic rows. The retry skips the write. The temporary database is removed. Look for `"attempts":[42,0]`, `"writes":1` and `"hosted":false`.
 
 [Replay both attempts offline](worker-pilot/retry/README.md) and download the CSV. A second copy has the same hash as the first.
 

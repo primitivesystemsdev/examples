@@ -203,7 +203,7 @@ function showQuestion(example) {
   const { question, text, link } = askOther ? example.other : example;
   // Slash commands must also work when the user copies them by hand.
   const prefix = ["kimi", "pi"].includes(agent.value) ? "/skill:"
-    : ["github-copilot", "windsurf", "cline"].includes(agent.value) ? "/" : "";
+    : ["claude-code", "github-copilot", "windsurf", "cline"].includes(agent.value) ? "/" : "";
   byId("prompt").textContent = prefix ? prefix + shownGuide + " " + question : "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
@@ -213,6 +213,7 @@ function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
   const selected = choose(guide, agent.value);
   const example = exampleFor(guide);
+  byId("claude-check").hidden = agent.value !== "claude-code";
   const cline = agent.value === "cline";
   byId("cline-check").hidden = !cline;
   byId("cline-command").textContent = cline ? "/" + guide : "";
@@ -262,8 +263,8 @@ function render(event) {
   const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
   byId("catalog").hidden = !direct;
   byId("catalog-file").textContent = direct ? selected.file : "";
-  byId("browse").textContent = direct ? command + " --list" : "";
-  byId("add").textContent = direct ? command + " --skill " + guide + " --agent " + agent.value + " --copy" : "";
+  byId("browse").textContent = direct ? command + " --list --no-telemetry" : "";
+  byId("add").textContent = direct ? command + " --project --skill " + guide + " --agent " + agent.value + " --copy --no-telemetry" : "";
   // GitHub CLI writes installation metadata. A ZIP or raw guide has different bytes.
   function verifyCommand(digest) {
     if (!digest) return "";

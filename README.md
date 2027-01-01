@@ -517,6 +517,8 @@ Review `.agents/skills/<name>/SKILL.md` before starting a new session. For `appr
 
 #### Pin one guide to a Git commit instead
 
+**Already tried saving the TypeScript sample?** Skip installation. [Check the original `report-1` request](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure) on the same disk before doing anything else.
+
 Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To list the guides in this revision without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
@@ -526,25 +528,25 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 \
   add primitivesystemsdev/examples@3e40e585a299be2a6765c1b163f53e5ea1a826da --list --no-telemetry
 ```
 
-Look under **First Worker** for the seven guides in the table. To install one, return to your project root and set `skill` to its name. Stop if it’s already installed.
+Look under **First Worker** for the seven guides in the table. To install one, open your own terminal at the project root. Agent sessions can skip confirmation. Set `skill` to the guide’s name. For Claude Code, replace `--agent codex` with `--agent claude-code`. Stop if the guide is already installed.
 
 ```sh
 skill=first-typescript-worker
 rev=3e40e585a299be2a6765c1b163f53e5ea1a826da
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
-  --skill "$skill" --agent codex --copy --no-telemetry
+  --project --skill "$skill" --agent codex --copy --no-telemetry
 ```
 
-Choose **Project**. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project. The CLI can remember these choices in `~/.agents/.skill-lock.json`.
+`--project` overrides a global install preference. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project. The CLI can remember these choices in `~/.agents/.skill-lock.json`.
 
-Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For `approved-job-receipt`, also check `references/acceptance.md` inside the skill folder. For the selected guide, check that `installMode` is `copy` and both `ref` and `commit` match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
+Review the file for your client below and the project’s `skills-lock.json`. For `approved-job-receipt`, also check `references/acceptance.md` inside the skill folder. For the selected guide, check that `installMode` is `copy` and both `ref` and `commit` match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
 
-| Other clients for `--agent` | File to review |
+| Client for `--agent` | File to review |
 | --- | --- |
-| `cursor`, `opencode`, `github-copilot` or `windsurf` | `.agents/skills/<name>/SKILL.md` |
+| `codex`, `cursor`, `opencode`, `github-copilot` or `windsurf` | `.agents/skills/<name>/SKILL.md` |
 | `claude-code` | `.claude/skills/<name>/SKILL.md` |
 
-For TypeScript, try asking “Will my report fit the request deadline? Use synthetic input. Ask before running my code or saving a job. Show me how to check the same ID if the reply goes missing.”
+For TypeScript, [check this pinned copy and try your first prompt](docs/plugins.md#check-the-git-pinned-typescript-guide).
 
 In OpenCode V2, [choose where a 90-second report should run](docs/check-job-input.md#choose-a-worker-in-opencode). Need live rows? [Check your own PostgreSQL query](docs/check-job-input.md#check-your-own-query) or [try the sample orders route](docs/check-job-input.md#test-the-monthly-route) before installing a driver.
 

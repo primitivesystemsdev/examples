@@ -132,6 +132,8 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("postgres-setup").hidden, guide !== "first-postgres-worker");
   assert.equal(get("own-report").hidden, guide !== "first-node-csv-worker");
   assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
+  assert.equal(get("cline-check").hidden, client !== "cline");
+  assert.equal(get("cline-command").textContent, client === "cline" ? "/" + guide : "");
   assert.equal(get("zed-check").hidden, client !== "zed");
   assert.equal(get("kimi-check").hidden, client !== "kimi");
   assert.equal(get("pi-check").hidden, client !== "pi");
@@ -385,7 +387,8 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   const assertDemo = ({ get }, guide) => {
     assert.equal(get("name").textContent, guide);
     assert.equal(get("fastapi-demo").hidden, guide !== fastapi, guide);
-    assert.equal(get("fastapi-question").hidden, ![fastapi, "first-django-worker", "first-node-csv-worker", "first-postgres-worker", "first-nextjs-export", approval, "first-typescript-worker"].includes(guide), guide);
+    assert.equal(get("fastapi-question").hidden, false, guide);
+    assert.equal(get("other-question").hidden, guide === "first-pydantic-ai-worker", guide);
     if (guide === fastapi) {
       assert.equal(get("example").href, "https://primitivesystemsdev.github.io/examples/fastapi/");
     }
@@ -418,6 +421,37 @@ test("keeps the FastAPI question controls hidden and named in the markup", () =>
   assert.equal(section.match(/<button/g).length, 2);
 });
 
+test("Cline keeps the lost-save question when changing clients and resets it for another guide", async () => {
+  const copied = [];
+  const ui = openPage("#first-typescript-worker/cline", { writeText: text => copied.push(text) });
+  ui.get("other-question").onclick();
+  await ui.copyButton("prompt").onclick();
+  const recovery = copied.at(-1);
+  assert.match(recovery, /^\/first-typescript-worker .*report-1.*read-only.*Don’t run setup/);
+  ui.pickClient("cursor");
+  assert.equal(ui.get("cline-command").textContent, "");
+  assert.equal(ui.get("cline-check").hidden, true);
+  await ui.copyButton("prompt").onclick();
+  assert.equal(copied.at(-1), recovery.slice("/first-typescript-worker ".length));
+  ui.pickClient("cline");
+  assert.equal(ui.get("prompt").textContent, recovery);
+
+  for (const [guide] of guideRows) {
+    ui.pickGuide(guide);
+    assert.equal(ui.get("cline-command").textContent, "/" + guide);
+    assert.equal(ui.get("fastapi-question").hidden, false);
+    const single = guide === "first-pydantic-ai-worker";
+    assert.equal(ui.get("other-question").hidden, single);
+    for (let i = 0; i < (single ? 1 : 2); i++) {
+      await ui.copyButton("prompt").onclick();
+      assert.equal(copied.at(-1), ui.get("prompt").textContent);
+      assert(copied.at(-1).startsWith("/" + guide + " "));
+      if (!single) ui.get("other-question").onclick();
+    }
+  }
+  assert.match(ui.get("prompt").textContent, /^\/first-typescript-worker My app has no queue/);
+});
+
 test("Copilot can invoke the selected skill directly, including after a question or client switch", async () => {
   const copied = [];
   const { get, pickGuide, pickClient, copyButton } = openPage("#first-node-csv-worker/github-copilot", {
@@ -427,7 +461,7 @@ test("Copilot can invoke the selected skill directly, including after a question
     pickGuide(guide);
     const prefix = "/" + guide + " ";
     assert(get("prompt").textContent.startsWith(prefix));
-    if (get("fastapi-question").hidden) continue;
+    if (get("other-question").hidden) continue;
     for (let i = 0; i < 2; i++) {
       const command = get("prompt").textContent;
       assert(command.startsWith(prefix));
@@ -661,6 +695,19 @@ test("gives Pydantic AI the same commands and paths as Django for every agent", 
   }
 });
 
+test("offers the Next.js restart decision before choosing or installing a guide", () => {
+  const intro = page.split('<div id="setup" hidden>')[0];
+  const [, choice] = intro.match(/<details id="nextjs-choice" class="path">([\s\S]*?)<\/details>/);
+  assert(choice.includes('href="https://primitivesystemsdev.github.io/examples/after/"'));
+  const lab = readFileSync(new URL("../after/index.template.html", import.meta.url), "utf8");
+  for (const label of ["Stops after 202", "Same account"]) {
+    assert(choice.includes(`<strong>${label}</strong>`));
+    assert(lab.includes(`checked> ${label}</label>`));
+  }
+  assert.match(choice, /<blockquote[^>]*>My Next\.js.*after\(\).*202.*without running commands or changing files/);
+  assert.doesNotMatch(choice, /gh skill|npx |data-copy|\/skill:|<script/);
+});
+
 test("distinguishes live orders from saved invoice input before setup", () => {
   const beforeSetup = page.split('<div id="setup" hidden>')[0];
   assert.match(beforeSetup, /Next.js.*TanStack Start.*Node.js.*current orders when the worker runs.*PostgreSQL.*Next.js CSV.*FastAPI.*approved invoice amounts before returning HTTP 202/);
@@ -846,7 +893,7 @@ test("keeps the selected AI SDK question and checklist across clients, then rese
       assert.equal(get("zip-checks").textContent, folder + "/skills/" + approval + "/references/acceptance.md");
       await copyButton("prompt").onclick();
       const prefix = ["kimi", "pi"].includes(client) ? "/skill:" + approval + " "
-        : ["windsurf", "github-copilot"].includes(client) ? "/" + approval + " " : "";
+        : ["windsurf", "github-copilot", "cline"].includes(client) ? "/" + approval + " " : "";
       assert.equal(get("prompt").textContent, prefix ? copied : "“" + copied + "”");
       if (prefix) assert(copied.startsWith(prefix));
       else assert(!copied.startsWith("/"));
@@ -1108,7 +1155,7 @@ test("shows every source and full commit without scripts", () => {
 });
 
 test("offers the installed guides in a closed disclosure without scripts", () => {
-  const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog|check-pin|fastapi-local|postgres-setup)")([^>]*)>([\s\S]*?)<\/details>/g)];
+  const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog|check-pin|fastapi-local|postgres-setup|nextjs-choice)")([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(blocks.length, 1);
   const [{ index, 1: attributes, 2: body }] = blocks;
   assert.equal(attributes.trim(), 'class="packaged"');

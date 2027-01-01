@@ -26,6 +26,12 @@
     <h1>Add a worker skill to your project</h1>
     <div class="intro">
       <p>Pick a stack and a coding agent to preview one guide.</p>
+      <details id="nextjs-choice" class="path">
+        <summary>Does my Next.js app need a worker or is <code>after()</code> enough?</summary>
+        <p>Use <code>after()</code> for an optional log that fits the route’s time limit. For a report, <a href="https://primitivesystemsdev.github.io/examples/after/">simulate a restart</a>. Choose <strong>Stops after 202</strong> and <strong>Same account</strong>. The callback never starts. A worker can still pick up the request saved before the reply.</p>
+        <p>Try this question before installing a guide.</p>
+        <blockquote class="path">My Next.js app has no queue. Can I use after() for a report a customer needs tomorrow? If the app stops just after 202, what must I save first? Show me a plan without running commands or changing files.</blockquote>
+      </details>
       <p class="path">For a Next.js, TanStack Start or Node.js report that reads current orders when the worker runs, choose <strong>PostgreSQL</strong>. Choose <strong>Next.js CSV</strong> for the standalone export on one machine or <strong>FastAPI</strong> to save approved invoice amounts before returning HTTP 202. Choose <strong>TypeScript function</strong> for a slow, pure function in an app with no queue.</p>
     </div>
     <div id="setup" hidden>
@@ -72,6 +78,7 @@
           <p id="devin-check" class="path" hidden>In <a href="https://docs.devin.ai/desktop/devin-local/customizations#skill-scopes">Devin Local</a>, check <strong>Customize → Skills</strong> first. Open the project root and compare any copy in <code>.devin/skills</code>, <code>.agents/skills</code> or <code>.windsurf/skills</code>. GitHub CLI calls the shared folder <code>universal</code>. Confirm the guide is loaded before using the slash command below.</p>
           <p id="kimi-check" class="path" hidden>For <a href="https://moonshotai.github.io/kimi-code/en/customization/skills">Kimi Code CLI</a>, use the nearest Git root. Kimi skips <code>.agents/skills</code> in subfolders. Check the slash menu for an existing copy first. If several match, select the project by its folder name.</p>
           <p id="pi-check" class="path" hidden>After installing, run <code>/reload</code> in <a href="https://docs.earendil.com/pi/latest/skills">Pi</a>. Before sending the question, confirm Pi finds the guide in <code>.agents/skills</code> under your repository root. Use synthetic data only. This installs just Markdown, no extension.</p>
+          <p id="cline-check" class="path" hidden>In Cline for VS Code, open this project as the first workspace folder. Check <strong>Skills</strong> before installing. A global copy can take priority. Confirm the reviewed guide is enabled and appears as <code id="cline-command"></code> in the <a href="https://github.com/cline/cline/blob/9989d14323e87ca176c90916100e9437751b9129/docs/customization/skills.mdx#triggering-skills-with-slash-commands">slash menu</a> before sending the question.</p>
           <p id="zed-check" class="path" hidden>Use the same trusted Git root in Zed and your terminal. GitHub CLI calls this shared project location <code>universal</code>. After installing, open <a href="https://zed.dev/docs/ai/skills">AI → Skills</a> and check the guide under your project. Type <code>/</code> in the message editor and select the guide by name. Review any permission prompt.</p>
           <div id="copilot-check" class="path" hidden>
             <p><strong>Check for an existing guide first.</strong> A copy in <code>.github/skills</code> <a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations">takes priority in Copilot CLI</a> even when GitHub CLI lists the copy in <code>.agents/skills</code>.</p>

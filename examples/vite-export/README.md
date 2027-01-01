@@ -2,21 +2,21 @@
 
 Save one November 2026 export, ignore the reply, close the app and let a separate Node process build 100,000 synthetic rows. The app and worker share a private disk. The local Node preview serves both the built React app and `/api/november`. You don’t need Expo or a second port.
 
-**Already tried to save?** Skip setup. In the downloaded project, follow [Recover](https://github.com/primitivesystemsdev/vite-react-csv-worker/blob/0c886e9c6ef9badfe7a7d3fbdf8d9d625977248f/README.md#recover). For the setup below, [check November](#check-november) in the original parent folder. Keep the app, both Node helpers and the whole `first-export/` directory together. Never save again to find a missing receipt.
+**Already tried to save?** Skip setup. In the downloaded project, follow [Recover](https://github.com/primitivesystemsdev/vite-react-csv-worker/blob/b365efe9d2d672edf5cacea1abd17f45ff32b730/README.md#recover). For the setup below, [check November](#check-november) in the original parent folder. Keep the app, all Node helpers and the whole `first-export/` directory together. Never save again to find a missing receipt.
 
-**New project?** [Download the Vite React ZIP](https://github.com/primitivesystemsdev/vite-react-csv-worker/archive/0c886e9c6ef9badfe7a7d3fbdf8d9d625977248f.zip) and extract it in a new private folder. Use macOS or Linux with local hard link support and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Open the folder containing `check.mjs`. Review the check before running it.
+**New project?** [Download the Vite React ZIP](https://github.com/primitivesystemsdev/vite-react-csv-worker/archive/b365efe9d2d672edf5cacea1abd17f45ff32b730.zip) and extract it in a new private folder. Use macOS or Linux with local hard link support and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Open the folder containing `check.mjs`. Review the check before running it.
 
 ```sh
 node check.mjs
 ```
 
-Expect 100,000 rows and 2,377,880 verified bytes. The check needs no install and removes its temporary queue and CSV. To keep a report, follow [Try it in React](https://github.com/primitivesystemsdev/vite-react-csv-worker/blob/0c886e9c6ef9badfe7a7d3fbdf8d9d625977248f/README.md#try-it-in-react) there with npm 11. The ZIP includes the worker. Skip the setup below.
+Expect 100,000 rows and 2,377,880 verified bytes. The check needs no install and removes its temporary queue and CSV. To keep a report, follow [Try it in React](https://github.com/primitivesystemsdev/vite-react-csv-worker/blob/b365efe9d2d672edf5cacea1abd17f45ff32b730/README.md#try-it-in-react) there with npm 11. The ZIP includes the worker. Skip the setup below.
 
 ## Start fresh
 
-Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the button](App.jsx), [the local preview](preview.mjs), [the Node route](../../expo/src/app/report+api.js) and [the worker command](../../expo/finish-november.mjs). Ask before installing, creating files, saving or running work.
+Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the setup script](copy-server.sh), [the button](App.jsx), [the local preview](preview.mjs), [the Node route](../../expo/src/app/report+api.js), [the worker command](../../expo/finish-november.mjs) and their shared [server module](../../expo/server/november.mjs) and [expected values](../../expo/server/expected.mjs). Ask before installing, creating files, saving or running work.
 
-Choose one setup. Run it from the examples checkout root or from a separate folder with just the four files linked above at their original repository paths. Keep the printed parent path. Stay in the same shell and stop on any error.
+Choose one setup. Run it from the examples checkout root or from a separate folder with just the seven files linked above at their original repository paths. Keep the printed parent path. Stay in the same shell and stop on any error.
 
 **New app.** Use the React template. If npm asks, check that it will run `create-vite@9.4.2`.
 
@@ -29,14 +29,14 @@ npm create --ignore-scripts vite@9.4.2 "$app" -- --template react --no-interacti
 cp "$source_dir/examples/vite-export/App.jsx" "$app/src/App.jsx"
 ```
 
-**Existing app.** Start with a trusted copy of your Vite React app in a new private parent folder, without data or secrets. Replace the path and `frontend` below. Keep your own `src/App.jsx`. If a helper or queue already exists here, [check the original export](#check-november) before starting another.
+**Existing app.** Start with a trusted copy of your Vite React app in a new private parent folder, without data or secrets. Use an ordinary child folder without symlinks. Replace the path and `frontend` below. Keep your own `src/App.jsx`. If a helper or queue already exists here, [check the original export](#check-november) before starting another.
 
 ```sh
 source_dir=$(pwd -P) &&
 cd '/absolute/path/to/private-parent' &&
 app=frontend &&
 (
-  for file in "$app/src/NovemberExport.jsx" "$app/preview.mjs" report+api.mjs finish-november.mjs first-export
+  for file in "$app/src/NovemberExport.jsx" "$app/preview.mjs" november-server report+api.mjs finish-november.mjs first-export
   do
     if test -e "$file" || test -L "$file"; then
       printf 'Already here. Check %s before setup.\n' "$file" >&2
@@ -50,19 +50,21 @@ pwd -P
 
 In your app’s `src/App.jsx`, add `import NovemberExport from './NovemberExport.jsx'` and render `<NovemberExport />` on the home page.
 
-**Both paths.** Run this from the parent. It reuses the app’s local Vite install if present. Check that the build script passes flags to `vite build` and that `dist/` in this copy can be replaced.
+**Both paths.** Copy the helpers from the parent. The route, worker command and shared modules stay unchanged in `november-server/`, outside the React app. The `finish-november.mjs` beside it only starts that worker command. The copy stops before writing if a helper or queue already exists. Use a trusted copy with no symlinks and no other writers.
+
+```sh
+sh "${source_dir:?}/examples/vite-export/copy-server.sh" "${app:?}"
+```
+
+Then build the app and add the worker from the same folder. This reuses the app’s local Vite install if present. If the build fails before you create the worker, fix it and rerun only this block. If worker setup might have started, inspect the parent folder first. Check that the build script passes flags to `vite build` and that `dist/` in this copy can be replaced.
 
 The local preview serves `dist/index.html` at `/` without loading your Vite config or dev proxies. Build for that root even if you normally publish under `/reports/`. The usual `vite preview` has no November endpoint. We tested both setups with Vite 8.4.5, `@vitejs/plugin-react` 6.4.0 and React 19.3.1.
 
 ```sh
-test ! -e "${app:?}/preview.mjs" &&
-cp "$source_dir/examples/vite-export/preview.mjs" "$app/" &&
-cp "$source_dir/expo/src/app/report+api.js" report+api.mjs &&
-cp "$source_dir/expo/finish-november.mjs" . &&
-(cd "$app" &&
+(cd "${app:?}" &&
   { test -x node_modules/.bin/vite || npm install --ignore-scripts; } &&
   npm run build -- --base=/ --outDir=dist) &&
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.58.1 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.90.2 -- primitive-first-worker --init
 ```
 
 Stay in the parent folder. Review `first-export/worker.mjs` and `first-export/save-csv.mjs`. Skip the CLI’s sample request. The app will save it.

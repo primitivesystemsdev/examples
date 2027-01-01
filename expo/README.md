@@ -52,10 +52,13 @@ QR code.
    npm run work:november
    ```
 
-4. Reopen the web URL. You should see 100,000 rows. Choose **Download
-   November CSV**. The server checks the saved bytes against the original
-   November sample before sending the file. To save a verified local copy
-   as `first-export/november.csv` from the terminal, run this once.
+4. Reopen the web URL. **Ready** means the server checked the saved CSV
+   against the original November sample. Expect 100,000 rows. **Download
+   November CSV** checks the bytes again before sending them. If the app
+   cannot confirm the report, keep the original SQLite files together.
+   Check the project and backup before doing anything else. Never submit
+   again to recover a reply. For a verified local copy of a ready report,
+   run this once from the project root.
 
    ```sh
    (cd first-export && node save-csv.mjs november 2026-11 november.csv)
@@ -103,9 +106,10 @@ node check-report.mjs
 
 Expect `The reopened report and downloaded CSV match the trial.`
 The check saves a request through the API handler, reopens it in another
-process, runs the worker and compares the downloaded bytes. Each run
-gets a fresh temporary queue. The web page still serves the original
-November sample, even after you change the trial.
+process, runs the worker and compares the downloaded bytes. In the temporary
+queue it then changes the header, first keeping the old digest and then
+saving a matching digest. Both versions must fail the status and download
+checks. The web page still serves the original November sample.
 
 For your own calculation, first set `rows` and `csv` by hand in
 `report-trial/expected.mjs`. Count only data rows. Include the header and

@@ -37,10 +37,8 @@ async function handle(request, save) {
         }
         return json({ status: "empty" }, 200);
       }
+      if (url.searchParams.get("download") === "csv") return await download();
       receipt = await report("status");
-      if (receipt.status === "succeeded" && url.searchParams.get("download") === "csv") {
-        return await download();
-      }
     }
     return json(receipt, receipt.status === "pending" ? 202 : 200);
   } catch {

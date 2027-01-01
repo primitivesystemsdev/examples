@@ -1,0 +1,13 @@
+{
+  "name": "event-card-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "create-worker": "primitive-first-worker --init --from ./render.mjs#renderCards"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.88.0",
+    "react": "19.3.1",
+    "takumi-js": "2.26.3"
+  }
+}

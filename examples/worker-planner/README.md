@@ -1,44 +1,41 @@
 # Choose where a background job runs and how many workers it needs
 
-A 90-second export needs live PostgreSQL rows after the tab closes. Where should it run?
+A 90-second export needs live PostgreSQL rows and must finish after the tab closes. If a queue you already run meets the deadline, keep it. If you have no worker yet, check where the export should run.
 
-Review [First Worker 0.66.0](https://github.com/primitivesystemsdev/examples/blob/59780db2d2e804a96e06a82f36448d03858bf501/examples/first-worker.mjs), then try this in a trusted project terminal. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting.
+Review [First Worker 0.90.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.90.0?activeTab=code), then run this in an empty private folder. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm can download and run it without prompting. You don't need a plugin.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.66.0 --where --demo query
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.0 --where --demo query
 ```
 
-Expect `database_queue`. The app and worker have separate disks. Keep the query near the database so the worker can read live rows. This sample opens no database and starts no job. You can stop here.
+Expect `database_queue`. Save the request in the database, then let a separate worker read the live rows. This sample opens no database and starts no job. You can stop here.
 
-**Have a TypeScript function but no queue?** [Check a report you already have](#check-a-typescript-report-you-already-have) before choosing a worker.
+**Already submitted a report?** Skip setup and check the original request in the same app and account. Never resubmit to check. Find the steps for [TypeScript](#check-a-typescript-report-you-already-have), [a Python calculation](#preview-a-python-calculation-you-already-have), [FastAPI or NiceGUI](#try-a-python-worker-from-source), [Lambda](#check-a-lambda-forecast-after-a-lost-reply), [SvelteKit](#check-a-sveltekit-latency-report) or [Next.js](#plan-a-monthly-report-in-nextjs). Each section also covers a first report.
 
-**Already started a Lambda forecast?** [Read the original report before trying a new worker](#check-a-lambda-forecast-after-a-lost-reply).
+## Ask in your editor
 
-**First Python worker?** [Compare a FastAPI export with a NiceGUI invoice match](#try-a-python-worker-from-source). If you already have a calculation, [preview a local trial](#preview-a-python-calculation-you-already-have) first.
+If Worker Planner is already connected, skip setup. Otherwise choose one connection.
 
-**First SvelteKit report?** [Check what happens after the tab closes](#check-a-sveltekit-latency-report).
+- **VS Code, Copilot CLI or Codex CLI.** [Load the local plugin](../planner-plugin/README.md) from a ZIP you verify first. It needs Node 22.24 or newer and doesn’t use npm. For Codex, point the CLI at the local catalog inside the ZIP.
+- **VS Code or Cursor with npm.** [Add one project file](#try-a-query-in-vs-code-or-cursor) that reuses the package you just ran.
+- **Another client.** Set up [Claude Desktop](#use-the-desktop-bundle) or [a coding agent](#connect-a-coding-agent).
 
-**First Next.js worker?** [Check where a monthly orders route fits](#plan-a-monthly-report-in-nextjs) before adding files.
+In a new chat, review each tool call. Your provider may receive prompts and results, and its usual fees apply.
 
-**Next, check your export.** If standalone TypeScript can use a [small, non-sensitive snapshot](#does-the-worker-need-the-database) instead, the answer can become `compare_hosted`. Running your own job on Primitive costs money. The comparison is local.
+```text
+Call only choose_worker_placement once. A small report counts overdue bills from live PostgreSQL rows. Use the synthetic bills example. The request times out before the report finishes. The customer can close the tab. Show path, nextCheck and example.expected, then stop. Don't read files or run commands.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"postgres_bills"}
+```
 
-- **Where should it run?** [Check your job](#choose-where-a-job-runs) with `choose_worker_placement`.
-- **How many workers?** [Try six reports](#try-the-example) with `compare_worker_counts`. For a 60-second deadline, the slowest takes 62 seconds with two workers and 45 with three. One report takes 45 seconds on its own, so even four workers miss a 44-second deadline.
+Expect `database_queue`. The tool describes a saved count without running the query. For a new trial, [try the bills example](https://github.com/primitivesystemsdev/examples/releases/tag/saved-bills-8430bb14) and check that both counts start at two. If you already saved it, follow `nextCheck` first.
 
-The [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) compares one to 64 workers. [Use a browser](https://primitivesystemsdev.github.io/examples/), [replay your own timing CSV](TRACE.md) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers).
+If your queue meets the deadline, set `existingQueueMeetsDeadline` to `true`. Expect `existing_queue` and no setup example. To [choose for a different report](#choose-where-a-job-runs), leave out `exampleFor` and use your own facts.
 
-Connecting is optional. [Connect Worker Planner 1.11.1](#connect-worker-planner-1111) for a new setup. Choose one connection and review each call. Your model provider may receive prompts and tool results. Its usual fees apply.
-
-- [VS Code or Cursor](#try-a-query-in-vs-code-or-cursor), [Cursor example](../../docs/cursor-planner.md), [goose](#compare-two-exports-in-goose) or [MCPorter](#call-worker-planner-with-mcporter)
-- [Claude Desktop](#use-the-desktop-bundle) or [Codex, Claude Code, Copilot, Zed, Junie or OpenCode](#connect-a-coding-agent)
-- [Compare two deadlines in Emacs](../../docs/worker-in-emacs.md). See which report still misses the deadline with four workers.
-- [Size three CSV exports in DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat) with the bundled Node or an existing system installation.
-- [Check where Gemini CLI enables the 1.4.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. For a local check without an extension, [try the monthly plan offline](#connect-worker-planner-140). The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
-- [Earlier manual setup for 1.11.0](#connect-worker-planner-1110), [1.10.1](#connect-worker-planner-1101), [1.10.0](#connect-worker-planner-1100), [1.9.0](#connect-worker-planner-190), [1.8.0](#connect-worker-planner-180), [1.7.0](#connect-worker-planner-170), [1.6.0](#connect-worker-planner-160), [1.5.0](#connect-worker-planner-150) or [1.4.0](#connect-worker-planner-140), [source build](#build-from-source) or [1.0.0 for sizing](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0)
-
-Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.11.1) before installing. For Worker Planner 1.11.1, look for First Worker 0.90.0 over npm or the unsigned 1.11.1 bundle. If discovery still shows an older version, keep its matching files together. Use one connection. Existing connections keep their own pins.
+For your own TypeScript query, [review the PostgreSQL worker](../postgres-report/README.md#use-your-own-tables) before adding files. If a saved snapshot would do, [see how the answer changes](#does-the-worker-need-the-database). To choose a worker count, [replay six reports](#try-the-example).
 
 ## Connect Worker Planner 1.11.1
+
+Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.11.1) before installing. For Worker Planner 1.11.1, look for First Worker 0.90.0 over npm or the unsigned 1.11.1 bundle. If discovery still shows an older version, keep its matching files together. Use one connection. Existing connections keep their own pins.
 
 **Already started a Python trial?** Skip setup and [check the original trial](#preview-a-python-calculation-you-already-have). For a request saved in an app, check the original ID and input as the original owner. Never resubmit to check. Keep IDs and data out of chat.
 
@@ -368,6 +365,8 @@ Already using the [First Worker 0.66.0 setup](https://github.com/primitivesystem
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
+There are separate guides for [Cursor](../../docs/cursor-planner.md), [Emacs](../../docs/worker-in-emacs.md), [DeepChat](../../docs/mcp-clients.md#size-an-export-in-deepchat), [goose](#compare-two-exports-in-goose) and [MCPorter](#call-worker-planner-with-mcporter). For Gemini CLI, [check where the 1.4.0 extension is enabled](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) and run `/mcp` to check for both tools. The [gallery](https://geminicli.com/extensions/?name=primitivesystemsdevprimitive-worker-planner) can list older versions.
+
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.3.1) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
 Review [the helper](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.3.1/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.3.1 and prints settings. It never edits your configuration or starts the server.
@@ -422,7 +421,7 @@ For the [1.3.1 Gemini ZIP](https://github.com/primitivesystemsdev/primitive-work
 
 #### Keep an older bundle
 
-Keep the script, helper and unpacked files from the same release. The 1.3.0 script supports `--report`. The forecast walkthrough requires 1.3.1.
+Keep the script, helper and unpacked files from the same release. The 1.3.0 script supports `--report`. The forecast walkthrough requires 1.3.1. For sizing alone, [1.0.0](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) is still available.
 
 For the [1.3.0 bundle and matching helper](https://github.com/primitivesystemsdev/examples/blob/9d715cdacf1a2fa57d91de73dcea68170e370915/examples/worker-planner/README.md#get-the-files), [download and verify `smoke-1.3.mjs`](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.3.0/README.md#try-a-90-second-report-offline). Save it next to the `worker-planner-1.3.0` folder. From that parent directory, run this with Node 22.24 or later.
 
@@ -640,7 +639,7 @@ The host starts the server over stdio, with no localhost address or credentials.
 
 Ask your assistant to call `compare_worker_counts` with source `example`, `deadlineMs` 60000 and `maxWorkers` 4. Leave out `jobs`.
 
-The answer is three workers. With two, one job is late and the longest total is 62,000 ms. With three, none are late and the longest total is 45,000 ms. Totals run from arrival to finish.
+The answer is three workers. With two, one job is late and the longest total is 62,000 ms. With three, none are late and the longest total is 45,000 ms. Totals run from arrival to finish. One report takes 45 seconds on its own, so even four workers miss a 44-second deadline.
 
 Hosts that support MCP Apps can show a chart with a slider. Others still get the text and structured result.
 
@@ -897,7 +896,7 @@ only that JSON and returns a small result. No files or network.
 Show path and nextCheck. Stop before uploading or running anything.
 ```
 
-Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. If an existing queue meets the deadline, change `existingQueueMeetsDeadline` to `true` in either example. Both return `existing_queue`.
+Expect `compare_hosted`. [Compare the saved calculation locally](../../docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before choosing a host. Running your own job on Primitive costs money. If an existing queue meets the deadline, change `existingQueueMeetsDeadline` to `true` in either example. Both return `existing_queue`.
 
 ## Try a Python worker from source
 
@@ -929,7 +928,7 @@ Both options return instructions in `example`. They run nothing. Choose just one
 
 ## Use your own timings
 
-For a private CSV, [pipe the timings to the local client](TRACE.md#compare-a-busy-window). To try the tool in chat, use these synthetic numbers.
+For a private CSV, [pipe the timings to the local client](TRACE.md#compare-a-busy-window) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers). You can also [use a browser](https://primitivesystemsdev.github.io/examples/) or the [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) for one to 64 workers. To try the tool in chat, use these synthetic numbers.
 
 Pass this to `compare_worker_counts`.
 

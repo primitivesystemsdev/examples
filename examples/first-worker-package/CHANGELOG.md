@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.90.0]
+
+- Run `--where --schema` to see the seven facts that choose a worker. Try both examples to see when to keep an existing queue.
+- Use `--where --demo python` to preview a local `calculate(batch)` trial. Worker Planner 1.11.1 and OpenCode now show the same source ZIP and read-only receipt check. Check an existing trial before starting another.
+- Pi’s `/first-export` now points to `./first-export` so `CDPATH` can’t redirect the status check to another project.
+
 ## [0.89.0]
 
 - Already have a Python `calculate(batch)`? [Preview a local trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi) in Worker Planner 1.11.0 or OpenCode with `exampleFor: "python_function"`. After a lost reply, [check the receipt](https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md#check-the-receipt) without running the function again.

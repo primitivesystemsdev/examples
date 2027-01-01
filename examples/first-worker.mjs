@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--demo [query | forecast | csv | lambda]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -27,8 +27,10 @@ then repeats the exercise with a changed ID.
 Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
   --json  Print one JSON observation for CI
-  --where [--demo [query | forecast | csv | lambda]]
+  --where [--schema | --demo [query | forecast | csv | lambda | python]]
           Check where a job can run. Print a suggestion and next test as JSON.
+          Use --where --schema to print the JSON Schema and two examples without
+          reading stdin. Check each fact against your app before using an example.
           Try --demo for a report on shared disk, or --demo query for a
           90-second PostgreSQL report with no queue or shared disk.
           Use --demo forecast for a 90-second standalone TypeScript forecast
@@ -37,6 +39,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           disk, including how to recover the original request or saved file.
           Use --demo lambda if a stock report timed out behind an API Gateway
           HTTP API. It shows how to check for a saved report before a new trial.
+          Use --demo python to check an existing calculate(batch) against a known
+          answer. Preview the local ZIP steps or reopen a result without a checkout.
           These demos use sample answers. None writes files or connects to a database.
           Or pipe the seven answers from https://primitivesystemsdev.github.io/examples/where/
           as one UTF-8 JSON object (4 KiB max). No code or customer data.
@@ -1234,7 +1238,10 @@ function trialArguments({ count, stdinOnly }) {
 }
 const validTrial = trial && trialArguments(trial);
 // Reject a mixed command before another mode can treat the flag as a value.
-if (args.includes("--local-sample") && (!local || separate || (args.length !== 1 && !saveCsv))) {
+if (args.includes("--schema") && (!placing || separate || args.length !== 2)) {
+  console.error("Use --where --schema with no other options.");
+  process.exitCode = 2;
+} else if (args.includes("--local-sample") && (!local || separate || (args.length !== 1 && !saveCsv))) {
   console.error("Unexpected arguments. For the offline sample use --local-sample [--save-csv NEW_FILE].");
   process.exitCode = 2;
 } else if (planNext && !planJson && (separate || args.length !== 1)) {

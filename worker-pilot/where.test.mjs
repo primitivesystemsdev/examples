@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 
-import { lambdaForecast } from "../examples/worker-planner/placement-example.mjs";
-import { choose } from "../examples/worker-planner/placement.mjs";
+import { lambdaForecast, pythonFunction } from "../examples/worker-planner/placement-example.mjs";
+import { choose, placementInputSchema } from "../examples/worker-planner/placement.mjs";
 import { runPlacement } from "./where.mjs";
 
 const MAX_BYTES = 4 * 1024;
@@ -22,7 +22,7 @@ const FACTS = {
 };
 const JSON_FACTS = JSON.stringify(FACTS);
 
-const USAGE = "Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast, --demo csv or --demo lambda.";
+const USAGE = "Pipe one JSON object with no other options, or use --schema, --demo, --demo query, --demo forecast, --demo csv, --demo lambda or --demo python.";
 const READ = "Could not read JSON bytes from stdin. Check the source and try again.";
 const TOO_LARGE = "Input exceeds 4 KiB. Provide only the placement facts.";
 const SYNTAX = "Use one JSON value without a byte order mark or trailing commas.";
@@ -45,6 +45,53 @@ async function refuses(input, message, args = []) {
     return true;
   });
 }
+
+test("schema is fresh and never opens stdin", async (t) => {
+  t.mock.getter(process, "stdin", () => { throw new Error("stdin was accessed"); });
+  const expected = structuredClone(placementInputSchema());
+  const schema = await runPlacement(["--schema"]);
+  assert.deepEqual(schema, expected);
+  schema.required.pop();
+  schema.examples[0].data = "private-value";
+  assert.deepEqual(await runPlacement(["--schema"], untouchable), expected);
+});
+
+const cli = fileURLToPath(new URL("../examples/first-worker.mjs", import.meta.url));
+
+test("the CLI ignores stdin for --where --schema and accepts each example as facts", () => {
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], {
+    encoding: "utf8", input, timeout: 30_000,
+  });
+  const bytes = Buffer.concat([Buffer.from([0xff]), Buffer.from("private-value")]);
+  const schema = run(["--where", "--schema"], bytes);
+  assert.equal(schema.status, 0);
+  assert.equal(schema.stderr, "");
+  assert.equal(schema.stdout, JSON.stringify(placementInputSchema()) + "\n");
+
+  const { examples } = JSON.parse(schema.stdout);
+  assert.equal(examples.length, 2);
+  const paths = examples.map((facts) => {
+    const reply = run(["--where"], Buffer.from(JSON.stringify(facts)));
+    assert.equal(reply.status, 0);
+    assert.equal(reply.stderr, "");
+    const decision = JSON.parse(reply.stdout);
+    assert.deepEqual(decision, choose(facts));
+    return decision.path;
+  });
+  assert.deepEqual(paths, ["existing_queue", "compare_hosted"]);
+
+  for (const args of [
+    ["--schema"], ["--schema", "--where"], ["--where", "--schema", "--schema"],
+    ["--where", "--schema", "--json"], ["--size", "1000", "2", "--schema"],
+    ["--where", "--schema", "--demo"], ["--where", "--demo", "--schema"],
+    ["--where", "--schema", "--separate-state"], ["--where", "--schema", "private-value"],
+  ]) {
+    const bad = run(args, bytes);
+    assert.equal(bad.status, 2);
+    assert.equal(bad.stdout, "");
+    assert.equal(bad.stderr, "Use --where --schema with no other options.\n");
+  }
+});
 
 test("demo returns only the placement without touching stdin", async () => {
   const result = await runPlacement(["--demo"], untouchable);
@@ -169,18 +216,35 @@ test("piped facts never get the lambda demo output", async () => {
   }
 });
 
-test("the CLI lists and runs the forecast, CSV and lambda demos and rejects bad suffixes", async () => {
-  const cli = fileURLToPath(new URL("../examples/first-worker.mjs", import.meta.url));
+test("the Python demo previews the same local trial as the tools without reading stdin", async () => {
+  const demo = await runPlacement(["--demo", "python"], untouchable);
+  const facts = { ...FACTS, calculation: "other" };
+  assert.equal(demo.path, "local_worker");
+  assert(demo.reason.endsWith(choose(facts).reason));
+  assert.equal(demo.guide, "https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip");
+  assert.equal(demo.nextCheck, Object.values(pythonFunction).join("\n"));
+  assert(demo.nextCheck.startsWith(pythonFunction.existingJob + "\n" + pythonFunction.confirm + "\n"));
+  assert.equal(pythonFunction.confirm, 'python3 -ISB trial.py check "${module:?}" "${case_file:?}" "${trial:?}"');
+  assert(pythonFunction.review.includes("https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip"));
+  assert(pythonFunction.setup.includes("e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f"));
+  assert.equal(pythonFunction.test, "python3 -EsB -m unittest -v report_jobs.test_jobs");
+  assert.equal(pythonFunction.run, 'python3 -IB trial.py run "${module:?}" "${case_file:?}" "${trial:?}"');
+  assert.deepEqual(await runPlacement([], pipe(JSON.stringify(facts))), choose(facts));
+});
+
+test("the CLI lists and runs the forecast, CSV, lambda and Python demos and rejects bad suffixes", async () => {
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000,
   });
   const help = run("--help");
   assert.equal(help.status, 0);
-  assert.equal(help.stdout.split("--where [--demo [query | forecast | csv | lambda]]").length - 1, 2);
+  assert.equal(help.stdout.split("--where [--schema | --demo [query | forecast | csv | lambda | python]]").length - 1, 2);
+  assert.match(help.stdout, /--where --schema.*JSON Schema/);
   assert.match(help.stdout, /--demo csv.*first CSV export/);
   assert.match(help.stdout, /--demo lambda.*API Gateway/);
+  assert.match(help.stdout, /--demo python.*calculate\(batch\)/);
 
-  for (const name of ["forecast", "csv", "lambda"]) {
+  for (const name of ["forecast", "csv", "lambda", "python"]) {
     const demo = run("--where", "--demo", name);
     assert.equal(demo.status, 0, demo.stderr);
     assert.deepEqual(JSON.parse(demo.stdout), await runPlacement(["--demo", name], untouchable));
@@ -245,6 +309,8 @@ test("rejects other arguments before touching stdin", async () => {
   const cases = [
     undefined, "--demo", [""], ["--DEMO"], ["--demo=true"], ["private-value"],
     ["--demo", "--demo"], ["--demo", "private-value"],
+    ["--schema", "--schema"], ["--schema", "--demo"], ["--demo", "--schema"],
+    ["--schema", "private-value"], ["--schema=private-value"],
     ["query"], ["--demo", "QUERY"], ["--demo", "query", "private-value"],
     ["forecast"], ["forecast", "--demo"], ["--demo=forecast"], ["--demo", "--forecast"],
     ["--demo", ""], ["--demo", "FORECAST"], ["--demo", "forecasts"], ["--demo", "forecast "],
@@ -254,6 +320,7 @@ test("rejects other arguments before touching stdin", async () => {
     ["--demo", "csv", "forecast"], ["--demo", "csv", "private-value"],
     ["lambda"], ["--demo=lambda"], ["--demo", "LAMBDA"], ["--demo", "lambda "],
     ["--demo", "lambda", "private-value"],
+    ["python"], ["--demo=python"], ["--demo", "PYTHON"], ["--demo", "python", "private-value"],
   ];
   // Pass null for undefined so the helper's default does not apply.
   for (const args of cases) await refuses(untouchable, USAGE, args ?? null);
@@ -268,7 +335,7 @@ test("refuses a terminal without reading it", async () => {
       return pipe(JSON_FACTS)[Symbol.asyncIterator]();
     },
   };
-  await refuses(terminal, "Pipe or redirect one JSON object to stdin, or use --demo.");
+  await refuses(terminal, "Pipe or redirect one JSON object to stdin, or use --schema or --demo.");
   assert.equal(read, false);
 });
 

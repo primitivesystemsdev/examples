@@ -160,6 +160,7 @@ test("first-export leaves an older unrelated request pending", async t => {
   await command("", ctx);
   assert.equal(notice.level, "info");
   assert.match(notice.message, /100000 rows.*same SHA-256/);
+  assert.ok(notice.message.endsWith("cd ./first-export && node worker.mjs status november"));
   assert.doesNotMatch(notice.message, /idle/i);
   assert.deepEqual(worker("status", "october"), { id: "october", month: "2026-10", status: "pending" });
   assert.equal(worker("status", "november").status, "succeeded");

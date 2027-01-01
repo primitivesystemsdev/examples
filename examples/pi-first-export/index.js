@@ -90,7 +90,7 @@ export default function firstExport(pi) {
         assert.deepEqual(await worker("status", request.id), result);
         assert.ok(!signal?.aborted && !changed());
         ctx.ui.notify("first-export: 100000 rows. Retry returned the same SHA-256.\n" +
-          "Inspect with cd first-export && node worker.mjs status november", "info");
+          "Inspect with cd ./first-export && node worker.mjs status november", "info");
       } catch {
         // The path may have become a link since the first check.
         const advice = recovery(await stat(dir));

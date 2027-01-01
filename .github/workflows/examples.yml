@@ -84,10 +84,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/worker-planner-1.11.0.mcpb"
+          archive="$RUNNER_TEMP/worker-planner-1.11.1.mcpb"
           curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 2000000 \
-            "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.0/primitive-worker-planner-1.11.0.mcpb" -o "$archive"
-          printf '%s  %s\n' f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef "$archive" | sha256sum -c -
+            "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.1/primitive-worker-planner-1.11.1.mcpb" -o "$archive"
+          printf '%s  %s\n' 22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518 "$archive" | sha256sum -c -
           mkdir examples/worker-planner/dist
           unzip -q "$archive" server.mjs comparison.html THIRD-PARTY-NOTICES.txt LICENSE -d examples/worker-planner/dist
       - name: Pack the local worker with the release toolchain

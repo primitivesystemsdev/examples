@@ -121,7 +121,7 @@ try {
   const run = (cmd, ...args) => execFileSync(cmd, args, { cwd: dir, env, timeout: 90000 });
   writeFileSync(join(dir, "package.json"), JSON.stringify({
     name: "local-smoke", private: true,
-    scripts: { "export:next": "cd first-export && node worker.mjs work-next" },
+    scripts: { "export:next": "cd ./first-export && node worker.mjs work-next" },
   }));
   assert.equal(run("npm", "--version").toString().trim(), "11.21.3");
   const archive = join(dir, `primitivesystemsdev-first-worker-${pkg.version}.tgz`);
@@ -211,6 +211,7 @@ try {
       await commands.get("first-export")("", ctx);
       assert.equal(notices.at(-1).level, "info");
       assert.match(notices.at(-1).message, /100000 rows.*Retry returned the same SHA-256/);
+      assert(notices.at(-1).message.endsWith("cd ./first-export && node worker.mjs status november"));
       writeFileSync(join(cwd, "report.mts"), 'throw Error("must not import"); export const total = () => 19;');
       writeFileSync(join(cwd, "sample.json"), '{"orders":[7,12]}');
       await commands.get("first-job")("", ctx);
@@ -469,16 +470,31 @@ try {
   const querySkill = readFileSync(join(dir, "node_modules", pkg.name, queryGuide), "utf8");
   assert(querySkill.includes(`node "$cli" ${querySetup}`), "Intent should set up the same sample as --demo query");
   assert(querySkill.includes(`node "$cli" --init --postgres --report './src/bills.mts#buildReport'`));
-  const placement = (data) => JSON.parse(execFileSync(bin, ["--where"], {
-    cwd: dir, env, timeout: 10000, input: JSON.stringify({
-      existingQueueMeetsDeadline: false, mayRunInRequest: false, mayRunInBrowser: false,
-      sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data,
-    }),
+  const pythonDemo = JSON.parse(run(bin, "--where", "--demo", "python"));
+  assert.equal(pythonDemo.path, "local_worker");
+  assert.deepEqual(Object.keys(pythonDemo).sort(), Object.keys(placementDemo).sort());
+  const { pathToFileURL } = await import("node:url");
+  const { pythonFunction, pythonGuide } = await import(pathToFileURL(join(installedRoot, "examples/worker-planner/placement-example.mjs")));
+  assert.equal(pythonDemo.guide, pythonGuide);
+  assert.equal(pythonDemo.nextCheck, Object.values(pythonFunction).join("\n"));
+
+  const placementFacts = facts => JSON.parse(execFileSync(bin, ["--where"], {
+    cwd: dir, env, timeout: 10000, input: JSON.stringify(facts),
   }));
-  const hosted = placement("non_sensitive");
+  const schema = JSON.parse(run(bin, "--where", "--schema"));
+  const facts = {
+    existingQueueMeetsDeadline: false, mayRunInRequest: false, mayRunInBrowser: false,
+    sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive",
+  };
+  assert.equal(schema.additionalProperties, false);
+  assert.deepEqual([...schema.required].sort(), Object.keys(facts).sort());
+  assert.deepEqual(Object.keys(schema.properties).sort(), Object.keys(facts).sort());
+  assert.deepEqual(schema.examples, [{ ...facts, existingQueueMeetsDeadline: true }, facts]);
+  const [existing, hosted] = schema.examples.map(placementFacts);
+  assert.equal(existing.path, "existing_queue");
   assert.equal(hosted.path, "compare_hosted");
   assert.match(hosted.nextCheck, /^If a save is uncertain.*do not resubmit.*original store and stop.*separate approval/);
-  assert.equal(placement("unknown").path, "database_queue");
+  assert.equal(placementFacts({ ...facts, data: "unknown" }).path, "database_queue");
   const sizing = JSON.parse(run(bin, "--size", "60000", "4", "--demo"));
   assert.equal(sizing.firstOnTimeSlots, 3);
   assert.deepEqual(sizing.comparisons.map(c => c.late), [5, 1, 0, 0]);
@@ -882,6 +898,9 @@ try {
   const longer = ["--timeout-seconds", "120"];
   local(bin, ["--stage-job", "total-1", "weekly-sales", "slow", ...longer], original);
   const previewGuide = readFileSync(join(installedRoot, "README.md"), "utf8");
+  for (const flag of ["--schema", "--demo python"]) {
+    assert(previewGuide.includes(`\nnpx --workspaces=false --ignore-scripts --yes ${pkg.name}@${pkg.version} --where ${flag}\n`));
+  }
   for (const action of ["validate", "deploy --dry-run"]) {
     assert.equal(previewGuide.split(`"$cli" ${action} "$entry" --json`).length - 1, 2,
       "Both preview examples must use the staged entry");

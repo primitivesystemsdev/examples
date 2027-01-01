@@ -1,6 +1,6 @@
 import { parseJobInput } from "../examples/check-job-input.mjs";
-import { lambdaForecast } from "../examples/worker-planner/placement-example.mjs";
-import { choose } from "../examples/worker-planner/placement.mjs";
+import { describeExample, lambdaForecast, pythonFunction, pythonGuide } from "../examples/worker-planner/placement-example.mjs";
+import { choose, placementInputSchema } from "../examples/worker-planner/placement.mjs";
 
 const MAX_BYTES = 4 * 1024;
 
@@ -93,8 +93,19 @@ function lambdaDemo() {
   };
 }
 
-async function readFacts(input) {
-  if (input.isTTY) throw new Error("Pipe or redirect one JSON object to stdin, or use --demo.");
+// Only this preset identifies the calculation as Python. A piped "other" could be anything.
+function pythonDemo() {
+  const plan = choose({ ...DEMO, calculation: "other" });
+  return {
+    ...plan,
+    reason: "This sample assumes a slow Python calculate(batch), small synthetic input, shared private disk and no existing queue. " + plan.reason,
+    nextCheck: describeExample(pythonFunction),
+    guide: pythonGuide,
+  };
+}
+
+async function readFacts(input = process.stdin) {
+  if (input.isTTY) throw new Error("Pipe or redirect one JSON object to stdin, or use --schema or --demo.");
 
   const chunks = [];
   let size = 0;
@@ -121,14 +132,16 @@ async function readFacts(input) {
   }
 }
 
-export async function runPlacement(args, input = process.stdin) {
+export async function runPlacement(args, input) {
   if (Array.isArray(args)) {
     if (args.length === 0) return choose(await readFacts(input));
+    if (args.length === 1 && args[0] === "--schema") return placementInputSchema();
     if (args.length === 1 && args[0] === "--demo") return choose(DEMO);
     if (args.length === 2 && args[0] === "--demo" && args[1] === "query") return queryDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "forecast") return forecastDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "csv") return csvDemo();
     if (args.length === 2 && args[0] === "--demo" && args[1] === "lambda") return lambdaDemo();
+    if (args.length === 2 && args[0] === "--demo" && args[1] === "python") return pythonDemo();
   }
-  throw new Error("Pipe one JSON object with no other options, or use --demo, --demo query, --demo forecast, --demo csv or --demo lambda.");
+  throw new Error("Pipe one JSON object with no other options, or use --schema, --demo, --demo query, --demo forecast, --demo csv, --demo lambda or --demo python.");
 }

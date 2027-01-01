@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer STAGE ORIGINAL_INPUT [--rehearse] | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --check-inline-answer | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -182,6 +182,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Shape errors name the rule and, when possible, the list item.
           Item numbers start at 1. Errors print no field names or values.
           Staging still needs a completed local request.
+  --check-inline-answer
+          Before staging, pipe the original worker's result-checked output here.
+          Check only the trial's inline answer rules. Use non-null JSON up to
+          64 KiB without a truthy top-level artifactId. Reads stdin only.
+          This cannot verify the source or input. Keep the later comparison.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           From your trusted app root, confirm the original synthetic bytes.
           Use --name v2 for first-job-v2. Omitting --name selects first-job.
@@ -431,6 +436,12 @@ or upload. Replace primitive-first-worker with the launcher and version you
 used above, without --init or its arguments. Run from this app in Bash or Zsh.
 
   primitive-first-worker --check-entry${label}
+
+Stop on error. Check the saved answer against the trial's inline JSON rules
+without rerunning your report. This checks the answer only.
+
+  (set -o pipefail && node ${directory}/worker.mjs result-checked demo-1 < sample.json |
+    primitive-first-worker --check-inline-answer)
 
 Stop on error. Review imports and side effects. Keep the original disk and
 synthetic input. If staging may have started, skip this block. For a new
@@ -1194,6 +1205,7 @@ function inspectTrial(directory, expectedReview) {
 const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--check-stage-input", { file: "stage.mjs", keepCommand: true, stdinOnly: true }],
+  ["--check-inline-answer", { file: "check-answer.mjs", keepCommand: true, stdinOnly: true }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.92.0]
+
+- Before staging a completed TypeScript report, pipe `result-checked` into `--check-inline-answer`. Check the saved JSON against the trial’s inline result rules without running the report again.
+- If you haven’t measured a standalone TypeScript report, `--where` can now point you to a local timing trial before you set up a queue. `--mcp` still runs Worker Planner 1.11.1.
+
 ## [0.91.1]
 
 - New `--init` folders include `check-csv.mjs`. After a lost reply, stop the app and workers, then check the original ID and month without starting a worker or downloading a package.

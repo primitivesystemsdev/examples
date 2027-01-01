@@ -309,6 +309,21 @@ test("a stateless app can compare hosts only with a small, non-sensitive standal
   }
 });
 
+test("an unmeasured standalone report gets a local timing check before queue setup", async () => {
+  const input = { ...FACTS, sharedPrivateDisk: false, jobSize: "unknown" };
+  const check = facts => runPlacement([], pipe(JSON.stringify(facts)));
+  const decision = await check(input);
+  assert.equal(decision.path, "database_queue");
+  assert.match(decision.nextCheck, /^If a save is uncertain, skip setup and do not resubmit.*original store and stop/);
+  assert.match(decision.nextCheck, /separate approval.*--timing.*synthetic input.*largest expected job.*256 KiB.*64 KiB.*under one hour/);
+  assert.equal(decision.guide, "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#how-do-i-add-a-first-background-worker-to-a-web-app");
+  for (const change of [{ existingQueueMeetsDeadline: true }, { sharedPrivateDisk: true }, { calculation: "other" },
+    { data: "sensitive" }, { data: "unknown" }, { jobSize: "large" }, { jobSize: "small" }]) {
+    const facts = { ...input, ...change };
+    assert.deepEqual(await check(facts), choose(facts));
+  }
+});
+
 test("the README's PostgreSQL facts lead to a database queue", async () => {
   const readme = await readFile(new URL("../examples/first-worker-package/README.md", import.meta.url), "utf8");
   const examples = [...readme.matchAll(/ --where <<'JSON'\n(.*?)\nJSON\n/gs)];

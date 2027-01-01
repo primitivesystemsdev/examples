@@ -138,9 +138,26 @@ async function readFacts(input = process.stdin) {
   }
 }
 
+// The CLI can offer a timing trial without changing the published MCP server.
+function placementForCli(facts) {
+  const plan = choose(facts);
+  if (plan.path !== "database_queue" || facts.calculation !== "standalone_typescript" ||
+      facts.jobSize !== "unknown" || facts.data !== "non_sensitive") return plan;
+  return {
+    ...plan,
+    nextCheck: "If a save is uncertain, skip setup and do not resubmit. Check the original owner, ID and input in the original store and stop. " +
+      "For a new report, measure before setting up a queue. With approval, review the function and imports locally. " +
+      "Get separate approval to use the guide’s --timing trial on synthetic input with a known answer. " +
+      "Check the largest expected job, not just one sample. Small means up to 256 KiB of wrapped input, " +
+      "up to 64 KiB of JSON output and comfortably under one hour per attempt. " +
+      "If unsure, keep unknown. Recheck placement with labels only.",
+    guide: "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#how-do-i-add-a-first-background-worker-to-a-web-app",
+  };
+}
+
 export async function runPlacement(args, input) {
   if (Array.isArray(args)) {
-    if (args.length === 0) return choose(await readFacts(input));
+    if (args.length === 0) return placementForCli(await readFacts(input));
     if (args.length === 1 && args[0] === "--schema") return placementInputSchema();
     if (args.length === 1 && args[0] === "--demo") return choose(DEMO);
     if (args.length === 2 && args[0] === "--demo" && args[1] === "query") return queryDemo();

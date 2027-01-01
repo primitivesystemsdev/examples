@@ -11,6 +11,8 @@ If the export fits in one short request, keep React-admin's [built-in export](ht
 - [MUI X Community](mui/README.md) with five rows per page
 - [TanStack Table v8](table/README.md) with server-side pagination and changing filters
 
+Need the visible columns in the user's order? [Export matching orders with MUI X selectors](../order-grid-export/README.md). This separate example saves the chosen fields, filters and sort order before the worker starts.
+
 ## Try it in a checkout
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [the synthetic calculation](posts.mjs) and [the check](check.mjs), then run from the repository root.

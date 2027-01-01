@@ -11,7 +11,7 @@ import ipyvuetify as v
 import solara
 
 import solara_demo as demo
-from forecasts import connect, initialize, record_stock
+from forecasts import connect, initialize, record_stock, start
 from solara_forecast import Forecast
 from test_forecasts import ANSWER, RUN, TARGET, Fixture
 
@@ -55,6 +55,30 @@ class PanelTest(unittest.TestCase):
             with closing(connect(self.path)) as db:
                 rows = db.execute("SELECT answer FROM demo").fetchall()
                 self.assertEqual([json.loads(row[0]) for row in rows], [ANSWER])
+
+    def test_worker_skips_other_shops_and_old_revisions(self):
+        with patch.object(demo, "DATABASE", self.path):
+            old = demo.local.init(self.path)
+            demo.local.approve(self.path, old)
+            with closing(connect(self.path)) as db:
+                other = record_stock(db, 2, 1, 300, demo.local.TARGET)
+                start(db, demo.local.LocalJob(self.path), 2, other)
+            with self.assertRaisesRegex(SystemExit, "No waiting forecast"):
+                demo.work()
+
+            # Returning the same item and stock count creates a new request key.
+            with closing(connect(self.path)) as db:
+                current = record_stock(db, 1, 1, 300, demo.local.TARGET)
+            with self.assertRaisesRegex(SystemExit, "No waiting forecast"):
+                demo.work()
+            demo.local.approve(self.path, current)
+            demo.work()
+            self.assertEqual(demo.local.status(self.path, current)["result"], ANSWER)
+            with self.assertRaisesRegex(SystemExit, "No waiting forecast"):
+                demo.work()
+            with closing(connect(self.path)) as db:
+                pending = db.execute("SELECT count(*) FROM demo WHERE answer IS NULL")
+                self.assertEqual(pending.fetchone()[0], 2)
 
     def mount(self):
         return panel(

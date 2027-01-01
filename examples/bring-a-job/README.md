@@ -146,7 +146,7 @@ Review the entire copied file, wrapper and schema. Use a **pure, self-contained*
 node "$bring/replay.mjs" "$stage" < sample.json
 ```
 
-Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This runs the staged job once, checks its parser preserved the input and compares the serialized result digest. It creates no request. Keep `comparison.json` private. A changed file or input needs a fresh comparison.
+Expect `matchesSavedResult: true` and your staged job name in `job`. This runs the staged job once, checks its parser preserved the input and compares the serialized result digest. It creates no request. Keep `comparison.json` private. A changed file or input needs a fresh comparison.
 
 ## Check the bundle
 
@@ -235,13 +235,32 @@ Continue in the shell where you set `scratch` and `stage`. Set `cli` to the abso
 This block uses `$bring` from [Try it locally](#try-it-locally). Use a fresh scratch directory for each stage and stop on any error.
 
 ```sh
+(
+umask 077
+set -C
+[ -x "${cli:?}" ] && [ "${stage:?}" = "${scratch:?}/review" ] &&
+  [ -f "$stage/comparison.json" ] ||
+  { echo "Check the CLI and original stage." >&2; exit 1; }
+for output in validate.json preview.json; do
+  [ ! -e "$scratch/$output" ] && [ ! -L "$scratch/$output" ] ||
+    { echo "Keep the existing preview files. Use a fresh stage." >&2; exit 1; }
+done
+entry=$(node -e '
+  try {
+    const { name } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+    if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation") process.exit(1)
+    console.log("jobs/" + name + ".ts")
+  } catch { process.exit(1) }
+' < "$stage/comparison.json") && [ -f "$stage/$entry" ] ||
+  { echo "Check the staged job name and entry." >&2; exit 1; }
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
-(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
-(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
+(cd "$stage" && "$cli" validate "$entry" --json > "$scratch/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run "$entry" --json > "$scratch/preview.json") &&
 node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/preview.json"
+)
 ```
 
-Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of `jobs/measure.ts`, `jobs/measure.json` and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
+Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of your staged job’s `.ts` and `.json` files and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
 
 To check whether one run fits your budget, set a limit in microdollars. This example uses 10,000, or one US cent. For the synthetic forecast with no target set, CLI 0.2.0 estimated zero extra cost to deploy and a hold of 9,000 microdollars for one run. The 90 reserved seconds include overhead. The check fails if the saved estimates disagree or the hold exceeds your limit. Review the job settings before going further. These estimates can go stale. The check reads local files only. It sets no spending cap and approves no run.
 
@@ -257,7 +276,7 @@ With First Worker `0.45.0` installed in that app, you can stage and compare offl
 
 `--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
 
-From the app root, use `$bring` from [Try it locally](#try-it-locally) and replace `sample-1` with your completed ID. For a named worker, put `--name v2` before `--timeout-seconds` on the staging line only, using the label from setup.
+From the app root, use `$bring` from [Try it locally](#try-it-locally) and replace `sample-1` with your completed ID and `measure` with your job name. For a named worker, put `--name v2` before `--timeout-seconds` on the staging line only, using the label from setup.
 
 ```sh
 umask 077
@@ -276,10 +295,29 @@ node "$bring/../first-worker.mjs" --compare-job "$stage" --timeout-seconds 120 <
 After a match, [check the saved answer](#check-the-input-and-result), then set `cli` as in [Check your own stage](#check-your-own-stage). Get permission for the esbuild download, then build and check both previews.
 
 ```sh
+(
+umask 077
+set -C
+[ -x "${cli:?}" ] && [ "${stage:?}" = "${scratch:?}/review" ] &&
+  [ -f "$stage/comparison.json" ] ||
+  { echo "Check the CLI and original stage." >&2; exit 1; }
+for output in validate.json preview.json; do
+  [ ! -e "$scratch/$output" ] && [ ! -L "$scratch/$output" ] ||
+    { echo "Keep the existing preview files. Use a fresh stage." >&2; exit 1; }
+done
+entry=$(node -e '
+  try {
+    const { name } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+    if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation") process.exit(1)
+    console.log("jobs/" + name + ".ts")
+  } catch { process.exit(1) }
+' < "$stage/comparison.json") && [ -f "$stage/$entry" ] ||
+  { echo "Check the staged job name and entry." >&2; exit 1; }
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
-(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
-(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
+(cd "$stage" && "$cli" validate "$entry" --json > "$scratch/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run "$entry" --json > "$scratch/preview.json") &&
 node "$bring/../first-worker.mjs" --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
+)
 ```
 
 Above 30 seconds, `--check-preview` requires both flags in this order. At price revision `usage-usd-1`, the offline estimate for one run is 180 reserved seconds and 18,000 micro-USD. A lower limit fails the check. Passing sets no spending cap, approves no deployment or run and does not show that a hosted run will finish in time.

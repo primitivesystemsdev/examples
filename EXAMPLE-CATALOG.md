@@ -31,6 +31,7 @@
 
 | Goal | Start here |
 | --- | --- |
+| Why does a retry still say 202 after the invoice is ready? | [Check the saved result in Express after a lost reply or an expired idempotency key](examples/express-idempotency/README.md) |
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |
 | Did the support report save before the tab closed? | [Check the same ID in Express](examples/express-export/backlog/README.md) or [ask AI SDK Chat for the status](examples/ai-sdk-chat/backlog/README.md) |
 | Find a CSV on another device after closing the tab | [Let a signed-in user find and download a saved export without the request key](examples/express-export/README.md#find-an-export-from-another-device) |

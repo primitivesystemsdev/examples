@@ -155,7 +155,8 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         <button id="action" type="button">Finish the saved request</button>
         <p id="outcome" role="status" aria-atomic="true"></p>
       </div>
-      <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.
+      <p class="caption">The dashed line marks the simulated restart. Both apps keep their disks. Neither starts a job on restart.
+        <a href="#first-worker">Try a first worker in Python</a>.
         <a href="#receipt-csv">Try a callback crash with two customers</a>.
         <a href="#lost-202">What if the 202 never reached you?</a></p>
     </section>
@@ -265,11 +266,20 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
     </section>
 
     <section class="proof">
-      <h2>Does this job need a worker?</h2>
-      <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
-        For a repeatable calculation on one persistent disk, try the
-        <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
-        If you already have a queue that meets your retry needs, keep it.</p>
+      <h2 id="first-worker">Does this job need a worker?</h2>
+      <p>Short, disposable callbacks can stay in the app. Keep your queue if it meets your retry needs.
+        For a repeatable calculation on one persistent disk,
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">save the request in SQLite before returning 202</a> so it survives a crash.</p>
+      <p>Moving a calculation out of your FastAPI app? Unpack
+        <a href="https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-cartons-23308fa4">fastapi-cartons.zip</a> in a fresh folder.
+        The Python test discards the reply and stops FastAPI. A separate worker counts cartons for 41 items at six per carton.
+        After just one POST, the reopened app reports 7 cartons with 1 empty slot.</p>
+      <p>Follow the <a href="https://github.com/primitivesystemsdev/examples/blob/23308fa4b0127f0e6936703399c7e4cf0ce4fc0e/python/own_calculation/CARTON-DEMO.md#run-it">local setup</a>
+        in Bash or Zsh on macOS or Linux with CPython 3.14 and SQLite. Setup downloads FastAPI, Pydantic 2 and HTTPX. No account needed.
+        To <a href="https://github.com/primitivesystemsdev/examples/blob/23308fa4b0127f0e6936703399c7e4cf0ce4fc0e/python/own_calculation/CARTON-DEMO.md#move-it-into-an-app">use your own function</a>,
+        review it, update the input model and pinned revision, and use a new queue.</p>
+      <p>Lost a reply in your app? <a href="https://github.com/primitivesystemsdev/examples/blob/23308fa4b0127f0e6936703399c7e4cf0ce4fc0e/python/own_calculation/CARTON-DEMO.md#if-you-lose-a-reply">Check the original receipt</a> as its owner.
+        Don’t POST again.</p>
       <p>What if the worker finished but you lost the last row?
         <a href="https://primitivesystemsdev.github.io/examples/fastapi/resume/">Resume a CSV after 1,000 readings</a> and check which version you get after a correction.</p>
       <details class="trial" id="postgres">

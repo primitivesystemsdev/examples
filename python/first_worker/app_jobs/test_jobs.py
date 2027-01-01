@@ -24,7 +24,7 @@ from .routes import reports
 
 
 async def check_calculation(batch_model, payload, expected):
-    """Exercise this package's edited calculation using one caller-supplied fixture.
+    """Return the verified synthetic receipt for one run of this edited calculation.
 
     In a test script beside report_jobs, using your Pydantic request class Sales:
         import asyncio
@@ -83,6 +83,7 @@ async def check_calculation(batch_model, payload, expected):
             if (saved.status_code != 200 or record != {**receipt, "state": "succeeded"}
                     or not isinstance(result, dict) or encode(result) != answer):
                 raise AssertionError("Saved receipt or result differs from the fixture.")
+            return {**record, "result": result}
 
 
 class ReportsTest(unittest.IsolatedAsyncioTestCase):
@@ -126,6 +127,9 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
 
             with patch.object(jobs, "connect", side_effect=interrupted) as connect:
                 self.assertEqual(jobs.read(1, "old"), pending)
+                self.assertEqual(connect.call_args_list, [call("ro"), call("rw")])
+                connect.reset_mock()
+                self.assertEqual(jobs.pending_counts(), (1, 0))
                 self.assertEqual(connect.call_args_list, [call("ro"), call("rw")])
                 connect.reset_mock()
                 self.assertTrue(jobs.work_one())
@@ -198,7 +202,11 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
                 with patch.object(jobs, "connect", wraps=jobs.connect) as connect:
                     self.assertTrue(jobs.has_other_pending())
                     connect.assert_called_once_with("ro")
+                    connect.reset_mock()
+                    self.assertEqual(jobs.pending_counts(), (0, 1))
+                    connect.assert_called_once_with("ro")
                 writer.commit()
+                self.assertEqual(jobs.pending_counts(), (0, 0))
                 self.assertFalse(jobs.has_other_pending())
 
     def test_pickup_by_owner_and_request_preserves_fifo(self):
@@ -245,7 +253,12 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
                 sales = import_module(f"{package.name}.routes")
                 checks = import_module(f"{package.name}.test_jobs")
             fixture = {"amounts": [17, 23]}
-            await checks.check_calculation(Sales, fixture, {"total": 40})
+            trial = await checks.check_calculation(Sales, fixture, {"total": 40})
+            self.assertEqual(trial, {
+                "id": "trial", "state": "succeeded", "result": {"total": 40},
+                "revision": hashlib.sha256((package / "calculation.py").read_bytes()).hexdigest(),
+                "inputSha256": hashlib.sha256(encode(fixture).encode()).hexdigest(),
+            })
             with self.assertRaisesRegex(AssertionError, "differs from the fixture"):
                 await checks.check_calculation(Sales, fixture, {"total": 41})
 

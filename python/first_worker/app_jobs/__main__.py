@@ -8,7 +8,7 @@ from .jobs import Jobs
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("init", "work"))
+    parser.add_argument("command", choices=("init", "work", "pending"))
     parser.add_argument("database")
     args = parser.parse_args()
     try:
@@ -33,6 +33,20 @@ def main():
                 "and disk before proceeding."
             ) from None
         print("Created the queue.")
+        return
+
+    if args.command == "pending":
+        try:
+            current, other = jobs.pending_counts()
+        except sqlite3.Error:
+            raise SystemExit(
+                "Cannot read the queue. Check the app's original absolute path and permissions. "
+                "Do not run init to recover existing jobs."
+            ) from None
+        print(f"{current} pending on this calculation.")
+        print(f"{other} pending on other revisions.")
+        if other:
+            print("Use the original release to finish work on other revisions.")
         return
 
     try:

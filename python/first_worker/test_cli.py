@@ -1,5 +1,6 @@
 """Drive the terminal worker in a new process with just the standard library."""
 
+import hashlib
 import json
 import os
 import py_compile
@@ -336,6 +337,69 @@ class AppQueueTest(unittest.TestCase):
         self.assertEqual(jobs.read(1, "march"), pending)
         self.assertTrue(jobs.work_one())
         self.assertEqual(jobs.read(1, "march")["result"], {"minimumInvoices": 2})
+
+    def test_pending_reports_only_counts_without_calculating(self):
+        from .app_jobs.jobs import Jobs
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = Path(__file__).with_name("app_jobs")
+        package = root / "report_jobs"
+        package.mkdir()
+        for name in ("__init__.py", "__main__.py", "jobs.py"):
+            (package / name).write_bytes((source / name).read_bytes())
+        # The edited release fails if anything imports its calculation.
+        edited = b'raise AssertionError("calculation imported")\n'
+        (package / "calculation.py").write_bytes(edited)
+        current = hashlib.sha256(edited).hexdigest()
+
+        def pending(path):
+            result = subprocess.run(
+                [sys.executable, "-EBS", "-m", "report_jobs", "pending", str(path)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            return result.returncode, result.stdout, result.stderr
+
+        def check(here, other):
+            # Exact output rules out any owner, request ID, input, path or revision.
+            expected = (
+                f"{here} pending on this calculation.\n"
+                f"{other} pending on other revisions.\n"
+            )
+            if other:
+                expected += "Use the original release to finish work on other revisions.\n"
+            before = path.read_bytes()
+            self.assertEqual(pending(path), (0, expected, ""))
+            self.assertEqual(path.read_bytes(), before)
+
+        path = root / "private jobs.sqlite"
+        unreadable = (
+            1,
+            "",
+            "Cannot read the queue. Check the app's original absolute path and permissions. "
+            "Do not run init to recover existing jobs.\n",
+        )
+        self.assertEqual(pending(path), unreadable)
+        self.assertFalse(path.exists())
+        no_schema = root / "no schema.sqlite"
+        no_schema.touch()
+        self.assertEqual(pending(no_schema), unreadable)
+        self.assertEqual(no_schema.read_bytes(), b"")
+
+        jobs = Jobs(path)
+        jobs.init()
+        check(0, 0)
+        revisions = (jobs.revision, "0" * 64, current)
+        for owner, revision in enumerate(revisions, 1):
+            with patch.object(jobs, "revision", revision):
+                jobs.submit(owner, "march", {"invoices": [50, 75], "payment": 125})
+        check(1, 2)
+        for revision, counts in zip(revisions, ((1, 1), (1, 0), (0, 0))):
+            with patch.object(jobs, "revision", revision):
+                self.assertTrue(jobs.work_one())
+            check(*counts)
 
 
 class WorkCommandTest(unittest.TestCase):

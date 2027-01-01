@@ -456,7 +456,7 @@
           "target": "~/csv-batch-worker/stream/try.mjs"
         }
       ],
-      "docs": "Start with node csv-batch-worker/stream/try.mjs for a synthetic duplicate. For your own file or a lost reply, follow csv-batch-worker/README.md. Verify the original file and check saved progress before resuming. Preview never applies invoices."
+      "docs": "Run node csv-batch-worker/stream/try.mjs for a synthetic duplicate. Add --existing-billing to try a conflict with a previously billed invoice. Follow csv-batch-worker/README.md for your own file. Preview never applies invoices. Use --check-billing only before the first batch and only if billing.sqlite already holds invoices. Lost a reply? Verify the original file and reconcile progress with billing before resuming."
     },
     {
       "name": "next-report-recovery",
@@ -548,7 +548,8 @@
           "type": "registry:file",
           "target": "~/next-statement-download/status.test.mjs"
         }
-      ]
+      ],
+      "docs": "From next-statement-download/, run the offline checks.\nnode --test status.test.mjs pickup-button.test.mjs\nFollow next-statement-download/README.md to connect your authenticated GET route. After a page restore, choose Check statement again."
     }
   ]
 }

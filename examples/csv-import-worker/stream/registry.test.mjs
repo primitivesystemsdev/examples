@@ -10,7 +10,7 @@ test("the installed batch worker previews before billing and resumes the same fi
   const { items } = JSON.parse(readFileSync(new URL("registry.json", root)));
   const matches = items.filter(item => item.name === "csv-batch-worker");
   assert.equal(matches.length, 1);
-  const [{ dependencies, files }] = matches;
+  const [{ dependencies, files, docs }] = matches;
   assert.deepEqual(dependencies, ["csv-parse@7.0.3"]);
   assert.equal(files.length, 15);
   const app = mkdtempSync(join(import.meta.dirname, ".trial-"));
@@ -28,7 +28,10 @@ test("the installed batch worker previews before billing and resumes the same fi
   }
 
   const read = name => readFileSync(join(cwd, name), "utf8");
-  assert.match(read("README.md"), /node stream\/import\.mjs preview/);
+  assert.match(docs, /--check-billing/);
+  const guide = read("README.md");
+  assert.match(guide, /^node stream\/import\.mjs preview april$/m);
+  assert.match(guide, /^node stream\/import\.mjs preview april --check-billing$/m);
   assert.ok(read(".gitignore").split("\n").includes("*.sqlite*"));
   const ignored = read("stream/.gitignore").split("\n");
   for (const rule of ["/*.csv", "/*.sqlite*", "/.trial-*/"]) assert.ok(ignored.includes(rule), rule);
@@ -39,6 +42,11 @@ test("the installed batch worker previews before billing and resumes the same fi
   const rows = Array.from({ length: 501 }, (_, i) => `INV-${i},100,"two\nlines"\n`);
   writeFileSync(file, "invoice_id,amount_cents,note\n" + rows.join(""));
   assert.match(run("stream/try.mjs"), /Duplicate invoice at data record 5001/);
+  assert.match(guide, /^node stream\/try\.mjs --existing-billing$/m);
+  const demo = run("stream/try.mjs", "--existing-billing");
+  assert.match(demo, /Data record 5001 is already in billing/);
+  assert.match(demo, /The upload is still pending/);
+  assert.match(demo, /Temporary copy removed/);
   run("stage.mjs", "apr", file);
   job("request");
   assert.equal(JSON.parse(run("stage.mjs", "apr", file, "--verify")).status, "matches");

@@ -19,7 +19,7 @@ From the folder containing this file, run the two test files with Node
 node --test status.test.mjs pickup-button.test.mjs
 ```
 
-Expect 15 passing tests. They use simulated HTTP and browser controls. No
+Expect 16 passing tests. They use simulated HTTP and browser controls. No
 network, database, PDF library or API key is required.
 
 **Want a PDF to open?** The [standalone download](https://github.com/primitivesystemsdev/examples/releases/tag/statement-button-cfba2bea)
@@ -50,6 +50,10 @@ access token or session ID. On logout, expiry or an account switch, remove
 the control or pass `null` immediately, outside a deferred transition.
 The server must check access on every request. Clearing a link cannot
 recall a copy already saved to the device.
+
+If the browser restores the page from its back/forward cache, the control
+drops any previous link or pending check. Choose **Check statement** again
+to fetch the same revision with a fresh access check.
 
 The sample uses `GET /api/statements/AC-00102/r1/pdf` on the app’s own
 origin. Pass `basePath="/portal"` if the app is mounted there. Account

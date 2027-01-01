@@ -7,14 +7,14 @@ const pdf = () => new Response("%PDF-1.7\n%%EOF", { headers: { "Content-Type": "
 
 function fixture() {
   const files = new Map();
-  const view = {
+  const view = Object.assign(new EventTarget(), {
     URL: {
       createObjectURL(blob) { files.set("blob:local", blob); return "blob:local"; },
       revokeObjectURL(url) { assert.ok(files.delete(url)); },
     },
     setTimeout(fn, ms) { assert.equal(ms, 60_000); this.expire = fn; return 1; },
     clearTimeout() { this.expire = null; },
-  };
+  });
   const doc = { defaultView: view, createElement: tag => ({
     tag,
     setAttribute(k, v) { this[k] = v; },
@@ -78,6 +78,45 @@ test("remount and logout cancel late replies and revoke the last local link", as
   assert.equal(host.children[2].download, "statement-AC-00103-r2.pdf");
   dispose();
   assert.ok(!host.children.length && !files.size && !view.expire);
+});
+
+test("Back drops a ready PDF and ignores an old reply during a fresh check", async () => {
+  const { host, files, view } = fixture();
+  const history = type => view.dispatchEvent(Object.assign(new Event(type), { persisted: true }));
+  const old = Promise.withResolvers();
+  const fresh = Promise.withResolvers();
+  const replies = [pdf(), old.promise, fresh.promise];
+  const signals = [];
+  const dispose = mountPickup(host, { ...saved, fetchImpl(url, init) {
+    assert.equal(url, "/portal/api/statements/AC-00102/r1/pdf");
+    assert.equal(init.method, "GET");
+    signals.push(init.signal);
+    return replies.shift();
+  } });
+  const [check, status, save] = host.children;
+
+  await check.onclick({});
+  assert.ok(files.has(save.href));
+  history("pagehide");
+  assert.ok(save.hidden && !save.href && !files.size && !view.expire);
+  history("pageshow");
+  assert.equal(signals.length, 1);
+
+  const interrupted = check.onclick({});
+  history("pagehide");
+  history("pageshow");
+  assert.ok(signals[1].aborted);
+  assert.equal(signals.length, 2);
+  const retry = check.onclick({});
+  old.resolve(pdf());
+  await interrupted;
+  assert.ok(check.hasAttribute("aria-disabled") && !files.size);
+  assert.match(status.textContent, /checking/i);
+  fresh.resolve(pdf());
+  await retry;
+  assert.equal(signals.length, 3);
+  assert.ok(!save.hidden && files.has(save.href));
+  dispose();
 });
 
 test("timeout permits a manual recheck and the save link expires", async t => {

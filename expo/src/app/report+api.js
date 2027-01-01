@@ -1,67 +1,57 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { promisify } from "node:util";
+import { join } from "node:path";
+import { directory, download, report } from "../../server/november.mjs";
 
-const run = promisify(execFile);
-const cwd = resolve("first-export");
-let saving;
+let pendingSave;
 
-function reply(status, code = 200, rows) {
-  return Response.json({ status, rows }, {
-    status: code,
-    headers: { "Cache-Control": "no-store" },
-  });
+function json(body, status) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-async function report(request, save) {
-  if (process.env.NODE_ENV !== "development" || process.env.LOCAL_EXPORT !== "1") {
-    return reply("disabled", 404);
-  }
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname)) {
-    return reply("disabled", 404);
+async function handle(request, save) {
+  const url = new URL(request.url);
+  if (process.env.NODE_ENV !== "development" || process.env.LOCAL_EXPORT !== "1" ||
+      !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    return json({ status: "disabled" }, 404);
   }
   if (save && request.headers.get("x-save-export") !== "november") {
-    return reply("invalid", 400);
+    return json({ status: "invalid" }, 400);
   }
+  if (!existsSync(join(directory, "worker.mjs"))) return json({ status: "setup" }, 503);
 
-  if (!existsSync(resolve(cwd, "worker.mjs"))) return reply("setup", 503);
-  if (save && saving) return reply("unknown", 409);
-
-  // A retry must use the original request ID and month.
-  const args = save ? ["request", "november", "2026-11"] : ["status", "november"];
   try {
-    if (!save && saving) {
-      // A refresh can beat database creation. Even a failed writer may have
-      // committed, so wait for it to exit and ask SQLite for a fresh receipt.
-      await saving.catch(() => {});
-    } else if (!save && !existsSync(resolve(cwd, "first-export.sqlite"))) {
-      return reply("empty");
-    }
-    const task = run(process.execPath, ["worker.mjs", ...args], {
-      cwd, env: {}, timeout: 10000, maxBuffer: 8192,
-    });
-    if (save) saving = task;
-    const { stdout } = await task;
-    const result = JSON.parse(stdout);
-    if (result.id === "november" && result.month === "2026-11") {
-      if (result.status === "pending") return reply("pending", 202);
-      if (result.status === "succeeded" && Number.isSafeInteger(result.rows)) {
-        return reply("succeeded", 200, result.rows);
+    let receipt;
+    if (save) {
+      if (pendingSave) return json({ status: "unknown" }, 409);
+      pendingSave = report("request").finally(() => { pendingSave = undefined; });
+      receipt = await pendingSave;
+    } else {
+      // A failed reply can still mean the request committed. Read after the writer exits.
+      if (pendingSave) await pendingSave.catch(() => {});
+      else if (!existsSync(join(directory, "first-export.sqlite"))) {
+        // A leftover journal can mean the original database is missing.
+        for (const suffix of ["-journal", "-shm", "-wal"]) {
+          if (existsSync(join(directory, "first-export.sqlite" + suffix))) {
+            return json({ status: "unknown" }, 503);
+          }
+        }
+        return json({ status: "empty" }, 200);
+      }
+      receipt = await report("status");
+      if (receipt.status === "succeeded" && url.searchParams.get("download") === "csv") {
+        return await download();
       }
     }
+    return json(receipt, receipt.status === "pending" ? 202 : 200);
   } catch {
-    // A missing reply can mean the request was already saved.
-  } finally {
-    if (save) saving = undefined;
+    return json({ status: "unknown" }, 503);
   }
-  return reply("unknown", 503);
 }
 
 export function GET(request) {
-  return report(request, false);
+  return handle(request, false);
 }
 
 export function POST(request) {
-  return report(request, true);
+  return handle(request, true);
 }

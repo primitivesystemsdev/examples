@@ -20,6 +20,6 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
-    "@primitivesystemsdev/first-worker": "0.30.0"
+    "@primitivesystemsdev/first-worker": "0.87.0"
   }
 }

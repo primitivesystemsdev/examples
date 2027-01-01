@@ -1,0 +1,20 @@
+{
+  "name": "primitive-local-trial",
+  "interface": {
+    "displayName": "Primitive Systems local trial"
+  },
+  "plugins": [
+    {
+      "name": "worker-planner-local",
+      "source": {
+        "source": "local",
+        "path": "./worker-planner-local"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

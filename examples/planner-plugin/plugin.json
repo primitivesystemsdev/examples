@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "worker-planner-local",
+  "version": "1.0.0",
+  "description": "Check where a slow report can finish after the tab closes. Plan a TypeScript or Python trial, or check whether an existing queue meets its deadline.",
+  "author": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "homepage": "https://primitivesystemsdev.github.io/examples/where/",
+  "repository": "https://github.com/primitivesystemsdev/examples",
+  "license": "MIT",
+  "keywords": [
+    "background-jobs",
+    "csv",
+    "python",
+    "typescript",
+    "queue",
+    "sqlite",
+    "postgresql"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Worker Planner Local",
+        "shortDescription": "Check where a slow report fits",
+        "longDescription": "Choose where to run an export or compare queue delays. One skill and two read-only tools use synthetic facts. The planner runs on your machine and starts no jobs.",
+        "developerName": "Primitive Systems",
+        "category": "Developer Tools",
+        "websiteURL": "https://primitivesystems.dev",
+        "privacyPolicyURL": "https://primitivesystems.dev/privacy",
+        "termsOfServiceURL": "https://primitivesystems.dev/terms",
+        "supportURL": "https://primitivesystems.dev/support",
+        "defaultPrompt": [
+          "My Python report takes 90 seconds. Can the customer close the tab? Ask about the deployment first.",
+          "Run the synthetic six-job comparison. How many workers meet the deadline?"
+        ]
+      }
+    }
+  }
+}

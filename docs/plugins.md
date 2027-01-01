@@ -2,7 +2,7 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
-**Using `npx skills`?** [Preview seven guides and choose one](../README.md#preview-seven-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
+**Using `npx skills`?** [Preview eight guides and choose one](../README.md#preview-eight-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
 
 **Using Cursor?** [Save a sample invoice and check it in a new chat](#check-an-invoice-after-closing-cursor) without installing a package. For a live query, [plan a 90-second report in Cursor](cursor-planner.md).
 
@@ -318,22 +318,27 @@ To remove the guide, remove only `.opencode/skills/add-background-job/SKILL.md` 
 
 <a id="load-the-six-worker-guides-in-opencode-v2"></a>
 
-## Load the seven worker guides in OpenCode V2
+<a id="load-the-seven-worker-guides-in-opencode-v2"></a>
 
-Use `first-typescript-worker` for a pure function on one machine with a persistent disk. If the report needs live rows across machines, use `first-postgres-worker`. For just the invoice example, [install one guide](#add-a-first-worker-in-opencode-v2).
+## Load the eight worker guides in OpenCode V2
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/index.json) and its files. In a trusted project, check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence) and add this [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills` in `opencode.json`. Replace an older URL for this catalog instead of loading both. Keep other settings.
+Use `first-python-worker` to test a standalone `calculate(batch)` before choosing a framework. Use `first-typescript-worker` for a pure TypeScript function on one machine with a persistent disk. If the report needs live rows across machines, use `first-postgres-worker`. For just the invoice example, [install one guide](#add-a-first-worker-in-opencode-v2).
+
+**Already tried a Python calculation?** [Check the original trial](https://github.com/primitivesystemsdev/examples/blob/463f024ddb6520c0d18bd9a12669a5294f955574/skills/first-python-worker/SKILL.md#already-tried) without importing the module. Skip setup.
+
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/463f024ddb6520c0d18bd9a12669a5294f955574/skills/index.json) and its files. In a trusted project, check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence) and add this [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills` in `opencode.json`. Replace an older URL for this catalog instead of loading both. Keep other settings.
 
 ```json
 {
-  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/"]
+  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/463f024ddb6520c0d18bd9a12669a5294f955574/skills/"]
 }
 ```
 
-OpenCode downloads instructions. It doesn’t install a worker or run a job. Start a new session and wait for skills to load.
+OpenCode downloads instructions. It doesn’t install a worker or run a job. Start a new session, wait for skills to load and check the selected guide before sending a prompt.
 
-**Already tried saving the TypeScript sample?** [Check the original request](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure) before setup or another save.
+**Already tried saving the TypeScript sample?** [Check the original request](https://github.com/primitivesystemsdev/examples/blob/463f024ddb6520c0d18bd9a12669a5294f955574/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure) before setup or another save.
 
+- `@first-python-worker` My terminal closed during a scoring trial. Show me how to check the saved answer with the original module, case and folder. Don’t install anything or run the module.
 - `@first-typescript-worker` Can `./src/report.mts#buildReport` run outside the request? Show me how to check that `[50,75,125]` gives a count of 3 and a total of 250, then time it. Ask before downloading or running anything.
 - `@first-node-csv-worker` Save an invoice and show me how to finish it from a new terminal without submitting it twice.
 - `@first-postgres-worker` Our Next.js app lost the response to `POST /reports`. How do I check that request without saving it again?
@@ -346,7 +351,7 @@ Review proposed downloads and commands before running them. Keep your project’
 
 The catalog loads the Pydantic AI guide as instructions for your agent. The [forecast demo](../python/CHAT.md) has the Python code to run and is a separate download.
 
-**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. On a connected machine, [verify the guide ZIPs](offline-skills.md) from [the same release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.61.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
+**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. Use a [verified guide ZIP](offline-skills.md) for your chosen release. If you kept the [older seven-guide catalog](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/index.json), keep using [its 1.61.0 files](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.61.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
 
 To remove the source, delete only the entry you added and start a fresh session. No worker or queue files need to change.
 
@@ -462,6 +467,7 @@ Use the check that matches how the worker guide reached your project. Run the so
 
 | Copy | Check |
 | --- | --- |
+| Unmodified Python `SKILL.md` copied from the checkout | `--python-source PATH CLIENT` |
 | Unmodified TypeScript `SKILL.md` copied from the checkout | `--typescript-source PATH CLIENT` |
 | Unmodified Node `SKILL.md` copied from the checkout | `--worker-source PATH CLIENT` |
 | Unmodified PostgreSQL `SKILL.md` copied from the checkout | `--postgres-source PATH CLIENT` |
@@ -470,7 +476,7 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
 | [Vercel AI SDK guide and acceptance checks](#did-the-approved-job-start) copied from the checkout | `--approval-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
-| A project copy from the [seven-guide catalog](../README.md#preview-seven-worker-guides-without-cloning) | [Check the copied files and lock](#check-a-project-catalog-copy) |
+| A project copy from the [eight-guide catalog](../README.md#preview-eight-worker-guides-without-cloning) | [Check the copied files and lock](#check-a-project-catalog-copy) |
 | A worker guide from a release ZIP | [Compare every file with the ZIP](offline-skills.md#add-the-reviewed-copy) |
 
 ### Check a project catalog copy
@@ -478,10 +484,10 @@ Use the check that matches how the worker guide reached your project. Run the so
 If you have the examples checkout that matches the catalog, run this from its root with Node 24 or 26. Replace `../my-app` and the guide name with yours. Use `claude-code` for a copy in `.claude/skills/`.
 
 ```sh
-node examples/check-catalog-copy.mjs ../my-app first-typescript-worker codex
+node examples/check-catalog-copy.mjs ../my-app first-python-worker codex
 ```
 
-Expect `OK first-typescript-worker for codex matches this checkout.` This checks the selected folder, including its license and any reference file, and its entry in `skills-lock.json`. It accepts project copies from either catalog URL using `skills@1.12.2`. It reads local files without starting an agent or installing anything. Review the guide before using it.
+Expect `OK first-python-worker for codex matches this checkout.` This checks the selected folder, including its license and any reference file, and its entry in `skills-lock.json`. It accepts project copies from either catalog URL using `skills@1.12.2`. It reads local files without starting an agent or installing anything. Review the guide before using it.
 
 Use a trusted, idle project with regular files and no links in the guide. The check stops on extra files, a lock over 1 MiB or a different version. Keep an older copy intact and compare it with the matching checkout or ZIP.
 
@@ -623,11 +629,27 @@ For a retained 1.61.0 install, use `"first-typescript-worker@3e40e585a299be2a676
 
 Look for `codex first-typescript-worker matches` for Codex. Stop on a mismatch. In a new session, ask “Can this report finish within the request deadline? Show me the synthetic timing test. Ask before downloads, writes or execution.” The timed trial discards its queue. Saving a job that survives a restart takes separate approval.
 
+### Check the Git-pinned Python guide
+
+**Lost the terminal reply?** Skip installation. [Check the original trial](https://github.com/primitivesystemsdev/examples/blob/463f024ddb6520c0d18bd9a12669a5294f955574/skills/first-python-worker/SKILL.md#already-tried) without importing the module. Keep the original files and stop if the receipt cannot be confirmed.
+
+For the [Git copy](../README.md#pin-one-guide-to-a-git-commit-instead), check `first-python-worker` in `skills-lock.json`. Expect `installMode` to be `copy` and both `ref` and `commit` to equal `463f024ddb6520c0d18bd9a12669a5294f955574`. For a quick file check from the project root, use `shasum -a 256 .agents/skills/first-python-worker/SKILL.md` for Codex or replace `.agents` with `.claude` for Claude Code. Expect `01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b`. Stop on a mismatch.
+
+For the whole folder, use an examples checkout at that exact commit and replace `../my-app` with your project path.
+
+```sh
+node examples/verify-skills.mjs --offline --python-source ../my-app codex
+```
+
+Expect `codex first-python-worker matches`. Use `claude-code` for a Claude Code copy or [`opencode` for OpenCode V2](#check-a-copied-guide-in-opencode-v2). For a copy from the website, [check the catalog files and lock instead](#check-a-project-catalog-copy).
+
+For a new trial, open a fresh session and ask “Use `first-python-worker` to plan one synthetic test of my existing `calculate(batch)`. Show how I can check the result after closing the terminal. Don’t read files, install packages or run code yet.”
+
 ### Check the Git-pinned TypeScript guide
 
 If you might have saved `report-1`, [check that request first](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md#already-saved-or-not-sure). Skip setup and never resend to check.
 
-For the [README’s Git install](../README.md#pin-one-guide-to-a-git-commit-instead), check that `ref` and `commit` in `skills-lock.json` both match `3e40e585a299be2a6765c1b163f53e5ea1a826da`. A newer checkout can have a different digest. From the project root, use `.agents` for Codex or replace it with `.claude` for Claude Code.
+For a TypeScript copy from [the earlier seven-guide revision](https://github.com/primitivesystemsdev/examples/tree/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills), check that `ref` and `commit` in `skills-lock.json` both match `3e40e585a299be2a6765c1b163f53e5ea1a826da`. A newer checkout can have a different digest. From the project root, use `.agents` for Codex or replace it with `.claude` for Claude Code.
 
 ```sh
 shasum -a 256 .agents/skills/first-typescript-worker/SKILL.md
@@ -1499,7 +1521,9 @@ For a retained 1.50.0 installation, keep its original lock and `computedHash` of
 
 In a fresh checkout with the reviewed `package.json` and `skills-lock.json`, replace `--dry-run` with `--frozen-lockfile` and confirm the restore. Look for `Installed first-node-csv-worker`. A frozen sync can leave an edited local copy in place.
 
-**In CI, verify the file even when sync exits 0.** With no input, version 1.12.2 can stop at `Proceed with sync?` and exit 0 without installing the guide. For an approved unattended restore, add `--yes` and save the [standalone verifier from this checkout](../examples/verify-skills.mjs) in the parent folder. The verifier from the guide’s own commit only recognizes sync pins through 1.50.0. It checks the declaration, lock and file bytes offline.
+**Check the installed guide.** Review [this checkout’s verifier](../examples/verify-skills.mjs) and save it as `../verify-skills.mjs`. The copy at the guide’s own commit may not recognize that commit. After a manual install, run just the final `node` line below from the project root. It checks the declaration, lock and file offline. Use the exact commit you reviewed even if two releases share a `computedHash`.
+
+**In CI, verify the file even when sync exits 0.** With no input, version 1.12.2 can stop at `Proceed with sync?` and exit 0 without installing the guide. For an approved unattended restore, use `--yes`. After verification, [try the guide in Droid](#try-the-synced-guide-in-droid).
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 sync --agent droid --copy \
@@ -1534,7 +1558,15 @@ For 1.51.0 use `--synced-worker 4e4f286ee66088bc152a34d321043675c6d1cff9`.
 
 For a retained copy, replace the commit after `--synced-worker` with its original pin. Use `72c59e320719ce063c047ab6add305fd5f3c4b35` for `skills-v1.50.0`, `c61a24f63b6d7fa58e99e22439ad52ece924ffad` for `skills-v1.49.0`, `fc52429e6555ad75d935feee54ed264aa3e76416` for `skills-v1.48.0`, `0b5a9e6134edd11edcfcf0a52fdc9aaefaddd4ae` for `skills-v1.47.0`, `6175c2f24b13a33bfbbb9f87a0e81e3489532afa` for `skills-v1.46.0`, `4b92c2ced5dc108aadf641fdafb9d49d5ddd09fd` for `skills-v1.45.0`, `d9a5f9c1e6ee4dae219cc45d390e6e69fcee69c2` for `skills-v1.44.0`, `87eb60ac64c47c136470b936711100a8bfb60eb0` for `skills-v1.43.0`, `6c74ec3aa776451068edd6de74c29592666f22a5` for `skills-v1.42.0`, `df99dfee9984d9e5302bfd8a678ff8b420dc6e8b` for `skills-v1.41.0`, `4163105b1983a3e8b35299afcff48a388bc57856` for `skills-v1.40.0`, `a5c707171dc189ed91200d9091129af3f9a1a26d` for `skills-v1.39.0`, `3e464c449a0947c33d06506607312a859641e1cd` for `skills-v1.38.0`, `7958fa363d41a3a99aecf954b680f02ebc07770e` for `skills-v1.37.0`, `940d8d6bbfa08bbfb5722efc3827132f880e0db3` for `skills-v1.36.0`, `f002c846c15d91204f0c83a7a0a183c9e2f27c06` for `skills-v1.35.0`, `ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba` for `skills-v1.34.0`, `cc412ece945e0d97b95ef4268c59c0c6e9ca9896` for `skills-v1.33.0`, `0ed9f8dd3c554dc2d35420c3a279f4fceecbd982` for `skills-v1.32.0`, `99ba210e9deef9ef9806b7b00c817ae5c70b77cf` for `skills-v1.31.0`, `fb180ff9bdf385f9ad094418c2cef8fc50155b56` for `skills-v1.30.0`, `fceb35aa7c98e2a50b927c4b143e514a0c793ff1` for `skills-v1.29.0`, `d60d3f115d0c3ddbb2736867ce381280052f75ac` for `skills-v1.28.0`, `ae46968be765a4577c1ed9eb2e9374cc815ded3f` for `skills-v1.27.0`, `fb45144eec3a28daaca860682dd626c4e725a45d` for `skills-v1.26.0`, `63222517eca4e6791fbdef9304efe8ff0d26ed83` for `skills-v1.25.0`, `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` for `skills-v1.24.0`, `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` for `skills-v1.23.0`, `2051452c2abb4de0364ffe7305ead19b773d03f9` for `skills-v1.22.0`, `e9fb9639b8a8b7717fdd76c36bb5f99cda22e191` for `skills-v1.21.0`, `0519b5bfbf3d85bc0c60209a27fa8f81e899cce5` for `skills-v1.20.0`, `177b74af27e7db37629fa8f1ee4560218b68e738` for `skills-v1.19.0`, `8800d7122cbdd03a14dc673cb9f4a569fc12303a` for `skills-v1.18.0`, `bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d` for `skills-v1.17.0`, `79c181cd83125861446784131e7aca853a30f7d7` for `skills-v1.16.0`, `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`. The declaration, lock and file must all match that revision.
 
-Stop on a mismatch. Open `/skills` in Droid and check that **Effective** shows this copy as **Enabled**. Ask to preview the invoice total and compare it with the saved result after the caller exits. Confirm any downloads or execution separately.
+### Try the synced guide in Droid
+
+Require exit 0 and `Verified the synced worker guide at` followed by the expected path. Stop on any mismatch. In Droid, check that `/skills` shows this project copy as **Enabled** under **Effective**. If your guide lacks either invoice section below, stop and keep the original guide.
+
+**Already tried saving `demo-1`?** Skip setup. Follow “Confirm a missed invoice reply” on the original disk from the parent of `invoice-worker/` with the unchanged `invoice-worker/sample.json`. Never resubmit.
+
+For a new trial, ask Droid to use “Start with an editable TypeScript example” from `first-node-csv-worker` in a new private folder outside your app. Approve downloads, writes and execution separately. Keep the parent path and preview total. Save `demo-1` once and stop at `pending`.
+
+In a fresh session, follow the confirmation steps for the same ID and input. Stop on a conflict even at exit 0. If pending with no active worker, approve `work-checked` once. After success use only `result-checked`. Expect the same `{"count":3,"total":250}` as the preview.
 
 ## Check the Node guide in Copilot CLI
 
@@ -1817,7 +1849,7 @@ To remove it, undo only the new directory for that skill. The separate installat
 
 If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. Primitive Systems wrote both checklists and charges for hosted jobs. Ask your agent to compare cost, deadlines and recovery with your current setup. Keep it if it meets your needs.
 
-The [two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples) help you decide. If `npx skills find` misses a worker guide, [list all seven directly](../README.md#preview-seven-worker-guides-without-cloning) or [pin one to a Git commit](../README.md#pin-one-guide-to-a-git-commit-instead). Choose `first-typescript-worker` for a pure function, `first-node-csv-worker` for a CSV export or `first-postgres-worker` for a live query.
+The [two checklists on skills.sh](https://www.skills.sh/primitivesystemsdev/examples) help you decide. If `npx skills find` misses a worker guide, [list all eight directly](../README.md#preview-eight-worker-guides-without-cloning) or [pin one to a Git commit](../README.md#pin-one-guide-to-a-git-commit-instead). Choose `first-python-worker` for `calculate(batch)`, `first-typescript-worker` for a pure TypeScript function, `first-node-csv-worker` for a CSV export or `first-postgres-worker` for a live query.
 
 To copy the checklists, run this from your project root. Omit any checklist or client you don’t need. Review any audit warnings first and stop if a destination already exists. Run from your terminal because agent sessions can skip confirmation. This downloads the CLI and repository and can send a security audit request even with telemetry disabled.
 

@@ -1472,7 +1472,13 @@ First compare `rows`, `bytes` and `sha256`. Both runs should produce 100,000 dat
 
 Then compare `timerWaitMs`. This is how long the main thread took to answer a 1 ms timer scheduled just before the calculation. A shorter wait can matter to another customer using the app, even if the file takes longer to build. The timer can fire before the CSV comes back. Check `startupMs` and `roundTripMs` as well to see what starting a thread and returning the file cost. Repeat the test under typical load.
 
-If keeping the app responsive is enough, a thread may solve the problem. If you already promised the customer a file, stop the process after accepting the request and run the pickup test below. A thread stops with its process.
+If keeping the app responsive is enough, a thread may solve the problem. If you already promised the customer a file, [stop the app after it accepts the request](../examples/first-export/stop-after-save.mjs).
+
+```sh
+node examples/first-export/stop-after-save.mjs
+```
+
+The app hands one request to a thread and saves another in SQLite. The thread confirms it still has its request. Then the app exits on purpose with code 42 before either export starts. A fresh process can only find the saved request. It finishes that export and checks every byte. The demo uses its own temporary directory and removes it when it finishes.
 
 Already using a pool? [Try the same packing report with and without a saved request](../examples/piscina-report/README.md). Two Piscina threads can check 3,628,800 parcel orders. With the request saved in SQLite, you can close the terminal before the calculation starts and pick it up later on the same machine.
 

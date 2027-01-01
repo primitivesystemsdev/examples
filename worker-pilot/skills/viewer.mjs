@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "463f024ddb6520c0d18bd9a12669a5294f955574",
-  tag: "skills-v1.64.0",
-  version: "1.64.0",
+  commit: "477a175fe79eac2cd0ccdc8f0798c83f68ae6815",
+  tag: "skills-v1.65.0",
+  version: "1.65.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,36 +15,36 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "c846f40ccf510a0f6cee2a8122e4725d8c34a167ecf104803f0253d9e259213f",
-    withRepoId: "5b733ba0cbc456d325b182db909fac8edbc0f3a1eb9af23da77c1c66986d74ff",
-    pinned: "2977668e46ae3c783682099b59b43cff1a6526365718ccc6a7bb2ac71a46fcb8" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "9635d5ced10a3ae6a848f49b2d5f9f3f7a7d29243f742deb45211a1a72461c9c",
+    withRepoId: "3fc59dbfd71a2cac4ac33b200e9bb6009567cf33b67606b22491614575d6c00d",
+    pinned: "dc596da7f05d6ab7c784e1d5d499cd4ca469c37c1c7406b08f55c643b3c0f656" }],
   ["first-postgres-worker", { ...examplesZip, sha: "38312002c78f5586b805b5aafeb8cd5a9955839980e505f913d2644381eb1715",
-    withRepoId: "bd8457b05693b397886251e5169dbd5cbe78a538a56201d73b2325be5b45cb03",
-    pinned: "964a567b7c824b1c2663df81d22f6caa9fe1ae64ff4bacbad46a2ca159b1000f" }],
+    withRepoId: "7dfda97995c5ef9fd2e6c365da118f32a5d40b00f605ace6c7313f03a0731813",
+    pinned: "f93d141454d6dbee312368e88a36abff355f6de1674cf9318c406d7b70f3dbf4" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "7350b0a6f1e0cad04ae710b325641698c9b9da0c51ddcc6088351db3aa4d1b48",
-    withRepoId: "7d352a28cfc16d4febd7acf25722efa1d085cb3dae22956790edef2636d2cb3b",
-    pinned: "11906341fe2585c9ac7113bba8a54da9d44333cd0904547e199808154b6d22f4" }],
+    withRepoId: "ab4ab03f45d7c8d8376db59d4b68439382c8a6bdde40aa4fddeba7152d94bc4a",
+    pinned: "d0d825401aff28dac683df6db759d6612cd1932a3e85b9f861b76bcdebbd2f50" }],
   ["first-django-worker", { ...examplesZip, sha: "f6fad8eea8f58bebc3e103b1690cae6673ccdfb99cd7f476cb00e97248f03ace",
-    withRepoId: "303000cc5515ad9fb575bb5028f84d7ec3265db74db4735af852e09cb49d2a4c",
-    pinned: "8b8de716185478383d4c7c26033e2a45c8f0aae0081db12088b25ba55d2e22a5" }],
+    withRepoId: "bcc2a96e336c0be7eeda75d6b79d939ba8ec2f90902518fee99e178ba23f9480",
+    pinned: "b0c2f63bc577b874822f410d8086ad6c8a67b04329210180132821d59dc41417" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
-    withRepoId: "04d955c5ae36be7e48f8949f31e0d678bd974399831e4dd626377ad9d9c574f6",
-    pinned: "70fa31c0bd814ac7dedffa6ff90772543e04e00133bf7c6059193628c470addb" }],
+    withRepoId: "075e5f0d93e25cdfc3eebe4aad5e6a3c54e3a0792e3ec324fb811ce6ead7ffc1",
+    pinned: "01daf48cece82b8eafe649a52f46a89314762f7693b786154ed282530c725493" }],
   ["approved-job-receipt", { ...examplesZip, sha: "313ea78057af65ef66a05bdb2f7ad6fa97650969f6fab1791b851ab3d29ab98d",
-    withRepoId: "0d459be92ccde089a153af1f4f736a3c87020fcd510add5f30ab37c379cef77d",
-    pinned: "aa7428fb8cdcaf8e60f1e854b61f0d9132c9c1dfd96594680eb2a2f0eb7a1ea1",
+    withRepoId: "4302836025f1f079e348cd988e8ad06cc822ca4cb56ae1f743886eb86dca3341",
+    pinned: "fc63b28129ddef0680bc060cd4ad144ed3f4707df63c87db0c1575c69d9bd0ed",
     acceptance: "2b7499fda8951b28d74eba509292b28dd3c31edde8f1ba5e03a0323f1be2edfa" }],
   ["first-python-worker", { ...examplesZip, sha: "823a5821b93f121de6383ef87492043e4e8ae2c126f031c56acd712886446e7c",
-    withRepoId: "33774578026d07b95e715598f1b88c2c771e19ba882efaed054da19d8f6176f0",
-    pinned: "88ea278646611f98228359364b1fcd428cc3826b617c7b86c636be49315a8859" }],
+    withRepoId: "ef49851770302d0a3ae18692474ea9cff4e4d1037a253bcd2949cfac02799607",
+    pinned: "403ea5812b7451258c130d14b674178db36529bc17d5c9dbfed5d0abec3f0880" }],
   ["first-typescript-worker", { ...examplesZip, sha: "63610276f225fe0edadd187d710eb219db540f8382dbaa42fa316f219f0bccb8",
-    withRepoId: "402328537b694bc1f5321c503f366c80abf0cdd3ae8394e861889bbdd8d8e638",
-    pinned: "fd149d77b6d99866d2b2ebbe511d23bd0b02a5686c80923747619a669b20a855" }],
+    withRepoId: "9271dea18a8b2f5fe7885f866bec22e5a51960d96e542df9430d917bfebcfb5d",
+    pinned: "f8c67a896b8b88e22a3a2502b3215eb7875693257a8bb91e871770f0759186a6" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Try one invoice in VS Code. If you may have saved it already, reopen the original folder and confirm the request before doing anything else. Lost a CSV reply? Open “Check the monthly CSV” in the guide and check the original folder before starting work. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
+    summary: "Try one invoice in VS Code. If you may have saved it already, reopen the original folder and confirm the request before doing anything else. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
     question: "How can I try my first invoice worker in a new VS Code folder? I want to save once, close the editor and get the total after reopening. Show me the steps before changing files or running commands.",
     text: "Try an invoice in VS Code",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code",
@@ -260,6 +260,7 @@ function render(event) {
   byId("django-demo").hidden = guide !== "first-django-worker";
   byId("postgres-setup").hidden = guide !== "first-postgres-worker";
   byId("summary").textContent = example.summary;
+  byId("saved-csv").hidden = guide !== "first-node-csv-worker";
   byId("own-report").hidden = guide !== "first-node-csv-worker";
   byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";

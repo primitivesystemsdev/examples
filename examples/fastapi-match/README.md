@@ -13,7 +13,7 @@ needs no packages or account.
 Both invoice demos can produce `125,yes,2`. The CSV leaves out the input.
 Use the completed JSON receipt from the same owner and queue.
 
-- **50 and 75 cents** from the FastAPI starter or Full Stack template → [check March](#already-have-the-125-cent-march-receipt).
+- **50 and 75 cents** from the FastAPI starter, Full Stack template or Aegis Stack → [check March](#already-have-the-125-cent-march-receipt).
 - **50, 75 and 100 cents** from the generated `invoice-demo` → [keep the CSV](#keep-the-csv-after-a-lost-reply).
 
 Have a completed sales report or your own calculation?
@@ -43,6 +43,13 @@ Already have the checkout? [Try March without an account](#try-march-without-an-
 or check the file below.
 
 ## Already have the 125-cent March receipt?
+
+Using the [Aegis Stack plugin](https://github.com/primitivesystemsdev/aegis-stack-invoicematch/tree/v0.1.0)?
+Keep the original `PRIMITIVE_INVOICE_QUEUE` path. Sign in as the admin
+who requested March and save just the completed JSON body from
+`GET /api/v1/invoicematch/reports/march` to a private file. The receipt
+omits the account and queue. If it’s missing or pending, stop here and
+check the original app. Leave out cookies and headers.
 
 Using the FastAPI starter? [Save the completed March receipt](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/26df39d960cf45cfb4b4f40d73cc0a781d9571cf/README.md#compare-the-completed-march-match) from the original queue. The terminal summary leaves out the revision and input digest.
 

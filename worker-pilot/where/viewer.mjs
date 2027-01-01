@@ -80,6 +80,7 @@ function supportsCopy() {
 }
 const canCopy = supportsCopy();
 let copying = false;
+let copiedOrders = "";
 
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 // Keep new reports on one release from the input check through the comparison.
@@ -257,14 +258,16 @@ function pythonPrompt(facts) {
   ].join("\n\n");
 }
 
+const ordersCopy = { button: "copy-orders", prompt: "orders-prompt", status: "orders-status" };
 const copyTargets = [
+  ordersCopy,
   { button: "copy-prompt", prompt: "prompt", status: "copy-status" },
   { button: "copy-function", prompt: "function-prompt", status: "function-status" },
   { button: "copy-python", prompt: "python-prompt", status: "python-status" },
 ];
 
-function resetCopy() {
-  for (const { button, prompt, status } of copyTargets) {
+function resetCopy(targets = copyTargets) {
+  for (const { button, prompt, status } of targets) {
     const active = Boolean(element(prompt).textContent);
     element(button).disabled = !canCopy || !active;
     element(status).textContent = active && !canCopy ? `The copy button isn’t available in this browser. ${manualCopy}` : "";
@@ -286,6 +289,7 @@ async function copyPrompt(target) {
   status.textContent = "Copying the prompt.";
   try {
     await navigator.clipboard.writeText(text);
+    copiedOrders = target === ordersCopy ? text : "";
     status.textContent = source.textContent === text
       ? "Prompt copied. Paste it into your coding agent."
       : "Your answers changed during the copy. Copy the prompt again.";
@@ -306,7 +310,7 @@ const ordersStart = element("orders-start");
 const ordersPlan = element("orders-plan");
 function showOrders() {
   const setup = ordersStart.value;
-  const next = setup === "next";
+  const next = setup === "next" && !element("postgres-setup").hidden;
   const manual = setup === "tanstack" || setup === "node";
   if (!next) ordersPlan.value = "stop";
   const route = ordersPlan.value;
@@ -321,6 +325,20 @@ function showOrders() {
   element("orders-test").hidden = !manual && !fit;
   element("orders-access").hidden = !fit;
   element("orders-driver").hidden = !manual;
+
+  element("orders-check").hidden = !next;
+  element("orders-prompt").textContent = next ? [
+    "Check my Next.js 16 App Router plan for a PostgreSQL orders report. Do not read files, run commands, install, edit or submit anything.",
+    "If a save is uncertain, stop and ask me to check the original ID and month as its owner. Stop on an existing postgres-worker/, any error or REFUSED_*.",
+    fit
+      ? `Ask me for the plan, worker state and Route only. Verify ${route.includes("/api/") ? "PLAN_API_REPORTS" : "PLAN_REPORTS"}. Require worker missing and Route ${element("orders-route").textContent}. Stop on any mismatch.`
+      : "If I have not checked yet, explain this names-only check in my app package. Ask for approval before any npm download. I will run it myself and share only the plan, worker state and Route.",
+    element("orders-command").textContent,
+  ].join("\n\n") : "";
+  resetCopy([ordersCopy]);
+  if (next && copiedOrders && copiedOrders !== element("orders-prompt").textContent) {
+    element("orders-status").textContent = "Plan changed. Copy the prompt again before sharing.";
+  }
 }
 
 function refresh() {

@@ -51,6 +51,7 @@ function buildElements(source = html) {
       textContent: "",
     }));
   }
+  elements.get("orders-command").textContent = source.match(/<pre id="orders-command" tabindex="0">(.*?)<\/pre>/)[1];
   for (const [, id, body] of source.matchAll(/<select id="([^"]+)"[^>]*>(.*?)<\/select>/gs)) {
     const options = [...body.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value);
     let selected = body.match(/<option value="([^"]+)" selected>/)[1];
@@ -1350,11 +1351,49 @@ test("sample orders start with checks only and use just the selected plan", asyn
   }
 });
 
+test("the optional Next.js prompt carries only the current plan and never runs setup", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { hash: "#orders", clipboard });
+  assert.match(html, /<button id="copy-orders" type="button">Copy Next\.js prompt<\/button>/);
+  assert.match(html, /<span id="orders-status" role="status"><\/span>/);
+  assert.match(html, /<pre id="orders-prompt" tabindex="0">/);
+  const panel = page.element("orders-check");
+  const prompt = page.element("orders-prompt");
+  const button = page.element("copy-orders");
+  const status = page.element("orders-status");
+  assert.ok(panel.hidden && button.disabled && !prompt.textContent);
+  page.select("orders-start", "next");
+  assert.ok(!panel.hidden && !button.disabled);
+  const command = CLI.replace(version, fitVersion) + " --plan-next-report";
+  assert.ok(prompt.textContent.endsWith(command));
+  assert.match(prompt.textContent, /Do not read files.*save is uncertain.*stop.*postgres-worker.*REFUSED_.*approval before any npm download/s);
+  assert.doesNotMatch(prompt.textContent, /--init|--fit-app|route\.ts/);
+  assert.equal(clipboard.writes.length, 0);
+  page.select("orders-plan", "src/app/api/reports");
+  assert.ok(prompt.textContent.includes("PLAN_API_REPORTS"));
+  assert.ok(prompt.textContent.includes("Route src/app/api/reports/[[...path]]/route.ts"));
+  button.dispatchEvent(new Event("click"));
+  assert.equal(clipboard.writes[0].text, prompt.textContent);
+  page.select("orders-plan", "app/reports");
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.match(status.textContent, /changed.*again/);
+  assert.match(prompt.textContent, /PLAN_REPORTS.*Route app\/reports\//);
+  assert.doesNotMatch(prompt.textContent, /src\/app|--init/);
+  page.select("orders-plan", "stop");
+  assert.doesNotMatch(prompt.textContent, /route\.ts/);
+  assert.match(status.textContent, /Plan changed/);
+  page.select("orders-start", "check");
+  assert.ok(panel.hidden && button.disabled && !prompt.textContent && !status.textContent);
+  assert.equal(page.location.hash, "#orders");
+  assert.deepEqual(clipboard.reads, []);
+});
+
 test("the PostgreSQL setup has the supported commands and review link", () => {
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(setup);
   assert.equal([...setup.matchAll(/<pre\b/g)].length, 5);
-  assert.deepEqual([...setup.matchAll(/<pre tabindex="0">(.*?)<\/pre>/gs)].map(([, command]) => command), [
+  assert.deepEqual([...setup.matchAll(/<pre(?: id="orders-command")? tabindex="0">(.*?)<\/pre>/gs)].map(([, command]) => command), [
     `${CLI.replace(version, fitVersion)} --plan-next-report`,
     `${CLI.replace(version, fitVersion)} --init --postgres --nextjs --fit-app`,
     `${CLI} --init --postgres --tanstack`,
@@ -1434,7 +1473,7 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 
   const long = paragraphs.find(body => body.includes("Could the report take over five minutes?"));
   assert.ok(long);
-  const sample = setup.indexOf('<pre tabindex="0">');
+  const sample = setup.indexOf('<pre id="orders-command" tabindex="0">');
   assert.ok(sample > setup.indexOf(approval));
   assert.ok(sample > setup.indexOf(long));
   assert.deepEqual(links(long), [

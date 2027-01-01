@@ -1,38 +1,50 @@
 # How do I add a first background worker to a web app?
 
-**Already sent a request, or not sure?** Skip setup. [Check the original ID and input](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply). For a Python trial, [check the original ZIP folder](../python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or use the checkout command below.
+**Already submitted or unsure?** Skip setup and retries. Check the [original ID and input](#did-my-request-save), [invoice POST](#recover-a-lost-http-reply), [Python ZIP](../python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or [checkout receipt](../python/own_calculation/README.md#check-the-receipt).
 
-**Choosing your first worker?** [Time a Python export](../python/measure_exports.md), [size a pool from a timing log](../examples/dify/CLI.md#run-from-a-single-file) or try your TypeScript function below. Keep a working queue if it meets the deadline.
+For `report-1`, run only `node first-job/worker.mjs confirm report-1 --input-file sample.json` in the original package on the same disk with the unchanged file. Setup’s `demo-1` is separate.
 
-**Have a Python `calculate(batch)`?** For a new trial, [test your standalone, synchronous function](../python/own_calculation/README.md) with a synthetic input and a known answer. [Download the source ZIP](../python/own_calculation/README.md#start-with-the-source-zip) if you have CPython 3.11+, SQLite, FastAPI, Pydantic 2 and HTTPX. The ranking example prints `"change": 0.5` and saves `rank-trial/trial.json`.
+**90-second report, 10-second request?** Let a worker finish after the tab closes. Reuse a queue that meets your deadline.
 
-For a trial from a checkout, reopen the result without importing the function. Set `src` to the original checkout’s `python/` directory and `module`, `case` and `trial` to your original Python file, JSON case and trial folder. Use absolute paths.
+- **One machine with private persistent storage?** [Save and confirm your report](../examples/first-worker-package/README.md#create-the-worker) using your export (`--from './src/report.mts#buildReport'`). Skip setup if `first-job/` exists.
+- **No shared disk?** [Check hosted fit locally](#where-should-a-90-second-report-run) for a small, non-sensitive standalone calculation. [Use PostgreSQL for live queries](#preview-a-live-query).
+
+**Unsure how long it takes?** Time your pure TypeScript function on synthetic `sample.json` with a known answer. No account needed.
+
+In your writable app package, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, substitute your export in both commands.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.1 --try-function './src/report.mts#buildReport' < sample.json
+```
+
+`"mode":"review"` checks the path and JSON without loading your app. Review the code and imports. Get separate approval to run them with your permissions. Allow two minutes for a 90-second report.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.1 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+```
+
+Look for `"after":"succeeded"` and compare `result` with your answer. A clean trial removes its temporary queue. If interrupted, keep any `.first-worker-try-*` folder private. Never recover using `try-1`.
+
+`calculationMs` includes waits. Above `10000`, this call alone missed the deadline. [Save the owner, stable ID and input before 202](#return-202-from-a-node-route) and authorize every read. Stay inline only if work fits under load and can stop safely.
+
+<details>
+<summary>Python calculations and pool sizing</summary>
+
+[Time a Python export](../python/measure_exports.md) or [size a pool from a timing log](../examples/dify/CLI.md#run-from-a-single-file).
+
+[Test a standalone, synchronous `calculate(batch)`](../python/own_calculation/README.md) on synthetic input with a known answer. The [source ZIP](../python/own_calculation/README.md#start-with-the-source-zip) uses CPython 3.11+, SQLite, FastAPI, Pydantic 2 and HTTPX. Expect `"change": 0.5` and `rank-trial/trial.json` for the ranking example.
+
+For a checkout, set `src` to the original `python/` directory. Use absolute paths for the module, case and trial folder. This check never imports your code.
 
 ```sh
 python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"
 ```
 
-If the check can’t confirm the result, keep the files and stop. Don’t repeat the run.
+If unconfirmed, keep the files and stop. Don’t rerun.
 
-Using Worker Planner 1.11.0 or OpenCode? If the tool lists `python_function`, [preview the steps](../examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi) with synthetic facts only. Keep your code, paths and data out of chat.
+If Worker Planner or OpenCode lists `python_function`, [preview it](../examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi) with synthetic facts only. Keep code, paths and data out of chat.
 
-**TypeScript.** No Primitive account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, use your own pure export and synthetic `sample.json` in the app package.
-
-**90-second report and no shared disk?** For a small, non-sensitive standalone function, [check hosted fit locally](#where-should-a-90-second-report-run). Skip the timing trial to save one run. [Use PostgreSQL for live queries](#preview-a-live-query).
-
-**Need to measure it first?** Start with a review.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.89.0 --try-function './src/report.mts#buildReport' < sample.json
-```
-
-`"mode":"review"` checks the path and JSON. Read the code and imports. To time it with your permissions, get approval and add `--run-trusted --timing --timeout-ms 120000` before `< sample.json`. Use a writable checkout. The temporary queue goes inside the app package.
-
-Check `result`. `calculationMs` covers one call including waits. Stay inline if it fits under load and can stop with the request. A clean trial discards its queue. Never recover using `try-1`.
-
-**One machine, private persistent disk?** Skip setup if `first-job/` exists. Otherwise [save a report](../examples/first-worker-package/README.md#create-the-worker) using the same export you reviewed (`--from './src/report.mts#buildReport'` here). When you [connect the route](#return-202-from-a-node-route), save the owner, stable ID and input before 202. Authorize every read.
-
-**Lost the terminal reply?** If you tried to save `report-1`, run only `node first-job/worker.mjs confirm report-1 --input-file sample.json` in the original package on the same disk with the unchanged file. Use `demo-1` only for the separate example printed by setup.
+</details>
 
 <details>
 <summary>Scheduled jobs, hosted trials and older starters</summary>

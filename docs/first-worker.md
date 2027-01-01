@@ -110,6 +110,8 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Look for `"matchesSavedResult":true` without [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Stop here. The 120-second comparison checks one answer locally. Nothing was uploaded.
 
+**Want to check the price?** Keep this shell, `scratch`, `stage` and `sample.json`. Set `local_id=demo-1` for the request you just checked and [continue from the match](#compare-one-hosted-answer). Skip saving and staging. The other example uses `report-1`.
+
 **Still choosing a host?** The request times out after 10 seconds. You have PostgreSQL but no queue or shared disk. [Change the sample answers in your browser](https://primitivesystemsdev.github.io/examples/where/#stateless). Can you read everything up front?
 
 Try these [seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small, self-contained TypeScript calculation with non-sensitive input and output. Leave out code and records. Resolve any unknowns before choosing a host.
@@ -913,9 +915,10 @@ Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x and npm 11. Get permissio
 
 ```sh
 umask 077
+local_id=report-1
 scratch=$(mktemp -d "$HOME/measure.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --stage-job report-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --stage-job "${local_id:?}" measure "$stage" --timeout-seconds 120 < sample.json &&
 printf 'Keep this scratch directory: %s\n' "$scratch" &&
 cat "$stage/jobs/"*
 ```
@@ -931,11 +934,11 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Require `matchesSavedResult: true` and no [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Keep the same shell, stage and input.
 
-**Returning before the build?** From the original app root, set `scratch` to the path you saved. Check the five files against the saved request without running the calculation. For a named worker, insert `--name v2` with your label before `--timeout-seconds` here too.
+**Returning before the build?** From the original app root, set `scratch` to the path you saved and `local_id` to the original request ID. The [printed setup steps](#where-should-a-90-second-report-run) use `local_id=demo-1`. The staging block above uses `local_id=report-1`. If unsure, stop and check the original receipt. Check the five files against the saved request without running the calculation. For a named worker, insert `--name v2` with your label before `--timeout-seconds` here too.
 
 ```sh
 stage="${scratch:?}/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-stage report-1 measure "$stage" --timeout-seconds 120 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --check-stage "${local_id:?}" measure "$stage" --timeout-seconds 120 < sample.json
 ```
 
 Stop unless all five files match the intended worker. This checks contents only. It cannot identify which request created the copy. Skip this check after the build adds files.

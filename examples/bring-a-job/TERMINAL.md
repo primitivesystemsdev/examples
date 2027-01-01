@@ -132,7 +132,13 @@ Already have the [49893afe ZIP](https://github.com/primitivesystemsdev/examples/
 
 From the app root in the same shell, edit this block once. For the Next.js actions, replace the entire `trial=...` line with `trial=''`. Use your original worker, ID and input bytes, even for a top-level list. For `--name v2`, set `worker="$app/first-job-v2/worker.mjs"`. The comparison doesn't store the request ID. Pick your own credit limit in whole micro-USD before checking the estimate. For example, a 30-second job at the saved rate needs 9,000.
 
-**For the npm CLI forecast or invoice**, stay in `forecast-worker/` or `invoice-worker/` and change `local_id` to `demo-1`. Set the CLI path and a new private records path outside Git and synced folders, with no symlinks. Keep the absolute paths, including `$scratch`, for recovery. No account, project or key is needed yet.
+**Keep the ID you checked.** If you already set `local_id` in this shell, confirm it matches the original request. Otherwise set it before the block below.
+
+- Used the steps printed by `--init --from`? Stay in your app and set `local_id=demo-1`. The npm forecast and invoice also use `demo-1` from `forecast-worker/` and `invoice-worker/`.
+- Followed [Check the module and save one report](../first-worker-package/README.md#check-the-module-and-save-one-report)? Set `local_id=report-1`.
+- Used another ID? Set `local_id` to that exact value. If unsure, stop and check your original receipt. Never try another ID to make a check pass.
+
+Set the CLI path and a new private records path outside Git and synced folders, with no symlinks. Keep the absolute paths, including `$scratch`, for recovery. No account, project or key is needed yet.
 
 ```sh
 umask 077
@@ -140,7 +146,6 @@ set +x
 unset JOBS_API_KEY job_name job_seconds job_cost reviewed_files
 app=$(pwd -P)
 worker="$app/first-job/worker.mjs"
-local_id=report-1
 input_file="$app/sample.json"
 max_credit=18000
 cli='/absolute/path/to/node_modules/.bin/primitivectl'
@@ -153,6 +158,7 @@ Read the saved answer without running the calculation again. Two exports can agr
 ```sh
 (
   set -eC
+  test -n "${local_id:-}" || { echo "Stop. Set local_id from your original request." >&2; exit 1; }
   test -x "$cli"
   test -z "${trial?}" || test -f "$trial"
   test -f "$worker"
@@ -245,7 +251,7 @@ export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
 export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
 ```
 
-The next two blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same shell, profile, session and stage through activation.
+The next three blocks contact Primitive. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) for this upload. The default login lacks `deploy`. Keep the same shell, profile, session and stage through activation.
 
 ```sh
 test -n "${job_name:?}" && test -n "${job_seconds:?}" &&
@@ -255,21 +261,51 @@ test -n "${job_name:?}" && test -n "${job_seconds:?}" &&
 A pending login exits 1. Check the project, environment and scopes at [Connect your CLI](https://primitivesystems.dev/device) before approving the `userCode` you just received. Replace `OP_ID` with the returned `operationId`. Resume only that pending operation. Stop on denial or expiry.
 
 ```sh
-"$cli" resume OP_ID --profile "${upload_profile:?}" --wait 90 --json &&
-"$cli" doctor --connect --profile "${upload_profile:?}" --json
+"$cli" resume OP_ID --profile "${upload_profile:?}" --wait 90 --json
 ```
 
-Expect `approved` and then `ok`. If the operation is still pending, wait and resume the same ID. Compare the workspace and project IDs with development Settings. Confirm `development` and `https://primitivesystems.dev`. Stop on any mismatch.
+Wait for `approved`. If still pending, resume the same operation. The next block checks the connected profile against **both** IDs before creating a development preview. The preview alone can omit the workspace. No run key is needed.
 
 ```sh
 (
   set -eC
+  set -o pipefail
+  unset JOBS_API_KEY
+  test "${JOBS_API_URL:?}" = https://primitivesystems.dev
+  test "${JOBS_ENVIRONMENT:?}" = development
+  "${cli:?}" doctor --connect --profile "${upload_profile:?}" --json |
+    node -e '
+      function stop(message) { console.error("Stop before preview. " + message); process.exit(1) }
+      const { JOBS_WORKSPACE_ID: workspace, JOBS_PROJECT_ID: project } = process.env
+      let d
+      try { d = JSON.parse(require("node:fs").readFileSync(0, "utf8")) }
+      catch { stop("Check the CLI connection.") }
+      if (d?.schemaVersion !== 1 || d.operation !== "doctor" || d.version !== "0.2.0" ||
+          d.status !== "ok" || d.mode !== "hosted" || d.backend !== "aws" ||
+          d.baseUrl !== "https://primitivesystems.dev" || d.environment !== "development" ||
+          d.scope?.backend !== "aws" || d.scope.environment !== "development")
+        stop("Check the signed CLI and development profile.")
+      if (!/^ws_[a-f0-9]{32}$/.test(workspace) || !/^prj_[a-f0-9]{32}$/.test(project) ||
+          d.workspaceId !== workspace || d.projectId !== project || d.scope.projectId !== project)
+        stop("Check the workspace and project IDs in Settings.")
+      function timestamp(s) {
+        if (typeof s !== "string" || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s)) return NaN
+        const day = s.slice(0, 10)
+        return Number.isFinite(Date.parse(s)) && new Date(day).toISOString().startsWith(day) ? Date.parse(s) : NaN
+      }
+      const now = Date.now()
+      if (!Array.isArray(d.scopes) || d.scopes.length !== 2 ||
+          !d.scopes.includes("read") || !d.scopes.includes("deploy") ||
+          !(timestamp(d.observedAt) <= now && (d.expiresAt === null || timestamp(d.expiresAt) > now)))
+        stop("Use an active grant with only read and deploy.")
+    ' || exit 1
   cd "${stage:?}"
-  "$cli" deploy --dry-run "jobs/${job_name:?}.ts" --profile "${upload_profile:?}" --project "${JOBS_PROJECT_ID:?}" --json > "${records:?}/preview.json"
+  "$cli" deploy --dry-run "jobs/${job_name:?}.ts" --profile "${upload_profile:?}" --project "${JOBS_PROJECT_ID:?}" --json > "${records:?}/preview.json" &&
+    printf '%s\n' "Development profile matched. Preview saved."
 )
 ```
 
-Back in the app, choose **one** check. Keep `--development-project` last. If your version rejects the flag, stop. Only the deploy preview needs a destination. The earlier validation can have a blank target.
+Stop unless you see `Development profile matched. Preview saved.` Keep any partial file. Back in the app, choose **one** check. Keep `--development-project` last. If your version rejects the flag, stop. Only the deploy preview needs a destination. The earlier validation can have a blank target.
 
 With GitHub CLI, use your installed gh-first-worker if it supports `--development-project` (v1.12.0 or later). You can keep [v1.12.2](https://github.com/primitivesystemsdev/gh-first-worker/releases/tag/v1.12.2). For a new install, [review the latest release](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) and pin its tag.
 
@@ -389,18 +425,22 @@ unset JOBS_API_KEY
 printf 'Reading %s\n' "${records:?Set records to the original submission folder first.}"
 ```
 
-**Check the receipt offline.** The [hosted-trial-7958fa36 download](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36) can print a `runId` from an incomplete receipt. Check the folder before using the helper. No project IDs or key needed.
+**Check the receipt offline.** The [hosted-trial-7958fa36 download](https://github.com/primitivesystemsdev/examples/releases/tag/hosted-trial-7958fa36) can print a `runId` from an incomplete receipt. Check the folder before using the helper. No project IDs or key needed. Stay in this shell. A successful check saves the path and SHA-256 of `trial.sqlite` in `checked_ledger`. This keeps a later read from reporting a match for another request in the same project.
 
 **Have the original approval?** Replace `REVIEW_SHA256` with the approved `reviewSha256` (64 lowercase hex characters) from your notes. Use npm 11 in a trusted directory with Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm may download the package. Inspection is local. Use the pinned npm version below for `--expect-review`. It checks the review before showing an ID.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --inspect-trial "${records:?}" --expect-review 'REVIEW_SHA256'
+unset JOBS_API_KEY checked_ledger
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.69.0 --inspect-trial "${records:?}" --expect-review 'REVIEW_SHA256' &&
+  checked_ledger=$(shasum -a 256 "$records/trial.sqlite")
 ```
 
 **Lost the digest?** Only if you know the original folder, omit `--expect-review 'REVIEW_SHA256'` from the npm command or use [gh-first-worker](https://github.com/primitivesystemsdev/gh-first-worker/releases/latest) v1.12.0 or later as shown below. These path-only checks can't confirm the review. Compare the ID with the one you saved or reconcile in Runs before continuing. Two folders can both say `accepted`.
 
 ```sh
-gh first-worker inspect-trial "${records:?}"
+unset JOBS_API_KEY checked_ledger
+gh first-worker inspect-trial "${records:?}" &&
+  checked_ledger=$(shasum -a 256 "$records/trial.sqlite")
 ```
 
 - Exit 0 with `recordedStatus` of `accepted` recovers a private `runId`. The `hostedResult` is still `unverified`. Once you've identified the request, keep the same folder and use the read step below.
@@ -416,11 +456,20 @@ unset JOBS_API_KEY
 trial="$HOME/hosted-trial-tools-893f532f/hosted-trial/examples/bring-a-job/terminal.mjs"
 export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
 export JOBS_WORKSPACE_ID='WORKSPACE_ID' JOBS_PROJECT_ID='PROJECT_ID'
+primitive_check_original_trial() (
+  unset JOBS_API_KEY
+  file="${records:?}/trial.sqlite"
+  test -n "${checked_ledger:-}" && test -f "$file" && test ! -L "$file" &&
+    current=$(shasum -a 256 "$file") && test "$current" = "$checked_ledger" ||
+    { echo "Stop. Recheck the original receipt offline before reading." >&2; exit 1; }
+)
 ```
 
 ```sh
-node "$trial" read "$records"
+primitive_check_original_trial && node "${trial:?}" read "$records"
 ```
+
+If the receipt check stops, clear the key. Confirm the original folder and repeat the offline inspection with the original approval. Never submit again to check.
 
 The keyless read is offline. Expect exit 1 and read the JSON. A saved `runId` appears beside `unverified` for an accepted request. If the helper prints an ID that the offline lookup didn't confirm, stop and check Runs. No JSON? Check the paths, IDs and Node version, then reconcile the original request in Runs.
 
@@ -428,7 +477,7 @@ To verify an accepted run, inject a development **Read** key for this project as
 
 ```sh
 node -e 'if (!process.env.JOBS_API_KEY?.trim()) { console.error("Helper not started. Export a nonempty JOBS_API_KEY."); process.exit(1) }' &&
-node "$trial" read "$records"
+primitive_check_original_trial && node "${trial:?}" read "$records"
 ```
 
 If you see `Helper not started`, make the read key available to Node in the same shell and repeat this read block. Only `matched` exits zero. This means the helper verified the run evidence and the answer matched the saved result. Clear the read key when finished.

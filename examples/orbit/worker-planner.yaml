@@ -1,0 +1,11 @@
+# Example only. Copy the one entry under servers into a test instance.
+mcp_clients:
+  enabled: true
+  servers:
+    - name: "worker-planner"
+      transport: "stdio"
+      command: "node"
+      args: ["/opt/worker-planner/node_modules/@primitivesystemsdev/first-worker/examples/first-worker.mjs", "--mcp"]
+      enabled: false
+      allow_opportunistic: false
+      pool_size: 0

@@ -8,6 +8,8 @@ Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.c
 
 **Saved ElevenLabs Scribe transcripts?** For one call, run `speaker_time.py` directly. For several, [stop after the first call and resume the rest](scribe_batch/README.md) from SQLite. The worker calculates speaker time from saved word timestamps without transcribing again.
 
+**Does a standalone `calculate(batch)` give the right answer?** [Check one known case](own_calculation/README.md) with synthetic data before adding a route. Start with a [source ZIP](own_calculation/README.md#start-with-the-source-zip) or use a checkout. Already ran it? [Check the ZIP trial](own_calculation/ZIP.md#already-started-or-lost-the-reply) or [read the checkout receipt](own_calculation/README.md#check-the-receipt) without running it again.
+
 **Have a pure Python function?** [Save a Python file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. The test recovers 150 minutes after the source changes. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
 
 **First worker?** [Run a timesheet from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. Expect 75 minutes, 13,500 cents and one duplicate. No install or account needed. Or [edit one function](first_worker/README.md#run-your-own-function).

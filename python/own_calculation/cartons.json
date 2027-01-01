@@ -1,0 +1,4 @@
+{
+  "input": {"units": 25, "slots_per_carton": 12},
+  "expected": {"cartons": 3, "empty_slots": 11}
+}

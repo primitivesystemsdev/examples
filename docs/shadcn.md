@@ -296,12 +296,14 @@ A warehouse gets ten units each morning. Would another 50 units in reserve preve
 Use an ESM project with shadcn configured, TypeScript targeting ES2020 or later, npm 11 and Node 24.24+ on 24.x. Check that `forecast-job/`, `jobs/stock-year.ts` and `jobs/stock-year.json` are unused. In Bash or Zsh, preview from the project root.
 
 ```sh
-item="primitivesystemsdev/examples/forecast-job#b40deea550e1a89578207dec676d445874524dd3"
+item="primitivesystemsdev/examples/forecast-job#c03c268bd3a5752741dfc4d8d0b0381165287833"
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view "$item" &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item" --dry-run
 ```
 
-Expect five files and `@primitivesystemsdev/sdk@0.2.3`. To install with an exact npm dependency, run the following from the same shell.
+Expect five files and `@primitivesystemsdev/sdk@0.2.5`. Check the SDK version in your app and lockfile first. The preview can show `+` even when the install would replace an existing version. If the version or range differs, use a fresh project or get approval for the change.
+
+To install with an exact npm dependency, run this in the same shell.
 
 ```sh
 npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add "$item"
@@ -364,7 +366,7 @@ npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view @primitive-syst
 - `@primitive-systems/csv-batch-worker` [previews an invoice batch](#choose-a-csv-importer) before approval.
 - `@primitive-systems/csv-import-worker` [checks a local batch](#import-three-invoices) after a lost reply.
 - `@primitive-systems/postgres-worker` supplies the [database worker](#add-a-postgresql-worker).
-- `@primitive-systems/forecast-job` adds the [standalone calculation](#try-a-standalone-calculation). Search for “serverless” to find it.
+- `@primitive-systems/forecast-job` in the 1.11.3 catalog uses SDK 0.2.3. It can downgrade an app on 0.2.5. For that app, use the [direct GitHub install](#try-a-standalone-calculation).
 - `@primitive-systems/report-worker` saves a request in SQLite, runs the report after the caller exits and serves a verified download to its owner.
 - `@primitive-systems/ai-sdk-chat` adds an approval panel to an AI SDK 7 React app. Keep the [earlier panel instructions](https://github.com/primitivesystemsdev/examples/blob/effc2716f480e8f03c55218e3835d82728a47afd/examples/ai-sdk-chat/README.md) for older projects.
 - `@primitive-systems/ai-sdk-chat-route` [reopens the saved decision](#recover-an-ai-sdk-chat-decision) with the matching 1.11.3 panel.

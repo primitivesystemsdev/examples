@@ -194,8 +194,11 @@ printf '%s  %s\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
-Stop on any error. [Run the eight tests](#test-the-generated-router) before
-editing. Then [copy the sales function and request model](app_jobs/README.md#adapt-the-calculation)
+Stop on any error. [Run the eight tests](#test-the-generated-router) before editing.
+Already have a standalone `calculate(batch)`? [Check your file unchanged](../own_calculation/README.md)
+with one synthetic input and an expected result.
+
+For the sales example, [copy the function and request model](app_jobs/README.md#adapt-the-calculation)
 and [check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
 To keep the verified receipt, add the optional `trial.json` lines **before**
 running that check. They work with 0.0.15 and 0.0.14. The trial deletes its

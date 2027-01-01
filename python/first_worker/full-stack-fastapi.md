@@ -23,7 +23,7 @@ router. Both register the same paths.
 **Already using BackgroundTasks for sales?** [Save a custom May total](#move-a-sales-total-out-of-backgroundtasks)
 with the existing sign-in. Skip the March setup below.
 
-**Have a finished Excel export?** [Give one buyer a filtered workbook with a download deadline](november-xlsx.md).
+**Have the starter’s November workbook?** [Give one buyer a filtered workbook with a download deadline](november-xlsx.md).
 
 ## Generate the worker
 

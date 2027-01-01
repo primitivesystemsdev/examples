@@ -320,7 +320,7 @@ a missing receipt and checking a known run each take a separate click. A stale
 **Start forecast** button in another tab cannot approve recovery.
 
 In a fresh Python 3.14 environment with SQLite, run these commands from the
-repository root. After installation the four headless tests work offline.
+repository root. After installation the five headless tests work offline.
 
 ```sh
 cd python
@@ -341,7 +341,8 @@ SOLARA_TELEMETRY_MIXPANEL_ENABLE=false python -m solara run solara_demo --host 1
 1. Open the printed local URL. Click **Start forecast**. The simulated service
    accepts the job and drops the reply. Stop the server once **Recover receipt** appears.
 2. Run `python -m solara_demo work` while the server is down. This separate
-   process computes demand for 100,000 months.
+   process simulates 100,000 months of demand for the current revision of
+   shop 1, item 1. It leaves other shops and earlier revisions pending.
 3. Repeat only the server command and reopen the page. Click **Recover receipt**
    within an hour, then **Check result**. Expect 49,415 months with a stockout.
    Reopen again to read that saved result.

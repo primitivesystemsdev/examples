@@ -20,7 +20,22 @@ def init():
 def work():
     if not DATABASE.is_file():
         raise SystemExit("First run python -m solara_demo init")
-    print(local.work(DATABASE))
+    # The local service can have a run before the panel recovers its lost reply.
+    with closing(connect(DATABASE)) as db:
+        row = db.execute(
+            """SELECT d.key, d.run, d.stock FROM forecasts f
+               JOIN stock USING (owner, item, revision)
+               JOIN demo d ON d.key=f.request_key AND d.stock=f.units
+               WHERE f.owner=1 AND f.item=1 AND f.sent IS NOT NULL
+                 AND (f.run IS NULL OR f.run=d.run)
+                 AND f.terminal IS NULL AND d.answer IS NULL"""
+        ).fetchone()
+    if row is None:
+        raise SystemExit("No waiting forecast")
+    result = local.work(DATABASE, receipt=dict(row))
+    if result is None:
+        raise SystemExit("No waiting forecast")
+    print(result)
 
 
 @solara.component

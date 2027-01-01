@@ -6,22 +6,25 @@ Use Node 24.24+ on 24.x or 26.15.1+ on 26.x in a private local directory. The wo
 
 ## Lost a reply?
 
-Return to the directory containing the original `first-export.sqlite`. **Don't repeat `request` or `work-next` to recover a reply**, even if an older worker says it's safe. In the wrong folder, `request` creates a new queue. `work-next` can start a different export.
+Stop the app and all workers. Return to the private directory with the original `first-export.sqlite`. **Don't repeat `request` or `work-next` to recover a reply.** `request` can create a new queue. `work-next` can start a different export.
 
-If `first-export.sqlite` is missing, stop. Keep any `-journal`, `-wal` or `-shm` files together and find the original directory or a consistent backup.
+**Stop** if the database is missing, if `-journal`, `-wal` or `-shm` files are present, or if you’re unsure which files belong together. [Keep the original files](#if-a-save-was-interrupted).
 
-If you restored a backup, if this folder lacks `save-csv.mjs` or if `node worker.mjs --help` omits `work-checked`, go to [Older workers](#older-workers) first.
-
-Otherwise, check the request with your saved ID in place of `november`.
+Use the original ID and month in place of `november` and `2026-11`. If this folder lacks `check-csv.mjs`, see [Older workers](#older-workers). This check only reads the queue and never loads the worker.
 
 ```sh
-node worker.mjs status november
+node check-csv.mjs november 2026-11
 ```
 
-Check the ID and month (`november` and `2026-11` here). Stop if either differs or the read fails, even if the worker suggests saving a request.
+- `{"status":"succeeded"}` means the CSV in SQLite matches its size and digest. This doesn't check the calculation or whether `november.csv` was written. [Check the file](#did-the-file-save) if you already tried saving it, or [save a verified copy](#save-the-finished-csv). If you lack `save-csv.mjs`, see [Older workers](#older-workers).
+- `{"status":"pending"}` means no result is stored. The check can't detect a running worker or a result lost during a restore. **Stop** if you restored the queue, don't know its history or can't rule out another worker. Otherwise, if your worker supports `work-checked`, [finish only this request](#finish-the-work-in-another-process). If unsure, stop.
+- On any error, stop. Keep the SQLite files together. Don't fall back to `status`, which checks less.
 
-- For `pending`, check whether a worker is already running. If one is or you can't tell, don't start another. Once you know none is running, check again and [finish just this request](#finish-the-work-in-another-process) if it's still pending.
-- For `succeeded`, [save a verified copy](#save-the-finished-csv) with the original ID and month and an unused filename. The receipt alone doesn’t verify the CSV. Neither command runs a job.
+### If a save was interrupted
+
+A companion file alone doesn't tell you whether the save finished. SQLite may need to [roll back an interrupted write](https://www.sqlite.org/lockingv3.html#hot_journals) before it can read the queue. The checker refuses to open a database with companion files.
+
+Keep the original directory intact. Don't delete files, open the queue for writing or submit another request. For a real export, ask the database owner to reconcile the files and the original request. For a disposable practice run, leave that folder alone and start a separate exercise in a new directory.
 
 ## Request a report and close the terminal
 
@@ -47,37 +50,25 @@ With only November saved and no result yet, expect `{"pending":1,"completed":0}`
 
 ## Finish the work in another process
 
-From the original directory, use the ID and month you requested. `work-checked` verifies the saved month before calculating or returning a saved result. Stop on any error. If you restored this queue or `node worker.mjs --help` omits `work-checked`, [check the saved request first](#older-workers).
+From the original directory, use the ID and month you requested. `work-checked` verifies the saved month before calculating or returning a saved result. Stop on any error. If this is a restore or you aren't sure the worker supports `work-checked`, stop and [check the original request](#lost-a-reply).
 
 ```sh
-node worker.mjs work-checked november 2026-11 &&
-node worker.mjs status november &&
 node worker.mjs work-checked november 2026-11
 ```
 
-The second worker finds a finished result. Both report 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
+If you lose this reply, [check the saved result](#lost-a-reply). Expect 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
 
 ### Older workers
 
-Stop the app and all workers. Keep the original worker and database together. First Worker versions before 0.50.0, including 0.1.1 from Claude Code Templates, can report `pending` when a restored row still holds CSV data but has lost its digest. Running `work` then overwrites the saved data.
+Keep the original worker and SQLite files together. Don’t repeat a request even if an older worker says it’s safe. Workers before 0.50.0, including 0.1.1 from Claude Code Templates, can report `pending` when a restored row still holds CSV data but has lost its digest. Running `work` then overwrites the saved data.
 
-If `check-csv.mjs` is in this folder, run it with the original ID and month. It only reads the queue.
-
-```sh
-node check-csv.mjs november 2026-11
-```
-
-Updating the package doesn't add this file to an older folder. Without it, use the package's `--check-csv` flag, but only if 0.91.0 is already in your npm cache. It isn't a `worker.mjs` flag.
+Updating the package doesn't add `check-csv.mjs` to an older folder. If it’s present, [use it first](#lost-a-reply). Otherwise, use this offline check only if 0.91.0 is already in your npm cache. Stop the app and workers first. Use the original directory, ID and month.
 
 ```sh
 npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-csv november 2026-11
 ```
 
-If you have neither, or lack a helper named below, follow the [older starter guide](https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#save-a-csv-from-an-older-starter).
-
-- `succeeded` means the saved CSV matches its size and digest. [Save a copy](#save-the-finished-csv) with `save-csv.mjs`.
-- `pending` can also mean a restore lost every result field. The check can't see a running worker either. Stop if you restored the queue, don’t know its history or can’t rule out an active worker. Otherwise use [`work-checked`](#finish-the-work-in-another-process), never `work` or `work-next`.
-- On any error, stop and keep all the SQLite files. Don't delete a journal or WAL to make the check pass.
+Use the [same `succeeded` and `pending` checks](#lost-a-reply) above. On any error, stop. If you don't have either checker or a required helper, [see the older starter guide](https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#save-a-csv-from-an-older-starter). Never use `work` or `work-next` to recover a reply.
 
 ## Save the finished CSV
 
@@ -158,7 +149,7 @@ node worker.mjs work-next
 
 With the earlier export finished, the first two calls return `december` and `january`, in that order. The last returns `{"status":"idle"}`. Each call exits after at most one export. A later request waits for the next call.
 
-Two workers can select the same pending row. The first to save wins. If a worker stops, run `node worker.mjs status december` before another pickup to see whether it saved the result.
+Two workers can select the same pending row. The first to save wins. If a worker stops, [check each requested ID and month](#lost-a-reply) before doing anything else.
 
 ## Change the calculation
 

@@ -79,8 +79,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           pure function from its own file. Keep pages and route handlers separate.
   --init  Create a new first-export directory with the SQLite worker and tests.
           In a new worker, work-checked ID YYYY-MM checks the saved month.
-          Already requested a CSV? Skip setup. In the original trusted
-          first-export directory, run node worker.mjs status ID with your ID.
+          Already requested a CSV? Skip setup. Stop the app and workers.
+          In the original trusted first-export folder, run
+          node check-csv.mjs ID YYYY-MM with the original ID and month.
+          If the checker is missing, use --check-csv there instead.
+          Stop on an error or an uncertain restore. Keep SQLite files together.
   --check-csv ID YYYY-MM
           In the original first-export directory, check one saved request without
           running worker code. Stop writers first. A partial restore can make an
@@ -852,8 +855,10 @@ const queryRecovery = "Keep the existing postgres-worker folder. Changing the qu
   'For the local bills demo, see "Check the request" in the original worker README.';
 
 const csvRecovery = "A new directory starts a separate queue. If you lost a reply, do not resubmit. " +
-  "Find the original trusted worker and matching SQLite files. Run node worker.mjs status ID there with your ID. " +
-  "Stop on any error or a different ID or month.";
+  "Keep the original SQLite files together. Before any work, stop writers and run node check-csv.mjs ID YYYY-MM " +
+  "in the original trusted folder with the original ID and month. " +
+  "If the checker is missing, use this CLI with --check-csv ID YYYY-MM. " +
+  "Stop on an error or an uncertain restore. Do not delete a journal or WAL.";
 
 async function installStarter(spec, directory, example, separate) {
   if (example) return installExample(separate);
@@ -882,7 +887,7 @@ async function installStarter(spec, directory, example, separate) {
     return;
   }
   const files = [
-    "worker.mjs", "worker.test.mjs", "save-csv.mjs", "README.md",
+    "worker.mjs", "worker.test.mjs", "check-csv.mjs", "save-csv.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
   ].map((name) =>
     [name, readFileSync(new URL("./first-export/" + name, import.meta.url))],
@@ -910,17 +915,18 @@ first-export/first-export.sqlite and exits. It does not build the CSV.
 
   (cd ./first-export && node worker.mjs request november 2026-11)
 
-Step 2. Confirm what was saved. Start here after a lost reply.
-This is read-only and safe to repeat.
+Step 2. Check the saved ID and month. Start here after a lost reply.
+This is read-only and safe to repeat. If a worker may be running, wait for it
+to exit first.
 
-  (cd ./first-export && node worker.mjs status november)
+  (cd ./first-export && node check-csv.mjs november 2026-11)
 
-Check for "november" and "2026-11". Stop on an error or a different ID or
-month. Do not request the report or run setup again.
-If "pending", no result is saved yet. If a worker may still be running, check
-again later. Otherwise go to step 3.
-If "succeeded", the result is saved in SQLite. Go to step 4, or to step 5 if
-you may have saved the file already.
+Stop on any error, an uncertain restore or an unexpected result. Keep the
+SQLite files together. Do not request the report or run setup again.
+If "pending", go to step 3 only if you know no worker is running and this
+folder was not restored from a backup. A restore can lose a finished result.
+If "succeeded", the saved CSV matches its size and SHA-256. Go to step 4, or
+to step 5 if you may have saved the file already.
 
 Step 3. Run the worker. This separate process checks that november was saved
 for 2026-11, builds the CSV, saves it in the same SQLite file and exits.
@@ -930,8 +936,8 @@ The status command then reads the result back.
     node worker.mjs work-checked november 2026-11 &&
     node worker.mjs status november)
 
-Expect two receipts with "succeeded" and 100000 rows. If you lose them,
-return to step 2.
+Expect two receipts with "succeeded" and 100000 rows. If you cancel the
+command or lose a receipt, return to step 2.
 
 Step 4. On macOS or Linux, save first-export/november.csv. This checks the
 stored size and SHA-256 before writing the file. It never runs the worker.
@@ -949,9 +955,8 @@ Expect "verified". If the file is missing, repeat step 4. If it differs, leave
 it alone and repeat step 4 with a new filename.
 
 A restart keeps the saved request, finished result and CSV file. It stops a
-running worker. If the status is still "pending", step 3 starts the
-calculation over. Keep first-export on a private disk that survives restarts,
-outside any temporary folder.
+running worker. Return to step 2 before any work. Keep first-export on a
+private disk that survives restarts, outside any temporary folder.
 
 To test the worker before step 1, run node --test worker.test.mjs inside
 first-export. Commands in first-export/README.md also run there.`);

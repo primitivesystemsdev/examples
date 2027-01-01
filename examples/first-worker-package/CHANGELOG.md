@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.91.1]
+
+- New `--init` folders include `check-csv.mjs`. After a lost reply, stop the app and workers, then check the original ID and month without starting a worker or downloading a package.
+- The CSV preview and Pi extension now start with the saved result check. Verify an existing file separately before saving again.
+
 ## [0.91.0]
 
 - Run `--check-csv ID YYYY-MM` in an existing SQLite export folder before picking up work. It checks the original month and all four result fields without loading your worker. A successful check prints only the status.

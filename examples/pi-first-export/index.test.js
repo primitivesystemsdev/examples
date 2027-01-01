@@ -139,7 +139,8 @@ test("a fresh project saves one CSV and a repeat leaves the existing database un
   ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
   await command("", ctx);
   assert.deepEqual(notices, ["info", "error"]);
-  assert.match(message, /do not resubmit.*original trusted worker.*node worker\.mjs status november.*2026-11/);
+  assert.match(message, /do not resubmit.*Stop the app and workers/);
+  assert.match(message, /check-csv\.mjs' november 2026-11$/);
   assert.doesNotMatch(message, /fresh private directory|work-next|work-checked/);
   assert.deepEqual(readFileSync(file), before);
 });
@@ -160,13 +161,53 @@ test("first-export leaves an older unrelated request pending", async t => {
   await command("", ctx);
   assert.equal(notice.level, "info");
   assert.match(notice.message, /100000 rows.*same SHA-256/);
-  assert.ok(notice.message.endsWith("cd ./first-export && node worker.mjs status november"));
+  assert.match(notice.message, /check-csv\.mjs' november 2026-11$/);
   assert.doesNotMatch(notice.message, /idle/i);
   assert.deepEqual(worker("status", "october"), { id: "october", month: "2026-10", status: "pending" });
   assert.equal(worker("status", "november").status, "succeeded");
 });
 
 const trap = "import { writeFileSync } from 'node:fs'; writeFileSync('ran', 'yes');";
+
+test("first-export prints a read-only check for an older folder with no helper",
+  { skip: process.platform === "win32" }, async t => {
+    const { cwd, ctx, command } = fixture(t);
+    ctx.cwd = join(cwd, "Sam's $report & (demo)");
+    mkdirSync(ctx.cwd);
+    ctx.ui.confirm = async (_, text) => text.includes(ctx.cwd);
+    const dir = join(ctx.cwd, "first-export");
+    const file = join(dir, "first-export.sqlite");
+    let message;
+    ctx.ui.notify = text => { message = text; };
+    await command("", ctx);
+    const fresh = message.split("\n").at(-1);
+    const run = () => spawnSync("/bin/sh", ["-c", fresh], {
+      cwd, env: { PATH: dirname(process.execPath) }, encoding: "utf8", timeout: 10000,
+    });
+    const before = readFileSync(file);
+    rmSync(join(dir, "check-csv.mjs"), { force: true });
+    writeFileSync(join(dir, "worker.mjs"), trap);
+    ctx.ui.confirm = async () => assert.fail("unexpected confirmation");
+    await command("", ctx);
+    assert.equal(message.split("\n").at(-1), fresh);
+    const checked = run();
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.deepEqual(JSON.parse(checked.stdout), { status: "succeeded" });
+    assert.deepEqual(readFileSync(file), before);
+    assert.equal(existsSync(join(dir, "ran")), false);
+
+    const db = new DatabaseSync(file);
+    try { db.exec("UPDATE exports SET csv = 'changed'"); } finally { db.close(); }
+    const changed = readFileSync(file);
+    const refused = run();
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /inconsistent CSV/);
+    writeFileSync(file + "-journal", "incomplete");
+    await command("", ctx);
+    assert.doesNotMatch(message, /node |work-checked/);
+    assert.match(message, /companion files/);
+    assert.deepEqual(readFileSync(file), changed);
+  });
 
 test("first-export stops before the prompt on a link, dangling link or file",
   { skip: process.platform === "win32" }, async t => {
@@ -250,7 +291,10 @@ test("a folder or link that appears during confirmation is left untouched",
       await command("", ctx);
       assert.equal(notice.level, "error");
       if (linked) assert.doesNotMatch(notice.message, /node |worker\.mjs/);
-      else assert.match(notice.message, /do not resubmit.*node worker\.mjs status november/);
+      else {
+        assert.match(notice.message, /do not resubmit.*Stop/);
+        assert.doesNotMatch(notice.message, /node /);
+      }
       assert.deepEqual(readdirSync(dir), ["worker.mjs"]);
       assert.equal(readFileSync(join(dir, "worker.mjs"), "utf8"), trap);
     }

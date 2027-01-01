@@ -50,17 +50,17 @@ export default function firstExport(pi) {
       if (name === "first-job") return stageJob(ctx, cwd, changed, node);
       if (name === "check-first-job") return checkJob(ctx, cwd, changed, node);
       const dir = join(cwd, "first-export");
-      // Give a command to run only when the path is a real folder.
-      const recovery = info => "If you tried to save November, do not resubmit. Keep the original SQLite files together. " +
+      const recovery = async info => "If you tried to save November, do not resubmit. " +
         (info?.isDirectory()
-          ? "In the original trusted worker folder with its matching database, run node worker.mjs status november. " +
-            "Stop on an error or any ID or month other than november and 2026-11."
+          ? await csvCheck(dir)
           : "first-export is missing, unreadable or not a real folder. Check the path and permissions.");
       const existing = await lstat(dir).catch(error => error.code === "ENOENT" ? undefined : null);
       if (signal?.aborted || changed()) return;
       if (existing !== undefined) {
         const problem = existing?.isDirectory() ? "first-export already exists. " : "Cannot create first-export here. ";
-        return ctx.ui.notify(problem + recovery(existing), "error");
+        const advice = await recovery(existing);
+        if (signal?.aborted || changed()) return;
+        return ctx.ui.notify(problem + advice, "error");
       }
 
       const yes = await ctx.ui.confirm("Create a CSV worker?",
@@ -88,18 +88,43 @@ export default function firstExport(pi) {
         });
         assert.deepEqual(await worker("work-checked", request.id, request.month), result);
         assert.deepEqual(await worker("status", request.id), result);
+        const advice = await csvCheck(dir);
         assert.ok(!signal?.aborted && !changed());
         ctx.ui.notify("first-export: 100000 rows. Retry returned the same SHA-256.\n" +
-          "Inspect with cd ./first-export && node worker.mjs status november", "info");
+          advice, "info");
       } catch {
         // The path may have become a link since the first check.
-        const advice = recovery(await stat(dir));
+        const advice = await recovery(await stat(dir));
+        if (changed()) return ctx.ui.notify("Project or trust changed. Keep the original files. Do not resubmit.", "warning");
         if (signal?.aborted) return ctx.ui.notify("Stopped. " + advice, "warning");
         const problem = created ? "Could not verify the export. " : "Could not create first-export. Check for partial files. ";
         ctx.ui.notify(problem + advice, "error");
       }
     }
   }
+}
+
+// Only print a command on explicit invocation. Use the checker's installed
+// path even when the user has an older worker without its own copy.
+async function csvCheck(dir) {
+  const stop = "Stop. Keep the original SQLite files together. Check the folder, queue and any companion files.";
+  const checker = join(dirname(cli), "first-export", "check-csv.mjs");
+  const queue = join(dir, "first-export.sqlite");
+  if (!recoverableDirectory(await stat(dir)) || /\p{Cc}/u.test(checker)) return stop;
+  for (const path of [queue, join(dir, "worker.mjs"), checker]) {
+    const info = await stat(path);
+    if (!isPlain(info) || !info.size) return stop;
+  }
+  for (const suffix of ["-journal", "-wal", "-shm"]) {
+    if (await lstat(queue + suffix).catch(error => error.code !== "ENOENT")) return stop;
+  }
+  const windows = process.platform === "win32";
+  if (windows && /[‘’‚‛]/u.test(dir + checker)) return stop;
+  const quote = path => "'" + path.replaceAll("'", windows ? "''" : "'\\''") + "'";
+  const cd = windows ? "Set-Location -LiteralPath" : "cd";
+  return "Stop the app and workers. Only in the original project, check November read-only " +
+    (windows ? "in PowerShell 7" : "in your terminal") + ". Stop on error or an uncertain restore.\n" +
+    cd + " " + quote(dir) + " && node " + quote(checker) + " november 2026-11";
 }
 
 // A new save must be eligible for the same read-only check after Pi restarts.

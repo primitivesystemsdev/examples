@@ -9,8 +9,12 @@ const rowCount = 100_000;
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const recovery = `Use node worker.mjs status ID in the original directory.
-Stop if you can't verify the original ID and month.`;
+const recovery = `Do not resubmit. Stop the app and workers.
+If check-csv.mjs is in the original folder, use the original ID
+and month with node check-csv.mjs ID YYYY-MM there.
+On error, stop and keep all SQLite files together. If the checker is missing,
+see Older workers in README.md. The command node worker.mjs status ID
+shows the receipt but doesn't verify the CSV.`;
 
 const usage = `Usage:
   node worker.mjs request ID YYYY-MM  Save an export for this ID and month
@@ -24,11 +28,10 @@ const usage = `Usage:
   node worker.mjs --help              Print this help
 
 ID is 1 to 64 letters, digits, dots, underscores or hyphens, starting with a
-letter or digit. Reuse it when you retry. Data is saved in ./${file}.
+letter or digit. Keep the original ID and month. Data is saved in ./${file}.
 
 Lost a reply? ${recovery}
 Running work-next again can start a different export.
-You can repeat work-checked with the original ID and month.
 
 If your starter includes save-csv.mjs, check its --help for --stdout.
 Use it with the original ID and month to verify the CSV before piping it.
@@ -188,6 +191,9 @@ if (import.meta.main) {
       console.error(args[0] === "summary"
         ? "Failed: Cannot read the export queue. Check first-export.sqlite in this directory."
         : `Failed: ${error.message}`);
+      if (args[0] === "status" && error.errcode === 776) { // SQLITE_READONLY_ROLLBACK
+        console.error("Stop and keep all SQLite files together. Do not resubmit. See 'If a save was interrupted' in README.md.");
+      }
       process.exitCode = 1;
     }
   }

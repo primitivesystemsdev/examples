@@ -16,7 +16,7 @@ const { values } = parseArgs({ options: { tarball: { type: "string" }, sha256: {
 const root = new URL("../../", import.meta.url);
 const cli = "examples/first-worker.mjs";
 const starter = [
-  "README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs",
+  "README.md", "worker.mjs", "worker.test.mjs", "check-csv.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs",
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
@@ -70,7 +70,6 @@ const files = [
     "my-report/+page.svelte", "my-report/+page.server.js",
     "csv-import/+page.svelte", "csv-import/+page.server.js"]
     .map(name => "examples/own-function/sv/" + name),
-  "examples/first-export/check-csv.mjs",
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
   invoiceContract,
@@ -219,7 +218,7 @@ try {
       await commands.get("first-export")("", ctx);
       assert.equal(notices.at(-1).level, "info");
       assert.match(notices.at(-1).message, /100000 rows.*Retry returned the same SHA-256/);
-      assert(notices.at(-1).message.endsWith("cd ./first-export && node worker.mjs status november"));
+      assert.match(notices.at(-1).message, /check-csv\.mjs' november 2026-11$/);
       writeFileSync(join(cwd, "report.mts"), 'throw Error("must not import"); export const total = () => 19;');
       writeFileSync(join(cwd, "sample.json"), '{"orders":[7,12]}');
       await commands.get("first-job")("", ctx);
@@ -462,7 +461,7 @@ try {
   const csvDemo = JSON.parse(run(bin, "--where", "--demo", "csv"));
   assert.equal(csvDemo.path, "local_worker");
   assert.deepEqual(Object.keys(csvDemo).sort(), Object.keys(placementDemo).sort());
-  assert.match(csvDemo.nextCheck, /status november.*work-checked november 2026-11.*--check november 2026-11 november\.csv/);
+  assert.match(csvDemo.nextCheck, /check-csv\.mjs november 2026-11.*status november.*work-checked november 2026-11.*--check november 2026-11 november\.csv/);
   assert(!readdirSync(dir).includes("first-export"), "The CSV preview created a worker");
   const forecastDemo = JSON.parse(run(bin, "--where", "--demo", "forecast"));
   assert.equal(forecastDemo.path, "compare_hosted");
@@ -548,8 +547,21 @@ try {
   const noCounts = (error) => error.status === 1 && error.stdout.length === 0;
   const summary = (cwd, worker) => JSON.parse(runIn(cwd, worker, "summary"));
   const csv = join(dir, "first-export");
+  // Run the generated checker with the installed package hidden. Exit 97 on a TCP connection attempt.
+  const noConnect = "data:text/javascript," + encodeURIComponent(
+    'import net from "node:net"; net.Socket.prototype.connect = () => process.exit(97);');
+  const checkStandalone = (month) => {
+    const hidden = installedRoot + ".hidden";
+    renameSync(installedRoot, hidden);
+    try {
+      return JSON.parse(runIn(csv, "--import", noConnect, "check-csv.mjs", "november", month));
+    } finally {
+      renameSync(hidden, installedRoot);
+    }
+  };
   assert.throws(() => summary(csv, "worker.mjs"), noCounts);
-  assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "Summary created a CSV queue");
+  assert.throws(() => checkStandalone("2026-11"), noCounts);
+  assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "A read-only command created a CSV queue");
   // Simulate Nitro registration. Import from the installed archive in a fresh
   // Node process on each request, sharing just the generated worker's disk.
   const nuxtReceipt = expression => JSON.parse(run(process.execPath, "--input-type=module", "-e", `
@@ -616,6 +628,8 @@ try {
     { id: "november", month: "2026-11", status: "pending" });
   runIn(csv, "worker.mjs", "work-checked", "november", "2026-11");
   assert.deepEqual(checkCsv("2026-11"), { status: "succeeded" });
+  assert.deepEqual(checkStandalone("2026-11"), { status: "succeeded" });
+  assert.throws(() => checkStandalone("2026-12"), noCounts);
   assert.deepEqual(nuxtReceipt(read), { status: "succeeded", rows: 100000 });
   assert.deepEqual(nuxtReceipt(requestExport), { status: "succeeded", rows: 100000 });
   assert(noCounts(stream("2026-12")), "--stdout did not refuse the wrong month cleanly");

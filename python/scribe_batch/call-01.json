@@ -1,0 +1,27 @@
+{
+  "words": [
+    {
+      "type": "word",
+      "text": "One",
+      "speaker_id": "speaker_0",
+      "start": 0,
+      "end": 1
+    },
+    { "type": "spacing", "text": " ", "start": 1, "end": 1 },
+    {
+      "type": "word",
+      "text": "two",
+      "speaker_id": "speaker_0",
+      "start": 0.8,
+      "end": 1.5
+    },
+    {
+      "type": "word",
+      "text": "yes",
+      "speaker_id": "speaker_1",
+      "start": 1,
+      "end": 2
+    },
+    { "type": "audio_event", "text": "(laughs)", "start": 2, "end": 2.5 }
+  ]
+}

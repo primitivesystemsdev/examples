@@ -66,6 +66,7 @@
 | Export selected rows from Django admin | [Submit after commit and recover a lost reply](python/stock_reports/README.md). Download a CSV or [make an Excel workbook with django-import-export](python/stock_reports/EXCEL.md). [Get the 30 KB demo](https://github.com/primitivesystemsdev/examples/releases/download/django-stock-b80dc26a/django-stock-reports.zip). |
 | Find unfinished Flask exports after a restart | [List pending revisions, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
 | Run a Python function outside an HTTP request | [Save your Python file or package with its input](examples/python-project-job/README.md) or [run the stock forecast](python/first_worker/PROJECT.md#run-the-worker-without-http) |
+| Resume a batch of Scribe transcripts after a restart | [Calculate speaker time from saved word timestamps](python/scribe_batch/README.md) without sending the audio again |
 
 ### Cloudflare, Lovable, Supabase and Vercel
 

@@ -7,13 +7,45 @@ workbook with only the 9,729 matching rows. Keep the original row numbers.
 This optional route uses the [Full Stack FastAPI Template’s sign-in](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks).
 Use it on its own or alongside the May report. The API never runs a job.
 
+Already started? [Check the files you have](#already-have-a-workbook) first.
+
+**New trial without a checkout?** [Download the November example](https://github.com/primitivesystemsdev/examples/releases/download/fastapi-november-xlsx-v1/fastapi-november-xlsx-v1.zip)
+and [check its SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-november-xlsx-v1).
+Follow the included README through the in-memory download check. Then
+[skip to mounting the route](#mount-beside-the-sales-routes). Keep the
+filtered file and the digest printed when you created it.
+
+## Already have a workbook?
+
+The checker expects 9,729 specific orders from the unchanged November
+starter. Keep other workbooks out of this sample. Skip setup and the
+request. Wait for writers to stop.
+
+- **Full `sales.xlsx` and its receipt.** In the original `first-export/`,
+  run `../.venv/bin/python -EsB save_xlsx.py --check november 2026-11`.
+  Stop unless you see 100,000 rows and 49,796,904 cents. If the filtered
+  file is absent, [filter once](#filter-once). Keep the full workbook private.
+- **Filtered `november-900.xlsx`.** [Check every row](#check-before-sharing)
+  using the digest saved when you filtered. Skip the filter.
+- **Downloaded copy.** Compare `shasum -a 256 november-900.xlsx` with the
+  original digest from the operator. A ready status or matching size
+  cannot verify your copy. If the digest is missing or differs, stop
+  and keep the files for review.
+
+Lost an earlier reply? Use the [ZIP recovery steps](november-xlsx/README.md#lost-a-reply)
+or the [checkout walkthrough’s lost-reply steps](../../docs/verify-a-job-output.md#build-a-workbook-after-the-request-ends).
+Only the ZIP includes `check-csv.mjs` in this setup.
+
 ## Prepare the file outside FastAPI
 
 Follow [the Excel walkthrough](../../docs/verify-a-job-output.md#build-a-workbook-after-the-request-ends)
-through `--check` for the unchanged November sample. In that private
-`first-export/`, copy [november_xlsx.py](november_xlsx.py) and
-[check_november_xlsx.py](check_november_xlsx.py) without overwriting
-existing files. Run the filter once.
+through `--check` for the unchanged November sample.
+
+### Filter once
+
+In the original `first-export/`, use [november_xlsx.py](november_xlsx.py) and
+[check_november_xlsx.py](check_november_xlsx.py) from the ZIP or copy them from the
+checkout without overwriting files. Run the filter once.
 
 ```sh
 ../.venv/bin/python -EsB november_xlsx.py
@@ -25,16 +57,24 @@ keeps just the matching rows and writes a new file. It
 refuses to replace a file. If the reply goes missing, keep the output for
 review. Never approve a digest just because you found it beside a file.
 
-For an in-memory test, substitute that saved digest below. The install
-downloads two packages and their dependencies into the trial environment.
+## Check before sharing
+
+In the original `first-export/`, substitute the saved digest. The ZIP
+setup already installed the packages. For the checkout, install the
+missing test dependencies first. Stop on any error.
 
 ```sh
-../.venv/bin/python -m pip install --only-binary=:all: fastapi==0.168.3 httpx==0.29.0 &&
+../.venv/bin/python -m pip install --only-binary=:all: fastapi==0.168.3 httpx==0.29.0
+```
+
+Run this check for either setup.
+
+```sh
 ../.venv/bin/python -EsB check_november_xlsx.py FILTERED_SHA256
 ```
 
-Expect 9,729 rows. The test uses two synthetic users, restarts the app
-and checks expiry, revocation and a damaged copy.
+Expect 9,729 rows. The test checks each order, ownership, expiry,
+revocation and a damaged copy. Stop on any error or missing digest.
 
 ## Mount beside the sales routes
 

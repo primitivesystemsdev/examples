@@ -1,21 +1,32 @@
-# Should I use FastAPI BackgroundTasks or a separate worker?
+# Add a first background worker to Django or FastAPI
 
-**Already sent the request?** Check the original status URL as the same user. For a batch saved with `first_worker`, run `python3 -EBS -m first_worker receipt` in its original folder and [match the revision](first_worker/README.md#check-a-saved-batch). Never prepare or approve again to check.
+**Already sent a request or unsure?** Read the original status URL as the same user. [Find a Django import with the original CSV](django_csv_import/README.md#find-an-import-after-closing-the-tab) or [check a FastAPI order by ID](own_calculation/CARTON-DEMO.md#if-you-lose-a-reply). Never resubmit, prepare or approve again to check.
 
-Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) if losing the work on restart is acceptable. Otherwise save the request before replying and let a separate worker pick it up.
+For a saved `first_worker` batch, run `python3 -EBS -m first_worker receipt` in the original folder after the process stops. [Check the revision](first_worker/README.md#check-a-saved-batch). Stop on error or mismatch.
 
-**Adding a worker just to speed up one calculation?** [Time two ways to match the same 100 invoices](#does-the-invoice-match-need-a-worker). No install or account needed.
+**Need work to survive a restart?** Save the request before returning `202`. Both local trials use CPython 3.14 and a fresh SQLite database.
 
-**Saved ElevenLabs Scribe transcripts?** For one call, run `speaker_time.py` directly. For several, [stop after the first call and resume the rest](scribe_batch/README.md) from SQLite. The worker calculates speaker time from saved word timestamps without transcribing again.
+- [Download the Django import demo](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-import-98a38ba9) and [try your own synthetic invoice CSV](django_csv_import/README.md#rehearse-a-restart-with-your-own-csv). The first worker stops with zero committed lines. The next resumes the same upload. Check for `ready` and the original row count. [Connect your Django app](django_csv_import/README.md#connect-a-development-project).
+- [Download the FastAPI carton demo](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-cartons-23308fa4) and [run the test](own_calculation/CARTON-DEMO.md#run-it). It sends one order, discards the reply and stops the API. A worker calculates how to pack 41 items. Reopening the app returns **7 cartons** and **1 empty slot** without another POST. [Mount the route in your app](own_calculation/CARTON-DEMO.md#move-it-into-an-app).
 
-**Does a standalone `calculate(batch)` give the right answer?** [Check one known case](own_calculation/README.md) with synthetic data before adding a route. Start with a [source ZIP](own_calculation/README.md#start-with-the-source-zip) or use a checkout. Already ran it? [Check the ZIP trial](own_calculation/ZIP.md#already-started-or-lost-the-reply) or [read the checkout receipt](own_calculation/README.md#check-the-receipt) without running it again.
+## Should I use FastAPI BackgroundTasks or a separate worker?
 
-**Have a pure Python function?** [Save a Python file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. The test recovers 150 minutes after the source changes. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
+Keep quick work in the request. Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) if losing the work on restart is acceptable. Otherwise let a separate worker pick up the saved request.
 
-**First worker?** [Run a timesheet from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. Expect 75 minutes, 13,500 cents and one duplicate. No install or account needed. Or [edit one function](first_worker/README.md#run-your-own-function).
+If speed is the issue, [time two ways to match the same 100 invoices](#does-the-invoice-match-need-a-worker) before adding a worker. No install or account needed.
 
-- **One server with a persistent disk.** Save requests and results in SQLite. If you already have sign-in, [add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). You can also [download one customer's invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv).
-- **An ephemeral server with existing Postgres.** Local files can disappear, so save requests and results in Postgres. Run a separate worker against the same database. [Try it with a FastAPI CSV](postgres_reports/readings/README.md) of one day's readings. Each download checks access again.
+- **One server with a persistent disk.** [Add a local SQLite worker to a FastAPI app with sign-in](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [download one customer's invoice match as a CSV](first_worker/README.md#download-a-saved-invoice-csv).
+- **Ephemeral server with Postgres.** Share the database between the app and worker. [Export a day of readings from FastAPI](postgres_reports/readings/README.md). Each download checks access again.
+
+## Try a Python calculation from the terminal
+
+[Run a timesheet from a ZIP](first_worker/README.md#run-a-batch-without-http) with Python 3.11+, SQLite, Bash or Zsh, `curl` and `shasum`. Expect 75 minutes, 13,500 cents and one duplicate. No install or account needed. Or [edit one function](first_worker/README.md#run-your-own-function).
+
+**Already tested `calculate(batch)`?** [Check the ZIP trial](own_calculation/ZIP.md#already-started-or-lost-the-reply) or [read the checkout receipt](own_calculation/README.md#check-the-receipt) without running it again. For a fresh test, [check one known case](own_calculation/README.md) with synthetic data from a [source ZIP](own_calculation/README.md#start-with-the-source-zip) or checkout.
+
+**Have a pure Python function?** [Save a file or package with its input](../examples/python-project-job/README.md) on one private, persistent disk. Try synthetic input and standard-library imports. Keep side effects out because interrupted work can repeat. [Need installed packages?](first_worker/README.md#try-an-existing-function-with-its-python-packages)
+
+**Saved ElevenLabs Scribe transcripts?** For one call, run `speaker_time.py` directly. For several, [resume from SQLite](scribe_batch/README.md) to calculate speaker time without transcribing again.
 
 **Two customers requested `may`?** [Finish one approved report from the terminal](first_worker/finish_approved/README.md). The other customer's report can stay pending, even if it arrived first.
 

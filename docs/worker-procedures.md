@@ -33,7 +33,7 @@ If your [Node skill](../skills/first-node-csv-worker/SKILL.md#try-an-app-functio
 
 Review all imports and top-level code before running any module. SQLite workers run locally. The first-worker CLI deploys nothing. Its only hosted submission is the preset CSV with `--run-free-sample`.
 
-If the user wants an agent skill, [preview seven worker guides without cloning](../README.md#preview-seven-worker-guides-without-cloning). For a pure TypeScript function with no queue, choose [`first-typescript-worker`](../skills/first-typescript-worker/SKILL.md). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
+If the user wants an agent skill, [preview eight worker guides without cloning](../README.md#preview-eight-worker-guides-without-cloning). For a pure TypeScript function with no queue, choose [`first-typescript-worker`](../skills/first-typescript-worker/SKILL.md). `--list` downloads the guides without installing them. Ask before copying one into the project. The CLI can skip confirmation in an agent session.
 
 ### Check where the job belongs
 
@@ -41,7 +41,25 @@ Ask before using a tool. Share the seven answers only. Keep code and records out
 
 - **OpenCode V2.** Use [`primitive_choose_worker`](check-job-input.md#choose-a-worker-in-opencode). For a new Next.js monthly report, [ask for a route plan](check-job-input.md#plan-a-nextjs-report) with plugin 0.74.0. Check the app package before using `example.planJson`. Report the result and stop before setup. With First Worker 0.71.0, [check a custom query](check-job-input.md#check-your-own-query) or [test the sample route](check-job-input.md#test-the-monthly-route) for a new `database_queue` report. The query option appears for `calculation: "other"` with a small or unknown job size.
 - **Worker Planner.** Use [`choose_worker_placement`](../examples/worker-planner/README.md#choose-where-a-job-runs) with 1.1.0 or later. In 1.3.0, [check whether the worker needs live rows](../examples/worker-planner/README.md#does-the-worker-need-the-database).
-- **Terminal.** Pipe [seven answers](first-worker.md#where-should-a-90-second-report-run) to `node examples/first-worker.mjs --where` in a reviewed checkout. For the sample alone, use `--where --demo` or `gh first-worker where --demo` with gh-first-worker v1.9.0 or later.
+- **Terminal.** In a reviewed checkout, run `node examples/first-worker.mjs --where --schema` for the [seven answers](first-worker.md#where-should-a-90-second-report-run). Without a checkout, ask before downloading First Worker. With approval, run
+
+  ```sh
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.0 --where --schema
+  ```
+
+  Pass one object from `examples` at a time to the same command without `--schema`, on standard input. The first returns `existing_queue`, the second `compare_hosted`. Only `existingQueueMeetsDeadline` changes. Neither submits a job.
+
+  For a real job, check the code, configuration and timings locally or ask the developer. The examples aren't defaults. Only `jobSize` and `data` accept `unknown`. Stop if any other answer is missing. Send just the seven fields to `--where` in one JSON object up to 4 KiB. Report the recommendation and stop before setup.
+
+  For a slow Python `calculate(batch)` with private persistent disk, try this sample after the download.
+
+  ```sh
+  npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.0 --where --demo python
+  ```
+
+  Expect `local_worker` and steps for a trial. This prints instructions without fetching a ZIP or running Python. A real job with `calculation: "other"` could use any language.
+
+  For the default sample, use `--where --demo` or `gh first-worker where --demo` with gh-first-worker v1.9.0 or later.
 
 Only set `includeExample` if the user asks for an example. It needs OpenCode’s First Worker plugin 0.43.0 or later, or Worker Planner 1.2.0 or later. Show the steps and stop before running them. For `compare_hosted`, compare a database worker with a hosted calculation.
 

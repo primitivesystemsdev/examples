@@ -54,7 +54,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.10.1");
+  equal(hello.serverInfo.version, "1.11.0");
   send({ method: "notifications/initialized" });
 
   const { tools } = await request("tools/list", {});
@@ -69,7 +69,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function"]);
   const fixed = await callResult(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -188,10 +188,26 @@ try {
   const localFacts = { ...forecast, sharedPrivateDisk: true };
   const localTrial = await callResult(chooser.name, { ...localFacts, exampleFor: "typescript_function" });
   equal(localTrial.structuredContent.path, "local_worker");
-  match(localTrial.structuredContent.nextCheck, /read-only check.*private directory.*separate permission/);
-  deepEqual(localTrial.structuredContent.example, steps);
-  ok(localTrial.content[0].text.startsWith(steps.existingJob));
-  equal((await call(chooser.name, localFacts)).example, undefined);
+  const { nextCheck: localCheck, example: localSteps } = localTrial.structuredContent;
+  match(localCheck, /^If a save is uncertain, make only a read-only check of the original request and stop\..*stop before running any code.*private directory.*separate permission/);
+  // Local checks accept any valid local JSON and add recovery for a saved job. Every other step matches hosted.
+  ok(localSteps.existingJob.startsWith(steps.existingJob));
+  match(localSteps.existingJob.slice(steps.existingJob.length), /original worker README's confirm step.*same disk.*original ID and exact input bytes.*Stop on conflict even at exit 0/);
+  match(localSteps.inputResult, /exit 0 and ok true.*local input limit.*cannot verify privacy, your function or hosted eligibility.*Stop on any error/);
+  deepEqual(localSteps, {
+    ...steps, existingJob: localSteps.existingJob, inputResult: localSteps.inputResult,
+    checkInput: trialCli + " --check-input < sample.json",
+  });
+  deepEqual(Object.keys(localSteps), Object.keys(steps));
+  const localPlain = await call(chooser.name, localFacts);
+  equal(localPlain.example, undefined);
+  deepEqual(localTrial.structuredContent, { ...localPlain, nextCheck: localCheck, example: localSteps });
+  const localText = [localSteps.existingJob, "", localPlain.reason, localCheck, localPlain.guide, "", ...Object.values(localSteps).slice(1)].join("\n");
+  deepEqual(localTrial.content, [{ type: "text", text: localText }]);
+  doesNotMatch(localText, /--check-stage-input/);
+  doesNotMatch(localText.slice(0, localText.indexOf(localSteps.before)), /\bnpx\s|--check-input|--try-function|--run-trusted/);
+  // The local variant must not change the hosted staged check.
+  deepEqual(await callResult(chooser.name, { ...forecast, exampleFor: "typescript_function" }), trial);
   equal((await call(chooser.name, { ...localFacts, data: "sensitive", exampleFor: "typescript_function" })).example, undefined);
   deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "typescript_function" }), existing);
 
@@ -245,6 +261,63 @@ try {
     for (const field of [{ includeExample: true }, { rows: ["synthetic"] }, { dsn: "synthetic" }]) {
       await rejects(callResult(chooser.name, { ...input, ...field }), /(?:tools\/call|choose_worker_placement) failed\./);
     }
+  }
+
+  // An existing calculate(batch) fits only a small, non-sensitive job on a shared private disk.
+  const batchFacts = { ...latency, sharedPrivateDisk: true, calculation: "other" };
+  const batchInput = { ...batchFacts, exampleFor: "python_function" };
+  const batchPlain = await callResult(chooser.name, batchFacts);
+  const { reason: batchReason, nextCheck: plainCheck, guide: batchGuide } = batchPlain.structuredContent;
+  deepEqual(batchPlain.structuredContent, { path: "local_worker", reason: batchReason, nextCheck: plainCheck, guide: batchGuide });
+  deepEqual(batchPlain.content, [{ type: "text", text: [batchReason, plainCheck, batchGuide].join("\n") }]);
+
+  const batchReply = await callResult(chooser.name, batchInput);
+  const { nextCheck: batchCheck, example: batch } = batchReply.structuredContent;
+  deepEqual(batchReply.structuredContent, { ...batchPlain.structuredContent, nextCheck: batchCheck, example: batch });
+  match(batchCheck, /^If a save is uncertain, use only the read-only check below and stop\. For a new synthetic trial, get approval before any download, install, file read or code run\./);
+  deepEqual(Object.keys(batch), ["existingJob", "confirm", "before", "review", "setup", "test", "next", "run", "expected", "limits"]);
+  match(batch.existingJob, /Do not run it again.*only the check below and stop.*never imports your calculation.*outcome is unknown.*original owner.*Never send paths, code, input or credentials/);
+  equal(batch.confirm, 'python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"');
+  match(batch.before, /ask permission before downloading, installing, reading local files or running any code/);
+  const wheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
+  deepEqual(batch.review.match(/https:\S+/g), [
+    "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md",
+    `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${wheel}`,
+  ]);
+  equal(batch.setup, "printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' " +
+    `${wheel} | shasum -a 256 -c - && env -u PYTHONHOME PYTHONPATH="./${wheel}" ` +
+    "python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs");
+  equal(batch.test, "python3 -EB -m unittest -v report_jobs.test_jobs");
+  match(batch.next, /all eight tests pass.*synthetic JSON case with only input and expected.*separate approval to run the module/);
+  equal(batch.run, 'python3 -IB "$src/own_calculation/trial.py" run "$module" "$case" "$trial"');
+  match(batch.expected, /Run once.*JSON that matches expected.*lost reply.*only the check above/);
+  match(batch.limits, /cannot undo side effects.*Stop here\. Wiring FastAPI needs separate approval/);
+  const batchText = [batchReason, batchCheck, batchGuide, "", ...Object.values(batch)].join("\n");
+  deepEqual(batchReply.content, [{ type: "text", text: batchText }]);
+
+  // Recovery and its read-only check come before any command for a new trial.
+  const recovery = batchText.slice(0, batchText.indexOf(batch.before));
+  ok(recovery.endsWith(`${batch.existingJob}\n${batch.confirm}\n`));
+  doesNotMatch(recovery, /\b(?:npm|npx)\s|uv run|shasum|-m unittest|report_jobs|trial\.py" run/);
+
+  deepEqual(await callResult(chooser.name, batchFacts), batchPlain);
+  for (const [miss, path] of [
+    [{ existingQueueMeetsDeadline: true }, "existing_queue"], [{ mayRunInRequest: true }, "inline"],
+    [{ mayRunInBrowser: true }, "browser"], [{ sharedPrivateDisk: false }, "database_queue"],
+    ...[{ calculation: "standalone_typescript" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }]
+      .map(change => [change, "local_worker"]),
+  ]) {
+    const excluded = await callResult(chooser.name, { ...batchInput, ...miss });
+    equal(excluded.structuredContent.path, path);
+    deepEqual(Object.keys(excluded.structuredContent).sort(), ["guide", "nextCheck", "path", "reason"]);
+    for (const value of Object.values(batch)) ok(!excluded.content[0].text.includes(value));
+    deepEqual(excluded, await callResult(chooser.name, { ...batchFacts, ...miss }));
+  }
+  for (const includeExample of [false, true]) {
+    await rejects(callResult(chooser.name, { ...batchInput, includeExample }), /Provide either exampleFor or includeExample, never both\./);
+  }
+  for (const field of [{ path: "/synthetic" }, { code: "synthetic" }, { input: {} }]) {
+    await rejects(callResult(chooser.name, { ...batchInput, ...field }), /(?:tools\/call|choose_worker_placement) failed\./);
   }
 
   // One worker finishes the second job at 8000 ms. Two finish both on the deadline.

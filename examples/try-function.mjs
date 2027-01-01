@@ -5,6 +5,7 @@ import { hash } from "node:crypto";
 import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { trialIssue } from "./bring-a-job/sample.mjs";
 import { checkSampleInput } from "./check-job-input.mjs";
 import { describeJob, moduleHint, workspaceHint } from "./function-worker.mjs";
 
@@ -47,8 +48,19 @@ function pickupHint({ code, stdout, stderr }, spec) {
   }
 }
 
+// Staging checks the saved JSON byte count. Replay checks the inline value.
+// Use the verified local answer for both without running the calculation again.
+function hostedResultHint(result, bytes) {
+  if (bytes > 65536) return `The JSON result is ${bytes} bytes. Return a summary within 64 KiB.`;
+  const issue = trialIssue(result);
+  if (issue === "null-result") return "The result is null. Return an explicit value such as { found: false }.";
+  if (issue === "artifact-reference") {
+    return "The SDK treats a top-level artifactId as a file reference. For an ordinary label, use sourceId.";
+  }
+}
+
 export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
-  let dir, child, output, input;
+  let dir, child, output, input, hostedHint;
   let cancelled = false;
   const cancel = () => {
     cancelled = true;
@@ -130,6 +142,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
       assert(Number.isFinite(calculationMs) && calculationMs >= 0);
       output.calculationMs = calculationMs;
     }
+    hostedHint = hostedResultHint(result, receipt.bytes);
   } catch (error) {
     // Never forward app errors, child output, input bytes or local paths.
     if (cancelled) problem = "Temporary trial cancelled.";
@@ -148,5 +161,9 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
       }
     }
   }
-  if (!process.exitCode) console.log(JSON.stringify(output));
+  if (!process.exitCode) {
+    // --size --trial-arrivals requires the original JSON line on stdout.
+    if (hostedHint) console.error("Local trial succeeded. The hosted trial cannot use this result. " + hostedHint);
+    console.log(JSON.stringify(output));
+  }
 }

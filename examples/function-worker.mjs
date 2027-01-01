@@ -562,6 +562,18 @@ async function runWithLimit(args, inputFile) {
     ? await runSelectedChecked(id, Number(ms), original.input)
     : await runSelected(id, Number(ms));
   if (reply.outcome !== "succeeded") {
+    // A result can commit before a late exit, timeout or noisy reply. Keep
+    // the failed exit, but check the original bytes and binding before advising a retry.
+    if (checked) {
+      const confirmed = await lookup().catch(() => undefined);
+      if (confirmed?.status === "succeeded") {
+        const failure = reply.outcome === "timeout"
+          ? "The worker reached its time limit."
+          : "The worker did not return a clean receipt.";
+        throw new Problem(failure + " A read-only check confirmed the saved result. " +
+          "Do not resubmit or run the job again. Use result-checked on this worker with the original ID and exact input bytes.");
+      }
+    }
     const reason = reply.outcome === "timeout"
       ? "The selected job reached its time limit."
       : "Could not confirm the selected job.";

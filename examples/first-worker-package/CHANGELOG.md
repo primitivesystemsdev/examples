@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.89.0]
+
+- Already have a Python `calculate(batch)`? [Preview a local trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi) in Worker Planner 1.11.0 or OpenCode with `exampleFor: "python_function"`. After a lost reply, [check the receipt](https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md#check-the-receipt) without running the function again.
+- The TypeScript checklist uses `--check-input` locally and `--check-stage-input` for hosted comparisons. A local `--try-function` run can now warn about hosted result limits.
+- New workers check for a saved answer if `work-checked` fails with `--timeout-ms`. A confirmed save points you to `result-checked`. The exit code still signals failure.
+
 ## [0.88.0]
 
 - Worker Planner 1.10.1 explains how to recover after a lost reply in a serverless app. Before running a TypeScript report, check that the app package is writable. The local trial creates its temporary queue there.

@@ -158,6 +158,24 @@ Check again. Expect **3 amounts, 255 cents** even with the edited draft.
 If unconfirmed or in conflict, stop and check the original files and account.
 The plain command without `--draft` still checks November.
 
+### Which draft did the server save?
+
+Two invoices can have the same total. In the demo above, change only
+`draft.json` to `[40,125,90]`. Keep the original approval file.
+
+```sh
+node demo-client.mts --draft compare
+```
+
+Both versions add up to 255 cents. Expect `Mismatch` and a nonzero exit.
+The client confirms the original order with the server, then compares
+the current draft locally. It never sends the edit or picks up work.
+Run `node demo-client.mts --draft` to check the original.
+
+`Match` means the same amounts in the same order. If the comparison
+can't finish, stop and check the original account, approval file and
+queue. Don't submit again to find out.
+
 ## Use the contract
 
 Give `examples/invoice-openapi/openapi.json` to a generator that supports

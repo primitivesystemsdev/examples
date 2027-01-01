@@ -8,7 +8,7 @@ the same orders. Count a year once if stock ever drops below zero.
 
 Use Node 24.24+ on 24.x in an ESM app. The [job](../jobs/stock-year.ts)
 uses BigInt and needs a TypeScript target of ES2020 or newer. The shadcn
-item adds `@primitivesystemsdev/sdk@0.2.3`. Review that dependency, the job,
+item adds `@primitivesystemsdev/sdk@0.2.5`. Review that dependency, the job,
 its [manifest](../jobs/stock-year.json) and the [check](check.mjs).
 From the root of the app where you installed the item, run
 

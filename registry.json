@@ -276,7 +276,7 @@
       "title": "Check a stock forecast before choosing a hosted job",
       "description": "Compare reserve levels offline with a CPU-bound TypeScript forecast. Try it when a serverless app cannot run a background worker. Requires Node 24.24+ on 24.x. Reserve forecast-job/ and jobs/stock-year.{ts,json}.",
       "dependencies": [
-        "@primitivesystemsdev/sdk@0.2.3"
+        "@primitivesystemsdev/sdk@0.2.5"
       ],
       "files": [
         {

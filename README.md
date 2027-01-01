@@ -13,7 +13,7 @@ When a report outlasts a web request, save the job and its owner. Return `202` w
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux and a private, persistent disk with hard links. Review the [worker](examples/first-export/worker.mjs), [checker](examples/first-export/check-csv.mjs) and [saver](examples/first-export/save-csv.mjs). Start at the root of a fresh checkout.
 
 ```sh
-cd examples/first-export &&
+cd ./examples/first-export &&
 test ! -e first-export.sqlite &&
 pwd -P &&
 node worker.mjs request november 2026-11
@@ -216,10 +216,9 @@ Expect `pending`. Even if you missed the reply, close the terminal and check the
 
 ### Finish the invoice from a new terminal
 
-Open a new terminal and return to the path you saved. Replace the example path below.
+Open a new terminal in the folder you saved. Check the path before reading the queue.
 
 ```sh
-cd '/path/printed/by/setup' &&
 pwd -P
 ```
 

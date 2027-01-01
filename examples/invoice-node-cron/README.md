@@ -18,7 +18,7 @@ its SHA-256 before extracting it into an unused folder.
 printf '%s  %s\n' f4f329c021e4ed827ec4c266f2dc8a9b99e9d315d1d92841d8d20feacd62cb41 invoice-node-cron.zip | shasum -a 256 -c - &&
 mkdir -m 700 cron-check &&
 unzip -q invoice-node-cron.zip -d cron-check &&
-cd cron-check/invoice-node-cron
+cd ./cron-check/invoice-node-cron
 ```
 
 Review the code before continuing. Stop if any step fails.
@@ -50,20 +50,27 @@ work. Keep the forced exit out of your real task.
 
 ```sh
 npm run handoff &&
-cd billing-demo/invoice-worker && pwd -P
+cd ./billing-demo/invoice-worker && pwd -P
 ```
 
-Copy the printed path and close terminal 1. The demo refuses to reuse
-an existing `billing-demo` folder. To resume, return to your original
-worker instead of submitting again.
+Check that the path points inside the example you just used. Copy it and
+close terminal 1. Keep the `./` even if the ZIP's README omits it. With
+`CDPATH` set, Bash can open another demo with the same invoice IDs.
 
-In terminal 2, substitute that path. Before each request the task saves
+**Lost the path?** Return to the original example directory and run only
+the `cd` line. Stop if you can't identify that folder. Don't repeat the
+handoff. It refuses an existing `billing-demo` but can start a new queue
+in another copy.
+
+Open terminal 2 in that folder. Run `pwd -P` and compare it with the path
+you kept. Stop if they differ.
+
+Before each request the task saves
 a private copy of that invoice's input. Even if `sample.json` changes,
 you can check the original bytes. A copy alone doesn't prove the request
 reached the queue. Run `confirm` for each ID without submitting it again.
 
 ```sh
-cd '/PASTE/THE/PRINTED/PATH' &&
 node first-job/worker.mjs confirm october < october.input.json &&
 node first-job/worker.mjs confirm november < november.input.json
 ```

@@ -6,6 +6,7 @@
 | --- | --- |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Add the first worker to a FastAPI app | [Run your own Python function](python/first_worker/README.md#run-your-own-function) or [pick up a stock forecast after FastAPI stops](python/first_worker/README.md) |
+| Does my Next.js task need a worker? | [Choose between `after()`, a PostgreSQL worker and Vercel Workflow](docs/nextjs.md#choose-where-to-start) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Run a first worker against live PostgreSQL rows | [Reconcile a month of orders](examples/postgres-worker/README.md) · [Return 202 and recover a lost reply](examples/postgres-worker/route.md) |
 
@@ -76,6 +77,7 @@
 | Where does a Supabase Queues worker put the result? | [Save a report in Postgres and recover a missed acknowledgement](examples/supabase-queues/README.md) |
 | Vercel Queues delivered a report ticket twice | [Check a saved CSV and commit one summary](examples/vercel-queues/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
+| A Vercel Workflow completed with `still_pending` | [Read the saved job without restarting the workflow](docs/inventory.md#what-if-vercel-workflow-finishes-before-the-report) |
 
 ## Files and reports
 

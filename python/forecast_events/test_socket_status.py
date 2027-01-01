@@ -196,6 +196,35 @@ class ForecastSocket(unittest.TestCase):
         self.sessions = {}
         self.assert_refused(1008)
 
+    def test_session_change_during_the_read_withholds_the_reply(self):
+        read = socket_status.current
+        with self.assertLogs(socket_status.log, "WARNING") as logs:
+            for sessions, fault, code in (
+                ({}, None, 1008),
+                ({"buyer": 2}, None, 1008),
+                ({"buyer": 1}, RuntimeError("private detail"), 1011),
+            ):
+                with self.subTest(sessions=sessions, code=code):
+                    self.sessions, self.fault, self.lookups = {"buyer": 1}, None, 0
+                    states = []
+
+                    def read_then_change(*args):
+                        data = read(*args)
+                        states.append(data["state"])
+                        self.sessions, self.fault = sessions, fault
+                        return data
+
+                    with (
+                        patch.object(socket_status, "current", read_then_change),
+                        self.open() as socket,
+                    ):
+                        socket.send_text(self.first)
+                        self.assert_closed(socket, code)
+                    self.assertEqual(states, ["ready"])
+                    self.assertEqual(self.lookups, 3)  # Open, before and after read.
+        self.assertEqual(len(logs.output), 1)
+        self.assertNotIn("private detail", logs.output[0])
+
     def test_malformed_and_other_owners_revisions_look_the_same(self):
         other = self.record(owner=2, item=3, units=50)
         for text in ("", "order-1", self.first + "\n", "0" * 32, other):

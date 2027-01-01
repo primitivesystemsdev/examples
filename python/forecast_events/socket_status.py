@@ -78,6 +78,10 @@ def forecast_socket(
             if not isinstance(revision, str) or len(revision) != 32:
                 return 1008
             data = await to_thread.run_sync(snapshot, owner, revision)
+            # The session may have changed during the read. Handshake cookies can't
+            # update, so ask the server-side store again before replying.
+            if await signed_in(socket) != owner:
+                return 1008
             with fail_after(STEP):
                 await socket.send_json({"revision": revision, **data})
         return 1000

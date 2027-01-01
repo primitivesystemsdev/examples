@@ -30,13 +30,34 @@ python -m unittest -v forecast_events.test_events forecast_events.test_socket_st
 
 Keep [events.py](events.py) in a `forecast_events/` folder beside [forecast_routes.py](../forecast_routes.py). Pass the same SQLite path and reader to both routers. The reader must check the signed-in session and return the shop's owner ID. Keep approval and CSRF checks on the existing POST.
 
+**What if the buyer signs out in another tab?** Pass an async `recheck` to look up the original session again. Replace `session` and `sessions.active_owner_id` with your app’s cookie name and nonblocking server-side lookup. Use the same store as `current_owner`.
+
+Return the shop’s owner ID (a plain `int` with `0 < id < 2**63`) or `None` for a missing, expired or revoked session. Release the store connection on each call.
+
 ```python
+from fastapi import Request
 from forecast_events.events import forecast_events
 
-app.include_router(forecast_events(database, reader=current_owner))
+
+async def recheck_owner(request: Request) -> int | None:
+    token = request.cookies.get("session")
+    if not token:
+        return None
+    return await sessions.active_owner_id(token)
+
+
+app.include_router(
+    forecast_events(database, reader=current_owner, recheck=recheck_owner)
+)
 ```
 
-Return only the verified owner ID. The stream uses [function scope](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/) to close a reader that uses `yield` before sending events. If your reader gets a database session from another dependency, set `session=Depends(get_db, scope="function")` there too. An open SQLite read transaction can block the worker from saving the result.
+The route checks for the same owner before opening the stream and before each forecast event. Unchanged polls skip the lookup. The check fails on a different owner, `None`, an exception or a timeout. A failed check before opening returns 403. A failed check on an open stream ends the response without sending that event.
+
+In [the sign-out test](test_events.py), the worker saves a result and the app revokes the session before the next read. Only `pending` reaches the stream.
+
+If you omit `recheck`, the reader checks the session only when the connection opens. Each SQLite read still checks ownership of the revision.
+
+The stream uses [function scope](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/) to close a reader that uses `yield` before sending events. If your reader gets a database session from another dependency, set `session=Depends(get_db, scope="function")` there too. An open SQLite read transaction can block the worker from saving the result.
 
 The worker must save the final state in `forecasts`. For the synthetic shop, run `local.work(database, revision)` and then `local.status(database, revision)` in the worker. If the worker exits between those calls, repeat both with the same revision. The first skips a saved answer and the second publishes it to the stream.
 
@@ -103,10 +124,10 @@ whether to retry.
 
 Call `watch(null)` **before switching accounts**, on sign-out and when the
 order view unmounts. It closes the stream and clears the selection and
-display. The [route](events.py) checks the session when a connection opens.
-Each read checks the order against that owner. Changing a session cookie
-doesn’t update an open stream. If sign-out can happen in another tab,
-have your app notify this view too.
+display. The [route](events.py) only sees the cookie that opened the stream.
+On sign-out, revoke that session on the server so the next recheck can
+see the change. Replacing or deleting the browser cookie alone won’t do
+that. If sign-out can happen in another tab, notify this view too.
 
 The Back button can restore a page after `pagehide` closed its connection.
 On a [restored page](https://html.spec.whatwg.org/multipage/nav-history-apis.html#dom-pagetransitionevent-persisted),

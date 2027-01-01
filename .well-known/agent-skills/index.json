@@ -5,8 +5,8 @@
       "name": "first-node-csv-worker",
       "description": "Add a Node.js background worker for a slow report. Build a CSV export worker or recover a CSV after a lost reply. Includes TypeScript imports, HTTP 202 and VS Code.",
       "type": "archive",
-      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-node-csv-worker-a550119d27147f6f2038d03d24ea73840c6595ffadf91b4f362c347a6bb126af.zip",
-      "digest": "sha256:a550119d27147f6f2038d03d24ea73840c6595ffadf91b4f362c347a6bb126af"
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-node-csv-worker-c3627973a01e438e8a611002840309e60dd7c971494dc32bcaf03a63657eb453.zip",
+      "digest": "sha256:c3627973a01e438e8a611002840309e60dd7c971494dc32bcaf03a63657eb453"
     },
     {
       "name": "first-fastapi-worker",

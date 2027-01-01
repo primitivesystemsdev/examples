@@ -51,7 +51,9 @@ const ref161 = "3e40e585a299be2a6765c1b163f53e5ea1a826da";
 const ref162 = "d9ded0a0ba77cc338b1241db6f305124e98f57e8";
 const ref163 = "3528cab046c93267e6528d25b2e49f7101b54d13";
 const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
-const guide164 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide164 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/first-node-csv-worker-1.64.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide163 = guide164;
 const guide162 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.62.0.txt", import.meta.url)
@@ -489,6 +491,8 @@ test("verify the current worker source separately from older pinned installs", t
   changed[0] ^= 1;
   writeFileSync(file, changed);
   assert.match(run().stderr, /differs from/);
+  cpSync(guide164("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
   cpSync(releasedNode, file);
   assert.notEqual(run().status, 0);
   cpSync(guide140("first-node-csv-worker"), file);
@@ -680,6 +684,13 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   // Start with the unmodified source from this checkout, without an archive license.
   const sourceResult = inspect(sourceInfo, "source");
   assert.equal(sourceResult.status, 0, sourceResult.stderr);
+  const first = { target: "./invoice-worker/route.mjs", line: 195 };
+  const missingFiles = { count: 1, first };
+  assert.match(inspect({ ...sourceInfo, missingFiles }, "source").stderr, /missing files/);
+  assert.match(inspect(sourceInfo, ref164).stderr, /different worker guide/);
+
+  cpSync(guide164(name), file);
+  assert.match(inspect(sourceInfo, "source").stderr, /different worker guide/);
   assert.equal(inspect(sourceInfo, ref162).status, 0);
   assert.equal(inspect(sourceInfo, ref163).status, 0);
   const current = inspect(sourceInfo, ref164);
@@ -687,9 +698,6 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   assert.doesNotMatch(current.stdout, /invoice example generates it separately/);
   assert.notEqual(inspect(sourceInfo, ref161).status, 0);
   assert.notEqual(inspect(sourceInfo).status, 0);
-  const first = { target: "./invoice-worker/route.mjs", line: 195 };
-  const missingFiles = { count: 1, first };
-  assert.match(inspect({ ...sourceInfo, missingFiles }, "source").stderr, /missing files/);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref162).stderr, /missing files/);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref164).stderr, /missing files/);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref163).stderr, /missing files/);
@@ -2374,10 +2382,12 @@ test("check restored exports and lost March replies before picking up work", () 
   for (const guide of [node, fastapi]) assert.ok(Buffer.byteLength(guide) <= 32768);
   const csv = node.split("### Check the monthly CSV")[1];
   assert.ok(beforeNewWork(node).includes("#check-the-monthly-csv"));
-  assert.match(csv, /status november[\s\S]*readOnly: true[\s\S]*node worker\.mjs work november/);
-  assert.match(csv, /count\(rows\).*count\(bytes\).*count\(sha256\).*count\(csv\)/);
-  assert.match(csv, /fields: 4.*succeeded[\s\S]*fields: 0.*pending.*idle.*work november/);
-  assert.match(node, /@primitivesystemsdev\/first-worker@0\.51\.0 --init/);
+  assert.match(node, /#check-the-monthly-csv\)\. Skip setup\. Never resubmit\.[\s\S]*@primitivesystemsdev\/first-worker@0\.91\.0 --init/);
+  assert.match(csv, /Stop app and workers.*original disk.*ID and month.*consistent backup[\s\S]*first-worker@0\.91\.0 --check-csv november 2026-11/);
+  assert.match(csv, /Require exit 0.*pending.*succeeded.*status, ID and month.*status november.*or stop/);
+  assert.match(csv, /#save-a-csv-from-an-older-starter[\s\S]*Pending and idle.*work-checked november 2026-11.*Repeat both checks/);
+  assert.match(csv, /Succeeded\?[\s\S]*node save-csv\.mjs --check november 2026-11 november\.csv/);
+  assert.doesNotMatch(csv, /node worker\.mjs (?:work|work-next|request)\s|--init\b/);
   assert.match(fastapi, /demo\.py receipt march[\s\S]*separate approval[\s\S]*demo\.py finish march/);
   const march = fastapi.split("**March demo CSV.**")[1].split("Owner 1 is fictional.")[0];
   assert.match(march, /succeeded.*--save-csv FILE.*only if listed.*--check-csv FILE.*if listed/);

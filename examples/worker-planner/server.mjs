@@ -17,7 +17,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.11.0" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.11.1" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",

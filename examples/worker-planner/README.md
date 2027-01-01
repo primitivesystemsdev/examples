@@ -690,9 +690,9 @@ Never send the planner your function, sample or IDs. The checklist pins First Wo
 
 ### Preview a Python calculation you already have
 
-**Already started a trial or lost its reply?** Skip setup. With permission, [check the receipt](../../python/own_calculation/README.md#check-the-receipt) in the original folder. This never imports your calculation. If the check cannot confirm the result, keep the folder and stop. Never repeat the run to check. For a report saved in your app, read its original URL as its original owner instead.
+**Already started a trial or lost its reply?** Skip setup. With permission, [check a ZIP trial](../../python/own_calculation/ZIP.md#already-started-or-lost-the-reply) beside the original `trial.py` or [check a checkout trial](../../python/own_calculation/README.md#check-the-receipt) with the original files. This never imports your calculation. If the check cannot confirm the result, keep the folder and stop. Never repeat the run to check. For a report saved in your app, read its original URL as its original owner instead.
 
-Have a synchronous `calculate(batch)` and want to test one known answer before wiring up FastAPI? Check whether `choose_worker_placement` lists `python_function` under `inputSchema.properties.exampleFor.enum`. In Worker Planner 1.11.0, call it once with the facts below. Omit `includeExample`. Keep your code, files, paths and data out of chat.
+Have a synchronous `calculate(batch)` and want to test one known answer before wiring up FastAPI? Check whether `choose_worker_placement` lists `python_function` under `inputSchema.properties.exampleFor.enum`. If listed, call it once with the facts below. Omit `includeExample`. Keep your code, files, paths and data out of chat.
 
 ```json
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"python_function"}
@@ -700,13 +700,15 @@ Have a synchronous `calculate(batch)` and want to test one known answer before w
 
 Expect `local_worker`. Read `example.existingJob` and `example.confirm` before any setup. The checklist is specific to this combination of facts. If both processes cannot share a private directory on persistent local disk, set `sharedPrivateDisk` to `false` and expect `database_queue` without this example. On older connections omit `exampleFor` and use the [local guide](../../python/own_calculation/README.md).
 
+**Starting without a checkout?** The 1.11.1 source build prints the [source ZIP steps](../../python/own_calculation/README.md#start-with-the-source-zip). If your 1.11.0 connection suggests a wheel, you can follow the ZIP guide from start to finish. Review the source and stop unless all eight setup tests pass. For a known answer, [pack 25 units](../../python/own_calculation/ZIP.md#count-cartons) in cartons of 12. Expect three cartons and eleven empty slots.
+
 To preview the same checklist without a model, complete the [source build](#build-from-source) and run this from `examples/worker-planner`.
 
 ```sh
 npm run demo -- --python
 ```
 
-This prints steps only. For a fresh trial, get permission before downloading, installing or reading files. Review the module and its imports, then get separate approval to execute it. The [synthetic ranking example](../../python/own_calculation/README.md) should give `"change": 0.5`. For [your own file](../../python/own_calculation/README.md#try-your-own-file), supply a synthetic `input` and an independently calculated `expected`. Keep the private trial folder for recovery.
+This prints steps only. For a fresh trial, get permission before downloading, installing or reading files. Review the module and its imports, then get separate approval to execute it. For [your own file in the ZIP](../../python/own_calculation/ZIP.md#your-own-function), supply a synthetic `input` and an independently calculated `expected`. The [checkout instructions](../../python/own_calculation/README.md#try-your-own-file) and [ranking example](../../python/own_calculation/README.md) also remain available. Keep the private trial folder for recovery.
 
 ### Should a statement include later edits?
 

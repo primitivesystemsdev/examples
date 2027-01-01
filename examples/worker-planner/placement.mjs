@@ -12,6 +12,17 @@ const FACTS = {
   data: ["non_sensitive", "sensitive", "unknown"],
 };
 const KEYS = Object.keys(FACTS);
+
+// How to establish each fact. Names and allowed values come from FACTS.
+const DESCRIPTIONS = {
+  mayRunInRequest: "Check the host's request timeout and time the largest expected job. True only if it finishes well inside the request budget and is safe to stop with the request.",
+  existingQueueMeetsDeadline: "Check for a queue already in use and its usual wait plus run time. True only if it meets the deadline. False if there is no queue.",
+  mayRunInBrowser: "Check the job's imports and who may see its code and data. True only if both are safe to send to the user, the computation is browser-compatible and it may stop with the tab.",
+  sharedPrivateDisk: "Check the deployment config. True only if the app and worker run on the same machine and can both write to the same private directory on persistent local disk.",
+  calculation: "Check the function and its imports. standalone_typescript means self-contained with JSON input and output, and no network, filesystem, native dependencies or side effects. other means anything else.",
+  jobSize: "Measure the largest expected job. small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt. large means any of these limits is not met. Use unknown if not measured.",
+  data: "Ask whoever is responsible for the data how it is classified. Use unknown if that is unclear. Give only this label, never the data.",
+};
 const INVALID_INPUT =
   `Invalid input. Provide exactly these fields: ${KEYS.map((key) => `${key} (${FACTS[key].join(", ")})`).join("; ")}.`;
 
@@ -104,6 +115,35 @@ export function choose(input) {
       "Stop the app and run the worker. Only the owner should see the updated result.";
   }
   return decision;
+}
+
+// Describes the parsed JSON that choose() accepts. Every call builds new objects.
+export function placementInputSchema() {
+  const properties = Object.fromEntries(KEYS.map((key) => {
+    const values = FACTS[key];
+    const type = values === YES_NO ? { type: "boolean" } : { type: "string", enum: [...values] };
+    return [key, { ...type, description: DESCRIPTIONS[key] }];
+  }));
+  const workload = {
+    mayRunInRequest: false, mayRunInBrowser: false, sharedPrivateDisk: false,
+    calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive",
+  };
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    description: "Facts about the real app. Check its code and config locally or ask the developer. " +
+      "If a fact is not known and has no unknown option, stop and ask. Do not guess. " +
+      "Give only these fields, never source code or job data. " +
+      "The examples are synthetic, not defaults. They differ only in whether an existing queue meets the deadline. " +
+      "The CLI separately limits the JSON input to 4 KiB, which this schema does not check.",
+    type: "object",
+    properties,
+    required: [...KEYS],
+    additionalProperties: false,
+    examples: [
+      { ...workload, existingQueueMeetsDeadline: true }, // Keep the queue.
+      { ...workload, existingQueueMeetsDeadline: false }, // Compare hosting.
+    ],
+  };
 }
 
 export function describePlacement({ reason, nextCheck, guide }) {

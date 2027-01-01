@@ -236,36 +236,38 @@ export const localTypescriptFunction = {
     "It cannot verify privacy, your function or hosted eligibility. Stop on any error. Keep the sample unchanged.",
 };
 
-const pythonWheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
-const pythonTrial = '"$src/own_calculation/trial.py"';
+export const pythonGuide = "https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip";
 
-// Checks an existing calculate(batch) before any FastAPI wiring. The receipt check never imports it.
+// Recover from the original extraction or checkout. Only a new trial needs the ZIP.
 export const pythonFunction = {
   existingJob: "Already started this trial, or unsure? Do not run it again. With permission to read the original files, run only the check below and stop. " +
-    "Set src to the absolute path of python/ in the original examples checkout. Set module, case and trial to the original absolute paths. " +
+    "Work beside the original trial.py in the extracted python-calculation-trial/ or the checkout's python/own_calculation/. " +
+    "Set module, case_file and trial to the original absolute paths of the Python file, JSON case and trial folder. For an older checkout, case_file points to the file you used as case. " +
     "The check never imports your calculation. If it cannot confirm the trial, the outcome is unknown. Keep the folder and stop. " +
     "For a report saved in your app, GET its original URL as the original owner instead. Never send paths, code, input or credentials through this tool.",
-  confirm: `python3 -ISB ${pythonTrial} check "$module" "$case" "$trial"`,
+  confirm: 'python3 -ISB trial.py check "${module:?}" "${case_file:?}" "${trial:?}"',
   before: "For a new synthetic trial, ask permission before downloading, installing, reading local files or running any code. " +
-    "Use Bash or Zsh, shasum and CPython 3.11+ with SQLite, FastAPI, Pydantic 2 and HTTPX. " +
-    "If a package is missing, ask before replacing python3 in the test and run commands with " +
-    "uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 python. This may download packages and does not include your app's packages.",
-  review: "With approval, get an examples checkout at the commit in this link and review the guide and trial.py beside it. " +
-    "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md " +
-    "Save the wheel below in an empty private folder outside your app and source control. Run every command there and stop on any error. " +
-    `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${pythonWheel}`,
-  setup: `printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' ${pythonWheel} | shasum -a 256 -c - && ` +
-    `env -u PYTHONHOME PYTHONPATH="./${pythonWheel}" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs`,
-  test: "python3 -EB -m unittest -v report_jobs.test_jobs",
+    "Use macOS or Linux, Bash or Zsh, shasum and a trusted CPython 3.11+ environment with SQLite, FastAPI, Pydantic 2 and HTTPX.",
+  review: "Read the ZIP instructions at " + pythonGuide + " then download this file to a new private folder outside your app and source control.\n" +
+    "https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip\n" +
+    "In that folder, verify and extract once. Stop on any error. Stay in the extracted folder. Review README.md, trial.py and report_jobs/ before tests. " +
+    "Missing packages? The guide's optional uv setup includes the tests. If you use it, skip the test command below and use ./.trial/env/bin/python for run only.",
+  setup: "printf '%s  %s\\n' 'e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f' python-calculation-trial.zip |\n" +
+    "  shasum -a 256 -c - &&\n" +
+    "  mkdir -m 700 calculation-lab &&\n" +
+    "  python3 -ISB -m zipfile -e python-calculation-trial.zip calculation-lab &&\n" +
+    "  cd ./calculation-lab/python-calculation-trial",
+  test: "python3 -EsB -m unittest -v report_jobs.test_jobs",
   next: "Continue only if all eight tests pass. With approval, read your module and all its imports. " +
     "It needs a synchronous calculate(batch) that takes and returns a nonempty JSON object. " +
     "Stop if it uses relative imports, app startup code, writes, network calls or subprocesses. " +
     "Create a synthetic JSON case with only input and expected, each a nonempty object up to 64 KiB. Work out expected independently. " +
-    "Set src to the absolute path of python/ in the reviewed checkout. Set module and case to absolute file paths and trial to a new absolute folder path that does not exist. " +
-    "Get separate approval to run the module. Its top-level code also runs, with your permissions and no sandbox.",
-  run: `python3 -IB ${pythonTrial} run "$module" "$case" "$trial"`,
-  expected: "Run once. Expect the elapsed time, then JSON that matches expected. " +
-    "After an error, timeout or lost reply, keep the folder and use only the check above.",
+    "Set module and case_file to absolute file paths and trial to a new absolute folder path that does not exist. " +
+    "Get separate approval to run the module. Its top-level code also runs, with your permissions and no sandbox. " +
+    'Skip this line for your own function. Only for the included carton example, use these settings in the extracted folder.\nmodule="$PWD/cartons.py" case_file="$PWD/cartons.json" trial="$PWD/carton-trial"',
+  run: 'python3 -IB trial.py run "${module:?}" "${case_file:?}" "${trial:?}"',
+  expected: "Run once. Expect the elapsed time, then JSON that matches expected. The carton example gives 3 cartons and 11 empty slots. " +
+    "Keep the original files and trial.json. After an error, timeout or lost reply, keep the folder and use only the check above.",
   limits: "This local trial uses simulated sign-in and temporary SQLite. It does not test your app's sign-in, validation or permissions. " +
     "It cancels after 120 seconds but cannot undo side effects. Keep the trial folder private because it holds your module and result. " +
     "Stop here. Wiring FastAPI needs separate approval.",

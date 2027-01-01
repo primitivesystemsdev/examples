@@ -465,23 +465,25 @@ test("Python opt-ins add a recovery-first example only on their own path", { tim
 
       const { example: python, nextCheck: pythonCheck } = found.python_function[0];
       const pythonText = Object.values(python).join("\n");
-      const wheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
       assert.match(pythonCheck, /read-only check.*before any download, install, file read or code run.*before wiring FastAPI/);
       assert.deepEqual(Object.keys(python),
         ["existingJob", "confirm", "before", "review", "setup", "test", "next", "run", "expected", "limits"]);
       assert.match(python.existingJob, /Do not run it again.*only the check below and stop.*never imports.*outcome is unknown.*Never send paths, code, input or credentials/);
-      assert.equal(python.confirm, 'python3 -ISB "$src/own_calculation/trial.py" check "$module" "$case" "$trial"');
+      assert.match(python.existingJob, /original trial\.py.*extracted.*checkout.*original absolute paths/);
+      assert.equal(python.confirm, 'python3 -ISB trial.py check "${module:?}" "${case_file:?}" "${trial:?}"');
       assert.match(python.before, /ask permission before downloading, installing, reading local files or running any code/);
       assert.deepEqual(pythonText.match(/https:\S+/g), [
-        "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md",
-        `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${wheel}`,
+        "https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip",
+        "https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip",
       ]);
-      assert.equal(python.setup, "printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' " +
-        `${wheel} | shasum -a 256 -c - && env -u PYTHONHOME PYTHONPATH="./${wheel}" ` +
-        "python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs");
-      assert.equal(python.test, "python3 -EB -m unittest -v report_jobs.test_jobs");
+      assert.equal(python.setup, String.raw`printf '%s  %s\n' 'e458b07f4e7c566346feae36a3af7cbdaecb4ab89567d66fd150190e8aaa477f' python-calculation-trial.zip |
+  shasum -a 256 -c - &&
+  mkdir -m 700 calculation-lab &&
+  python3 -ISB -m zipfile -e python-calculation-trial.zip calculation-lab &&
+  cd ./calculation-lab/python-calculation-trial`);
+      assert.equal(python.test, "python3 -EsB -m unittest -v report_jobs.test_jobs");
       assert.match(python.next, /all eight tests pass.*synthetic JSON case with only input and expected.*separate approval to run the module/);
-      assert.equal(python.run, 'python3 -IB "$src/own_calculation/trial.py" run "$module" "$case" "$trial"');
+      assert.equal(python.run, 'python3 -IB trial.py run "${module:?}" "${case_file:?}" "${trial:?}"');
       assert.match(python.expected, /Run once.*lost reply.*only the check above/);
       assert.match(python.limits, /local trial.*Wiring FastAPI needs separate approval/);
       assert.doesNotMatch(pythonText, /npx |--submit|--deploy|--upload|API_KEY|hosted/i);

@@ -101,7 +101,10 @@ class ScaffoldTest(unittest.TestCase):
 
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(chdir(folder))
-        files = {"__init__.py": b"# router"}
+        files = {
+            "__init__.py": b"# report_jobs",
+            "README.md": (Path(__file__).with_name("app_jobs") / "README.md").read_bytes(),
+        }
         self.enterContext(patch.object(scaffold, "app_files", return_value=files))
         for suffix in (".py", ".pyc", *EXTENSION_SUFFIXES):
             with self.subTest(suffix=suffix):
@@ -128,6 +131,13 @@ class ScaffoldTest(unittest.TestCase):
             scaffold.main()
         self.assertEqual(Path("settlement_jobs/__init__.py").read_bytes(), files["__init__.py"])
         self.assertEqual(Path("report_jobs.py").read_bytes(), b"original")
+        guide = Path("settlement_jobs/README.md").read_text(encoding="utf-8")
+        self.assertNotIn("report_jobs", guide)
+        self.assertIn("settlement_jobs.test_jobs", guide)
+        self.assertIn("from settlement_jobs.routes import reports", guide)
+        self.assertIn("settlement_jobs/calculation.py", guide)
+        for command in ("init", "pending", "work"):
+            self.assertIn(f'-m settlement_jobs {command} "$REPORT_DB"', guide)
 
     def test_invoice_csv_keeps_the_router_and_download_together(self):
         import tomllib

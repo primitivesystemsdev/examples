@@ -84,14 +84,19 @@ class Inventory:
         finally:
             conn.close()
 
-    def _identity(self):
+    def _identity(self, *, lookup=False):
         me = self._request("/me")
+        scopes = me.get("scopes")
         require(
             me.get("workspaceId") == self.target.workspace
             and me.get("projectId") == self.target.project
             and me.get("environment") == "development"
-            and me.get("scopes") in (["read", "run"], ["run", "read"]),
-            "Check the development project and read,run scopes",
+            and (
+                scopes in (["read", "run"], ["run", "read"])
+                or (lookup and scopes == ["read"])
+            ),
+            "Check the development project and read scope"
+            if lookup else "Check the development project and read,run scopes",
         )
 
     def estimate(self) -> dict:
@@ -165,8 +170,9 @@ class Inventory:
         )
 
     def read(self, run: str) -> dict:
+        """An existing run can be checked with a development read-only key."""
         require(_identifier(run, "run"))
-        self._identity()
+        self._identity(lookup=True)
         result = self._request("/runs/" + run)
         self._receipt(result)
         require(result["id"] == run)

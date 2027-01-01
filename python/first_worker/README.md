@@ -27,6 +27,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** Keep `CurrentUser`. On one machine with persistent disk, use SQLite for [a sales total](full-stack-fastapi.md#move-a-sales-total-out-of-backgroundtasks) or [an invoice match](full-stack-fastapi.md). Across machines, [queue the invoice match in PostgreSQL](../postgres_reports/full_stack/README.md).
 - **Using Aegis Stack with admin sign-in?** [Add the invoice match plugin](https://github.com/primitivesystemsdev/aegis-stack-invoicematch/tree/v0.1.0) to a local 0.23.1 project. After restarting FastAPI, [compare the saved answer with TypeScript](../../examples/fastapi-match/README.md#already-have-the-125-cent-march-receipt).
+- **Using Pyomo?** [Save two packing requests and run HiGHS after FastAPI exits](pyomo_knapsack/README.md).
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
 - **Have a calculation to run?** [Check one FastAPI request against a known answer](#check-your-own-calculation-from-a-wheel) or [create a worker for a fixed batch](#run-your-own-function).
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.

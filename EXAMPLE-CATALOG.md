@@ -19,7 +19,7 @@
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
 | Let a customer close the tab and download a report after a deploy | [Next.js SaaS Starter and Postgres proof](saas-starter/README.md) · [Owner-only downloads](docs/private-downloads.md) |
 | Handle a completion webhook before the API response or after a retry | [Next.js, six concurrent deliveries and one PostgreSQL receipt](docs/completion-webhooks.md) |
-| How do I add a background job to the Next.js Supabase starter? | [Quote a stock forecast and reopen the result after signing back in](examples/next-supabase-forecast/README.md) |
+| How do I add a background job to the Next.js Supabase starter? | [Run a PostgreSQL orders report with Supabase Auth](examples/next-postgres/README.md#supabase-auth) · [Quote a stock forecast and reopen the result after signing back in](examples/next-supabase-forecast/README.md) |
 | Run an orders report in a T3 app | [Check a NextAuth session and Drizzle grant, then keep working after HTTP 202](examples/t3-postgres/README.md). The worker shares PostgreSQL with the app. |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |

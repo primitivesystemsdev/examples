@@ -146,6 +146,8 @@ Stop on any error or mismatch. From the printed folder, use `route.ts`, `client.
 
 ### Connect report access
 
+**Using Supabase Auth?** [Check the report after switching users](#supabase-auth). The local adapter uses the starter’s server client.
+
 **Using next-forge?** [Recover a report after switching organizations](next-forge/README.md). Try the fitted route with a single test grant and no database server.
 
 Keep `postgres-worker/` at the package root. For `--fit-app`, use the printed access path, such as `src/lib/report-access.ts`. The app needs `pg` and `@types/pg`.
@@ -164,6 +166,22 @@ export const reportOrigin = process.env["REPORT_ORIGIN"];
 - Reuse a server-side `pg.Pool` with default parsers and autocommit. [Budget connections](https://node-postgres.com/guides/pool-sizing) across app instances and workers. On [Neon](https://neon.com/docs/connect/connection-pooling), pooled connections can change database sessions between transactions. This queue uses schema-qualified tables. Keep database credentials, tables and results private.
 
 Check existing Proxy or middleware rules for all three paths. Preserve the URL and unread body. Avoid login redirects, cached responses or HTML error pages. Always authorize inside the route.
+
+#### Supabase Auth
+
+Alice saves November’s report and loses the reply. Bob signs in on the same laptop. Even if you give Bob permission to run reports, checking Alice’s ID from his account should return 404. Try it from the examples checkout with simulated Supabase users and an in-memory SQLite table.
+
+```sh
+node --test examples/next-postgres/supabase/report-access.test.mjs
+```
+
+For a fresh local [with-supabase starter](https://github.com/vercel/next.js/tree/217d3f3687a4137794e0b8e67ba0c5ac536ad9b3/examples/with-supabase), follow [the fitted route setup](#add-one-app-router-route). Use [report-access.ts](supabase/report-access.ts) as `lib/report-access.ts` in place of the generic snippet. Keep the starter’s `lib/supabase/server.ts` and cookie handling.
+
+1. Set `REPORT_USER_ID` in the app’s untracked `.env.local` to one signed-in test user’s UUID. Start the development app at `http://localhost:3000`.
+2. In the [fresh database exercise below](#lose-the-reply-on-purpose), use `PGHOST=127.0.0.1` and the same local PostgreSQL user and port in both processes. Before loading the synthetic orders, replace each `'demo-alice'` in a working copy of `demo-orders.sql` with that UUID in single quotes. Load that copy once. Leave the queue empty until the panel saves.
+3. After the hidden reply, sign back in as the original user and choose **Check report**. The route calls `getUser()` again and passes the verified UUID to the queue. A different user without the grant gets 401.
+
+The local worker reads synthetic orders directly through `pg`. It has no browser session. Keep private data behind your existing access checks and row-level policies. This single-user demo refuses production requests.
 
 ## Lose the reply on purpose
 

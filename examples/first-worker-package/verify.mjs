@@ -21,7 +21,8 @@ const starter = [
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
 const invoiceContract = "examples/invoice-openapi/openapi.json";
-const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
+const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs",
+  "check-answer.mjs", "terminal.mjs", "hosted.mjs"];
 // Match SERVER and PACKAGE in examples/postgres-worker/bundle.py.
 const postgres = [
   "README.md", "demo-orders.sql", "demo.mjs", "input.d.mts", "input.mjs", "queue.d.mts", "queue.mjs",
@@ -69,6 +70,7 @@ const files = [
     "my-report/+page.svelte", "my-report/+page.server.js",
     "csv-import/+page.svelte", "csv-import/+page.server.js"]
     .map(name => "examples/own-function/sv/" + name),
+  "examples/first-export/check-csv.mjs",
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
   invoiceContract,
@@ -598,6 +600,9 @@ try {
   runIn(csv, "worker.mjs", "request", "november", "2026-11");
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
   const save = () => runIn(csv, "save-csv.mjs", "november", "2026-11", "november.csv");
+  const checkCsv = (month) => JSON.parse(runIn(csv, bin, "--check-csv", "november", month));
+  assert.deepEqual(checkCsv("2026-11"), { status: "pending" });
+  assert.throws(() => checkCsv("2026-12"), noCounts);
   const delivered = join(csv, "november.csv");
   // Assert on booleans and status only, so a failure never prints the CSV.
   const stream = (month) => spawnSync(process.execPath, ["save-csv.mjs", "--stdout", "november", month], {
@@ -610,6 +615,7 @@ try {
   assert.deepEqual(JSON.parse(runIn(csv, "worker.mjs", "status", "november")),
     { id: "november", month: "2026-11", status: "pending" });
   runIn(csv, "worker.mjs", "work-checked", "november", "2026-11");
+  assert.deepEqual(checkCsv("2026-11"), { status: "succeeded" });
   assert.deepEqual(nuxtReceipt(read), { status: "succeeded", rows: 100000 });
   assert.deepEqual(nuxtReceipt(requestExport), { status: "succeeded", rows: 100000 });
   assert(noCounts(stream("2026-12")), "--stdout did not refuse the wrong month cleanly");
@@ -892,6 +898,20 @@ try {
   assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "review"], original)), {
     mode: "local", matchesSavedResult: true, job: "measure",
   });
+  writeFileSync(join(staging, "original.json"), original, { flag: "wx" });
+  const answer = local(process.execPath, [job, "result-checked", "total-1"], original);
+  const check = ["--check-answer", "review", "original.json"];
+  const checkedAnswer = JSON.parse(local(bin, check, answer));
+  assert.equal(checkedAnswer.mode, "local");
+  assert.equal(checkedAnswer.inlineBytes, 1);
+  assert(!Object.hasOwn(checkedAnswer, "rehearsal"));
+  const rehearsal = JSON.parse(local(bin, [...check, "--rehearse"], answer));
+  assert.deepEqual(rehearsal.rehearsal, {
+    simulationOnly: true,
+    receiptSaved: { simulatedRuns: 1, reopened: "unverified" },
+    replyLost: { simulatedRuns: 1, reopened: "unknown" },
+  });
+  assert(readFileSync(join(staging, saved[0])).equals(queued), "Checking the saved answer changed the queue");
   refused(["--compare-job", "missing/../review"], original, "Missing or ambiguous review directory");
   // Only dispatch is checked here. Real CLI previews need a separate build.
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,

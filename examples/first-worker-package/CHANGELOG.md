@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.91.0]
+
+- Run `--check-csv ID YYYY-MM` in an existing SQLite export folder before picking up work. It checks the original month and all four result fields without loading your worker. A successful check prints only the status.
+- After a local TypeScript comparison, pipe the verified answer into `--check-answer STAGE ORIGINAL_INPUT`. Add `--rehearse` to see what you can recover after a lost reply. Both commands stay local.
+
 ## [0.90.2]
 
 - Before saving a TypeScript report for a hosted comparison, `--try-function` now flags sample inputs that staging would reject. Run `--check-stage-input` for the reason. The local result and timing stay the same.

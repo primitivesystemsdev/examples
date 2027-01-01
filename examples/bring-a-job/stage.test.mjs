@@ -507,27 +507,62 @@ test("check the hosted JSON result size before staging a completed local request
 
 test("check the saved answer before a hosted comparison without changing the queue", t => {
   for (const [value, reason] of [["null", /answer is null/], ['{artifactId: "invoice-3"}', /artifactId/], ["0", null]]) {
-    const f = fixture(t, { code: "export function buildReport() { return " + value + "; }" });
+    const code = 'process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");\n' +
+      "export function buildReport() { return " + value + "; }";
+    const f = fixture(t, { code });
     f.finish();
     f.make();
     assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
-    const before = readFileSync(f.database);
     const saved = f.call([f.worker, "result-checked", "sample-1"], sample);
+    // Any run of the calculation adds to runs.log.
+    const state = () => [f.database, join(f.cwd, "runs.log")].map(file => readFileSync(file));
+    const before = state();
     const input = join(f.cwd, "sample.json");
-    const check = [join(here, "check-answer.mjs"), f.stage, input];
-    writeFileSync(input, sample);
-    if (reason) assert.match(f.call(check, saved, false), reason);
-    else {
-      assert.deepEqual(JSON.parse(f.call(check, saved)), {
-        mode: "local", job: "measure", inlineBytes: 1, timeoutSeconds: 30, nextjsTimeoutSupported: true,
-      });
-      assert.match(f.call(check, "1", false), /saved result/);
-      assert.match(f.call(check, " 0\n", false), /saved result/);
-      writeFileSync(input, sample + "\n");
-      assert.match(f.call(check, saved, false), /input bytes/);
+    // Relative CLI paths also prove that the working directory is preserved.
+    for (const check of [
+      [join(here, "check-answer.mjs"), f.stage, input],
+      [join(here, "../first-worker.mjs"), "--check-answer", "review", "sample.json"],
+    ]) {
+      const refuse = (answer, advice) => {
+        const error = f.call(check, answer, false);
+        assert.match(error, advice);
+        assert.doesNotMatch(error, /invoice-3|private-answer|São Paulo|sample\.json/);
+      };
+      writeFileSync(input, sample);
+      if (reason) refuse(saved, reason);
+      else {
+        assert.deepEqual(JSON.parse(f.call(check, saved)), {
+          mode: "local", job: "measure", inlineBytes: 1, timeoutSeconds: 30, nextjsTimeoutSupported: true,
+        });
+        for (const other of ["1", " 0\n", '"private-answer"']) refuse(other, /saved result/);
+        writeFileSync(input, sample + "\n");
+        refuse(saved, /input bytes/);
+      }
     }
-    assert.deepEqual(readFileSync(f.database), before);
+    assert.deepEqual(state(), before);
   }
+});
+
+test("dispatch --check-answer only with two paths and an optional final --rehearse", () => {
+  const paths = ["private-stage", "private-input"];
+  const run = (args, env = {}) => spawnSync(process.execPath, [join(here, "../first-worker.mjs"), "--check-answer", ...args], {
+    env, input: '"private-answer"', encoding: "utf8", timeout: 15000,
+  });
+  const refuse = (result, status, reason) => {
+    assert.equal(result.status, status, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stderr, /private/);
+  };
+  for (const args of [
+    [], ["private-stage"], ["", "private-input"], ["private-stage", ""],
+    ["--rehearse", ...paths], ["private-stage", "--rehearse"], ["private-stage", "--rehearse", "private-input"],
+    ...[["private-extra"], [""], ["--rehearse", "--rehearse"], ["--rehearse=true"], ["--rehearse", "private-extra"],
+      limit("60"), ["--rehearse", ...limit("60")], [...limit("60"), "--rehearse"], ["--name", "v2"],
+      ["--max-credit-micro-usd", "9000"], ["--use-credit", "private-review"], ["--submit"], ["--upload"],
+      ["--separate-state"], ["--rehearse", "--separate-state"]].map(extra => [...paths, ...extra]),
+  ]) refuse(run(args), 2, /^Unexpected arguments/);
+  refuse(run(paths, { npm_lifecycle_event: "npx", INIT_CWD: join(here, "private-app") }), 1, /^npm changed directories/);
 });
 
 test("rehearse receipt recovery and a lost reply offline with the original sample", t => {
@@ -538,19 +573,40 @@ test("rehearse receipt recovery and a lost reply offline with the original sampl
   assert.equal(JSON.parse(f.replay(true, sample, limit("120"))).matchesSavedResult, true);
   const saved = f.call([f.worker, "result-checked", "sample-1"], sample);
   const input = join(f.cwd, "sample.json");
-  writeFileSync(input, sample);
-  const check = [join(here, "check-answer.mjs"), f.stage, input, "--rehearse"];
+  const cli = [join(here, "../first-worker.mjs"), "--check-answer", "review", "sample.json"];
   const before = readFileSync(f.database);
-  const originalFiles = readdirSync(f.cwd).sort();
-  assert.deepEqual(JSON.parse(f.call(check, saved)).rehearsal, {
-    simulationOnly: true,
-    receiptSaved: { simulatedRuns: 1, reopened: "unverified" },
-    replyLost: { simulatedRuns: 1, reopened: "unknown" },
-  });
-  assert.deepEqual(readdirSync(f.cwd).sort(), originalFiles);
-  assert.match(f.call(check, "0", false), /saved result/);
-  writeFileSync(input, sample + "\n");
-  assert.match(f.call(check, saved, false), /input bytes/);
+  for (const check of [[join(here, "check-answer.mjs"), f.stage, input, "--rehearse"], [...cli, "--rehearse"]]) {
+    writeFileSync(input, sample);
+    const originalFiles = readdirSync(f.cwd).sort();
+    assert.deepEqual(JSON.parse(f.call(check, saved)), {
+      mode: "local", job: "measure", inlineBytes: Buffer.byteLength(saved.trimEnd()),
+      timeoutSeconds: 120, nextjsTimeoutSupported: true,
+      rehearsal: {
+        simulationOnly: true,
+        receiptSaved: { simulatedRuns: 1, reopened: "unverified" },
+        replyLost: { simulatedRuns: 1, reopened: "unknown" },
+      },
+    });
+    assert.deepEqual(readdirSync(f.cwd).sort(), originalFiles);
+    assert.match(f.call(check, "0", false), /saved result/);
+    writeFileSync(input, sample + "\n");
+    assert.match(f.call(check, saved, false), /input bytes/);
+  }
+
+  // The child never sees the key, so only the CLI itself can refuse the rehearsal.
+  writeFileSync(input, sample);
+  for (const key of ["", "private-key"]) {
+    const run = flags => spawnSync(process.execPath, [...cli, ...flags], {
+      cwd: f.cwd, env: { JOBS_API_KEY: key }, input: saved, encoding: "utf8", timeout: 15000,
+    });
+    const refused = run(["--rehearse"]);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.equal(refused.stdout, "");
+    assert.equal(refused.stderr, "Unset JOBS_API_KEY for the offline rehearsal.\n");
+    const ordinary = run([]);
+    assert.equal(ordinary.status, 0, ordinary.stderr);
+    assert(!Object.hasOwn(JSON.parse(ordinary.stdout), "rehearsal"));
+  }
   assert.deepEqual(readFileSync(f.database), before);
   assert.deepEqual(readdirSync(f.stage).sort(), ["comparison.json", "jobs", "package.json"]);
 });

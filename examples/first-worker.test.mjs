@@ -452,6 +452,38 @@ test("--try-function --timing awaits the imported helper once without exposing i
   assert.deepEqual(readdirSync(cwd).sort(), ["calls", "report.mts", "total.mts"]);
 });
 
+test("--check-csv reads the original database without loading a worker or creating a queue", (t) => {
+  const cwd = tempDir(t);
+  const check = (...args) => spawnSync(process.execPath, [command, "--check-csv", ...args], {
+    cwd, encoding: "utf8", timeout: 10_000, env: {},
+  });
+  const args = ["november", "2026-11"];
+  for (const invalid of [[], [canary], ["bad/id", canary], [...args, "--init"], [...args, "--separate-state"]]) {
+    const result = check(...invalid);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert(!result.stderr.includes(canary));
+  }
+  assert.equal(check(...args).status, 1);
+  assert.deepEqual(readdirSync(cwd), []);
+  writeFileSync(join(cwd, "worker.mjs"), 'throw new Error("worker ran");');
+  const file = join(cwd, "first-export.sqlite");
+  const db = new DatabaseSync(file);
+  try {
+    db.exec("CREATE TABLE exports(id TEXT, month TEXT, rows INTEGER, bytes INTEGER, sha256 TEXT, csv TEXT)");
+    db.prepare("INSERT INTO exports(id, month) VALUES (?, ?)").run(...args);
+  } finally {
+    db.close();
+  }
+  const before = readFileSync(file);
+  const pending = check(...args);
+  assert.equal(pending.status, 0);
+  assert.deepEqual(JSON.parse(pending.stdout), { status: "pending" });
+  assert.equal(check(args[0], "2026-12").status, 1);
+  assert.deepEqual(readFileSync(file), before);
+  assert.deepEqual(readdirSync(cwd).sort(), ["first-export.sqlite", "worker.mjs"]);
+});
+
 test("--init and trial commands refuse a workspace redirect without writing to either directory", (t) => {
   const cwd = tempDir(t);
   const chosen = join(cwd, "reports");
@@ -460,6 +492,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
     ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"],
     ["--init", "--postgres", "--nextjs", "--fit-app"], ["--stage-job", "one", "quote", "out"],
+    ["--check-csv", "november", "2026-11"], ["--check-answer", "review", "sample.json", "--rehearse"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
     ["--inspect-trial", "records"], ["--inspect-trial", "records", "--expect-review", "a".repeat(64)],

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -16,6 +16,29 @@ test("discount combinations use a strict threshold and exact decimals", () => {
   assert.deepEqual(audit({ price: "80.00", compareAtPrice: "100.00" }), { combinations: 16, belowHalf: 2 });
   assert.equal(audit({ price: "0.0001", compareAtPrice: "0.0002" }).belowHalf, 15);
   assert.equal(audit({ price: "80.00", compareAtPrice: null }).belowHalf, 0);
+});
+
+test("small edge cases match a separate bitmask enumeration", () => {
+  const offers = [5n, 10n, 15n, 20n];
+  // Prices are also written in units of 0.0001 so this check skips the parser.
+  const cases = [
+    ["62.5", "100", 625000n, 1000000n, 9], // The 20% offer alone lands exactly on half.
+    ["62.4999", "100", 624999n, 1000000n, 10],
+    ["62.5001", "100", 625001n, 1000000n, 9],
+    ["0", "0", 0n, 0n, 0],
+    ["0", "0.0001", 0n, 1n, 16],
+    ["499999999999.9999", "999999999999.9998", 4999999999999999n, 9999999999999998n, 15],
+    ["499999999999.9999", "999999999999.9999", 4999999999999999n, 9999999999999999n, 16],
+  ];
+  for (const [price, compareAtPrice, now, reference, expected] of cases) {
+    let belowHalf = 0;
+    for (let mask = 0; mask < 16; mask++) {
+      const left = offers.reduce((total, offer, bit) => total * (mask & (1 << bit) ? 100n - offer : 100n), now);
+      if (2n * left < reference * 100n ** 4n) belowHalf++;
+    }
+    assert.equal(belowHalf, expected);
+    assert.deepEqual(audit({ price, compareAtPrice }), { combinations: 16, belowHalf: expected });
+  }
 });
 
 test("reject failed authentication, wrong scope and incomplete Events before saving", async () => {
@@ -68,18 +91,59 @@ async function serveOne(cwd) {
   }
 }
 
-test("recover one delivery after exit and keep independent observations separate", async (t) => {
+// Generate a worker for one named export in a fresh private directory.
+function scratch(t, name) {
   const cwd = mkdtempSync(join(tmpdir(), "price-event-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const file of ["audit.mts", "price-action.mts", "sample.mts", "demo.mts"]) {
     copyFileSync(join(import.meta.dirname, file), join(cwd, file));
   }
+  // The worker checks the entry's digest even when saving. Instrument the
+  // disposable copy before setup so the entry stays identical for every call.
+  if (name === "auditTwentyOffers") {
+    appendFileSync(join(cwd, "audit.mts"), `
+import { appendFileSync } from "node:fs";
+appendFileSync(new URL("loaded", import.meta.url), "x");
+`);
+  }
   const run = (...args) => execFileSync(process.execPath, args, {
     cwd, env: {}, encoding: "utf8", timeout: 15_000, stdio: ["ignore", "pipe", "ignore"],
   }).trim();
-  run(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", "./audit.mts#audit");
-  const { requestJobChecked } = await import(pathToFileURL(join(cwd, "first-job/client.mjs")));
+  run(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", `./audit.mts#${name}`);
   const worker = (...args) => JSON.parse(run("first-job/worker.mjs", ...args));
+  return { cwd, run, worker };
+}
+
+test("only pickup calculates the 20-offer result and replay reads it", async (t) => {
+  // Group the indexed subsets by how many 2.5% and 5% offers they contain.
+  const ways = [1, 10, 45, 120, 210, 252, 210, 120, 45, 10, 1];
+  let expected = 0;
+  for (let small = 0; small <= 10; small++) {
+    for (let large = 0; large <= 10; large++) {
+      const left = 2n * 80n * 975n ** BigInt(small) * 950n ** BigInt(large);
+      if (left < 100n * 1000n ** BigInt(small + large)) expected += ways[small] * ways[large];
+    }
+  }
+  assert.equal(expected, 171106);
+
+  const { cwd, run, worker } = scratch(t, "auditTwentyOffers");
+  const marker = join(cwd, "loaded");
+  assert.equal(run("demo.mts"), "HTTP 200");
+  assert.equal(worker("pending").ids.length, 1);
+  assert.equal(existsSync(marker), false);
+  await serveOne(cwd);
+  assert.equal(worker("pending").ids.length, 0);
+  assert.equal(readFileSync(marker, "utf8"), "x");
+
+  assert.equal(run("demo.mts"), "HTTP 200\n171106 of 1048576 combinations below half.");
+  assert.equal(readFileSync(marker, "utf8"), "x");
+  assert.equal(worker("pending").ids.length, 0);
+  assert.equal(worker("work-next").status, "idle");
+});
+
+test("recover one delivery after exit and keep independent observations separate", async (t) => {
+  const { cwd, run, worker } = scratch(t, "audit");
+  const { requestJobChecked } = await import(pathToFileURL(join(cwd, "first-job/client.mjs")));
   const send = async (event, target = scope, submit = requestJobChecked) => {
     const handler = priceAction(target, async () => event, submit);
     const response = await handler({ request: request() });

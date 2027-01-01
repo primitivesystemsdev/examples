@@ -11,7 +11,8 @@ The [sample calculation](audit.mts) tries every subset of four hypothetical
 discounts. It counts combinations that leave the price below half the higher
 of the two supplied prices. It compares exact decimals, without rounding
 between offers. This is a local model. It makes no claims about checkout
-rules. Four offers are cheap to check inline. Twenty would mean 1,048,576
+rules. Four offers are cheap to check inline. The separate
+`auditTwentyOffers` export uses a fixed list of twenty and checks 1,048,576
 combinations per delivery.
 
 ## Try a lost reply offline
@@ -23,17 +24,18 @@ repository root, run this with Bash or Zsh.
 node --test examples/shopify-price-event/check.mjs
 ```
 
-[Three tests](check.mjs) use a fresh private directory, synthetic delivery
+[Five tests](check.mjs) use fresh private directories, synthetic delivery
 metadata and a local SQLite worker. No shop, keys, server or install needed.
-The test drops a receipt after the save, starts another receiver and checks
-that only one job is waiting. It also finishes an older update out of order.
+The recovery test drops a receipt after the save, starts another receiver and
+checks that only one job is waiting. It also finishes an older update out of
+order. Another test runs the 20-offer calculation once in a generated worker.
 
 To see the process boundary yourself, review [the function](audit.mts) and
 [local client](demo.mts), then start from the repository root.
 
 ```sh
 generator="$PWD/examples/first-worker.mjs"
-demo=$(mktemp -d) &&
+demo=$(mktemp -d "${TMPDIR:-/tmp}/price-audit.XXXXXXXX") &&
   cp examples/shopify-price-event/{audit,price-action,sample,demo}.mts "$demo/" &&
   cd "$demo" &&
   node "$generator" --init --from './audit.mts#audit' &&
@@ -58,6 +60,34 @@ node demo.mts &&
 Expect `HTTP 200`, `2 of 16 combinations below half.` and
 `{"status":"idle"}`. The local client reads the saved result after the
 action returns. The web route returns an empty response.
+
+### Optional 20-offer trial
+
+Return to the repository root, then run this in Bash or Zsh. It uses a new
+directory and leaves your shell where it is. Each `node` command is a separate
+process, with no store or network.
+
+```sh
+(
+  generator="$PWD/examples/first-worker.mjs"
+  trial=$(mktemp -d "${TMPDIR:-/tmp}/price-audit.XXXXXXXX") &&
+    cp examples/shopify-price-event/{audit,price-action,sample,demo}.mts "$trial/" &&
+    cd "$trial" &&
+    node "$generator" --init --from './audit.mts#auditTwentyOffers' &&
+    node demo.mts &&
+    node first-job/worker.mjs work-next &&
+    node demo.mts &&
+    node first-job/worker.mjs work-next
+)
+```
+
+The first receiver prints only `HTTP 200`. The worker then reports
+`succeeded`. The replay prints `HTTP 200` and
+`171106 of 1048576 combinations below half.` from the saved result. The last
+command reports `idle`.
+
+The list has ten 2.5% offers and ten 5% offers. Equal offers count separately,
+so you can check the total by grouping subsets by how many of each they use.
 
 ## Connect the React Router route
 

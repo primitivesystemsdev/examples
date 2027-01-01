@@ -226,6 +226,51 @@ export const typescriptFunction = {
     "This check requires no worker setup, saved job, staging, upload, network job, account or spending. Ask separately before any of those.",
 };
 
+// A millisecond timestamp can be valid local JSON but exceed the hosted schema's range.
+export const localTypescriptFunction = {
+  ...typescriptFunction,
+  existingJob: typescriptFunction.existingJob + " For a saved First Worker job, follow the original worker README's confirm step " +
+    "on the same disk with the original ID and exact input bytes. Stop on conflict even at exit 0.",
+  checkInput: `${functionCli} --check-input < sample.json`,
+  inputResult: "Expect exit 0 and ok true. This checks JSON and the local input limit. " +
+    "It cannot verify privacy, your function or hosted eligibility. Stop on any error. Keep the sample unchanged.",
+};
+
+const pythonWheel = "primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl";
+const pythonTrial = '"$src/own_calculation/trial.py"';
+
+// Checks an existing calculate(batch) before any FastAPI wiring. The receipt check never imports it.
+export const pythonFunction = {
+  existingJob: "Already started this trial, or unsure? Do not run it again. With permission to read the original files, run only the check below and stop. " +
+    "Set src to the absolute path of python/ in the original examples checkout. Set module, case and trial to the original absolute paths. " +
+    "The check never imports your calculation. If it cannot confirm the trial, the outcome is unknown. Keep the folder and stop. " +
+    "For a report saved in your app, GET its original URL as the original owner instead. Never send paths, code, input or credentials through this tool.",
+  confirm: `python3 -ISB ${pythonTrial} check "$module" "$case" "$trial"`,
+  before: "For a new synthetic trial, ask permission before downloading, installing, reading local files or running any code. " +
+    "Use Bash or Zsh, shasum and CPython 3.11+ with SQLite, FastAPI, Pydantic 2 and HTTPX. " +
+    "If a package is missing, ask before replacing python3 in the test and run commands with " +
+    "uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 python. This may download packages and does not include your app's packages.",
+  review: "With approval, get an examples checkout at the commit in this link and review the guide and trial.py beside it. " +
+    "https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md " +
+    "Save the wheel below in an empty private folder outside your app and source control. Run every command there and stop on any error. " +
+    `https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/${pythonWheel}`,
+  setup: `printf '%s  %s\\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' ${pythonWheel} | shasum -a 256 -c - && ` +
+    `env -u PYTHONHOME PYTHONPATH="./${pythonWheel}" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs`,
+  test: "python3 -EB -m unittest -v report_jobs.test_jobs",
+  next: "Continue only if all eight tests pass. With approval, read your module and all its imports. " +
+    "It needs a synchronous calculate(batch) that takes and returns a nonempty JSON object. " +
+    "Stop if it uses relative imports, app startup code, writes, network calls or subprocesses. " +
+    "Create a synthetic JSON case with only input and expected, each a nonempty object up to 64 KiB. Work out expected independently. " +
+    "Set src to the absolute path of python/ in the reviewed checkout. Set module and case to absolute file paths and trial to a new absolute folder path that does not exist. " +
+    "Get separate approval to run the module. Its top-level code also runs, with your permissions and no sandbox.",
+  run: `python3 -IB ${pythonTrial} run "$module" "$case" "$trial"`,
+  expected: "Run once. Expect the elapsed time, then JSON that matches expected. " +
+    "After an error, timeout or lost reply, keep the folder and use only the check above.",
+  limits: "This local trial uses simulated sign-in and temporary SQLite. It does not test your app's sign-in, validation or permissions. " +
+    "It cancels after 120 seconds but cannot undo side effects. Keep the trial folder private because it holds your module and result. " +
+    "Stop here. Wiring FastAPI needs separate approval.",
+};
+
 // Other paths have no example.
 export const placementExamples = {
   local_worker: forecast,

@@ -14,13 +14,13 @@ For `report-1`, run only `node first-job/worker.mjs confirm report-1 --input-fil
 In your writable app package, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. With download approval, substitute your export in both commands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.1 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 `"mode":"review"` checks the path and JSON without loading your app. Review the code and imports. Get separate approval to run them with your permissions. Allow two minutes for a 90-second report.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.90.1 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
 ```
 
 Look for `"after":"succeeded"` and compare `result` with your answer. A clean trial removes its temporary queue. If interrupted, keep any `.first-worker-try-*` folder private. Never recover using `try-1`.
@@ -1332,7 +1332,9 @@ If the export finished but Nx still says `pending`, check whether the status tar
 
 ## Keep a worker you can edit
 
-**Node without npm?** If you already requested November in the ZIP project, start at step 2 of `FIRST-WORKER.md` in the original folder. For a new export on macOS or Linux, [download the ZIP and SHA256SUMS](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [check the ZIP before extracting it](https://github.com/primitivesystemsdev/node-background-worker/blob/first-worker-v1.0.0/devcontainer-download/README.md#check-and-open-the-project). From `first-worker/`, follow the five terminal steps in `FIRST-WORKER.md`. Once you verify 100,000 rows, skip the npm setup and [return the saved CSV from Node](#return-a-saved-csv-from-node).
+**Returning to an old or restored folder?** Skip setup. Running `--init` can't recover a request, and a new folder starts an empty queue. Stop the app and workers, then [check the original request](#save-a-csv-from-an-older-starter) before running `worker.mjs`.
+
+**Node without npm?** If you already requested November in the ZIP project and haven't restored it from a backup, start at step 2 of `FIRST-WORKER.md` in the original folder. For a new export on macOS or Linux, [download the ZIP and SHA256SUMS](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [check the ZIP before extracting it](https://github.com/primitivesystemsdev/node-background-worker/blob/first-worker-v1.0.0/devcontainer-download/README.md#check-and-open-the-project). From `first-worker/`, follow the five terminal steps in `FIRST-WORKER.md`. Once you verify 100,000 rows, skip the npm setup and [return the saved CSV from Node](#return-a-saved-csv-from-node).
 
 Queue two reports, close the terminal and finish November while October stays pending. Start in a private app directory with no `first-export` entry. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
@@ -1356,7 +1358,7 @@ node save-csv.mjs november 2026-11 november.csv
 
 November should say `succeeded` and October `pending`. Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. The save command never replaces an existing file.
 
-**Lost the reply?** Run `node worker.mjs status november` in the same directory. Stop on an error or a different ID or month. If still `pending` with no worker running, repeat `node worker.mjs work-checked november 2026-11`. It checks the month again before pickup or replay. If `node worker.mjs --help` lacks `work-checked`, [follow the older starter steps](#save-a-csv-from-an-older-starter). Once `succeeded`, [compare the file with the saved report](../examples/first-export/README.md#did-the-file-save).
+**Lost the reply?** If you restored the folder or `node worker.mjs --help` lacks `work-checked`, [follow the older starter steps](#save-a-csv-from-an-older-starter) instead. Otherwise run `node worker.mjs status november` in the same directory. Stop on an error or a different ID or month. If still `pending` with no worker running, repeat `node worker.mjs work-checked november 2026-11`. It checks the month again before pickup or replay. Once `succeeded`, [compare the file with the saved report](../examples/first-export/README.md#did-the-file-save).
 
 ```sh
 node save-csv.mjs --check november 2026-11 november.csv
@@ -1366,7 +1368,7 @@ Expect `"status":"verified"` with the same row and byte counts. Every byte match
 
 - **Missing file.** Run `node save-csv.mjs november 2026-11 november.csv` to save it.
 - **Mismatched file.** Leave it alone and save under an unused name such as `november-2.csv`.
-- **Any other error.** Stop and check the directory, ID and month. Keep the original database and don't submit the request again.
+- **Any other error.** Stop and check the directory, ID and month. Keep the original database with any `-journal`, `-wal` or `-shm` files and don't submit the request again.
 
 The `--workspaces=false` flag keeps npm in the directory you chose. If your app uses npm or pnpm workspaces, choose a destination outside their package patterns. A matching `first-export/package.json` can make the starter a workspace member on the next install. Run the Node commands directly to leave the parent lockfile alone.
 
@@ -1398,13 +1400,13 @@ If your private `first-export/` directory already has a trusted `save-csv.mjs` a
 python3 -I month_end_total.py november 2026-11 49796904
 ```
 
-Expect `rows=100000 total_cents=49796904` and exit 0. Try 49796905 instead. The check fails and prints no total on stdout. If the worker's reply went missing, repeat the check with the original amount. It never picks up a job or opens a downloaded CSV. To see whether the request is still pending, run `node worker.mjs status november` in that directory.
+Expect `rows=100000 total_cents=49796904` and exit 0. Try 49796905 instead. The check fails and prints no total on stdout. If the worker's reply went missing, repeat the check with the original amount. It never picks up a job or opens a downloaded CSV. To see whether the request is still pending, run `node worker.mjs status november` in that directory. For an older or restored folder, [use the read-only check](#save-a-csv-from-an-older-starter) instead.
 
 Node checks the saved month, size and SHA-256 before sending any CSV. Python waits for Node to exit successfully. It then checks the unedited starter’s header, account, month and all 100,000 row numbers in order. Both processes hold the CSV in memory. For your own export, adapt those checks and get the expected cents independently. A matching total alone can't tell you that every order is correct.
 
 #### Check the original Claude Code Templates export
 
-Leave the original `first-export/` in place. Use Node 24.24+ on 24.x. In a separate new private folder, review and save the raw [Python checker](../python/month_end_total.py) and [Node reader](https://github.com/primitivesystemsdev/examples/blob/f744523d1db1275dd0eb3f794079d0a5ca63330e/examples/first-export/save-csv.mjs). The checker uses the reader beside it. Only the database comes from `--export-dir`.
+Leave the original `first-export/` in place. If you restored it, [check the request](#save-a-csv-from-an-older-starter) first. Use Node 24.24+ on 24.x. In a separate new private folder, review and save the raw [Python checker](../python/month_end_total.py) and [Node reader](https://github.com/primitivesystemsdev/examples/blob/f744523d1db1275dd0eb3f794079d0a5ca63330e/examples/first-export/save-csv.mjs). The checker uses the reader beside it. Only the database comes from `--export-dir`.
 
 Start in the parent of the original `first-export/`. In Bash or Zsh, set `tools` to the absolute path of the separate folder. This example uses `$HOME/november-total`. On Linux you can replace `shasum -a 256` with `sha256sum`.
 
@@ -1421,7 +1423,7 @@ Expect `rows=100000 total_cents=49796904` for the unedited November sample. On a
 
 A private, single-user app on the same machine can return the CSV straight from SQLite. This also works with First Worker 0.1.1 from [Claude Code Templates](https://www.aitmpl.com/component/skills/development/first-node-csv-worker) on Node 24.24+ within 24.x.
 
-In the original `first-export/`, run `node worker.mjs status november` with your ID. Stop on error or if the ID or month differs. Keep the worker and database in place. Skip setup and submission.
+In the original `first-export/`, run `node worker.mjs status november` with your ID. For an older or restored folder, including 0.1.1, [use the read-only check](#save-a-csv-from-an-older-starter) instead. Stop on error or if the ID or month differs. Keep the worker and database in place. Skip setup and submission.
 
 Start in the parent of `first-export/`. The `first-worker-v1.0.0.zip` project already includes the exact helper. Keep it in place. If the path is unused, review and copy only [`app.mjs`](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/first-export/app.mjs) to `first-export/app.mjs` with permission. Stop if a different file is there.
 
@@ -1436,44 +1438,42 @@ if (response.status !== 200) process.exitCode = 1;
 '
 ```
 
-Expect `200 text/csv; charset=utf-8` after the byte count and SHA-256 match the receipt. A pending request returns 202. Check the same request later. A different month returns 409. The command exits with 1 in both cases. Stop on 409 or an error and check the original request.
+Expect `200 text/csv; charset=utf-8` after the byte count and SHA-256 match the receipt. A pending request returns 202. Check the same request later and don't start a worker based on 202 alone. A different month returns 409. The command exits with 1 in both cases. Stop on 409 or an error and check the original request.
 
 In a GET handler, check access first and [return the response](https://github.com/primitivesystemsdev/node-background-worker/blob/c90529d5a4b48528779fc831159ea71896944efc/README.md#return-the-csv-from-a-node-app) using the ID and month from your saved approval. Calling `csvResponse(id)` alone skips the month check. The helper buffers the CSV and limits worker output to 4 MiB.
 
 ### Save a CSV from an older starter
 
-Keep the original `first-export/` directory. The CSV and receipt live in its `first-export.sqlite`. You can use the new helper without replacing the worker or running setup again. We checked databases from 0.1.1 on Node 24.24 and from 0.26.0 on Node 24.24 and 26.15.1.
+Keep the original `first-export/` directory. The CSV and receipt live in its `first-export.sqlite`. Workers generated before 0.50.0 can report `pending` when a restored row still holds CSV data but has lost its digest. Running `work` then overwrites that data, so check the row before using `worker.mjs`.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x on macOS or Linux. Keep the directory private on a local disk that supports hard links. From that directory, check your request.
+Stop the app and all workers. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the original directory, run **one** of these checks with the original ID and month. Both are read-only and never load your worker.
 
-```sh
-node worker.mjs status november
-```
-
-Use the original ID and month throughout. First Worker 0.1.1 can report `pending` when a restored row still contains CSV data but has lost its digest. Check the same row read-only and compare the printed states.
+**With npm 11.** Get approval to download the package. If 0.91.0 is already in the npm cache, add `--offline` after `npx`.
 
 ```sh
-node --input-type=module - november 2026-11 <<'JS'
-import { DatabaseSync } from "node:sqlite";
-const [id, month] = process.argv.slice(2);
-const db = new DatabaseSync("first-export.sqlite", { readOnly: true });
-const row = db.prepare(`
-  SELECT count(rows) + count(bytes) + count(sha256) + count(csv) AS fields
-  FROM exports WHERE id = ? AND month = ? GROUP BY id HAVING count(*) = 1
-`).get(id, month);
-db.close();
-if (!row || ![0, 4].includes(row.fields)) throw Error("Stop. Missing or incomplete export.");
-console.log(row.fields === 0 ? "pending" : "succeeded");
-JS
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-csv november 2026-11
 ```
 
-- **Both show `succeeded`.** The report is ready to save.
-- **Both show `pending`.** Only with approval and no active worker, run `node worker.mjs work november` with the original worker. Repeat both checks.
-- **Any error, disagreement or different month.** Stop. Keep the original files together and check the directory or a consistent backup. Don’t resubmit or run the worker to repair missing data.
+**With a trusted checkout of this repository.** This works offline without npm. Review [`check-csv.mjs`](../examples/first-export/check-csv.mjs) and set its absolute path. It comes with the checkout, so don't expect it in your starter folder.
+
+```sh
+CHECK_CSV="/absolute/path/to/checkout/examples/first-export/check-csv.mjs"
+node "$CHECK_CSV" november 2026-11
+```
+
+If you can't run either check, stop. A missing helper or npm cache entry tells you nothing about the export. Trust a status only when the command exits 0.
+
+- **`{"status":"succeeded"}`** means the saved CSV matches its byte count and SHA-256 for that month. It doesn't recount rows. The report is ready to save.
+- **`{"status":"pending"}`** means all four result fields are empty. A restore that lost all four looks the same, and so does a job that is still running. If you restored the folder or don't know its history, stop even though the check passed. Otherwise, only with approval and no active worker, run `node worker.mjs work-checked november 2026-11`. If `node worker.mjs --help` lacks that command, stop before pickup. Older workers can’t bind the month to that command. After pickup, repeat the read-only check.
+- **Any error** means stop. The check refuses `-journal`, `-wal` and `-shm` files and any database in WAL mode. Keep all the files together and don't delete or convert them to make it pass. If a worker was still writing, let it exit and check again. Otherwise find the original directory or a consistent backup. Don’t resubmit or run the worker to repair missing data.
 
 Avoid `work-next` here because it can start a different pending export. To read the result in your app instead of writing a file, [test the Node response](#return-a-saved-csv-from-node).
 
-Review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
+After `succeeded`, you can save the file on macOS or Linux without replacing the worker. Keep the directory private on a local disk that supports hard links. We checked the save helper with databases from 0.1.1 on Node 24.24 and from 0.26.0 on Node 24.24 and 26.15.1.
+
+**Offline with a checkout?** Review its [`save-csv.mjs`](../examples/first-export/save-csv.mjs), set `SAVE_CSV` to that absolute path and skip the download and SHA-256 check below.
+
+Otherwise, with approval to download, review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/142bd781a0a63cb0473603da29e69fce3744612c/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
 
 ```sh
 SAVE_CSV="$HOME/Downloads/save-csv.mjs"
@@ -1482,7 +1482,7 @@ shasum -a 256 "$SAVE_CSV"
 
 Continue only if the SHA-256 is `260d48395c54dad18bdb9af0a5cb3aaa03ecf5861a7fcfdabea6cd1bee27128c`.
 
-**Did my file save?** Return to the original database directory. In a new terminal, set and verify `SAVE_CSV` again. Set `CSV_FILE` to the exact name you chose. For a first save, choose a new name here ending in `.csv` (up to 128 characters total). Start with a letter or digit and use only ASCII letters, digits, dots, underscores and hyphens.
+**Did my file save?** Return to the original database directory. In a new terminal, set `SAVE_CSV` again and verify it if you downloaded it. Set `CSV_FILE` to the exact name you chose. For a first save, choose a new name here ending in `.csv` (up to 128 characters total). Start with a letter or digit and use only ASCII letters, digits, dots, underscores and hyphens.
 
 ```sh
 CSV_FILE=ledger-2026-11.csv

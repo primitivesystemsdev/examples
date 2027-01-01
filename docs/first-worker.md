@@ -1474,6 +1474,8 @@ Then compare `timerWaitMs`. This is how long the main thread took to answer a 1 
 
 If keeping the app responsive is enough, a thread may solve the problem. If you already promised the customer a file, stop the process after accepting the request and run the pickup test below. A thread stops with its process.
 
+Already using a pool? [Try the same packing report with and without a saved request](../examples/piscina-report/README.md). Two Piscina threads can check 3,628,800 parcel orders. With the request saved in SQLite, you can close the terminal before the calculation starts and pick it up later on the same machine.
+
 ## Will the job finish if the customer never retries?
 
 **Already sent a request or lost the reply?** Skip setup and submission. Keep the original worker, database and account. For a query, [confirm the same ID and input](../examples/postgres-report/README.md#check-the-request). For the monthly orders sample, [confirm the ID and month](../examples/postgres-worker/route.md).

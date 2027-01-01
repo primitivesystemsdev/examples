@@ -192,7 +192,7 @@ Review `invoice-worker/` (route, test, imports, `first-job/job.json`). With appr
 ```sh
 node --test invoice-worker/route.test.mjs
 ```
-See `invoice-worker/route.md`. Give `handleInvoiceRequest` from `./invoice-worker/route.mjs` the unread Web Request and stable unique owner string from server auth. Include confirm. Authenticate and rate-limit both POSTs and GET.
+See `invoice-worker/route.md`. From the parent, use `import { handleInvoiceRequest } from "./invoice-worker/route.mjs"`. Pass the unread Web Request and a stable unique owner string from server auth. Include confirm. Authenticate and rate-limit both POSTs and GET.
 1. With approval `POST /invoices` as `application/json` with `{"id":"november","cents":[50,75,125]}`. Require `202`, `/invoices/november` in `Location` and `statusUrl`.
 2. Ask to run `node invoice-worker/first-job/worker.mjs serve` for all pending jobs in another terminal here (same macOS/Linux host). Never use `november` for CLI.
 3. After confirmed save only, `GET /invoices/november` as owner. Require `202` while pending, then `200` and `{"count":3,"total":250}`. Ctrl-C stops pickup.

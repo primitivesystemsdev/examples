@@ -48,7 +48,10 @@ const ref158 = "d3375a5286f49f19b29100d28a09fa6e4e60cb09";
 const ref159 = "66c57734a4958932611ff93790f4c15fbd9ab8c7";
 const ref160 = "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2";
 const ref161 = "3e40e585a299be2a6765c1b163f53e5ea1a826da";
-const guide161 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const frozen161 = ["first-node-csv-worker", "first-postgres-worker", "first-typescript-worker"];
+const guide161 = name => frozen161.includes(name)
+  ? new URL("./fixtures/" + name + "-1.61.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide160 = guide161;
 const guide159 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.59.0.txt", import.meta.url)
@@ -632,10 +635,7 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const name = "first-node-csv-worker";
   const shared = join(project, ".agents", "skills", name);
   const file = join(shared, "SKILL.md");
-  // OpenClaw checks the released ZIP, independently of the checkout guide.
-  cpSync(guide148(name), file);
-  cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
-  const info = {
+  const sourceInfo = {
     name, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1],
     source: "agents-skills-project", baseDir: shared, filePath: file,
     eligible: true, disabled: false, blockedByAllowlist: false, blockedByAgentFilter: false, modelVisible: true,
@@ -643,6 +643,18 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   const inspect = (row, ...args) => spawnSync(process.execPath, [verify, "--offline", "--openclaw-worker", ...args], {
     cwd: project, encoding: "utf8", input: typeof row === "string" ? row : JSON.stringify(row),
   });
+  // Start with the unmodified source from this checkout, without an archive license.
+  const sourceResult = inspect(sourceInfo, "source");
+  assert.equal(sourceResult.status, 0, sourceResult.stderr);
+  assert.notEqual(inspect(sourceInfo, ref161).status, 0);
+  assert.notEqual(inspect(sourceInfo).status, 0);
+  const first = { target: "./invoice-worker/route.mjs", line: 195 };
+  const missingFiles = { count: 1, first };
+  assert.match(inspect({ ...sourceInfo, missingFiles }, "source").stderr, /missing files/);
+
+  cpSync(guide148(name), file);
+  cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
+  const info = { ...sourceInfo, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1] };
   const ok = inspect(info);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /\.agents[/\\]skills/);
@@ -664,7 +676,34 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
     assert.doesNotMatch(result.stderr + result.stdout, /unrelated/);
   }
 
-  // The ZIP still matches. The agent reports a different file at the workspace root.
+  // The old invoice example only triggers a warning for the exact archived guide.
+  cpSync(guide161(name), file);
+  const released = { ...info, description: readFileSync(file, "utf8").match(/^description: (.+)$/m)[1] };
+  const checked = inspect(released, ref161);
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.ok(readFileSync(file, "utf8").split("\n")[first.line - 1].includes(first.target));
+  const reported = { ...released, missingFiles };
+  assert.notEqual(inspect(reported, "source").status, 0);
+  const visible = inspect(reported, ref161);
+  assert.equal(visible.status, 0, visible.stderr);
+  assert.match(visible.stdout, /invoice example generates it separately/);
+  for (const row of [
+    { ...reported, modelVisible: false },
+    { ...reported, description: "unrelated" },
+    { ...released, missingFiles: { count: 2, first } },
+    { ...released, missingFiles: { count: 1, first: { ...first, line: 194 } } },
+    { ...released, missingFiles: { count: 1, first: { ...first, target: "unrelated" } } },
+  ]) {
+    const result = inspect(row, ref161);
+    assert.notEqual(result.status, 0);
+    assert.doesNotMatch(result.stderr + result.stdout, /unrelated/);
+  }
+  assert.notEqual(inspect(released).status, 0, "The original command must still expect 1.48");
+  assert.notEqual(inspect(released, ref161, ref148).status, 0);
+  editSameSize(file);
+  assert.match(inspect(reported, ref161).stderr, /different worker guide/);
+  cpSync(guide161(name), file);
+
   const baseDir = join(project, "skills", name);
   const filePath = join(baseDir, "SKILL.md");
   const native = { ...info, source: "openclaw-workspace", baseDir, filePath };
@@ -677,13 +716,15 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   assert.match(inspect(native).stderr, /different worker guide/);
   cpSync(guide148(name), filePath);
   assert.equal(inspect(native).status, 0);
+  assert.match(inspect(native, ref161).stderr, /different worker guide/);
+  assert.notEqual(inspect({ ...native, missingFiles }).status, 0);
   editSameSize(filePath);
   assert.match(inspect(native).stderr, /different worker guide/);
   rmSync(filePath);
   symlinkSync(file, filePath);
   assert.match(inspect(native).stderr, /one regular/);
   writeFileSync(join(shared, "LICENSE"), "changed");
-  assert.match(inspect(info).stderr, /license differs/);
+  assert.match(inspect(released, ref161).stderr, /license differs/);
 });
 
 function copilotList(project, input, ...args) {
@@ -1887,6 +1928,7 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     ["1.56.0", frozen156, guide156, ref156, tree156],
     ["1.58.0", ["first-fastapi-worker"], guide158, ref158, tree158],
     ["1.59.0", ["first-fastapi-worker"], guide159, ref159, tree159],
+    ["1.61.0", frozen161, guide161, ref161, tree160],
   ]) {
     if (!frozen.includes(name)) continue;
     test("verify the archived " + version + " source independently of the current " + name, t => {
@@ -2107,6 +2149,20 @@ test("the temporary app trial separates review from permission to run imports", 
   assert.match(run, /^ --run-trusted --timing --timeout-ms 120000\n[\s\S]*calculationMs[\s\S]*No durable receipt/);
   assert.equal(extra, undefined);
   assert.doesNotMatch(trial, /--yes|--init/);
+});
+
+test("the Node guide imports the generated invoice route from the app", () => {
+  const guide = readFileSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), "utf8");
+  assert.ok(guide.includes('import { handleInvoiceRequest } from "./invoice-worker/route.mjs"'));
+  assert.ok(Buffer.byteLength(guide) + 334 <= 32768);
+});
+
+test("the guides keep generated app paths out of OpenClaw file references", () => {
+  // Keep these app paths out of standalone inline code that discovery checks on disk.
+  for (const name of ["first-node-csv-worker", "first-typescript-worker", "first-postgres-worker"]) {
+    const guide = readFileSync(new URL("../skills/" + name + "/SKILL.md", import.meta.url), "utf8");
+    assert.doesNotMatch(guide, /`(?:\.\/invoice-worker|src)\/[\w./-]+\.(?:mjs|mts|tsx?)`/, name);
+  }
 });
 
 test("the local import trial is separate from single-file staging", () => {

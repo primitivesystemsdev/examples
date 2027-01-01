@@ -21,7 +21,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633975ab3";
+const workerSource = "82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b";
 const django = "first-django-worker";
 const djangoSource = "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25";
 const approval = "approved-job-receipt";
@@ -37,9 +37,9 @@ const approvalChecks = new Map([
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const postgres = "first-postgres-worker";
-const postgresSource = "05043f9f21ea9fe4739a4f8ba0c35b9dfa30bcd317e48029d77d89f8bdcfca2e";
+const postgresSource = "84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890";
 const typescript = "first-typescript-worker";
-const typescriptSource = "044c6f9618c79ad1afd8b4280a1f040f6aacd684aab8790beb01c9728e149482";
+const typescriptSource = "0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -3526,7 +3526,11 @@ const githubCopies = new Map([
 // PostgreSQL 1.53.0 through 1.55.0 share the 1.55.0 source.
 // FastAPI 1.55.0 and Django 1.51.0 through 1.55.0 each share their 1.56.0 source.
 // FastAPI 1.57.0 and 1.58.0 share the same guide.
+// The 1.61.0 snapshots cover Node from 1.52.0, PostgreSQL from 1.56.0 and TypeScript at 1.61.0.
 const sharedFixtures = new Map([
+  ["bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633975ab3", "1.61.0"],
+  ["05043f9f21ea9fe4739a4f8ba0c35b9dfa30bcd317e48029d77d89f8bdcfca2e", "1.61.0"],
+  ["044c6f9618c79ad1afd8b4280a1f040f6aacd684aab8790beb01c9728e149482", "1.61.0"],
   ["9401b1c889442a48aade2fb9b4c390c0227c84473d87347da05c035a381d39df", "1.59.0"],
   ["e4ce54b9fcb737fb926d63ce982a5ca79caa1e13478a45b84a88d9c2ee76e74e", "1.58.0"],
   ["287ab814147255e9b4e6febaf593dc76331212017c8e518cc6a0c9f5d49fce4d", "1.56.0"],
@@ -3591,8 +3595,12 @@ if (github) {
   for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli", "universal"]) clients.set(client, ".agents");
 }
 if (openclaw) {
-  assert(offline && args.length === 1, "From the local agent workspace, use --offline --openclaw-worker");
-  await checkOpenClawWorker(githubCopies.get(implementation + "@" + guides148));
+  // Keep the original ZIP check pinned even if a different guide wins discovery.
+  const ref = args[1] ?? guides148;
+  assert(offline && args.length <= 2 && [guides148, guides161, "source"].includes(ref),
+    "From the local agent workspace, use --offline --openclaw-worker with source or a reviewed 1.48.0 or 1.61.0 commit");
+  const pin = ref === "source" ? { source: workerSource, size: 32768 } : githubCopies.get(implementation + "@" + ref);
+  await checkOpenClawWorker(pin);
 } else if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
@@ -3895,8 +3903,16 @@ async function checkOpenClawWorker(pin) {
   assert(hash("sha256", bytes) === pin.source,
     "OpenClaw reports a different worker guide in " + folder + "/skills. Review it before using it.");
   const description = bytes.toString("utf8").match(/^description: (.+)$/m)?.[1];
-  assert(description && row.description === description && !row.missingFiles,
+  assert(description && row.description === description,
     "Check the guide and refresh the OpenClaw skill inventory before continuing.");
+  if (row.missingFiles != null) {
+    // OpenClaw scans inline paths too. This exact guide names a future app file.
+    const missing = row.missingFiles;
+    assert(pin.ref === guides161 && missing?.count === 1 &&
+      missing.first?.target === "./invoice-worker/route.mjs" && missing.first.line === 195,
+      "OpenClaw reports missing files. Review the guide before continuing.");
+    console.log("OpenClaw reports ./invoice-worker/route.mjs missing on line 195. The invoice example generates it separately.");
+  }
   console.log("OpenClaw reports the verified guide as visible at", file);
 }
 

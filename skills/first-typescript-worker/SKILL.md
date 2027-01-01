@@ -32,9 +32,10 @@ The first npx call downloads the CLI. Stay within the developer’s approval for
 
 ### 1. Choose the export and sample
 
-The commands assume this export in `src/report.mts`.
+The commands assume this export in the app.
 
 ```ts
+// src/report.mts
 export const buildReport = (cents: number[]) => ({
   count: cents.length,
   total: cents.reduce((sum, n) => sum + n, 0),

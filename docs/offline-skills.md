@@ -98,7 +98,7 @@ The timing trial discards its queue. Measure `calculationMs` with a realistic sy
 
 #### Node guide versions
 
-Keep each approved guide with its own tools. The ZIP contains the guide and license only. The [OpenClaw check](#which-copy-can-my-openclaw-agent-see) still uses the 1.48.0 Node guide. To run an example offline, prepare only the tools named by that example before disconnecting.
+Keep each approved guide with its own tools. The ZIP contains the guide and license only. The [OpenClaw check](#which-copy-can-my-openclaw-agent-see) supports the 1.61.0 and 1.48.0 Node guides. To run an example offline, prepare only the tools named by that example before disconnecting.
 
 **Already requested a CSV?** Keep the original `first-export/` and [check the ID, month and saved fields](../skills/first-node-csv-worker/SKILL.md#check-the-monthly-csv). If `save-csv.mjs` or `--check` is missing, [bring the helper and its SHA-256](first-worker.md#save-a-csv-from-an-older-starter) before disconnecting. Skip setup and never request it again.
 
@@ -299,20 +299,26 @@ Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](htt
 
 An [OpenClaw workspace skill](https://docs.openclaw.ai/tools/skills) in `skills/` takes priority over `.agents/skills/`. A ZIP can pass the comparison above while the agent sees a different guide. The agent's allowlist can also hide a guide that meets its requirements.
 
-This check covers the **skills-v1.48.0** Node guide in a private workspace on the same machine as your local Gateway. Use the unmodified `skills/first-node-csv-worker/` in a [checkout of that release](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416) or [verify](#verify-before-copying) `first-node-csv-worker-1.48.0.zip` from [that release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.48.0) with `version=1.48.0` and SHA-256 `2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9`. The 1.52.0 Node guide has different bytes. No ClawHub account or global copy is needed. Leave other skills and access settings alone.
+Use the [verified 1.61.0 Node ZIP](#verify-before-copying) in the agent’s private workspace on the same machine as your local Gateway. [Copy it once](#add-the-reviewed-copy) if needed. The check also accepts the unmodified [source folder](https://github.com/primitivesystemsdev/examples/tree/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-node-csv-worker). No ClawHub account or global install is needed. Leave other skills and access settings alone.
 
-From the agent's workspace root, use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and an existing OpenClaw CLI. Replace `my-agent` with the intended agent ID. Bring the [reviewed checker](../examples/verify-skills.mjs) separately. Set `verify` to its path below. The example assumes the examples checkout is next to your workspace.
+From the agent's workspace root, use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and an existing OpenClaw CLI. Replace `my-agent` with the intended agent ID. Bring the [reviewed checker](../examples/verify-skills.mjs) from this checkout separately. The checker at the guide’s commit only knows 1.48.0 for OpenClaw. Set `verify` to its path below. The example assumes the examples checkout is next to your workspace.
 
 ```sh
 (
   set -o pipefail
   verify=../examples/examples/verify-skills.mjs
   report=$(openclaw skills info first-node-csv-worker --agent my-agent --json) &&
-    printf '%s\n' "$report" | node "$verify" --offline --openclaw-worker
+    printf '%s\n' "$report" | node "$verify" --offline --openclaw-worker 3e40e585a299be2a6765c1b163f53e5ea1a826da
 )
 ```
 
+**Using the guide from this checkout?** If you copied the [Node guide](../skills/first-node-csv-worker/SKILL.md) directly, replace the commit after `--openclaw-worker` with `source`. Use the checker from that same checkout. It compares the installed file with the digest embedded in the checker. GitHub CLI adds metadata, so [verify a GitHub CLI install separately](plugins.md#build-a-first-csv-export-worker).
+
+Already using the [1.48.0 source](https://github.com/primitivesystemsdev/examples/tree/fc52429e6555ad75d935feee54ed264aa3e76416) or `first-node-csv-worker-1.48.0.zip` from [that release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.48.0)? Keep the original command without the commit after `--openclaw-worker`. For that ZIP, use `version=1.48.0` and SHA-256 `2b5f2366888e56e3f9595bb1d45155be66875882fe37cd69149e8de9c75828e9`.
+
 [Skills info](https://docs.openclaw.ai/cli/skills) queries the selected Gateway. Use a local one only. The checker reads that report and fixed workspace files offline. It checks the reported path, visibility, description and guide bytes, plus the license when present. It cannot verify a remote copy or prove that a model used the guide.
+
+For 1.61.0, OpenClaw may report one missing file, `./invoice-worker/route.mjs` on line 195. The [invoice example](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-node-csv-worker/SKILL.md#return-http-202) generates it in the app. Leave the skill folder unchanged. Stop on any other missing file.
 
 On success, expect `OpenClaw reports the verified guide as visible at` and the relative path. On failure, stop. Check the workspace, `openclaw skills check --agent my-agent` and both local copies before changing anything. Older CLI reports may lack visibility fields. Keep a different reviewed version with its own instructions.
 

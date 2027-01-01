@@ -7,19 +7,35 @@ Already finished the sample? [Check your own report offline](#check-your-own-rep
 
 ## Run on Expo Web
 
-Use macOS or Linux with npm and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
-Include development dependencies when installing the template.
-If you already created the app, start with `npm run web` in its folder.
+Use macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+If you already created the app, keep its folder. Run the last two commands
+there to check the packages and start the web server.
+
+For a standalone app, start outside an npm workspace. Use a name like `reports`
+or `my-reports` for a new folder before `--template`. For `apps/reports`,
+use that path in both places. Avoid spaces in the final folder name and
+reserved names such as `expo` and `react`.
+
+`create-expo-app` [forwards to `create-expo`](https://github.com/expo/create-expo-app-legacy/blob/6a8ba7f2ea0643b8e33e1e0e16c83a4ef2852869/README.md).
+The command below pins the CLI directly and checks the installation before
+starting the web server.
 
 ```sh
-npx create-expo@5.1.11 reports --template https://github.com/primitivesystemsdev/examples/tree/main/expo
-cd reports
-npm run web
+npx create-expo@5.1.11 reports --template https://github.com/primitivesystemsdev/examples/tree/main/expo &&
+  cd reports &&
+  npm ls --depth=0 --include=dev &&
+  npm run web
 ```
 
-Keep that terminal open. Use the browser on the computer running Expo and
-skip the Expo Go QR code. The web command enables the local demo API with
-`LOCAL_EXPORT=1` and binds the dev server to localhost.
+Expo can print “Your project is ready” even if installation failed. If
+`npm ls` reports missing packages, run `npm install --include=dev` inside the
+created project, then repeat the last two commands. The worker generator
+is a development dependency.
+
+Keep the terminal open. Use the browser on the same computer, even if the
+CLI suggests Android or iOS. The demo API requires `npm run web`, which
+sets `LOCAL_EXPORT=1` and binds the dev server to localhost. Skip the Expo Go
+QR code.
 
 1. In another terminal in the same project, run `npm run setup:worker` once
    to create `first-export/`. Skip this if the folder already exists.

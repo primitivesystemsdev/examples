@@ -1,0 +1,12 @@
+{
+  "input": {"ranks": [[2, 1], [2, 1]]},
+  "expected": {
+    "queries": 2,
+    "l2_mrr": 0.5,
+    "cosine_mrr": 1.0,
+    "change": 0.5,
+    "interval_95": [0.5, 0.5],
+    "improved": 2,
+    "regressed": 0
+  }
+}

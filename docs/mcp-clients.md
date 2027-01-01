@@ -10,7 +10,7 @@ Worker Planner runs locally over stdio. For limits, prices or examples, use the 
 
 **Lost a save reply?** Check the owner, ID and input in the original store and stop. Don’t resubmit or paste them into chat. If the report must reflect approved rows, [plan a fixed statement with Worker Planner 1.8.1](../examples/worker-planner/README.md#should-a-statement-include-later-edits).
 
-**Have an existing TypeScript report?** Check whether `choose_worker_placement` lists `typescript_function` under `exampleFor`. With Worker Planner 1.10.0, [check a local worker or hosted comparison using the same seven facts and selector](../examples/worker-planner/README.md#check-a-typescript-report-you-already-have). For older connections, [review the function locally](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). Keep your code and sample in your project.
+**Have an existing TypeScript report?** Check whether `choose_worker_placement` lists `typescript_function` under `exampleFor`. With Worker Planner 1.10.0 or 1.10.1, [check a local worker or hosted comparison using the same seven facts and selector](../examples/worker-planner/README.md#check-a-typescript-report-you-already-have). For older connections, [review the function locally](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). Keep your code and sample in your project.
 
 A 90-second report needs live PostgreSQL rows and has to finish after the tab closes. There's no queue. Can the app and worker share a private, persistent disk?
 
@@ -31,7 +31,7 @@ Keep an existing queue if it already meets the deadline. Already have a `/report
 
 ### Connect VS Code with Copilot
 
-Already connected? Skip setup. Before connecting, check the [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.10.0) for Worker Planner 1.10.0 and `@primitivesystemsdev/first-worker@0.86.0` with `--mcp`. No Primitive key is needed.
+Already connected? Skip setup. Before connecting, check the [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.10.1) for Worker Planner 1.10.1 and `@primitivesystemsdev/first-worker@0.88.0` with `--mcp`. No Primitive key is needed.
 
 1. In an empty trusted folder, [review the download, preview the query and copy the VS Code configuration](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor). To limit this example to one tool, keep only `"choose_worker_placement"` in `tools`.
 2. Save it as `.mcp.json` at the workspace root. Create the file directly if guided setup omits it. [MCP: Open Workspace Folder MCP Configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) opens a different file, `.vscode/mcp.json`. Keep the project config out of Git.
@@ -39,7 +39,7 @@ Already connected? Skip setup. Before connecting, check the [official registry e
 
 ### Connect Cursor without a terminal
 
-Already connected? Use the existing planner. This preset keeps Worker Planner 1.8.0. Review [cursor.json](../examples/worker-planner/cursor.json) and [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before saving anything. Cursor needs npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Starting the server lets `npx --yes` download and run the package without another prompt. For 1.10.0 without downloads from Cursor, use the [offline settings after a terminal preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) instead.
+Already connected? Use the existing planner. This preset keeps Worker Planner 1.8.0. Review [cursor.json](../examples/worker-planner/cursor.json) and [First Worker 0.81.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.81.0?activeTab=code) before saving anything. Cursor needs npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Starting the server lets `npx --yes` download and run the package without another prompt. For 1.10.1 without downloads from Cursor, use the [offline settings after a terminal preview](../examples/worker-planner/README.md#try-a-query-in-vs-code-or-cursor) instead.
 
 With permission, save the JSON unchanged as [`.cursor/mcp.json`](https://cursor.com/guides/coding-agent-mcp) in an empty trusted project. Keep it out of Git. If the file exists, merge only `worker_planner` under `mcpServers` and stop on a name conflict. Keep tool approvals on. Check for `choose_worker_placement`, then [compare the two disk options](#where-should-my-slow-report-run). Remove only the entry you added to disconnect.
 
@@ -51,16 +51,16 @@ A CSV export can use PostgreSQL across machines. An invoice match on one machine
 
 If `choose_worker_placement` already lists `fastapi_csv` or `nicegui_invoice` in `inputSchema.properties.exampleFor.enum`, use the matching [synthetic prompt](../examples/worker-planner/README.md#try-a-python-worker-from-source). The answer starts with how to recover. Stop before running commands.
 
-For a new connection, [review First Worker 0.86.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.86.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
+For a new connection, [review First Worker 0.88.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.88.0?activeTab=code). With permission to download it, use these stdio settings with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Choose an unused server name in your client. Keep other connections intact.
 
 ```json
 {
   "command": "npx",
-  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.86.0", "--mcp"]
+  "args": ["--workspaces=false", "--ignore-scripts", "--yes", "@primitivesystemsdev/first-worker@0.88.0", "--mcp"]
 }
 ```
 
-Check for Worker Planner 1.10.0 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/worker-planner-v1.10.0/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
+Check for Worker Planner 1.10.1 and the selector you need. If your client hides the schema, [read the two plans](https://github.com/primitivesystemsdev/examples/blob/0ab1753aabb85aebce51e6195e8fc00bd12f6fb5/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
 
 ### Can the app and worker share SQLite? Try Cherry Studio
 
@@ -89,6 +89,7 @@ Expect `worker-planner` with status `ok`. This checks local files only. Tuff upd
 
 | Registry | Cursor command | Planner |
 | --- | --- | --- |
+| 1.10.1 | `npx -y @primitivesystemsdev/first-worker@0.88.0 --mcp` | 1.10.1 |
 | 1.10.0 | `npx -y @primitivesystemsdev/first-worker@0.86.0 --mcp` | 1.10.0 |
 | 1.9.0 | `npx -y @primitivesystemsdev/first-worker@0.83.0 --mcp` | 1.9.0 |
 | 1.8.1 | `npx -y @primitivesystemsdev/first-worker@0.81.2 --mcp` | 1.8.1 |
@@ -216,7 +217,7 @@ On macOS or Linux with a shared private disk and hard link support, [save Novemb
 **Planning a first monthly report in Next.js?** If a save is uncertain, [check the original report](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) first. For a fresh trial, select `choose_worker_placement` in the same panel and paste only the JSON from the [monthly example](#where-can-a-first-monthly-worker-add-a-route).
 
 - **DeepChat 1.2.1 npm preset or standalone Planner 1.3.1** — find and remove `,"exampleFor":"nextjs_monthly"` before executing. Both reject that field. Look for “durable database”, then [review the separate plan command](../examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs).
-- **Planner 1.8.0, 1.8.1, 1.9.0 or 1.10.0** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
+- **Planner 1.8.0, 1.8.1, 1.9.0, 1.10.0 or 1.10.1** — keep the full JSON. Look for `--plan-next-report`. Running that command requires separate approval.
 
 When done, turn off any server you enabled for the test and restore the original MCP switch setting.
 
@@ -257,17 +258,29 @@ From that directory, run `codex mcp get primitive_docs --json` to check the URL 
 
 ### Claude Code
 
-**Planning a report?** Check `/mcp` for `choose_worker_placement`. Worker Planner provides this tool. The HTTP server below only answers documentation questions. If the planner is already connected, skip setup and use its name in the [report prompt](#where-should-my-slow-report-run).
+**Planning a report?** Check `/mcp` for `choose_worker_placement`. Worker Planner provides this tool. The HTTP server below only answers documentation questions. If a save is uncertain, check the original request in your app and stop. If the planner is connected, skip setup and use its name below.
 
 For [one Claude Code session](https://code.claude.com/docs/en/cli-reference), start in a trusted folder with Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Skip this command if `worker_planner` is taken. Review [First Worker](../examples/first-worker-package/README.md#choose-a-worker-with-mcp) first. `npx --yes` can download and run it without asking.
 
 ```sh
-claude --mcp-config '{"mcpServers":{"worker_planner":{"command":"npx","args":["--workspaces=false","--ignore-scripts","--yes","@primitivesystemsdev/first-worker@0.66.1","--mcp"]}}}'
+claude --mcp-config '{"mcpServers":{"worker_planner":{"command":"npx","args":["--workspaces=false","--ignore-scripts","--yes","@primitivesystemsdev/first-worker@0.88.0","--mcp"]}}}'
 ```
 
-Check `/mcp` for `choose_worker_placement` under `worker_planner`. Try the [report prompt](#where-should-my-slow-report-run) with synthetic facts. Expect `database_queue` on separate disks and `local_worker` on shared private disk. Exit the session to disconnect.
+Check `/mcp` for `choose_worker_placement` under `worker_planner`. Exit the session to disconnect.
 
-**Got `local_worker`?** For a fresh trial with one request, [queue the November CSV](../examples/first-worker-package/README.md#keep-a-worker) in an empty private folder. Close the terminal after `pending`. Already tried it or missed the reply? [Check November in the original folder](../examples/first-worker-package/README.md#check-the-november-request) before pickup. After `work-checked`, expect `succeeded` and 100,000 synthetic rows.
+**Have a standalone TypeScript report?** In Worker Planner 1.10.1, use this JSON as the input to `choose_worker_placement`. Keep your code, files and IDs out of chat.
+
+```text
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive","exampleFor":"typescript_function"}
+```
+
+Expect `local_worker`. Change only `sharedPrivateDisk` to `false` for a serverless app with temporary storage and expect `compare_hosted`. Both answers include a checklist. The planner starts no job.
+
+Read `example.existingJob` first. Review `example.checkInput` and `example.checkFunction` before approving downloads. For your own report, [check the named export and a synthetic sample](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue). Look for `"mode":"review"`. Run the function only in a writable development checkout after reviewing the code and its imports and separately approving execution.
+
+**Need live PostgreSQL rows?** Try the [report prompt](#where-should-my-slow-report-run) with synthetic facts. Expect `database_queue` on separate disks and `local_worker` on shared private disk.
+
+**Prefer a sample?** For a fresh local trial, [queue the November CSV](../examples/first-worker-package/README.md#keep-a-worker) in an empty private folder. Close the terminal after `pending`. Already tried it or missed the reply? [Check November in the original folder](../examples/first-worker-package/README.md#check-the-november-request) before pickup. After `work-checked`, expect `succeeded` and 100,000 synthetic rows.
 
 **Looking up prices or limits?** `primitive_docs` connects to the public documentation server over HTTP. Local scope keeps the setting private to you in this project. Run these commands from the project root.
 
@@ -522,7 +535,7 @@ Look for `node worker.mjs status november`. In Replit Shell, use the [status che
 
 Already tried saving? Check the original request and skip setup. Already connected? Use your existing server name and skip the command.
 
-For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.10.0 folder](../examples/worker-planner/README.md#connect-worker-planner-1100) in Bash or Zsh, run
+For [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), make sure `worker_planner` is unused. From the [verified 1.10.1 folder](../examples/worker-planner/README.md#connect-worker-planner-1101) in Bash or Zsh, run
 
 ```sh
 planner="$(node connect.mjs copilot)" &&

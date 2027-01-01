@@ -458,7 +458,9 @@ try {
       sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data,
     }),
   }));
-  assert.equal(placement("non_sensitive").path, "compare_hosted");
+  const hosted = placement("non_sensitive");
+  assert.equal(hosted.path, "compare_hosted");
+  assert.match(hosted.nextCheck, /^If a save is uncertain.*do not resubmit.*original store and stop.*separate approval/);
   assert.equal(placement("unknown").path, "database_queue");
   const sizing = JSON.parse(run(bin, "--size", "60000", "4", "--demo"));
   assert.equal(sizing.firstOnTimeSlots, 3);
@@ -861,9 +863,19 @@ try {
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,
     "VALIDATE_JSON must be a regular file");
   const longer = ["--timeout-seconds", "120"];
-  local(bin, ["--stage-job", "total-1", "measure", "slow", ...longer], original);
+  local(bin, ["--stage-job", "total-1", "weekly-sales", "slow", ...longer], original);
+  const previewGuide = readFileSync(join(installedRoot, "README.md"), "utf8");
+  for (const action of ["validate", "deploy --dry-run"]) {
+    assert.equal(previewGuide.split(`"$cli" ${action} "$entry" --json`).length - 1, 2,
+      "Both preview examples must use the staged entry");
+  }
+  const slowJob = JSON.parse(readFileSync(join(staging, "slow/comparison.json"), "utf8")).name;
+  assert.equal(slowJob, "weekly-sales");
+  assert(readFileSync(join(staging, "slow/jobs", slowJob + ".ts")).length > 0);
   refused(["--compare-job", "slow"], original, "same --timeout-seconds");
-  assert.equal(JSON.parse(local(bin, ["--compare-job", "slow", ...longer], original)).matchesSavedResult, true);
+  assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "slow", ...longer], original)), {
+    mode: "local", matchesSavedResult: true, job: slowJob,
+  });
   refused(["--check-preview", "slow", "validate.json", "preview.json", ...longer, "--max-credit-micro-usd", "18000"],
     undefined, "VALIDATE_JSON is missing or unreadable.");
   assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");

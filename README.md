@@ -140,6 +140,8 @@ Stop the app and workers. Return to the original `first-export/` (`examples/firs
 
 Keep the SQLite files together. If `first-export.sqlite` is missing or the restore is uncertain, stop and find the original queue or a consistent backup. Lost results can look pending.
 
+**Using GitHub Copilot CLI?** [Check the saved request and compare your existing CSV](docs/copilot-csv.md) without adding either command or its output to chat.
+
 **Restored a backup?** [Check the saved row](docs/first-worker.md#save-a-csv-from-an-older-starter) before using the original worker. Skip the steps below.
 
 **Older starter?** Check `node worker.mjs --help` for `work-checked` and `node save-csv.mjs --help` for `--check`. If either file or option is missing, [check the saved row before pickup](docs/first-worker.md#save-a-csv-from-an-older-starter) and skip the commands below. Older workers can report `pending` after a partial restore.

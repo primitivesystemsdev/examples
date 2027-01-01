@@ -21,7 +21,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b";
+const workerSource = "a51d830349749c8b46c4c07e25278bae53f4e68c51efbd696fbe5214dd07e5c0";
 const django = "first-django-worker";
 const djangoSource = "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25";
 const approval = "approved-job-receipt";
@@ -3842,6 +3842,7 @@ const githubCopies = new Map([
 // The 1.61.0 snapshots cover Node from 1.52.0, PostgreSQL from 1.56.0 and TypeScript at 1.61.0.
 // FastAPI 1.60.0 through 1.62.0 share the same guide.
 const sharedFixtures = new Map([
+  ["82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b", "1.64.0"],
   ["5923b1bd143a2179b764e2ad92cb4a8d3104de654dc6bc65ea9831fbc378ea99", "1.62.0"],
   ["bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633975ab3", "1.61.0"],
   ["05043f9f21ea9fe4739a4f8ba0c35b9dfa30bcd317e48029d77d89f8bdcfca2e", "1.61.0"],

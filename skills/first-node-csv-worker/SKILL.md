@@ -448,37 +448,34 @@ Require `succeeded` and `{"count":3,"total":250}` or stop and check table. Never
 
 ## Create the worker only when requested
 
-With approval use an empty private folder outside workspaces. Keep partial files.
+Saved, restored or unsure? [Check first](#check-the-monthly-csv). Skip setup. Never resubmit.
+
+New? Ask to use an empty private folder outside workspaces.
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.51.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --init &&
 cd ./first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11
 ```
-Expect `pending`. Lost reply? Check below.
 
 ### Check the monthly CSV
 
-In the original folder run `node worker.mjs status november`. Match ID and month (`2026-11`) or stop. Check for partial restores.
+Stop app and workers. Keep files together. Use the original disk, `first-export/`, ID and month. Uncertain restore? Stop. Find a consistent backup. Lost results can look pending.
+
+Ask to download and check.
 ```sh
-node --input-type=module <<'JS'
-import { DatabaseSync } from "node:sqlite";
-const db = new DatabaseSync("first-export.sqlite", { readOnly: true });
-console.log(db.prepare(`SELECT count(rows)+count(bytes)+count(sha256)+count(csv) AS fields
-  FROM exports WHERE id=? GROUP BY id`).get("november"));
-JS
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-csv november 2026-11
 ```
-- `fields: 4` and `succeeded` → check CSV (demo: 100,000 rows, 2,377,880 bytes).
-- `fields: 0`, `pending` and idle → ask to run `node worker.mjs work november` and recheck.
-- Else stop. Keep files. Recheck both on the original or a consistent backup.
+Require exit 0 with `{"status":"pending"}` or `{"status":"succeeded"}`. Match status, ID and month in `node worker.mjs status november` or stop.
 
-Missing `save-csv.mjs` or `--check`? Skip setup and steps below. [Verify SHA-256 and use the helper](https://github.com/primitivesystemsdev/examples/blob/859ed10bb814b1071062d2d16b69900d30afd35f/docs/first-worker.md#save-a-csv-from-an-older-starter).
+No `work-checked` in `node worker.mjs --help`? Missing `save-csv.mjs` or its `--check`? [Use older steps instead](https://github.com/primitivesystemsdev/examples/blob/5ca2f28a0d7e288153de7266b41136d20d22560d/docs/first-worker.md#save-a-csv-from-an-older-starter).
 
-Save attempted? Require `verified` on the original file or stop.
+Pending and idle? Ask to run `node worker.mjs work-checked november 2026-11` once. Repeat both checks even after a lost reply.
+
+Succeeded? Expect 100,000 demo rows, 2,377,880 bytes. For a new file ask to run `node save-csv.mjs november 2026-11 november.csv`. After any attempt require `verified` on the original file or stop.
 ```sh
 node save-csv.mjs --check november 2026-11 november.csv
 ```
-New file? Ask to run `node save-csv.mjs november 2026-11 november.csv`, then check.
 
 Edit `buildExport` in `first-export/worker.mjs`. One line per row after header, conditional saves, fixed input per ID. Old IDs return saved files. Test pickup races, lost replies and conflicts. Web apps need durable dispatch and owner checks on submit, status and download. Separate side effects.
 

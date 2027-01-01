@@ -1,5 +1,6 @@
 """Run from python/ with unittest. Only in-process ASGI and a local worker."""
 
+import asyncio
 import json
 import subprocess
 import sys
@@ -7,9 +8,9 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
-from anyio import to_thread
+from anyio import sleep_forever, to_thread
 from fastapi import FastAPI, HTTPException
 from first_worker import local
 from forecast_events import events
@@ -38,7 +39,7 @@ class ForecastEvents(unittest.IsolatedAsyncioTestCase):
         self.job = local.LocalJob(self.path)
         self.pending = {"Last-Event-ID": self.revision + ".pending"}
 
-    def client(self):
+    def client(self, recheck=None):
         def reader():
             if self.owner is None:
                 raise HTTPException(401)
@@ -53,8 +54,14 @@ class ForecastEvents(unittest.IsolatedAsyncioTestCase):
         app.include_router(
             forecast_routes(self.path, self.job, reader=reader, approver=approver)
         )
-        app.include_router(events.forecast_events(self.path, reader=reader))
+        app.include_router(
+            events.forecast_events(self.path, reader=reader, recheck=recheck)
+        )
         return AsyncClient(transport=ASGITransport(app=app), base_url="http://shop")
+
+    def assert_denied(self, response):
+        self.assertEqual((response.status_code, response.content), (403, b""))
+        self.assertIn("no-store", response.headers["cache-control"])
 
     async def test_worker_finishes_while_disconnected(self):
         async with self.client() as client:
@@ -182,3 +189,104 @@ class ForecastEvents(unittest.IsolatedAsyncioTestCase):
             with patch.object(events, "sleep", fail):
                 final = await client.get(self.url, headers=self.pending)
             self.assertEqual(messages(final), [{"state": "failed", "stock": 300}])
+
+    async def test_revocation_while_open_withholds_the_finished_report(self):
+        sessions = {"buyer": 1}
+
+        async def recheck(request):
+            return sessions.get(request.cookies.get("session"))
+
+        async def finish_then_revoke(_):
+            await to_thread.run_sync(self.worker)
+            sessions.clear()
+
+        local.approve(self.path, self.revision)
+        async with self.client(recheck) as client:
+            client.headers["Cookie"] = "session=buyer"
+            with patch.object(events, "sleep", finish_then_revoke):
+                opened = await client.get(self.url)
+            self.assertEqual(opened.status_code, 200)
+            self.assertEqual(messages(opened), [{"state": "pending", "stock": 300}])
+
+            # These cursors would otherwise return 200, 204 and 409.
+            for cursor in ("", self.revision + ".succeeded", "other.pending"):
+                with self.subTest(cursor=cursor):
+                    self.assert_denied(
+                        await client.get(self.url, headers={"Last-Event-ID": cursor})
+                    )
+
+            # The report was saved all along.
+            sessions["buyer"] = 1
+            final = await client.get(self.url)
+            self.assertEqual([m["state"] for m in messages(final)], ["succeeded"])
+
+    async def test_recheck_fails_closed_before_open_and_before_an_event(self):
+        local.approve(self.path, self.revision)
+
+        async def read(answer, passed):
+            recheck = AsyncMock(side_effect=[1] * passed + [answer])
+            async with self.client(recheck) as client:
+                response = await client.get(self.url)
+            self.assertEqual(recheck.await_count, passed + 1)
+            return response
+
+        async def assert_withheld(answer):
+            with self.subTest(answer=answer):
+                self.assert_denied(await read(answer, passed=0))
+                opened = await read(answer, passed=1)
+                self.assertEqual(opened.status_code, 200)
+                self.assertEqual(messages(opened), [])
+
+        for answer in (None, 2, True, "1"):
+            await assert_withheld(answer)
+        with self.assertLogs(events.log, "WARNING") as logs:
+            await assert_withheld(RuntimeError("private detail"))
+        self.assertEqual(len(logs.output), 2)
+        self.assertNotIn("private detail", "".join(logs.output))
+
+    async def test_blocked_recheck_times_out(self):
+        calls = 0
+
+        async def recheck(_):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                return 1
+            await sleep_forever()
+
+        local.approve(self.path, self.revision)
+        async with self.client(recheck) as client:
+            with (
+                patch.object(events, "LOOKUP", 0.01),
+                self.assertLogs(events.log, "WARNING") as logs,
+            ):
+                # Call 1 blocks before open. Call 2 passes and call 3 blocks the event.
+                self.assert_denied(await asyncio.wait_for(client.get(self.url), 5))
+                opened = await asyncio.wait_for(client.get(self.url), 5)
+        self.assertEqual(opened.status_code, 200)
+        self.assertEqual(messages(opened), [])
+        self.assertEqual((calls, len(logs.output)), (3, 2))
+
+    async def test_recheck_does_not_swallow_cancellation(self):
+        entered = asyncio.Event()
+
+        async def recheck(_):
+            entered.set()
+            await sleep_forever()
+
+        local.approve(self.path, self.revision)
+        async with self.client(recheck) as client:
+            request = asyncio.create_task(client.get(self.url))
+            await asyncio.wait_for(entered.wait(), 5)
+            request.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await request
+
+    async def test_invalid_initial_owner_is_denied_before_the_recheck(self):
+        local.approve(self.path, self.revision)
+        recheck = AsyncMock(return_value=1)
+        async with self.client(recheck) as client:
+            for self.owner in (True, "1", 0, -1, 2**63):
+                with self.subTest(owner=self.owner):
+                    self.assert_denied(await client.get(self.url))
+        recheck.assert_not_awaited()

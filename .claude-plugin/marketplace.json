@@ -14,7 +14,7 @@
     {
       "name": "first-worker",
       "source": "./skills",
-      "description": "Try a TypeScript function, run Node.js CSV or PostgreSQL reports, queue FastAPI or Django work or resume an approved AI SDK or Pydantic AI call.",
+      "description": "Test a Python or TypeScript function, run CSV or PostgreSQL reports, queue FastAPI or Django work or resume an approved AI SDK or Pydantic AI call.",
       "skills": [
         "./first-node-csv-worker",
         "./first-fastapi-worker",
@@ -22,7 +22,8 @@
         "./approved-job-receipt",
         "./first-pydantic-ai-worker",
         "./first-postgres-worker",
-        "./first-typescript-worker"
+        "./first-typescript-worker",
+        "./first-python-worker"
       ],
       "license": "MIT"
     },

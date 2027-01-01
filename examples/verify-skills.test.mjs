@@ -1226,6 +1226,80 @@ test("check the indexed TypeScript guide at just the selected project paths", t 
   assert.match(raw("codex").stderr, /first-typescript-worker should contain one regular SKILL.md/);
 });
 
+test("the Python guide checks the original trial before running a separate example", () => {
+  const guide = readFileSync(new URL("../skills/first-python-worker/SKILL.md", import.meta.url), "utf8");
+  const calls = guide.replace(/\\\n +/g, "").split("\n").filter(line => line.startsWith("python3 "));
+  const helper = '"$src/own_calculation/trial.py"';
+  const example = '"$src/rank_report/score.py" "$src/own_calculation/ranks.json" rank-trial';
+  assert.deepEqual(calls, [
+    "python3 -ISB " + helper + ' check "$module" "$case" "$trial"',
+    "python3 -IB " + helper + " run " + example,
+    "python3 -ISB " + helper + " check " + example,
+  ]);
+});
+
+test("check the indexed Python guide at just the selected project paths", t => {
+  const { project, run } = check(t, "codex");
+  const name = "first-python-worker";
+  const file = join(project, ".claude", "skills", name, "SKILL.md");
+  const index = JSON.parse(readFileSync(new URL("../skills/index.json", import.meta.url), "utf8"));
+  const version = createHash("sha256").update(readFileSync(file)).digest("hex");
+  assert.deepEqual(index.skills.filter(item => item.name === name), [{ name, version, files: ["SKILL.md"] }]);
+
+  const raw = (...clients) => spawnSync(process.execPath,
+    [verify, "--offline", "--python-source", project, ...clients], { encoding: "utf8" });
+  editSameSize(join(project, ".agents", "skills", "first-fastapi-worker", "SKILL.md"));
+  const result = raw("codex", "claude-code");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split("\n"), [
+    "codex first-python-worker matches",
+    "claude-code first-python-worker matches",
+    name + " sha256:" + version + " local",
+  ]);
+  assert.notEqual(run(name).status, 0);
+  assert.notEqual(run(name + "@skills-v1.63.0").status, 0);
+
+  editSameSize(file);
+  assert.equal(raw("codex").status, 0);
+  assert.match(raw("claude-code").stderr, /claude-code first-python-worker differs/);
+  writeFileSync(join(project, ".agents", "skills", name, "extra.md"), "");
+  assert.match(raw("codex").stderr, /codex first-python-worker should contain one regular SKILL.md/);
+});
+
+test("OpenCode checks the Python guide path and its pinned source", t => {
+  const { project } = check(t, "opencode");
+  const name = "first-python-worker";
+  const file = join(project, ".agents", "skills", name, "SKILL.md");
+  // Keep the reviewed source separate from the project copy, even when both change.
+  const script = join(project, "examples", "verify-skills.mjs");
+  const reviewed = join(project, "skills", name, "SKILL.md");
+  cpSync(verify, script);
+  cpSync(file, reviewed);
+  const raw = (...clients) => spawnSync(process.execPath,
+    [script, "--offline", "--python-source", project, ...clients], { encoding: "utf8" });
+  const clean = raw("opencode");
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.match(clean.stdout, /opencode first-python-worker matches/);
+  assert.match(raw("opencode", "codex").stderr, /one client per directory/);
+
+  const native = join(project, ".opencode", "skills", name + ".md");
+  cpSync(file, native);
+  const conflict = raw("opencode");
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /OpenCode V2 may load another skill.*first-python-worker/);
+  assert.doesNotMatch(conflict.stdout, /matches/);
+  assert.equal(raw("codex").status, 0);
+  rmSync(native);
+
+  editSameSize(file);
+  assert.match(raw("opencode").stderr, /opencode first-python-worker differs/);
+  editSameSize(reviewed);
+  const changed = raw("opencode");
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /first-python-worker guide source changed/);
+  assert.doesNotMatch(changed.stdout, /matches/);
+});
+
 test("check only raw Pydantic AI guides at the selected project paths", t => {
   const { project, run } = check(t, "codex");
   const name = "first-pydantic-ai-worker";

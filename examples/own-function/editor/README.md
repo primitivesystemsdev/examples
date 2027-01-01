@@ -33,6 +33,26 @@ the CLI leaves old workers unchanged.
 Choose one setup. Use [GitHub CLI](#use-github-cli) for an invoice or a
 separate report, or [npm 11](#choose-a-function) for a new default worker.
 
+## Should the latency report use a worker?
+
+**If you may have saved a report, skip setup.** Reopen the original folder and [confirm the saved request](#add-a-report-alongside-an-invoice). A fresh folder can't recover it.
+
+For a new trial, use VS Code with Copilot and an existing Worker Planner connection that can call `choose_worker_placement` in the new folder. The planner needs no project key. Your editor can send the prompt and tool results to a model. Keep the example synthetic.
+
+Review the [project skill](plan-latency-report.md), [manual tasks](report-tasks.json) and [folder setup](report-workspace.mjs). From a trusted examples checkout, run this with a new path in a private directory outside your projects.
+
+```sh
+node examples/own-function/editor/report-workspace.mjs ../report-trial
+```
+
+This copies the report, input, tasks and [Copilot project skill](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) into a new folder. It refuses existing paths and leaves MCP settings alone. Open `report-trial` itself in VS Code. Check that Worker Planner is available and you can approve each tool call. If the connection is scoped to a different workspace, stop here.
+
+In a new Copilot session, ask this question.
+
+> Should I move the p95 latency report out of the request? Compare a queue that already meets the deadline with having no queue. Show the two planner results and the next manual task. Don't change files or run commands.
+
+Check for two `choose_worker_placement` calls with only `existingQueueMeetsDeadline` changed. If needed, select `/plan-latency-report` explicitly. Keep a working queue. With no queue and a shared private disk, try the local worker using [steps 3–5 below](#add-a-report-alongside-an-invoice) with the same GitHub CLI prerequisites. Compare the preview and saved result. Both should give `p95Ms` 260 and `overBudget` 2.
+
 ## Use GitHub CLI
 
 Check `gh extension list`. If the extension is missing, [review v1.16.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/5701a76f890b3eee8258caf7f1d187d234d20de0)

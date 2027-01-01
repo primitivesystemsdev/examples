@@ -63,6 +63,10 @@ and refuses to overwrite an existing file.
 python3 -ISB own_calculation/bundle.py python-calculation-trial.zip
 ```
 
+**Did the 3-carton trial match?** [Connect the calculation to a FastAPI test app](CARTONS.md).
+Give a new order its own approval, stop the app and check that the same
+owner can read the result after a restart.
+
 ## Run one local trial
 
 Start beside the [0.0.15 report_jobs folder](../first_worker/README.md#check-your-own-calculation-from-a-wheel)

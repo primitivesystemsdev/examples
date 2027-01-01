@@ -262,7 +262,8 @@ This checks one synthetic example. A receipt alone cannot identify an owner.
 
 #### Generate the router from a wheel
 
-With 0.0.9, a worker can finish one approved report while earlier requests wait.
+For your own function, [start a fresh 0.0.15 trial](#check-your-own-calculation-from-a-wheel).
+The 0.0.9 wheel below supports approved invoice reports but lacks `check_calculation`.
 For an existing request, keep the original worker and
 [check its receipt](app_jobs/README.md#check-a-saved-report-after-a-500).
 
@@ -327,10 +328,21 @@ The GitHub CLI example above and wheels through 0.0.7 lack `batch_model`.
 Keep those projects and queues intact. Try the new model in a separate
 folder with a fresh queue.
 
-If the name is free, copy `report_jobs/` with its license into your app's
-import root. For your own function, follow [Adapt the calculation](app_jobs/README.md#adapt-the-calculation)
-in `report_jobs/README.md`. The example passes a Pydantic model to
-`reports` with `batch_model=Sales` and wraps the function in `calculation.py`.
+For your own function, first [adapt and test the calculation](app_jobs/README.md#adapt-the-calculation)
+in the private trial folder. Check for name conflicts before copying anything.
+Keep existing code and queues intact.
+
+Copy the tested `report_jobs/` folder with its license into your app’s import
+root. Leave the trial receipt and any database behind.
+
+**Using the 0.0.15 sales example?** Copy `sales_request.py` beside
+`report_jobs/` too. The [sales route](app_jobs/README.md#mount-the-sales-route)
+imports `Sales` from that file. From the app’s import root, check both
+imports with the app’s Python before mounting the route. Expect no output.
+
+```sh
+python3 -EsB -c 'from report_jobs.routes import reports; from sales_request import Sales'
+```
 
 Already saved a synthetic result with that model? From the examples checkout,
 [check your TypeScript port against the Python totals](../../examples/fastapi-match/README.md#check-your-own-totals)

@@ -124,7 +124,106 @@ const guides158 = "d3375a5286f49f19b29100d28a09fa6e4e60cb09";
 const guides159 = "66c57734a4958932611ff93790f4c15fbd9ab8c7";
 const guides160 = "36e52e7ea4ad8879a5b1e62cfb9c34c33f01c2e2";
 const guides161 = "3e40e585a299be2a6765c1b163f53e5ea1a826da";
+const guides162 = "d9ded0a0ba77cc338b1241db6f305124e98f57e8";
 const githubCopies = new Map([
+  [implementation + "@" + guides162, {
+    ref: guides162,
+    source: "82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b",
+    installed: "4bdf2fb19da16b1333364dd187008036d968578641f1ae0d24308abfbc52e2d4",
+    size: 32720,
+    withRepoId: { installed: "4d1bf147a40a188833fe02490f4e3b1b12ac69b513115d61cba23b88553ca4c0", size: 32753 },
+  }],
+  [implementation + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b",
+    installed: "6f24c70a655371a787cd4fcb80e11c3a6a96c924a56b2767b654d0935747b731",
+    size: 32644,
+    withRepoId: { installed: "142685ed790dd910aa7e6a93328aca5eddc23112529231b4d90b976c51c5b453", size: 32677 },
+  }],
+  [forecast + "@" + guides162, {
+    ref: guides162,
+    source: "5923b1bd143a2179b764e2ad92cb4a8d3104de654dc6bc65ea9831fbc378ea99",
+    installed: "2bed16d34458df6e5e67bd320f81907cd2f79abe5778472c52fbef6ee9944836",
+    size: 32629,
+    withRepoId: { installed: "dc3d0ec55ee30c3b0fc2810a0e4c227db85fbdaf22ad26ee55fcb6f931300026", size: 32662 },
+  }],
+  [forecast + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "5923b1bd143a2179b764e2ad92cb4a8d3104de654dc6bc65ea9831fbc378ea99",
+    installed: "e3909aea104b5cb55270bc428c1ff90a59e57a1f80e39dd55a917dc8e95b7d12",
+    size: 32553,
+    withRepoId: { installed: "a39db7628378472557cd349a27e9b05b3eb1bc2b2a3fdff94da010929ebb3f4e", size: 32586 },
+  }],
+  [django + "@" + guides162, {
+    ref: guides162,
+    source: "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25",
+    installed: "cc63274f8defc3f993dd28aa3f672d505a4de0405affcb9eed630cedfe4d780a",
+    size: 8253,
+    withRepoId: { installed: "a5085359035c8128f2febf7d7771374e83ed202547997aef03597cb01b65fd6f", size: 8286 },
+  }],
+  [django + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "9cf8601a182e6c16fe536b5cd1a83742ff347f098d7111206e9d6342333dda25",
+    installed: "65908766f76ea4c0fe87759b3c882bf3f52fea7cc97c7cde4cef1ad8c61f56ba",
+    size: 8177,
+    withRepoId: { installed: "d92d881ebe46e9dc4cf1678deacdd9e09f627c5845c56efd029f16cf923f21af", size: 8210 },
+  }],
+  [approval + "@" + guides162, {
+    ref: guides162,
+    source: "2caa7fa8af24af4a03db013e4a8810ce8eca7aa525b747cbbb38ae866eaf95b4",
+    installed: "bbfeb324dcc1a90657d8c235ee3e452b1fd2c48cb75c35a08e8033f45507d3a9",
+    size: 10114,
+    withRepoId: { installed: "899b35cf0cc28d6fed77beeb79d3bd394ad04098a87a205f5142ba9700fceaa0", size: 10147 },
+  }],
+  [approval + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "2caa7fa8af24af4a03db013e4a8810ce8eca7aa525b747cbbb38ae866eaf95b4",
+    installed: "2e663001792daba35b00036888ae2b51be960c435ddc0975042510a6d0f22fa5",
+    size: 10038,
+    withRepoId: { installed: "80f1972a0c97eb6b865c040b4236c5b44070ba2e6b10aa90dff2a7c0745c2f81", size: 10071 },
+  }],
+  [pydantic + "@" + guides162, {
+    ref: guides162,
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "9d1040a01bb3faf337ab1d59a2eb385288256a7cf40de83e6f7d3d5c7ff34135",
+    size: 4752,
+    withRepoId: { installed: "1b530927379a583bb37cceabe55fe06f16136040dbb45d8a9aa09f5b1c5e90cc", size: 4785 },
+  }],
+  [pydantic + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "0ff01eb931d90b6e3f4539b44c92c7bbe5a83f83eb96f8c890b3434141c647c2",
+    size: 4676,
+    withRepoId: { installed: "89924cf777bcfa1cd2f799590f978e5aeef797f417f091c87419117155f9b3a9", size: 4709 },
+  }],
+  [postgres + "@" + guides162, {
+    ref: guides162,
+    source: "84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890",
+    installed: "f86e2aec775a1b8e015095a9cbbc7408864f37a9e7d7b52aa888053040692a83",
+    size: 32710,
+    withRepoId: { installed: "cae1b4bc62fa30a3e910f8c8c915f589e34633e88de306a98fd0b2bbb92b1cc5", size: 32743 },
+  }],
+  [postgres + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890",
+    installed: "b2bd4f82cfe037d4c7bae716ff3f3cf501c5048aa6fccb487058bd770d3a97b8",
+    size: 32634,
+    withRepoId: { installed: "f52b00b5be92af745a497cb68f6176c44c2abfd3a4373e63f8e27d7f299cc1d0", size: 32667 },
+  }],
+  [typescript + "@" + guides162, {
+    ref: guides162,
+    source: "0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f",
+    installed: "ff38bc44799ff643781313611133e4f6f6a5cb6b34c48b5c4d8dbd1e6c4ec739",
+    size: 5617,
+    withRepoId: { installed: "b1b671b9ab075e42ffbc49259567c6ac80e8af13aea152086ad1d3313f9f8906", size: 5650 },
+  }],
+  [typescript + "@skills-v1.62.0", {
+    ref: "refs/tags/skills-v1.62.0",
+    source: "0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f",
+    installed: "d882f2d6000271bef4687f7a655d401c54425dec4596f631c7a92f239bdcbe01",
+    size: 5541,
+    withRepoId: { installed: "de6366717abf536e56b5b6fd2fe7b72ca6b4147b4052dce62d695ab38d32b8f4", size: 5574 },
+  }],
   [implementation + "@" + guides161, {
     ref: guides161,
     source: "bb425031f3a0a44ef5b32bbfd8cfbfe1e5fb793b77f2b01583268a7633975ab3",
@@ -3597,8 +3696,8 @@ if (github) {
 if (openclaw) {
   // Keep the original ZIP check pinned even if a different guide wins discovery.
   const ref = args[1] ?? guides148;
-  assert(offline && args.length <= 2 && [guides148, guides161, "source"].includes(ref),
-    "From the local agent workspace, use --offline --openclaw-worker with source or a reviewed 1.48.0 or 1.61.0 commit");
+  assert(offline && args.length <= 2 && [guides148, guides161, guides162, "source"].includes(ref),
+    "From the local agent workspace, use --offline --openclaw-worker with source or a reviewed 1.48.0, 1.61.0 or 1.62.0 commit");
   const pin = ref === "source" ? { source: workerSource, size: 32768 } : githubCopies.get(implementation + "@" + ref);
   await checkOpenClawWorker(pin);
 } else if (synced || copilot) {
@@ -3606,7 +3705,7 @@ if (openclaw) {
   const ref = args[1] ?? workerRef;
   const selector = implementation + "@" + ref;
   const pin = githubCopies.get(selector);
-  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128, guides129, guides130, guides131, guides132, guides133, guides134, guides135, guides136, guides137, guides138, guides139, guides140, guides141, guides142, guides143, guides144, guides145, guides146, guides147, guides148, guides149, guides150, guides151, guides152, guides153, guides154, guides155, guides156, guides157, guides158, guides159, guides160, guides161].includes(ref);
+  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128, guides129, guides130, guides131, guides132, guides133, guides134, guides135, guides136, guides137, guides138, guides139, guides140, guides141, guides142, guides143, guides144, guides145, guides146, guides147, guides148, guides149, guides150, guides151, guides152, guides153, guides154, guides155, guides156, guides157, guides158, guides159, guides160, guides161, guides162].includes(ref);
   const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
   assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");

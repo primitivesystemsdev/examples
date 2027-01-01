@@ -5,8 +5,8 @@
       "name": "first-node-csv-worker",
       "description": "Add a Node.js background worker for a slow report. Build a CSV export worker or recover a CSV after a lost reply. Includes TypeScript imports, HTTP 202 and VS Code.",
       "type": "archive",
-      "url": "./first-node-csv-worker-60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1.zip",
-      "digest": "sha256:60961dbd3d0ebae8b361f3c4b355dabf5eb2c6b86b80c283f0eb5797569095a1"
+      "url": "./first-node-csv-worker-a550119d27147f6f2038d03d24ea73840c6595ffadf91b4f362c347a6bb126af.zip",
+      "digest": "sha256:a550119d27147f6f2038d03d24ea73840c6595ffadf91b4f362c347a6bb126af"
     },
     {
       "name": "first-fastapi-worker",
@@ -40,15 +40,15 @@
       "name": "first-postgres-worker",
       "description": "Add a first PostgreSQL worker to Next.js, TanStack Start or Node.js. Run a TypeScript query, recover a lost reply, commit approval with a job in Drizzle, Prisma 8 or pg, or report on a closed month.",
       "type": "archive",
-      "url": "./first-postgres-worker-6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764.zip",
-      "digest": "sha256:6e966b8924f7476bf6c17eaa11a54545ea88f0ca122b5972263c35c60615f764"
+      "url": "./first-postgres-worker-c608a952182898e51d7747ce9999feb8dcb78fccc3f376f98ac119570cc6c838.zip",
+      "digest": "sha256:c608a952182898e51d7747ce9999feb8dcb78fccc3f376f98ac119570cc6c838"
     },
     {
       "name": "first-typescript-worker",
       "description": "Decide whether a slow pure TypeScript function in an app with no queue needs a background worker. Time it on synthetic input, save one local job and recover the same ID after a lost reply.",
       "type": "archive",
-      "url": "./first-typescript-worker-4d8df93bc1e6a38d34d5c6ea7aae1321c52416ac52e2db59726ebd22b99a1892.zip",
-      "digest": "sha256:4d8df93bc1e6a38d34d5c6ea7aae1321c52416ac52e2db59726ebd22b99a1892"
+      "url": "./first-typescript-worker-7d0640cc677820145014fcd3adab57aa94fae957d7e049d6bfb3ebead0c13332.zip",
+      "digest": "sha256:7d0640cc677820145014fcd3adab57aa94fae957d7e049d6bfb3ebead0c13332"
     }
   ]
 }

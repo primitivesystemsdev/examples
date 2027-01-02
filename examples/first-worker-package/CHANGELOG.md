@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.96.0]
+
+- Check a trusted function against a known answer with `--expect-file expected.json`. The trial reports a match and result size without printing the answer. A mismatch exits 1 with no stdout.
+- Use `--timing` to pass successful comparisons directly to `--size --trial-arrivals`. Existing timing records still work.
+
 ## [0.95.0]
 
 - In new function workers, `readJobChecked(id, bytes)` checks the original request and reads a completed result in one process. Pending replies have no `value`. A completed result can be `null`.

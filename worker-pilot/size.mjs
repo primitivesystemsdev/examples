@@ -96,15 +96,24 @@ function trialRunMs(bytes) {
   try {
     // ignoreBOM keeps a BOM in the text, so JSON.parse rejects it.
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    const { result, calculationMs } = JSON.parse(text);
-    if (result === undefined || !Number.isFinite(calculationMs)) return null;
-    if (calculationMs < 0 || calculationMs > MAX_DEADLINE_MS) return null;
-    if (Buffer.byteLength(JSON.stringify(result)) > MAX_BYTES) return null;
+    const { result, resultMatches, resultBytes, calculationMs } = JSON.parse(text);
+    if (!Number.isFinite(calculationMs) || calculationMs < 0 || calculationMs > MAX_DEADLINE_MS) return null;
+
+    let outcome;
+    if (result === undefined) {
+      // --expect-file omits the result after a successful comparison.
+      if (resultMatches !== true) return null;
+      if (!Number.isInteger(resultBytes) || resultBytes < 1 || resultBytes > MAX_BYTES) return null;
+      outcome = { resultMatches, resultBytes };
+    } else {
+      if (Buffer.byteLength(JSON.stringify(result)) > MAX_BYTES) return null;
+      outcome = { result };
+    }
     // Rebuild what --try-function prints. Any extra, missing or duplicate key
     // at any depth makes the text differ.
     const expected = JSON.stringify({
       mode: "temporary", id: "try-1", before: "pending", after: "succeeded",
-      result, queue: { pending: 0, completed: 1 }, calculationMs,
+      ...outcome, queue: { pending: 0, completed: 1 }, calculationMs,
     });
     return text === expected ? Math.max(1, Math.ceil(calculationMs)) : null;
   } catch {

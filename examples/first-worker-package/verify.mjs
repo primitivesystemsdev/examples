@@ -949,6 +949,16 @@ try {
   const { calculationMs, ...observed } = JSON.parse(timedTrialOutput);
   assert(Number.isFinite(calculationMs) && calculationMs >= 0);
   assert.deepEqual(observed, expectedTrial);
+  const expectedTrialFile = join(staging, "answer.json");
+  writeFileSync(expectedTrialFile, "5", { flag: "wx" });
+  const matchedTiming = local(bin, [...timedTrialArgs, "--expect-file", "answer.json"], original);
+  rmSync(expectedTrialFile);
+  const matchProof = JSON.parse(matchedTiming);
+  assert.equal(matchProof.resultMatches, true);
+  assert.equal(matchProof.resultBytes, 1);
+  assert(!Object.hasOwn(matchProof, "result"));
+  assert.equal(JSON.parse(local(bin, ["--size", "5000", "2", "--trial-arrivals", "0,0"],
+    Buffer.concat([timedTrialOutput, matchedTiming]))).count, 2);
   const replay = JSON.parse(local(bin, [
     "--size", String(Math.max(1, Math.ceil(calculationMs))), "2", "--trial-arrivals", "0,0",
   ], Buffer.concat([timedTrialOutput, timedTrialOutput])));

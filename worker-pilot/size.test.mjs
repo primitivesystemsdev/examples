@@ -133,6 +133,10 @@ const trial = (calculationMs, result = { ok: true }) => JSON.stringify({
   mode: "temporary", id: "try-1", before: "pending", after: "succeeded",
   result, queue: { pending: 0, completed: 1 }, calculationMs,
 }) + "\n";
+const matchedTrial = (calculationMs, resultBytes) => JSON.stringify({
+  mode: "temporary", id: "try-1", before: "pending", after: "succeeded",
+  resultMatches: true, resultBytes, queue: { pending: 0, completed: 1 }, calculationMs,
+}) + "\n";
 const sizeTrials = (deadline, arrivals, input) =>
   runSizing([deadline, "2", "--trial-arrivals", arrivals], input);
 
@@ -151,6 +155,37 @@ test("trials round up and return only the CSV aggregates and a marker", async ()
   const { basis, ...summary } = await sizeTrials("5000", "0,0,10000", input);
   assert.equal(basis, "modeled arrivals, calculation time only");
   assert.deepEqual(summary, await runSizing(["5000", "2"], pipe("0,1\n0,1\n10000,4001\n")));
+});
+
+test("matched trials replay like full results, including in the same stream", async () => {
+  const full = await sizeTrials("4001", "0,0", pipe(trial(0, 0), trial(4000.1)));
+  const matches = pipe(matchedTrial(0, 1), matchedTrial(4000.1, MAX_BYTES));
+  assert.deepEqual(await sizeTrials("4001", "0,0", matches), full);
+  const mixed = pipe(trial(0, null) + matchedTrial(4000.1, 11));
+  assert.deepEqual(await sizeTrials("4001", "0,0", mixed), full);
+});
+
+test("matched trials require the exact successful timing record", async () => {
+  const valid = matchedTrial(1, 11);
+  const cases = {
+    "missing match": valid.replace('"resultMatches":true,', ""),
+    mismatch: valid.replace("true", "false"),
+    "string match": valid.replace("true", '"true"'),
+    "missing bytes": matchedTrial(1, undefined),
+    "string bytes": matchedTrial(1, "11"),
+    "fractional bytes": matchedTrial(1, 1.5),
+    "zero bytes": matchedTrial(1, 0),
+    "too many bytes": matchedTrial(1, MAX_BYTES + 1),
+    "mixed fields": valid.replace('"resultMatches"', '"result":null,"resultMatches"'),
+    "extra field": valid.replace('"queue"', '"note":"private-value","queue"'),
+    "duplicate match": valid.replace("true", 'false,"resultMatches":true'),
+    "wrong order": valid.replace('"resultMatches":true,"resultBytes":11', '"resultBytes":11,"resultMatches":true'),
+    "missing timing": matchedTrial(undefined, 11),
+    "wrong queue": valid.replace('"completed":1', '"completed":0'),
+  };
+  for (const [name, input] of Object.entries(cases)) {
+    await assert.rejects(sizeTrials("1000", "0", pipe(input)), { message: BAD_RECORD }, name);
+  }
 });
 
 test("trials accept Unicode split at every byte", async () => {

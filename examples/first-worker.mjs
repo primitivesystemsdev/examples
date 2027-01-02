@@ -33,6 +33,7 @@ Keep your current queue if it meets the deadline.
   Have a TypeScript function? Use your file and export with synthetic JSON.
   primitive-first-worker --try-function './report.mts#build' < sample.json
   Expect "mode":"review". Read the code and imports before running anything.
+  Know the answer? See --expect-file in the full help to omit result values.
 
   Using Next.js 16 and PostgreSQL? From the app package root, run
   primitive-first-worker --plan-next-report --json
@@ -111,16 +112,22 @@ A serverless app's disk is disposable and can lose the queue.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
-  --try-function './src/report.ts#buildReport' [--run-trusted [--timing] [--timeout-ms N]]
+  --try-function './src/report.ts#buildReport' [--run-trusted [--timing] [--timeout-ms N] [--expect-file expected.json]]
           Pipe synthetic JSON from sample.json. Review the entry digest and
           input size without loading the app or creating a queue. This checks
           neither the export nor its imports. Read the source and imports first.
           Only --run-trusted executes the calculation with your permissions.
           Use a pure function. Entry, input and JSON output up to 256 KiB each.
-          The trial prints the result and removes its temporary queue.
+          The trial removes its temporary queue. By default it prints the result.
           --timing adds calculationMs for one call including awaited work.
           It excludes module loading, JSON parsing and saving the result.
           Allow 120000 ms for a 90-second job. Default 30000, range 1-3600000.
+          Put --expect-file last to compare the result with a trusted synthetic
+          JSON file (256 KiB max), checked before your code runs. Use a bare .json
+          name in this directory. Start with a letter or digit. Use only
+          ASCII letters, digits, dots, underscores and hyphens, up to 124 characters.
+          A match prints resultMatches:true and resultBytes. It omits the result.
+          A mismatch exits 1 without printing values or paths.
           In a Next.js app, quote (name) and [name] folders. This review runs no app code.
           primitive-first-worker --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
           [id] is a literal folder name and is never expanded. Put a synthetic id in
@@ -1298,6 +1305,10 @@ const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
+// Remove one valid final pair. A misplaced, repeated or invalid one fails the checks below.
+const expecting = args[0] === "--try-function" && args[2] === "--run-trusted" && args.at(-2) === "--expect-file" &&
+  /^[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.json$/.test(args.at(-1));
+const expectFile = expecting ? args.splice(-2)[1] : undefined;
 const timing = args[0] === "--try-function" && args[2] === "--run-trusted" && args[3] === "--timing";
 if (timing) args.splice(3, 1);
 const trying = args[0] === "--try-function" && args[1] && !args[1].startsWith("-") &&
@@ -1410,7 +1421,7 @@ If you installed the npm package, reinstall it.`);
   }
 } else if (trying) {
   const { tryFunction } = await import("./try-function.mjs");
-  await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000), timing);
+  await tryFunction(args[1], args[2] === "--run-trusted", Number(args[4] ?? 30_000), timing, expectFile);
 } else if (inspect) {
   try {
     inspectTrial(args[1], args[3]);

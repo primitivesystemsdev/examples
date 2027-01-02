@@ -294,6 +294,46 @@ test("--try-function diagnoses private input before review or execution", (t) =>
   }
 });
 
+test("--expect-file checks a local answer before sharing timings", (t) => {
+  const cwd = tempDir(t);
+  const spec = ["--try-function", "./report.mts#build"];
+  const expected = join(cwd, "answer.json");
+  const check = ["--expect-file", "answer.json"];
+  function attempt(extra, status) {
+    const run = spawnSync(process.execPath, [command, ...spec, ...extra], {
+      cwd, env: {}, input: JSON.stringify({ note: canary }), encoding: "utf8", timeout: 15_000,
+    });
+    assert.ifError(run.error);
+    assert.equal(run.status, status);
+    assert(!(run.stderr + run.stdout).includes(canary));
+    if (status) assert.equal(run.stdout, "");
+    assert(!readdirSync(cwd).some((name) => name.startsWith(".first-worker-try-")));
+    return run;
+  }
+  const marker = join(cwd, "loaded");
+  writeFileSync(join(cwd, "report.mts"),
+    'import { writeFileSync } from "node:fs"; writeFileSync(new URL("./loaded", import.meta.url), "");' +
+    'export function build(input) { return { note: input.note, tiers: [false, null] }; }');
+  writeFileSync(expected, '{"x":1,"x":2}');
+  attempt(check, 2);
+  attempt(["--run-trusted", ...check, ...check], 2);
+  attempt(["--run-trusted", ...check], 1);
+  assert(!existsSync(marker));
+
+  writeFileSync(expected, JSON.stringify({ tiers: [false, null], note: canary }, null, 2));
+  const match = attempt(["--run-trusted", "--timing", "--timeout-ms", "120000", ...check], 0);
+  const { calculationMs, ...record } = JSON.parse(match.stdout);
+  assert(Number.isFinite(calculationMs) && calculationMs >= 0);
+  assert.deepEqual(record, {
+    mode: "temporary", id: "try-1", before: "pending", after: "succeeded",
+    resultMatches: true, resultBytes: Buffer.byteLength(JSON.stringify({ note: canary, tiers: [false, null] })),
+    queue: { pending: 0, completed: 1 },
+  });
+  assert(existsSync(marker));
+  writeFileSync(expected, JSON.stringify({ note: canary, tiers: [null, false] }));
+  assert.match(attempt(["--run-trusted", ...check], 1).stderr, /does not match the expected JSON/);
+});
+
 test("--try-function waits for approval and leaves an existing worker alone", (t) => {
   const cwd = tempDir(t);
   const entry = join(cwd, "report.ts");
@@ -554,7 +594,7 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--check-entry \['\.\/path\/to\/file\.mts#exportName' \| --name LABEL\]\n +Optional/);
   assert.ok(help.includes("--init --from './src/report.ts#buildReport'"));
   assert.ok(help.includes("--init --postgres --report './bills.mts#buildReport'"));
-  assert.match(help, /--try-function '\.\/src\/report\.ts#buildReport' \[--run-trusted \[--timing\] \[--timeout-ms N\]\]/);
+  assert.match(help, /--try-function '\.\/src\/report\.ts#buildReport' \[--run-trusted \[--timing\] \[--timeout-ms N\] \[--expect-file expected\.json\]\]/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],

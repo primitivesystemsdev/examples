@@ -2,6 +2,8 @@
 
 **Already sent a request?** [Check the original job](#already-sent-a-request) in the same account or local folder. Keep the ID and exact input. Don’t submit again.
 
+[Choose a short Markdown guide](llms.txt) for Node.js, FastAPI, Next.js or a hosted TypeScript report.
+
 When a report outlasts a web request, save the job and its owner. Return `202` with a status URL and check access on every read.
 
 - **TypeScript** · [Create a worker for your report function](examples/first-worker-package/README.md#create-the-worker) or [try an invoice](#run-your-first-background-job).

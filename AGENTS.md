@@ -6,6 +6,8 @@
 
 Follow the project's permissions for downloads, installs, builds, edits and commands. Ask before any action outside the user's approval. Review imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. Use synthetic data in private folders. Keep secrets and private inputs out of chat. Stop on errors or uncertain ownership. [Check payment rules](#public-tools-and-payment) before connecting public tools or discussing funding.
 
+For one short example, [pick a task in the Markdown index](llms.txt). Start with recovery if a request may already exist.
+
 **[Node and npm](#start-locally-with-nodejs) without a checkout?** Pick one topic for local instructions. Neither command checks a receipt or creates a worker.
 
 Lost a reply or unsure? Skip setup and downloads. Use 0.94.0 only if cached. For an older worker or a cache miss, [check the original request](#recover-a-request).

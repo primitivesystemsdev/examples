@@ -4,6 +4,9 @@ Will 350 units cover at least 95% of months? Ask once, close the app, run
 the simulation in a separate process, then check the answer from a fresh
 session. No chat history, cloud account or model key is needed.
 
+**Already asked or lost a reply?** [Check the original plan](#check-the-original-plan)
+in the same demo directory before doing anything else.
+
 Using the TypeScript SDK for Strands? [Save and reopen a latency report](../own-function/strands/README.md).
 
 ## Overview
@@ -25,22 +28,68 @@ from 0 to 20 units for each day in a 30-day month.
 
 ## Setup
 
-Use Python 3.11+, npm and Node 24.24+ on 24.x or 26.15.1+ on 26.x on
+Use Python 3.11+, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x on
 macOS or Linux. Start in the directory containing this README. Make a
-private copy on a local disk that persists between sessions. Installation
-downloads the SDK and worker generator.
+private copy on a local disk that persists between sessions. Review the
+files before downloading the Python dependencies.
 
 ```sh
 demo=$(mktemp -d "$HOME/strands-forecast.XXXXXXXX") &&
-  cp main.py test_main.py exercise.py requirements.txt "$demo/" &&
+  cp main.py test_main.py exercise.py deadlines.py requirements.txt "$demo/" &&
   cd "$demo" &&
   pwd &&
   python3 -m venv .venv &&
-  .venv/bin/python -m pip install -r requirements.txt &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --forecast
+  .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Keep the printed directory path. Review `main.py`, `forecast-worker/forecast.ts`,
+Keep the printed path and stay in the demo directory.
+
+## Would a second worker help?
+
+Keep a cancellable forecast inline if it fits the request. Reuse a queue
+that meets the deadline. If a forecast must survive closing the app,
+[try saving one](#create-the-example-worker).
+
+For an optional capacity check, suppose two stores ask at once and each
+forecast takes four seconds. These times are synthetic.
+
+Review [deadlines.py](deadlines.py) and the pinned package. With permission
+to download it, prepare an empty private npm cache and run its help command.
+
+```sh
+cache=$(mktemp -d "$PWD/planner.XXXXXXXX") &&
+  npx --cache="$cache" --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --help
+```
+
+After that succeeds, stay in this shell. Strands calls the local MCP tool
+`compare_worker_counts` offline. It starts no forecasts and creates no queue.
+
+```sh
+.venv/bin/python -IB deadlines.py --cache "$cache"
+```
+
+| Output | What to try |
+| --- | --- |
+| `8000 ms -> 1` | One worker can finish both forecasts in sequence. |
+| `4000 ms -> 2` | Try two workers in parallel. |
+| `3999 ms -> None` | Shorten the calculation or relax the deadline. Even one forecast takes too long. |
+
+`None` means the tool returned a valid `null` in `firstOnTimeSlots`.
+A failed call or missing field stops the check. On a cache miss, check the
+path and keep offline mode on.
+[Compare other timings](../worker-planner/README.md#use-your-own-timings)
+and allow for startup, contention and retries.
+
+## Create the example worker
+
+For a new demo, download the generator version that [exercise.py](exercise.py)
+checks. This demo saves one plan and runs one worker.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.28.0 --init --forecast
+```
+
+Review `main.py`, `forecast-worker/forecast.ts`,
 `forecast-worker/sample.json` and `forecast-worker/first-job/job.json`.
 Skip the generator's separate exercise. Leave the files unchanged.
 

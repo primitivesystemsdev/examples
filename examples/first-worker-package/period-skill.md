@@ -15,7 +15,7 @@ on the same machine and disk, even if you closed the terminal.
 
 ## Save once
 
-Start in the trusted app directory with First Worker 0.101.0 installed,
+Start in the trusted app directory with First Worker 0.101.1 installed,
 even if npm hoisted it or pnpm linked it. Use Bash or Zsh
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review `orders.mts` and
 `november.json` beside this installed guide. The sample counts approved orders
@@ -25,18 +25,29 @@ the start of the next month.
 Get permission to create a new private folder on that disk. Stop on any error.
 Never replace an existing folder or install a missing tool to recover a request.
 
+Keep `worker_install=app` for an app dependency. Change it to
+`worker_install=pi` only for an explicitly reviewed `pi install --local` in
+this trusted project. In `pi` mode, run from the folder containing `.pi/`.
+
 ```sh
+worker_install=app &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
   const expected = process.argv[1]
   if (name !== pkg || version !== expected) {
     console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
-    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.0)" &&
+' 0.101.1 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 skill="${manifest%/*}/skills/primitive-period-report" &&

@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.101.0'
+  library_version: '0.101.1'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -37,21 +37,30 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.101.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.101.1 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+
+Keep `worker_install=app` for an app dependency. Change it to `worker_install=pi` only for an explicitly reviewed `pi install --local` in this trusted project. In `pi` mode, run from the folder containing `.pi/`. Use that same choice for the route check and setup. Stop if you’re unsure which copy you reviewed.
 
 ```sh
+worker_install=app &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
   const expected = process.argv[1]
   if (name !== pkg || version !== expected) {
     console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
-    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.0)" &&
+' 0.101.1 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -71,10 +80,30 @@ These check authorization, routing and input handling without a database or netw
 
 Use Next.js 16 with TypeScript and a Node.js server. Work in the package serving the signed-in page with the report button. A separate API package can pass the same route check. It must have either `app/` or `src/app/`. Stop if both exist, or for static exports, a base path or trailing slashes.
 
-Ask before running this names-only check in the app package. npm may download the tool. Capture stdout and the exit code separately.
+Ask before running this names-only check in the app package. Use the same reviewed installation. Capture stdout and the exit code separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.101.0 --plan-next-report --json
+worker_install=app &&
+manifest="$(node --no-global-search-paths -e '
+  const pkg = "@primitivesystemsdev/first-worker"
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
+  const { name, version } = require(file)
+  const expected = process.argv[1]
+  if (name !== pkg || version !== expected) {
+    console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    process.exitCode = 1
+  } else console.log(file)
+' 0.101.1 "$worker_install")" &&
+cli="${manifest%/*}/examples/first-worker.mjs" &&
+test -x "$cli" &&
+"$cli" --plan-next-report --json
 ```
 
 Read one JSON object from stdout. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. The plan never authorizes writes. Stop on missing, unfamiliar or inconsistent output or any unexpected exit code. Treat paths as data, never shell commands.
@@ -88,19 +117,26 @@ Keep a single page like `app/(team)/reports/page.tsx` in place. For a new worker
 Check pages, routes, route groups, rewrites and proxies. Reserve the suggested path and its children. Stop on any collision, including existing destination files or symlinks. Wait for separate approval before running this at the app root.
 
 ```sh
+worker_install=app &&
 test -f package.json && test ! -e postgres-worker && test ! -L postgres-worker &&
 { { test -d app && test ! -d src/app; } || { test -d src/app && test ! -d app; }; } &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
   const expected = process.argv[1]
   if (name !== pkg || version !== expected) {
     console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
-    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.0)" &&
+' 0.101.1 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs --fit-app

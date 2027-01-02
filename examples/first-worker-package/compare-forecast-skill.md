@@ -49,21 +49,32 @@ outcome. Keep the files, including any SQLite sidecars. Whitespace counts.
 
 Run this block from the same app before setup or staging and in each
 new shell that needs `cli`. Check the printed directory against the one
-you kept. Use the reviewed First Worker 0.101.0. Do not install missing tools.
+you kept. Use the reviewed First Worker 0.101.1. Do not install missing tools.
+Keep `worker_install=app` for an app dependency. Change it to
+`worker_install=pi` only for an explicitly reviewed `pi install --local` in
+this trusted project. In `pi` mode, run from the folder containing `.pi/`.
+Keep the same choice in each new shell.
 
 ```sh
+worker_install=app &&
 unset cli && pwd -P &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
   const expected = process.argv[1]
   if (name !== pkg || version !== expected) {
     console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
-    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.0)" &&
+' 0.101.1 "$worker_install")" &&
 test -x "${manifest%/*}/examples/first-worker.mjs" &&
 cli="${manifest%/*}/examples/first-worker.mjs"
 ```

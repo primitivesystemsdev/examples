@@ -11,7 +11,7 @@ import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
 import worker from "../../examples/first-worker-package/manifest.json" with { type: "json" };
 import { choose } from "../../examples/worker-planner/placement.mjs";
-import { fastapiCsv, lambdaForecast, localTypescriptFunction, niceguiInvoice, pythonFunction, typescriptFunction } from "../../examples/worker-planner/placement-example.mjs";
+import { fastapiCsv, lambdaForecast, localTypescriptFunction, niceguiInvoice, pythonFunction, typescriptFunction, typescriptSetup } from "../../examples/worker-planner/placement-example.mjs";
 
 test("the Git package exposes the same tool and includes its shared checker", () => {
   assert.equal(packaged, plugin);
@@ -280,7 +280,7 @@ test("the worker chooser requires seven facts and offers two mutually exclusive 
     jobSize: { type: "string", enum: ["small", "large", "unknown"] },
     data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
     includeExample: { type: "boolean" },
-    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function", "python_function"] },
+    exampleFor: { type: "string", enum: ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function", "python_function", "typescript_setup"] },
   });
 });
 
@@ -577,6 +577,122 @@ test("the TypeScript function check is opt-in for a matching local or hosted wor
     assert.equal(await select(input), JSON.stringify(choose(input)));
   }
   assert.deepEqual(typescriptFunction, original);
+});
+
+test("TypeScript setup has the exact contract and pinned commands", () => {
+  assert.deepEqual(Object.keys(typescriptSetup), [
+    "existingJob", "before", "beforePlan", "plan", "review", "beforeSetup",
+    "setup", "beforeCheck", "check", "expected", "guide",
+  ]);
+  for (const [key, value] of Object.entries(typescriptSetup)) {
+    assert.equal(typeof value, "string", key);
+    assert.ok(value.trim(), key);
+  }
+  // Inspect the commands as text. Never run them.
+  for (const [key, flag] of [
+    ["plan", "--plan-function"], ["setup", "--init --from"], ["check", "--check-function-setup"],
+  ]) {
+    const command = typescriptSetup[key];
+    const prefix = key === "plan" ? "(umask 077 && set -C && npx --yes " : "npx ";
+    assert.ok(command.startsWith(prefix), key);
+    if (key === "plan") assert.ok(command.endsWith(" > worker-plan.json) && cat worker-plan.json"));
+    if (key === "check") assert.ok(command.endsWith(" < worker-plan.json"));
+    assert.deepEqual(command.match(/@primitivesystemsdev\/first-worker@\S+/g),
+      ["@primitivesystemsdev/first-worker@0.100.0"], key);
+    assert.ok(command.includes(` ${flag} `), key);
+    assert.ok(command.includes("./src/report.mts#buildReport"), key);
+    assert.equal(command.includes("--init"), key === "setup", key);
+  }
+});
+
+test("TypeScript setup is added only for an explicit request and one exact set of facts", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  const { exampleFor } = chooser.input.properties;
+  assert.equal(exampleFor.enum.at(-1), "typescript_setup");
+  assert.ok(exampleFor.description.includes("typescript_setup"));
+  assert.ok(chooser.description.includes("typescript_setup"));
+
+  const reply = async input => (await chooser.execute(input, call)).content;
+  const select = input => reply(Object.freeze({ ...input, exampleFor: "typescript_setup" }));
+  const local = { ...facts, sharedPrivateDisk: true };
+  const original = structuredClone(typescriptSetup);
+  // Comparing strings also checks key order and rules out extra keys.
+  const expected = JSON.stringify({
+    ...choose(local),
+    nextCheck: "If a save is uncertain, check the original request and stop. For a first worker, review the file plan before approving setup. " +
+      "Verify the new files before any edits or execution.",
+    typescriptSetup: original,
+  });
+
+  const content = await select(local);
+  assert.equal(content, expected);
+  const changed = JSON.parse(content);
+  assert.deepEqual(Object.keys(changed), ["path", "reason", "nextCheck", "guide", "typescriptSetup"]);
+  changed.typescriptSetup.existingJob = "changed";
+  assert.equal(await select(local), expected);
+  assert.deepEqual(typescriptSetup, original);
+
+  // Cover every valid combination of facts, not only one change at a time.
+  let inputs = [{}];
+  for (const key of Object.keys(facts)) {
+    const { type, enum: values } = chooser.input.properties[key];
+    inputs = inputs.flatMap(input =>
+      (type === "boolean" ? [true, false] : values).map(value => ({ ...input, [key]: value })));
+  }
+  assert.equal(inputs.length, 288);
+  let eligible = 0;
+  for (const input of inputs) {
+    const plain = JSON.stringify(choose(input));
+    const fits = Object.keys(local).every(key => input[key] === local[key]);
+    if (fits) eligible++;
+    assert.equal(await select(input), fits ? expected : plain);
+    assert.equal(await reply(input), plain);
+  }
+  assert.equal(eligible, 1);
+
+  // No other option returns the new key, even when the facts fit.
+  for (const option of [
+    { includeExample: false }, { includeExample: true },
+    ...exampleFor.enum.slice(0, -1).map(name => ({ exampleFor: name })),
+  ]) assert.equal("typescriptSetup" in JSON.parse(await reply({ ...local, ...option })), false);
+});
+
+test("TypeScript setup rejects malformed selectors even when the facts fit", async (t) => {
+  const { call, chooser } = await fixture(t);
+  const reply = async input => (await chooser.execute(input, call)).content;
+  const invalid = await reply({});
+  assert.match(invalid, /^Invalid input\./);
+  const local = { ...facts, sharedPrivateDisk: true };
+  const name = "typescript_setup";
+  const selected = { ...local, exampleFor: name };
+  const { data, ...missing } = selected;
+  let reads = 0;
+
+  for (const value of [
+    undefined, null, true, 1, "", "typescriptSetup", "TYPESCRIPT_SETUP", " typescript_setup",
+    "typescript_setup ", [name], { name }, new String(name),
+  ]) assert.equal(await reply({ ...local, exampleFor: value }), invalid);
+
+  for (const input of [
+    missing,
+    { ...selected, includeExample: false },
+    { ...selected, includeExample: true },
+    { ...selected, includeExample: undefined },
+    { ...selected, path: "hidden" },
+    { ...selected, typescriptSetup: true },
+    { ...selected, [Symbol("hidden")]: true },
+    { ...selected, jobSize: "hidden" },
+    { ...selected, sharedPrivateDisk: "true" },
+    { ...local, typescript_setup: true },
+    Object.defineProperty({ ...local }, "exampleFor", { value: name }),
+    Object.assign(Object.create({ exampleFor: name }), local),
+    { ...local, get exampleFor() { reads++; return name; } },
+    { ...missing, get data() { reads++; return data; } },
+  ]) assert.equal(await reply(input), invalid);
+  assert.equal(reads, 0);
 });
 
 test("a millisecond timestamp works locally even when the hosted input check rejects it", async (t) => {

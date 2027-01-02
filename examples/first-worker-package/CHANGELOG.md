@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.101.0]
+
+- In OpenCode or Worker Planner 1.13.0, ask for `typescript_setup` to preview the 12 files for a first local TypeScript worker. The reply explains how to check the files before you run any code. It doesn't create the worker.
+- Running the local forecast skill from a project with `pi install --local`? Choose `worker_install=pi` to use the copy Pi installed in that project.
+
 ## [0.100.0]
 
 - Save the output of `--plan-function` before setup. After setup, pipe that original plan into `--check-function-setup` to check the entry and all 12 generated files before running any of them. The check leaves the queue alone. Review imported code separately.

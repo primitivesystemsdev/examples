@@ -3,7 +3,7 @@ import { lstat, open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { checkJobInput } from "../../examples/check-job-input.mjs";
 import { choose } from "../../examples/worker-planner/placement.mjs";
-import { fastapiCsv, lambdaForecast, localTypescriptFunction, niceguiInvoice, pythonFunction, typescriptFunction } from "../../examples/worker-planner/placement-example.mjs";
+import { fastapiCsv, lambdaForecast, localTypescriptFunction, niceguiInvoice, pythonFunction, typescriptFunction, typescriptSetup } from "../../examples/worker-planner/placement-example.mjs";
 
 const sample = "primitive-input.example.json";
 const unavailable = {
@@ -208,7 +208,7 @@ function gridExport(table) {
   };
 }
 
-const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function", "python_function"];
+const exampleNames = ["nextjs_monthly", "fastify_approved", "fastapi_csv", "nicegui_invoice", "mui_x_csv", "tanstack_table_csv", "lambda_forecast", "typescript_function", "python_function", "typescript_setup"];
 
 // Keep choose's exact seven facts and reject accessors without invoking them.
 function splitOptions(input) {
@@ -236,7 +236,7 @@ function splitOptions(input) {
 // Uses only the stated facts. No project, host or network access.
 const chooseWorker = {
   name: "primitive_choose_worker",
-  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, python_function to check a Python calculate(batch) before wiring FastAPI, lambda_forecast for an offline AWS Lambda forecast, typescript_function to check an existing TypeScript function before choosing a queue, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. Only on request, set exampleFor to nextjs_monthly for Next.js orders, fastify_approved for an approved Fastify build, fastapi_csv for a FastAPI CSV export, nicegui_invoice for a NiceGUI invoice match, python_function to check a Python calculate(batch) before wiring FastAPI, lambda_forecast for an offline AWS Lambda forecast, typescript_function to check an existing TypeScript function before choosing a queue, typescript_setup to plan a first saved local TypeScript report after confirming there is no existing queue, mui_x_csv for MUI X or tanstack_table_csv for TanStack Table exports across pages. Use includeExample for general examples. Never send both. It runs no jobs and grants no permission.",
   input: {
     type: "object",
     properties: {
@@ -246,6 +246,7 @@ const chooseWorker = {
         "fastapi_csv needs database_queue and calculation other, any jobSize. nicegui_invoice needs local_worker, calculation other and small jobSize. These two examples accept any data label and use synthetic data. " +
         "python_function needs local_worker, calculation other, small and non_sensitive. Never send paths, code, input or credentials. " +
         "lambda_forecast needs compare_hosted, standalone_typescript, small and non_sensitive. typescript_function returns a checklist for your own TypeScript report. It needs local_worker or compare_hosted, standalone_typescript, small and non_sensitive. " +
+        "typescript_setup adds typescriptSetup with steps for a first saved local TypeScript report. Use it only on explicit request after confirming there is no existing queue. It needs local_worker, standalone_typescript, small and non_sensitive. " +
         "mui_x_csv (MUI X) and tanstack_table_csv (TanStack Table v8 with Express 5) need local_worker, calculation other and small jobSize. Otherwise returns the decision alone."),
     },
     required: Object.keys(facts),
@@ -291,6 +292,13 @@ const chooseWorker = {
           : "If a submission is uncertain, check the original request and stop. " +
             "For a fresh case, check the input and function path below before running any code. Stop before choosing a host.";
         result.example = result.path === "local_worker" ? localTypescriptFunction : typescriptFunction;
+      }
+      if (options.exampleFor === "typescript_setup" && result.path === "local_worker" &&
+          options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&
+          options.input.data === "non_sensitive") {
+        result.nextCheck = "If a save is uncertain, check the original request and stop. For a first worker, review the file plan before approving setup. " +
+          "Verify the new files before any edits or execution.";
+        result.typescriptSetup = typescriptSetup;
       }
       if (result.path === "local_worker" && options.exampleFor === "fastify_approved" &&
           options.input.calculation === "standalone_typescript" && options.input.jobSize === "small" &&

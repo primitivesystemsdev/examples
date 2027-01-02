@@ -202,6 +202,12 @@ try {
     const cwd = join(dir, "pi project");
     const managed = join(cwd, ".pi", "npm", "node_modules", pkg.name);
     mkdirSync(join(managed, ".."), { recursive: true });
+    const blocks = [...readFileSync(join(installedRoot, guide), "utf8").matchAll(/```sh\n([\s\S]*?)\n```/g)]
+      .map(match => match[1]);
+    const [setup, save, read, finish] = blocks;
+    assert.match(setup, /^worker_install=app &&/);
+    const piSetup = setup.replace("worker_install=app", "worker_install=pi");
+    const step = script => execFileSync("sh", ["-c", script], { cwd, env, encoding: "utf8", timeout: 30000 }).trim();
     renameSync(installedRoot, managed);
     try {
       const readme = readFileSync(join(managed, "GUIDE.md"), "utf8");
@@ -234,9 +240,23 @@ try {
       assert.deepEqual(readFileSync(queue), before);
       // Ordinary CLI commands must not load Pi.
       writeFileSync(join(managed, piExtension), "process.exit(96);\n");
+      // Pi exposes the skill, but its package is outside the app's resolution path.
+      step(piSetup);
+      step(save); // Simulate losing the reply. Read before pickup in a fresh shell.
+      assert.equal(step(read), '202 {"status":"pending"}');
+      assert.match(step(finish), /200 .*"status":"succeeded".*"stockouts":623/);
+      assert.deepEqual(readFileSync(queue), before);
     } finally {
       renameSync(managed, installedRoot);
     }
+    // With only a hoisted app dependency, Pi mode must stop instead of falling back.
+    const app = join(dir, "forecast app");
+    mkdirSync(app, { mode: 0o700 });
+    const options = { cwd: app, env, encoding: "utf8", timeout: 10000 };
+    assert.equal(spawnSync("sh", ["-c", piSetup], options).status, 1);
+    assert.deepEqual(readdirSync(app), []);
+    execFileSync("sh", ["-c", setup], options);
+    assert.deepEqual(readdirSync(app), ["forecast-worker"]);
   }
   // Register the installed OpenCode plugin with a host that offers only tool registration.
   run(process.execPath, "--input-type=module", "-e", `
@@ -245,7 +265,7 @@ try {
     import { resolve } from "node:path";
     import { pathToFileURL } from "node:url";
     import plugin from "@primitivesystemsdev/first-worker/server";
-    import { lambdaForecast, localTypescriptFunction, pythonFunction, typescriptFunction } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
+    import { lambdaForecast, localTypescriptFunction, pythonFunction, typescriptFunction, typescriptSetup } from "@primitivesystemsdev/first-worker/examples/worker-planner/placement-example.mjs";
     assert(!existsSync("node_modules/@opencode"));
     assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/server"),
       pathToFileURL(resolve("node_modules/@primitivesystemsdev/first-worker/opencode/job-input/index.js")).href);
@@ -350,6 +370,15 @@ try {
     assert.match(trial.nextCheck, /^If a submission is uncertain/);
     assert.deepEqual(trial.example, typescriptFunction);
     const localFacts = { ...forecast, sharedPrivateDisk: true };
+    assert(chooser.input.properties.exampleFor.enum.includes("typescript_setup"));
+    const setupReply = await plan({ ...localFacts, exampleFor: "typescript_setup" });
+    assert.equal(setupReply.path, "local_worker");
+    assert.match(setupReply.nextCheck, /uncertain.*original request.*review the file plan.*before any edits/);
+    assert.deepEqual(setupReply.typescriptSetup, typescriptSetup);
+    assert.equal(setupReply.example, undefined);
+    assert.equal((await plan(localFacts)).typescriptSetup, undefined);
+    assert.deepEqual(await plan({ ...queue, exampleFor: "typescript_setup" }), existing);
+    assert.deepEqual(await plan({ ...forecast, exampleFor: "typescript_setup" }), plain);
     const localTrial = await plan({ ...localFacts, exampleFor: "typescript_function" });
     assert.equal(localTrial.path, "local_worker");
     assert.match(localTrial.nextCheck, /read-only check.*private directory.*separate permission/);

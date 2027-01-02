@@ -1,0 +1,24 @@
+# Primitive Systems worker examples
+
+> Save a long report, return its ID and finish it after the request ends. These examples cover a first worker, a lost reply and a hosted TypeScript trial.
+
+Keep a worker that already meets the deadline. For new work, start with a synthetic input and a known answer. A worker may repeat a calculation. Keep payments, messages and other side effects out of it.
+
+## Already sent a request?
+
+- [Check the original job without submitting again](https://primitivesystemsdev.github.io/examples/agent/recover.md)
+
+## Add a first background job
+
+- [Node.js on one machine — check a fee calculation, close the terminal and finish it from SQLite](https://primitivesystemsdev.github.io/examples/agent/node.md)
+- [FastAPI — try a Python report with SQLite before mounting the route](https://primitivesystemsdev.github.io/examples/agent/python.md)
+- [Next.js and PostgreSQL — plan an order report route and test a lost response](https://primitivesystemsdev.github.io/examples/agent/next.md)
+- [No worker host — check whether a 90-second TypeScript report fits Primitive before uploading](https://primitivesystemsdev.github.io/examples/agent/hosted.md)
+
+## Implementation references
+
+- [Read the TypeScript function skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-typescript-worker/SKILL.md)
+- [Read the Python worker skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-python-worker/SKILL.md)
+- [Read the PostgreSQL worker skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-postgres-worker/SKILL.md)
+- [Browse the other skills and verified downloads](https://primitivesystemsdev.github.io/examples/skills/)
+- [Find hosted job limits, pricing and API documentation](https://primitivesystems.dev/llms.txt)

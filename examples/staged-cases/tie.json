@@ -1,0 +1,7 @@
+{
+  "grams": [1, 1, 1],
+  "boxes": [
+    { "capacityGrams": 1, "priceCents": 2 },
+    { "capacityGrams": 2, "priceCents": 4 }
+  ]
+}

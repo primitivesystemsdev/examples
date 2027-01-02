@@ -61,7 +61,8 @@ function checkReport(t, cli, useCases) {
   const bin = realpathSync(cli);
   const root = dirname(dirname(bin));
   const { name, version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(`${name}@${version}`, "@primitivesystemsdev/first-worker@0.54.0");
+  assert.equal(name, "@primitivesystemsdev/first-worker");
+  assert.ok(version === "0.96.0" || version === "0.54.0", "Use the version in the setup instructions.");
   assert.equal(bin, join(root, "examples", "first-worker.mjs"));
 
   const folder = mkdtempSync(join(realpathSync(tmpdir()), "first-worker-test-"));

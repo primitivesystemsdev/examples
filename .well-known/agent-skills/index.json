@@ -45,10 +45,10 @@
     },
     {
       "name": "first-typescript-worker",
-      "description": "Try a first background worker for a long-running TypeScript function. Recover one saved request and compare a standalone copy locally, even for a serverless app with no worker host.",
+      "description": "Check a long-running TypeScript report before choosing a queue. Compare a standalone function with a known answer locally, time it or recover a saved worker request.",
       "type": "archive",
-      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-typescript-worker-1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593.zip",
-      "digest": "sha256:1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593"
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-typescript-worker-92638ee875083d9a57851fce4919f974e43fb43391303b640cb6abeca167aaf8.zip",
+      "digest": "sha256:92638ee875083d9a57851fce4919f974e43fb43391303b640cb6abeca167aaf8"
     },
     {
       "name": "first-python-worker",
@@ -56,6 +56,13 @@
       "type": "archive",
       "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-python-worker-4c0d9f686d61a7d1c376cbf54fa04c1607c748a8d385edfc333f8cba4ea41da3.zip",
       "digest": "sha256:4c0d9f686d61a7d1c376cbf54fa04c1607c748a8d385edfc333f8cba4ea41da3"
+    },
+    {
+      "name": "first-javascript-worker",
+      "description": "Test a slow JavaScript report before adding a first Node.js background worker. Use only for an existing pure .js or .cjs function with a named export, a known JSON answer and no queue. Skip TypeScript, CSV delivery, live queries and recovery.",
+      "type": "archive",
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-javascript-worker-1f4ca7dfec740a843e8dcefd8e8f54129cf5a9fe71be9e393158aac5d642f267.zip",
+      "digest": "sha256:1f4ca7dfec740a843e8dcefd8e8f54129cf5a9fe71be9e393158aac5d642f267"
     }
   ]
 }

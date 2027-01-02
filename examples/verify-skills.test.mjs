@@ -55,7 +55,9 @@ const ref165 = "477a175fe79eac2cd0ccdc8f0798c83f68ae6815";
 const ref166 = "c04a04d381eefabaceac83c7e3271eceb3826db5";
 const ref167 = "d011aa8aead8243e354d87e6e7b5112f13c87ac5";
 const ref168 = "c822672c80f0efeff066f9ceff031582925aac4f";
-const guide168 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide168 = name => name === "first-typescript-worker"
+  ? new URL("./fixtures/first-typescript-worker-1.68.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide167 = name => name === "first-typescript-worker"
   ? new URL("./fixtures/first-typescript-worker-1.67.0.txt", import.meta.url)
   : guide168(name);
@@ -1251,9 +1253,37 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
   assert.match(verifyPostgres().stderr, /differs from/);
 });
 
+test("the TypeScript guide checks one independent answer before introducing a queue", () => {
+  const guide = readFileSync(new URL("../skills/first-typescript-worker/SKILL.md", import.meta.url), "utf8");
+  assert.ok(Buffer.byteLength(guide) + 334 <= 32768);
+  const [start, trial] = guide.split("### Check the report without a queue\n");
+  assert.match(start, /#check-the-example-files\) and stop[\s\S]*confirm report-1[\s\S]*## Start fresh/);
+  assert.ok(start.includes("'[50,75,125]' > worker-sample.json"));
+  const example = trial.split("### 2. Review without running it\n")[0];
+  const answer = JSON.stringify({ count: 3, total: 250 });
+  assert.ok(example.includes("'" + answer + "' > expected.json"));
+  for (const flag of ["stagingAuthorized", "submissionAuthorized"]) assert.ok(example.includes('"' + flag + '":false'));
+  assert.ok(example.includes('`"inlineBytes":' + Buffer.byteLength(answer) + '`'));
+  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.104.0 ";
+  const args = " './src/report.mts#buildReport' measure expected.json";
+  const limit = " --timeout-seconds 120 < worker-sample.json";
+  assert.deepEqual(example.split("\n").filter(line => /^(npx |node )/.test(line)), [
+    cli.replace(" --offline", "") + "--plan-example" + args + limit,
+    cli + "--stage-example" + args + " review" + limit,
+    cli + "--check-example" + args + " review" + limit,
+    cli + "--compare-job review" + limit,
+  ]);
+  assert.match(example, /--plan-example[\s\S]*"answerSource":"expected-file"[\s\S]*separate approval to write[\s\S]*--stage-example/);
+  assert.match(example, /--check-example[\s\S]*Stop here[\s\S]*shasum -a 256[\s\S]*separate approval to execute[\s\S]*--compare-job/);
+  assert.ok(example.includes('{"mode":"local","matchesSavedResult":true,"job":"measure"}'));
+  assert.match(example, /digest staged from `expected\.json`[\s\S]*no worker receipt/);
+});
+
 test("the TypeScript guide checks the original request before running a new function", () => {
   const guide = readFileSync(new URL("../skills/first-typescript-worker/SKILL.md", import.meta.url), "utf8");
-  const calls = guide.split("\n").filter(line => /^(npx |node first-job\/worker\.mjs )/.test(line));
+  const [before, after] = guide.split("### Check the report without a queue\n");
+  const saved = after.split("### 2. Review without running it\n")[1];
+  const calls = (before + saved).split("\n").filter(line => /^(npx |node first-job\/worker\.mjs )/.test(line));
   const worker = "node first-job/worker.mjs ";
   const input = " < worker-sample.json";
   assert.equal(calls[0], worker + "confirm report-1" + input);
@@ -1262,10 +1292,10 @@ test("the TypeScript guide checks the original request before running a new func
   assert.doesNotMatch(calls[1], /--run-trusted|--init/);
   assert.equal(calls[2], calls[1].slice(0, -input.length) + " --run-trusted --timing --timeout-ms 120000" + input);
   assert.ok(calls[3].endsWith("--init --from " + entry));
-  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.102.0 ";
+  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.104.0 ";
   assert.ok(calls.slice(1, 4).every(call => call.startsWith(cli.replace(" --offline", ""))));
-  assert.ok(guide.includes('`"inlineBytes":' + Buffer.byteLength(JSON.stringify({ count: 3, total: 250 })) + '`'));
-  assert.ok(guide.includes('`"stagingAuthorized":false`') && guide.includes('`"submissionAuthorized":false`'));
+  assert.ok(saved.includes('`"inlineBytes":' + Buffer.byteLength(JSON.stringify({ count: 3, total: 250 })) + '`'));
+  assert.ok(saved.includes('`"stagingAuthorized":false`') && saved.includes('`"submissionAuthorized":false`'));
   const review = '"${report_dir:?}/review" --timeout-seconds 120' + input;
   assert.deepEqual(calls.slice(4), [
     worker + "check-module",
@@ -1303,6 +1333,66 @@ test("check the indexed TypeScript guide at just the selected project paths", t 
   assert.match(raw("codex", "claude-code").stderr, /claude-code first-typescript-worker differs/);
   writeFileSync(join(project, ".agents", "skills", name, "extra.md"), "");
   assert.match(raw("codex").stderr, /first-typescript-worker should contain one regular SKILL.md/);
+});
+
+test("check only the selected raw JavaScript guides and reject unreviewed installs", t => {
+  const { project, run } = check(t, "codex");
+  const name = "first-javascript-worker";
+  const shared = join(project, ".agents", "skills", name);
+  const file = join(project, ".claude", "skills", name, "SKILL.md");
+  const raw = (...clients) => spawnSync(process.execPath,
+    [verify, "--offline", "--javascript-source", project, ...clients], { encoding: "utf8" });
+  editSameSize(join(project, ".agents", "skills", "first-typescript-worker", "SKILL.md"));
+  const result = raw("codex", "claude-code");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split("\n"), [
+    "codex first-javascript-worker matches",
+    "claude-code first-javascript-worker matches",
+    name + " sha256:" + sha256(readFileSync(file)) + " local",
+  ]);
+  for (const selector of [name, name + "@" + ref168, name + "@skills-v1.68.0"]) {
+    const rejected = run(selector);
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /Use --offline/);
+    assert.equal(rejected.stdout, "");
+  }
+  assert.match(raw("grok").stderr, /Use --offline/);
+  editSameSize(file);
+  assert.equal(raw("codex").status, 0);
+  assert.match(raw("claude-code").stderr, /claude-code first-javascript-worker differs/);
+  cpSync(new URL("../skills/LICENSE", import.meta.url), join(shared, "LICENSE"));
+  assert.match(raw("codex").stderr, /codex first-javascript-worker should contain one regular SKILL.md/);
+});
+
+test("OpenCode checks the JavaScript copy against the reviewed source and project paths", t => {
+  const { project } = check(t);
+  const name = "first-javascript-worker";
+  const file = join(project, ".agents", "skills", name, "SKILL.md");
+  const script = join(project, "examples", "verify-skills.mjs");
+  const reviewed = join(project, "skills", name, "SKILL.md");
+  cpSync(verify, script);
+  cpSync(file, reviewed);
+  const raw = (...clients) => spawnSync(process.execPath,
+    [script, "--offline", "--javascript-source", project, ...clients], { encoding: "utf8" });
+  const clean = raw("opencode");
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.match(clean.stdout, /opencode first-javascript-worker matches/);
+  assert.match(raw("opencode", "codex").stderr, /one client per directory/);
+
+  const native = join(project, ".opencode", "skills", name + ".md");
+  cpSync(file, native);
+  const conflict = raw("opencode");
+  assert.match(conflict.stderr, /OpenCode V2 may load another skill.*first-javascript-worker/);
+  assert.equal(conflict.stdout, "");
+  rmSync(native);
+
+  // Matching edits to the checkout and project must still fail the pinned source check.
+  editSameSize(file);
+  editSameSize(reviewed);
+  const changed = raw("opencode");
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /first-javascript-worker guide source changed/);
+  assert.equal(changed.stdout, "");
 });
 
 test("the Python guide checks the original trial before running a separate example", () => {

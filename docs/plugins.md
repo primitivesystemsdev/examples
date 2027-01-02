@@ -1,6 +1,6 @@
 # Use Primitive Systems from a coding agent
 
-**Claude Code or Codex?** [Choose a plugin for your first report](../plugins/README.md). The same name, `first-worker`, loads one skill in Codex and eight in Claude Code.
+**Claude Code or Codex?** [Choose a plugin for your first report](../plugins/README.md). The same name, `first-worker`, loads one skill in Codex and nine in Claude Code.
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
@@ -16,7 +16,7 @@
 
 For an [existing Python calculation](../skills/first-python-worker/SKILL.md), set `skill=first-python-worker` and `check=--python-source`. If you already ran a trial, [check its receipt](../python/own_calculation/README.md#check-the-receipt) in the original folder before doing any setup.
 
-For a [pure TypeScript function](#time-a-typescript-function-before-choosing-a-queue), set `skill=first-typescript-worker` and `check=--typescript-source`. For a [PostgreSQL report](../skills/first-postgres-worker/SKILL.md), change the two settings below to `skill=first-postgres-worker` and `check=--postgres-source`. Expect `codex first-postgres-worker matches`.
+For a [pure TypeScript function](#time-a-typescript-function-before-choosing-a-queue), set `skill=first-typescript-worker` and `check=--typescript-source`. For a [named JavaScript export](../skills/first-javascript-worker/SKILL.md) in `.js` or `.cjs`, set `skill=first-javascript-worker` and `check=--javascript-source`. For a [PostgreSQL report](../skills/first-postgres-worker/SKILL.md), change the two settings below to `skill=first-postgres-worker` and `check=--postgres-source`. Expect `codex first-postgres-worker matches`.
 
 ```sh
 project=../my-app
@@ -1836,7 +1836,7 @@ node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sam
 
 Read the JSON. Stop on errors, conflict or an unknown result. For `succeeded`, read with `result-checked` and skip pickup. For `pending`, get approval and check that no worker is running before finishing just that ID.
 
-From a trusted project, check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it and skip installation. Otherwise choose one catalog. Claude Code’s `first-worker` contains [eight task-specific guides](#use-the-worker-guides).
+From a trusted project, check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it and skip installation. Otherwise choose one catalog. Claude Code’s `first-worker` contains [nine task-specific guides](#use-the-worker-guides).
 
 ### Use Build with Claude
 
@@ -1936,7 +1936,7 @@ The local Node trial uses first-worker 0.98.0. Expect `{"count":3,"total":250}` 
 
 ### Use the worker guides
 
-Use `first-worker` for a [Python calculation](../skills/first-python-worker/SKILL.md), a [pure TypeScript function](../skills/first-typescript-worker/SKILL.md), a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Use `first-worker` for a [Python calculation](../skills/first-python-worker/SKILL.md), a [pure TypeScript function](../skills/first-typescript-worker/SKILL.md), a [JavaScript function](../skills/first-javascript-worker/SKILL.md), a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [Node.js or Next.js report on PostgreSQL](../skills/first-postgres-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 [Add or refresh the catalog](#use-the-primitive-tools-catalog) first. Already installed this plugin locally? Replace `install` with `update` below.
 
@@ -1945,12 +1945,13 @@ claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect eight skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
+Expect nine skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
 /first-worker:first-python-worker My terminal closed during a scoring trial. I have the original module, case and trial folder. Show me how to check the answer without importing my code.
+/first-worker:first-javascript-worker Can I move ./src/report.cjs#buildReport out of the request? With a 200 ms budget and durations [120,260,200,340], I expect two over budget. Show me the checks first. Ask before installing anything, writing files or running the report.
 /first-worker:first-typescript-worker Does my slow TypeScript function need a queue? Show me how to time it on synthetic input. Ask before downloads, writes or execution.
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
 /first-worker:first-postgres-worker Our Next.js app lost the reply to POST /reports. How do I confirm the original request without saving it again? Show the steps before touching the database.

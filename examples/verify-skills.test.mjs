@@ -53,9 +53,13 @@ const ref163 = "3528cab046c93267e6528d25b2e49f7101b54d13";
 const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
 const ref165 = "477a175fe79eac2cd0ccdc8f0798c83f68ae6815";
 const ref166 = "c04a04d381eefabaceac83c7e3271eceb3826db5";
+const ref167 = "d011aa8aead8243e354d87e6e7b5112f13c87ac5";
+const guide167 = name => name === "first-typescript-worker"
+  ? new URL("./fixtures/first-typescript-worker-1.67.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide166 = name => name === "first-typescript-worker"
   ? new URL("./fixtures/first-typescript-worker-1.66.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide167(name);
 const guide165 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/first-postgres-worker-1.65.0.txt", import.meta.url)
   : guide166(name);
@@ -709,11 +713,15 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   assert.equal(inspect(sourceInfo, ref166).status, 0);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref166).stderr, /missing files/);
   assert.notEqual(inspect(sourceInfo, "skills-v1.66.0").status, 0);
+  assert.equal(inspect(sourceInfo, ref167).status, 0);
+  assert.match(inspect({ ...sourceInfo, missingFiles }, ref167).stderr, /missing files/);
+  assert.notEqual(inspect(sourceInfo, "skills-v1.67.0").status, 0);
   assert.match(inspect(sourceInfo, ref164).stderr, /different worker guide/);
 
   cpSync(guide164(name), file);
   assert.match(inspect(sourceInfo, ref165).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, ref166).stderr, /different worker guide/);
+  assert.match(inspect(sourceInfo, ref167).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, "source").stderr, /different worker guide/);
   assert.equal(inspect(sourceInfo, ref162).status, 0);
   assert.equal(inspect(sourceInfo, ref163).status, 0);
@@ -1248,13 +1256,17 @@ test("the TypeScript guide checks the original request before running a new func
   assert.doesNotMatch(calls[1], /--run-trusted|--init/);
   assert.equal(calls[2], calls[1].slice(0, -input.length) + " --run-trusted --timing --timeout-ms 120000" + input);
   assert.ok(calls[3].endsWith("--init --from " + entry));
-  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.94.0 ";
+  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.102.0 ";
+  assert.ok(calls.slice(1, 4).every(call => call.startsWith(cli.replace(" --offline", ""))));
+  assert.ok(guide.includes('`"inlineBytes":' + Buffer.byteLength(JSON.stringify({ count: 3, total: 250 })) + '`'));
+  assert.ok(guide.includes('`"stagingAuthorized":false`') && guide.includes('`"submissionAuthorized":false`'));
   const review = '"${report_dir:?}/review" --timeout-seconds 120' + input;
   assert.deepEqual(calls.slice(4), [
     worker + "check-module",
     worker + "request report-1" + input,
     worker + "work-checked report-1 --timeout-ms 120000" + input,
     worker + "result-checked report-1" + input,
+    cli + "--plan-stage report-1 measure --timeout-seconds 120" + input,
     cli + "--stage-job report-1 measure " + review,
     cli + "--check-stage report-1 measure " + review,
     cli + "--compare-job " + review,
@@ -2332,6 +2344,42 @@ for (const [name, tree] of [
   checkRepoId(name, tree, ref166, "skills-v1.66.0", guide166);
 }
 
+const typescriptTree167 = "97ad0c6a65856b50f04d8d79343333a54827483d";
+for (const [name, tree] of [
+  ["first-node-csv-worker", "875ece5ea1589be0d37622e000eb920ba21169c4"],
+  ["first-fastapi-worker", "66ee206577b9885c4d2e606349e228a0598acb17"],
+  ["first-django-worker", "01d668aa79c1bfee7f29ce0ba11949322cc9454f"],
+  ["approved-job-receipt", "376f3cf96906263e24b0bb36f0b5cc6794b43d9b"],
+  ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-postgres-worker", "1e153f0b80c3434f42d90eb67ca9652172540441"],
+  [typescript, typescriptTree167],
+  ["first-python-worker", "8d8bdac8718a8577812b67684c782256c03cf6fe"],
+]) {
+  checkPickerGuide(name, tree, "1.67.0", ref167, ref166, guide167(name));
+  checkRepoId(name, tree, ref167, "skills-v1.67.0", guide167);
+}
+
+test("a 1.67.0 TypeScript install still verifies when the checkout guide changes", t => {
+  const { project } = check(t);
+  const script = join(project, "examples", "verify-skills.mjs");
+  const fixture = join(project, "examples", "fixtures", "first-typescript-worker-1.67.0.txt");
+  const current = join(project, "skills", typescript, "SKILL.md");
+  const file = join(project, ".agents", "skills", typescript, "SKILL.md");
+  cpSync(verify, script);
+  cpSync(guide167(typescript), fixture);
+  cpSync(guide166(typescript), current);
+  const tag = "skills-v1.67.0";
+  writeFileSync(file, githubInstall(typescript, fixture, "refs/tags/" + tag, typescriptTree167, false));
+  const run = () => spawnSync(process.execPath,
+    [script, "--offline", "--gh-installed", project, typescript + "@" + tag, "codex"], { encoding: "utf8" });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  // Even a matching checkout must not mask an edited archive.
+  cpSync(fixture, current);
+  editSameSize(fixture);
+  assert.match(run().stderr, /Source changed since the pinned GitHub CLI install/);
+});
+
 test("the Python picker starts with 1.64.0 and retains the plain source check", t => {
   const name = "first-python-worker";
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
@@ -2628,6 +2676,10 @@ test("verify the 1.66.0 Node sync and Copilot pin without changing the default",
     assert.ok(docs.includes(mode + " " + ref166));
   }
   checkWorkerPin(t, ref166, guide166, guide164, "cbcd23129f04aa85f622fb16c87a32717850d869a603c0c13c173d5acae181b3", ref165);
+});
+
+test("verify the 1.67.0 Node sync and Copilot pin without changing the default", t => {
+  checkWorkerPin(t, ref167, guide167, guide164, "cbcd23129f04aa85f622fb16c87a32717850d869a603c0c13c173d5acae181b3", ref166);
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

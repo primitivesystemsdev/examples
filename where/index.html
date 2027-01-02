@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ytcirpvxkm7iy+ZFpOz5N+tVSLeSYyi95Dxks4/pwK8='; script-src 'sha256-N/9EnlrJxjwkpyFbU1CM3GNm4zc/6pZq7ONPOzopCaU='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ytcirpvxkm7iy+ZFpOz5N+tVSLeSYyi95Dxks4/pwK8='; script-src 'sha256-aZTM+sUysaL+2N/ppBV3GxZy1dZdrKr+W6zbw4j/2fQ='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <link rel="alternate" type="application/feed+json" title="Primitive Systems examples" href="https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json">
@@ -187,6 +187,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <div role="status" aria-atomic="true">
             <h2 id="verdict" tabindex="-1"></h2>
             <p id="reason"></p>
+            <p id="stale-copy" hidden><strong>Your last copied prompt is out of date.</strong> It doesn’t match your current choices. Copy a prompt again before you paste.</p>
             <h3>Try this first</h3>
             <p id="check"></p>
           </div>
@@ -312,7 +313,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
             <p><strong>New work?</strong> Start with the synthetic carton case. Review the <a id="python-source" href="https://github.com/primitivesystemsdev/examples/blob/main/python/own_calculation/README.md#start-with-the-source-zip">setup steps</a> and get approval before downloading, installing packages or running code. Save <a id="python-zip" href="https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip">python-calculation-trial.zip</a> in a new private folder outside your app and check its SHA-256 before extracting. Stop on a mismatch.</p>
             <pre id="python-sha" tabindex="0"></pre>
             <p>Extract once and follow the README inside <code>python-calculation-trial/</code>. Stop unless all eight setup tests pass. Run only the carton case, once. Expect <strong>3 cartons</strong>, then check the saved receipt and stop. This doesn’t test your own function or app.</p>
-            <p><strong>Worker Planner 1.11.2 or 1.11.1 already approved and connected?</strong> This prompt checks your seven answers, which your model provider may see. Keep code, file paths and data out of the chat.</p>
+            <p><strong>Worker Planner 1.12.0, 1.11.2 or 1.11.1 already approved and connected?</strong> This prompt checks your seven answers, which your model provider may see. Keep code, file paths and data out of the chat.</p>
             <div class="copy-row">
               <button id="copy-python" type="button">Copy Python prompt</button>
               <span id="python-status" role="status"></span>
@@ -427,7 +428,7 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <details id="function-check" hidden>
             <summary>Have a TypeScript function but no queue? Ask Worker Planner</summary>
             <p><strong>Already tried to submit this report, or unsure?</strong> Stop here. Check the original request or receipt as its owner. Never submit again to find out.</p>
-            <p>For a new calculation, use a Worker Planner connection you already have. Versions 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 works only without a shared disk. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
+            <p>For a new calculation, use a Worker Planner connection you already have. Versions 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 works only without a shared disk. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
             <div class="copy-row">
               <button id="copy-function" type="button">Copy TypeScript prompt</button>
               <span id="function-status" role="status"></span>
@@ -822,7 +823,8 @@ function supportsCopy() {
 }
 const canCopy = supportsCopy();
 let copying = false;
-let copiedOrders = "";
+// The last successful copy. Keep it in memory only and never read the clipboard.
+let copied;
 
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 // Keep new reports on one release from the input check through the comparison.
@@ -964,7 +966,7 @@ function functionPrompt(facts, path) {
       "Have me check the original request or receipt read-only as its owner. Never submit again to find out.",
     "For new work, check that the input schema of choose_worker_placement lists typescript_function under exampleFor. " +
       "If the tool or value is missing, make no call. Point me to the source example below and stop.",
-    `This checklist works with Worker Planner 1.11.2, 1.11.1, 1.11.0, 1.10.1${local ? " or 1.10.0" : ", 1.10.0 or 1.9.0"}.`,
+    `This checklist works with Worker Planner 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1${local ? " or 1.10.0" : ", 1.10.0 or 1.9.0"}.`,
     local && "Also confirm from the connection details that the planner is one of the listed versions. Do not infer this from the schema. Older versions can list typescript_function without supporting a shared private disk. " +
       "If the version is different, missing or uncertain, make no call. Point me to the source example below and stop.",
     `${local ? "If both checks pass" : "If it is listed"}, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.`,
@@ -988,7 +990,7 @@ function pythonPrompt(facts) {
       "Point me to the read-only check in the local reference, using the original files, and stop. Never suggest a rerun to find out.",
     "For new work, call choose_worker_placement only if all three are confirmed.\n" +
       "- I already approved and connected Worker Planner, and I allow this call.\n" +
-      "- The connection details show version 1.11.2 or 1.11.1. Do not infer this from the schema.\n" +
+      "- The connection details show version 1.12.0, 1.11.2 or 1.11.1. Do not infer this from the schema.\n" +
       "- The input schema lists python_function under exampleFor.",
     "If any is missing or uncertain, make no call and do no setup. Show the local reference and stop. Otherwise, call it once with exactly this JSON.",
     JSON.stringify({ ...facts, exampleFor: "python_function" }),
@@ -1008,12 +1010,22 @@ const copyTargets = [
   { button: "copy-python", prompt: "python-prompt", status: "python-status" },
 ];
 
+// A hidden source has no text, so its old copy counts as stale too.
+function copyIsStale() {
+  return Boolean(copied) && element(copied.target.prompt).textContent !== copied.text;
+}
+
+function showStaleCopy() {
+  element("stale-copy").hidden = !copyIsStale();
+}
+
 function resetCopy(targets = copyTargets) {
   for (const { button, prompt, status } of targets) {
     const active = Boolean(element(prompt).textContent);
     element(button).disabled = !canCopy || !active;
     element(status).textContent = active && !canCopy ? `The copy button isn’t available in this browser. ${manualCopy}` : "";
   }
+  showStaleCopy();
 }
 
 async function copyPrompt(target) {
@@ -1031,7 +1043,8 @@ async function copyPrompt(target) {
   status.textContent = "Copying the prompt.";
   try {
     await navigator.clipboard.writeText(text);
-    copiedOrders = target === ordersCopy ? text : "";
+    copied = { target, text };
+    showStaleCopy();
     status.textContent = source.textContent === text
       ? "Prompt copied. Paste it into your coding agent."
       : "Your answers changed during the copy. Copy the prompt again.";
@@ -1078,7 +1091,7 @@ function showOrders() {
     element("orders-command").textContent,
   ].join("\n\n") : "";
   resetCopy([ordersCopy]);
-  if (next && copiedOrders && copiedOrders !== element("orders-prompt").textContent) {
+  if (next && copied?.target === ordersCopy && copyIsStale()) {
     element("orders-status").textContent = "Plan changed. Copy the prompt again before sharing.";
   }
 }

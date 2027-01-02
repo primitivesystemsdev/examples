@@ -83,7 +83,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.26");
+assert.equal(firstCfg.version, "1.1.0");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -308,20 +308,53 @@ assert.deepEqual(firstFiles.sort(), [
   "skills", "skills/add-background-job", firstSkill,
 ]);
 assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new URL("LICENSE", repo)));
-const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
+const installedGuide = await readFile(new URL(firstSkill, first), "utf8");
 const openCodeInstall = guide.split("## Add a first worker in OpenCode V2\n")[1].split("\n## ")[0];
 const sourceRevision = openCodeInstall.match(/\n  rev=([a-f0-9]{40}) &&\n/)[1];
 const sourcePath = "examples/first-worker-plugin/" + firstSkill;
 assert.ok(openCodeInstall.includes("/blob/" + sourceRevision + "/" + sourcePath));
 assert.equal(firstCfg.homepage,
-  "https://github.com/primitivesystemsdev/examples/blob/" + sourceRevision + "/" + sourcePath + "#try-a-restart-in-node");
-assert.ok(skillGuide.includes("\n## Try a restart in Node\n"));
-assert.doesNotMatch(skillGuide, /github\.com\/primitivesystemsdev\/examples\/(?:blob|tree)\/(?:main|master)\//);
+  "https://github.com/primitivesystemsdev/examples/blob/" + sourceRevision + "/" + sourcePath + "#use-a-function-from-the-app");
+assert.ok(installedGuide.includes("\n## Try a restart in Node\n"));
+assert.doesNotMatch(installedGuide, /github\.com\/primitivesystemsdev\/examples\/(?:blob|tree)\/(?:main|master)\//);
 assert.ok(openCodeInstall.includes("https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/" + sourcePath));
-assert.ok(openCodeInstall.includes(hash("sha256", skillGuide) + " | shasum -a 256 -c -"),
+assert.ok(openCodeInstall.includes(hash("sha256", installedGuide) + " | shasum -a 256 -c -"),
   "The OpenCode install must verify the same skill that ships with the plugin");
-assert.match(skillGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
-assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
+assert.match(installedGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
+assert.doesNotMatch(installedGuide, /!\x60|\$\d/);
+// Keep the older one-file recipes available to readers with saved requests.
+const skillGuide = await readFile(new URL("examples/fixtures/add-background-job-1.0.26.txt", repo), "utf8");
+assert.equal(hash("sha256", skillGuide), "bf8bb732a35fdc49f60ec2da48f649cd638410ef520445e51501b759e295165b");
+const titles = text => text.match(/^#+ .+$/gm).sort();
+assert.deepEqual(titles(installedGuide), titles(skillGuide), "Keep existing deep links");
+assert.ok(Buffer.byteLength(installedGuide) <= 16384);
+const invoiceCli = "0.98.0";
+const setupPrefix = "npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@" + invoiceCli;
+const skillCommands = [...installedGuide.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]);
+assert.deepEqual(skillCommands, [
+  setupPrefix + " --init --from './src/report.mts#buildReport'",
+  "node first-job/worker.mjs check-module",
+  "node first-job/worker.mjs request demo-1 < sample.json",
+  "node first-job/worker.mjs confirm demo-1 < sample.json",
+  "node first-job/worker.mjs work-checked demo-1 --timeout-ms 120000 < sample.json",
+  "node first-job/worker.mjs result-checked demo-1 < sample.json",
+  setupPrefix.replace("npx ", "npx --offline ") + " --help app",
+  setupPrefix + " --local-sample",
+]);
+assert.match(installedGuide, /Stop on `conflict` even at exit 0/);
+assert.match(installedGuide, /requestJobChecked\(id, bytes\)[\s\S]*readJobChecked\(id, bytes\)/);
+assert.match(installedGuide, /Already tried\? Use only step 3/);
+assert.ok(installedGuide.includes("POST the original JSON only to `/invoices/requests/confirm`"));
+assert.ok(installedGuide.includes("REVIEW_BEFORE_SETUP"));
+assert.ok(installedGuide.includes("node route-demo.mjs read"));
+assert.ok(installedGuide.includes("gh first-worker demo --wait"));
+assert.ok(installedGuide.includes("Never relaunch."));
+for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
+  const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
+  assert.ok(instructions.includes("first-worker " + invoiceCli + "."), section);
+}
+
+// Regression checks for the pinned 1.0.26 walkthroughs linked from the shorter skill.
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
@@ -444,11 +477,6 @@ assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildRepor
 const workerPackages = skillGuide.match(/@primitivesystemsdev\/first-worker[^\s`]*/g);
 assert.deepEqual([...new Set(workerPackages)], ["@primitivesystemsdev/" + npmPin]);
 assert.ok(!skillGuide.includes("0.59.0"), "Update prose that names the previous npm pin");
-const invoiceCli = skillGuide.match(/first-worker@([\d.]+) --init --example/)[1];
-for (const section of ["Try a first worker in Codex", "Add a first worker in OpenCode V2", "Build a worker in Claude Code"]) {
-  const instructions = guide.split("\n## " + section + "\n")[1].split("\n## ")[0];
-  assert.ok(instructions.includes("first-worker " + invoiceCli + "."), section);
-}
 const csvTrial = skillGuide.split("## Try a CSV export\n")[1].split("\n## ")[0];
 assert.ok(csvTrial.includes("gh first-worker csv"));
 assert.ok(csvTrial.includes("node worker.mjs work november"));

@@ -208,7 +208,13 @@ For a FastAPI report that must use the approved invoice amounts even if the rows
 
 ## Try a worker in VS Code or replay your timings
 
-First Worker 1.0.26 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
+First Worker 1.1.0 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, start with your own function.
+
+> My app calls `buildReport` in `src/report.mts`. The result takes 90 seconds. Keep the function. Check whether we already have a queue. Ask before editing or running anything. Show me how to save one sample and check it after the caller exits.
+
+If the app and worker share one private persistent disk, check the saved answer before [sending another report to a waiting worker](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app). Keep the first ID and bytes. For a lost reply, check that request instead of starting the next one.
+
+For an app without a report function, try a sample invoice.
 
 > Can I start a TypeScript worker before the first request arrives? Show me one invoice. Leave my project alone and ask before installing or running anything.
 
@@ -228,7 +234,7 @@ A single worker makes the second user wait 55 seconds. [Replay the pair](https:/
 
 ## Try a first worker in Codex
 
-To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.92.1. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/6c3d922266c0c3603119afe3514b4b6260fabe4b) without npm on macOS or Linux.
+To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.98.0. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/6c3d922266c0c3603119afe3514b4b6260fabe4b) without npm on macOS or Linux.
 
 For a 90-second TypeScript report with all inputs ready, [save one synthetic request](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-a-function-from-the-app). Skip the temporary trial. Confirm the original ID in a new terminal and check the saved answer before you [connect the generated handler](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app). [Try the same pattern in Hono and React](../examples/hono-forecast/README.md).
 
@@ -241,7 +247,7 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.26`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
+Look for `first-worker@primitive-tools` version `1.1.0`. Codex CLI 0.144.4 can show `null` here. In that case, confirm `source.path` points to `examples/first-worker-plugin` in this checkout and check the version in its `plugin.json`.
 
 The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
@@ -250,7 +256,7 @@ codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.26.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.1.0.
 
 Codex CLI 0.144.4 can show `local` after installation. In Bash or Zsh, set `installed` to the absolute path printed after `Installed plugin root` by the add command. From the root of the reviewed checkout, compare the three source files with the cached copies.
 
@@ -282,7 +288,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/dc751650e1e228e3bfce3009b324492d778644f3/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/2a595948244890fe4d1dcfa7d28569d7733b656e/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. Still deciding where the work should run? The optional [OpenCode plugin from npm](check-job-input.md#choose-a-worker-in-opencode) can compare options from seven answers or [check a sample JSON file](check-job-input.md#check-a-sample-in-opencode).
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -290,9 +296,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=dc751650e1e228e3bfce3009b324492d778644f3 &&
+  rev=2a595948244890fe4d1dcfa7d28569d7733b656e &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' bf8bb732a35fdc49f60ec2da48f649cd638410ef520445e51501b759e295165b | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' e9d481ffdf9d431af1513a25f39df06d2045609ba28505751c57235bc57d7b0b | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )
@@ -308,7 +314,7 @@ Open a new session in that project. Once OpenCode has loaded its skills, type `@
 
 Keep the agent’s [skill permissions](https://opencode.ai/docs/skills/#permissions) in place. Review downloads, writes and code execution before approving them.
 
-The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.92.1. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.98.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
 
 For a VS Code project, ask for the five manual invoice tasks instead. If you're still deciding how many workers to run, ask to [replay six report timings](how-many-background-workers.md#run-the-demo) with GitHub CLI and skip the invoice. The replay creates no queue.
 
@@ -376,7 +382,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.0.26. Your existing app and worker keep their files.
+Already installed First Worker? Refreshing the marketplace updates the listing. To update your installed copy, review the change and run `copilot plugin update first-worker@primitive-tools`. Check `copilot plugin list` for 1.1.0. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -1849,7 +1855,7 @@ Expect `{"count":2,"total":1550}` followed by the original 250-cent result. For 
 
 **New worker for a query in Next.js?** You can leave the file in its route folder. [Use your own query](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#run-your-own-postgresql-query) with a path like `'./app/(finance)/reports/[id]/bills.mts#buildReport'`. Keep the quotes and skip the sample.
 
-For a project-local install, choose `worker-quickstart@primitive-tools` version `1.0.26` instead. Its [restart guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) also ships with Codex and Copilot CLI.
+For a project-local install, choose `worker-quickstart@primitive-tools` version `1.1.0` instead. Its [restart guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) also ships with Codex and Copilot CLI.
 
 Review the [catalog](../.claude-plugin/marketplace.json). With permission to download it and change local settings, run this in a trusted project. If you already use this catalog, replace the first command with `claude plugin marketplace update primitive-tools`.
 
@@ -1874,7 +1880,7 @@ Already installed it locally in this project? After refreshing the catalog above
 claude plugin update --scope local worker-quickstart@primitive-tools
 ```
 
-Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.0.26` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
+Check `claude plugin list --json` for `worker-quickstart@primitive-tools` version `1.1.0` with scope `local` and `enabled` set to `true`. The catalog and `claude plugin details worker-quickstart@primitive-tools` can show the new version while the old one is still installed.
 
 Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. Restart Claude Code after updating. In a new session, try
 
@@ -1882,7 +1888,7 @@ Expect one skill, `add-background-job`, and no hooks or servers. Installing the 
 /worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.
 ```
 
-The local Node trial uses first-worker 0.92.1. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
+The local Node trial uses first-worker 0.98.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
 
 <a id="use-the-four-worker-guides"></a>
 

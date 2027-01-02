@@ -1,0 +1,21 @@
+{
+  "snapshot": "orders-2026-01-01",
+  "page": 1,
+  "items": [
+    {
+      "id": "a",
+      "quantity": 2,
+      "price": 50
+    },
+    {
+      "id": "a",
+      "quantity": 1,
+      "price": 50
+    },
+    {
+      "id": "b",
+      "quantity": 5,
+      "price": 50
+    }
+  ]
+}

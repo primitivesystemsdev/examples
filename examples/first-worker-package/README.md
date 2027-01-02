@@ -1,120 +1,118 @@
 # A background worker for a Node.js function
 
-A customer starts a report and closes the tab. Save the request first.
-A separate Node process can finish the work and the app can check the
-result when the customer returns.
+Save a report request before the tab closes. A separate Node process
+finishes the report so the customer can read it later.
 
-**Using Pi?** The slash commands need the npm build of Pi. Check `pi list` first.
-Use `pi install --local` for project settings. Plain `pi install` changes your
-personal settings. Keep one copy.
-[Install for one trusted project and try `/first-export`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-a-local-worker-in-pi).
+**Submitted or unsure?** Skip setup and never resubmit to check. Wait for any
+save to finish. Keep the original folder, queue, owner, ID and exact input.
+Check only the matching record for your [function](#did-my-request-save),
+[CSV](#check-the-november-request), [Next.js report](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs),
+[hosted job](#recover-a-saved-run-id-after-a-lost-reply) or [free sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request).
+Stop on errors or uncertainty. On 0.94.0, `primitive-first-worker --help recover`
+lists read-only checks.
 
-**Have a Python `calculate(batch)`?** Already started?
-[Check the original ZIP files](https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or
-[check the receipt](https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md#check-the-receipt) before doing anything else.
-For a new trial, [use one source ZIP without a checkout](https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip)
-or [preview `python_function` in MCP or OpenCode](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi).
+**New job? Run a local CSV export.** Use Node 24.24+ on 24.x or
+26.15.1+ on 26.x with npm 11. Get permission to download and run the
+package in an empty private folder. No account or server needed.
 
-**Slow function and no queue?** If you may have saved a job, check the original
-ID and input first. For a new trial, [time it on synthetic input](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue)
-and [check whether two reports can finish on time](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once).
-The trial discards `try-1`.
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --local-sample
+```
 
-For a pure TypeScript function on one private, persistent disk, the
-[standalone agent skill](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md)
-shows how to save `report-1` and confirm it after a restart. Use its pinned
-commands and keep `worker-sample.json` unchanged.
+Look for `"rows":200,"attempts":[42,0],"writes":1`. The first worker stopped
+after saving the synthetic CSV. The retry finished without a second write.
+The demo removes its temporary SQLite database. It can’t check a hosted job.
 
-Keep a queue that already meets your deadline. Otherwise, choose by where
-the app and worker run.
+[Save the CSV](#export-200-rows-offline). To keep jobs across restarts on one
+private, persistent disk, [create a CSV worker](#keep-a-worker) or
+[run your own TypeScript report](#create-the-worker) with approval.
+[Reopen one forecast after closing the terminal](https://github.com/primitivesystemsdev/examples/blob/main/docs/worker-after-restart.md)
+to see the saved answer and check a standalone copy locally.
+Keep any queue that meets your deadline. For help choosing, replace
+`--local-sample` with `--help start`.
 
-- **One machine with a private, persistent disk.** [Run your own 90-second TypeScript report](#create-the-worker)
-  with a SQLite queue and read it from a new terminal.
-- **Fastify 5 on one machine.** [Save an approved build report](#save-an-approved-build-report-in-fastify)
-  and check it again after the app restarts.
-- **Your own PostgreSQL query.** [Count overdue bills by account](#bring-your-own-postgresql-query)
-  on live rows with a separate Node process. Try the bundled query or bring your own.
-- **App and worker share a PostgreSQL database.** Read live orders with
-  [Next.js](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs),
-  [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start)
-  or [plain Node.js](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#start-a-postgresql-worker).
+<details>
+<summary>Lost a download, interrupted a forecast or hit a trial limit?</summary>
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. npm downloads the
-package on first use. The SQLite examples need no account or server.
+- Lost a download? [Check the existing CSV](#check-the-csv-after-a-lost-reply).
+- Interrupted a forecast? [Check the copy](#check-the-forecast-copy) before running it.
+- Before upload, [check the local answer, estimate and development destination](#check-which-project-would-receive-the-job).
+- Check `--run-free-sample` in the original terminal output. It creates no `trial.sqlite`. For your own hosted job, use the original records folder.
+- Trial full or HTTP 429? Stop submitting. The demo uses the same 200 rows.
 
-**Lost a hosted reply?** Don’t launch again.
+</details>
 
-- Ran `--run-free-sample`? [Check the original terminal output](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request). The sample creates no `trial.sqlite`.
-- Submitted your own job with the terminal helper? [Read the saved receipt](#recover-a-saved-run-id-after-a-lost-reply) from the original records folder.
+<details>
+<summary>Choose a queue for a CSV, PostgreSQL query or slow function</summary>
 
-**Trial full or HTTP 429?** Stop submitting jobs. [Get the same 200 rows locally](#export-200-rows-offline) without starting another trial.
+[Answer seven questions](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#where-should-a-90-second-report-run). Skip setup if your queue, request,
+browser or database can handle the job. These demos use sample answers only.
 
-**Interrupted a local forecast comparison?** [Check the copy you already have](#check-the-forecast-copy) before running it.
-
-**Already matched a TypeScript job locally?** [Check your saved answer, estimate and development destination](#check-which-project-would-receive-the-job) before uploading.
-
-**Using an MCP client?** [Choose a worker and compare deadlines](#choose-a-worker-with-mcp) without setting up a queue.
-
-**Using OpenCode V2?** [Choose where to run a slow report](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode)
-before you set up a queue. The plugin is optional.
-
-**First long CSV export?** Check where it can run before choosing a queue.
-This sample assumes one machine with a private, persistent disk and no queue
-or live database. It uses synthetic data.
+**CSV export.** One machine, private persistent disk, no queue or live database.
+This reads no input and saves nothing.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.94.0 --where --demo csv
 ```
 
-Expect `"path":"local_worker"`. The demo reads no input and saves nothing.
-If you might have started this export, [check the November request](#check-the-november-request)
-in its original folder. If the terminal closed during download,
-[check the CSV you already have](#check-the-csv-after-a-lost-reply).
-For a new trial, get approval to [create the worker](#keep-a-worker),
-then [save the finished file](#save-the-finished-csv).
+Expect `"path":"local_worker"`. For a new trial, get approval to
+[create the worker](#keep-a-worker), then [save the finished file](#save-the-finished-csv).
 
-For an existing app, [return 202 and check the result after the server restarts](#return-202-for-your-own-function).
-In Next.js, [keep a calculation beside a route](#nextjs-route-folders).
-With Astro Actions, [finish a link review while Astro is stopped](https://github.com/primitivesystemsdev/examples/blob/main/astro/README.md#finish-a-review-while-astro-is-stopped) on Node 24.24+ (24.x).
-In Nuxt, [save a CSV export from a server handler](https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package/nuxt).
-In SvelteKit, [add a page for your own report](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#use-your-own-report) and check the saved result after a restart.
-For an invoice CSV, [save the upload from SvelteKit](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#import-an-invoice-csv) and approve each batch in the terminal. Install the local worker and approval helper separately.
-In containers, [keep the queue on a Docker volume](#keep-the-queue-on-a-docker-volume).
-
-Not sure where a 90-second report belongs? If it needs current PostgreSQL
-rows and there's no queue or shared disk, preview the decision first.
+**Live PostgreSQL rows.** Plan a 90-second report with no queue or
+shared disk. The demo skips project files and makes no database connection.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.94.0 --where --demo query
 ```
 
-Expect `"path":"database_queue"`. The CLI uses sample answers. It doesn't
-read your project, create a worker or connect to PostgreSQL. Read `nextCheck`
-before setup. If you may have saved a request, check the original first.
+Expect `"path":"database_queue"`. Read `nextCheck` before setup.
 For a new trial, [start with the bundled bills query](#bring-your-own-postgresql-query).
 
-For a standalone calculation on one machine, try the shared disk sample.
+**Standalone calculation.** The report outlasts a 10-second request and
+must survive a closed tab. The app and worker share a private, persistent
+disk and have no queue.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.94.0 --where --demo
 ```
 
-The demo returns `"path":"local_worker"` because its report outlasts a
-10-second request, must finish after the tab closes and has no queue yet, while
-its app and worker share a private, persistent disk. This is a suggestion from
-sample answers. It uses only the supplied answers.
+Expect `"path":"local_worker"`.
 
-[Answer the seven questions for your own job](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#where-should-a-90-second-report-run).
-If they lead to a queue you already have, the request itself, the browser or
-your own database, you can skip this worker.
+**Your function.** [Time it on synthetic input](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) and
+[check whether two reports can finish on time](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#can-two-customers-run-this-report-at-once).
+The trial discards `try-1`.
 
-A serverless app's disk is disposable and can lose the queue. Finish a
-calculation on your own machine, then
-[stage it for a serverless app](#take-a-finished-calculation-to-a-serverless-app).
-If you have no function yet, [start with a stock forecast](#forecast-stock-for-a-serverless-app)
-or [preview its guide for coding agents](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
-[The optional hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#without-a-persistent-host) runs a fixed synthetic
-export on shared capacity.
+</details>
+
+<details>
+<summary>Connect an app, use PostgreSQL or compare hosting</summary>
+
+- **SQLite on one machine.** Read the result from a new terminal. In Docker,
+  [keep the queue on a volume](#keep-the-queue-on-a-docker-volume).
+- **Fastify 5.** [Save an approved build report](#save-an-approved-build-report-in-fastify) on one machine. Check it after restart.
+- **PostgreSQL.** [Count overdue bills](#bring-your-own-postgresql-query) in a separate Node process with the bundled query or your own. For live orders on the same database, use [Next.js](#add-a-background-worker-to-nextjs), [TanStack Start](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-a-background-job-in-tanstack-start) or [Node.js](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#start-a-postgresql-worker).
+- **HTTP.** [Return 202 and check after restart](#return-202-for-your-own-function) or [keep a calculation beside a Next.js route](#nextjs-route-folders).
+- **Astro Actions.** [Finish a link review while Astro is stopped](https://github.com/primitivesystemsdev/examples/blob/main/astro/README.md#finish-a-review-while-astro-is-stopped) on Node 24.24+ (24.x).
+- **Nuxt.** [Save a CSV export from a server handler](https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package/nuxt).
+- **SvelteKit.** [Check a report after restart](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#use-your-own-report) or [save an invoice CSV upload](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#import-an-invoice-csv). For invoices, install the worker and approval helper separately and approve each batch in the terminal.
+
+Serverless disks can lose the queue. Finish locally before
+[staging](#take-a-finished-calculation-to-a-serverless-app). [Try a stock forecast](#forecast-stock-for-a-serverless-app) or
+[preview its agent guide](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). The [optional hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#without-a-persistent-host)
+runs a fixed synthetic export on shared capacity. Ask before launching.
+
+</details>
+
+<details>
+<summary>Use a TypeScript agent skill, Python, Pi, MCP or OpenCode</summary>
+
+- **TypeScript.** Follow the [agent skill’s pinned commands](https://github.com/primitivesystemsdev/examples/blob/3e40e585a299be2a6765c1b163f53e5ea1a826da/skills/first-typescript-worker/SKILL.md) for a pure function on one private, persistent disk. Save `report-1` and confirm after restart with unchanged `worker-sample.json`.
+- **Python `calculate(batch)`.** Already started? Check the [original ZIP files](https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/ZIP.md#already-started-or-lost-the-reply) or [receipt](https://github.com/primitivesystemsdev/examples/blob/391651f94d10e6e6c76139b3627a1148d4b6e249/python/own_calculation/README.md#check-the-receipt) first. For a new trial, [use the source ZIP](https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip) or [preview `python_function` in MCP or OpenCode](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-python-function-before-wiring-fastapi).
+- **Pi.** Slash commands need the npm build. Check `pi list` and keep one copy. Use `pi install --local` for [one trusted project and `/first-export`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-a-local-worker-in-pi). Plain `pi install` changes personal settings.
+- **MCP.** [Compare workers and deadlines](#choose-a-worker-with-mcp) without setup.
+- **OpenCode V2.** [Choose where to run a report](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode) before setup. The plugin is optional.
+
+</details>
 
 ## Test a crash without creating a project
 

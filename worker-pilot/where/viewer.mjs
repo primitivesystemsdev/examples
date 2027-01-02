@@ -223,7 +223,7 @@ function functionPrompt(facts, path) {
       "Have me check the original request or receipt read-only as its owner. Never submit again to find out.",
     "For new work, check that the input schema of choose_worker_placement lists typescript_function under exampleFor. " +
       "If the tool or value is missing, make no call. Point me to the source example below and stop.",
-    `This checklist works with Worker Planner 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1${local ? " or 1.10.0" : ", 1.10.0 or 1.9.0"}.`,
+    `This checklist works with Worker Planner 1.13.0, 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1${local ? " or 1.10.0" : ", 1.10.0 or 1.9.0"}.`,
     local && "Also confirm from the connection details that the planner is one of the listed versions. Do not infer this from the schema. Older versions can list typescript_function without supporting a shared private disk. " +
       "If the version is different, missing or uncertain, make no call. Point me to the source example below and stop.",
     `${local ? "If both checks pass" : "If it is listed"}, call choose_worker_placement once with exactly this JSON. Do not add includeExample, code, file paths, inputs or IDs.`,
@@ -247,7 +247,7 @@ function pythonPrompt(facts) {
       "Point me to the read-only check in the local reference, using the original files, and stop. Never suggest a rerun to find out.",
     "For new work, call choose_worker_placement only if all three are confirmed.\n" +
       "- I already approved and connected Worker Planner, and I allow this call.\n" +
-      "- The connection details show version 1.12.0, 1.11.2 or 1.11.1. Do not infer this from the schema.\n" +
+      "- The connection details show version 1.13.0, 1.12.0, 1.11.2 or 1.11.1. Do not infer this from the schema.\n" +
       "- The input schema lists python_function under exampleFor.",
     "If any is missing or uncertain, make no call and do no setup. Show the local reference and stop. Otherwise, call it once with exactly this JSON.",
     JSON.stringify({ ...facts, exampleFor: "python_function" }),

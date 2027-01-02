@@ -126,11 +126,23 @@
             <div id="report-new" hidden>
               <p>For a report up to 90 seconds, choose a pure JSON function and a small synthetic <code>sample.json</code> with a known answer. Keep entry, input and result within 256 KiB each. Keep emails, payments and other side effects out. A crash can repeat the calculation.</p>
               <p id="report-checks" hidden>Require both checks above for this input and export. The result must fit in 64 KiB. If either check fails, stop here. For runtime imports or live data, consider a worker on your own infrastructure.</p>
-              <p>In the app package on private persistent disk, record <code>pwd -P</code>. Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Stop if <code>first-job/</code> exists. Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.82.0">First Worker 0.82.0</a> and get approval for the npm download and setup. Use the same path and export.</p>
+              <p>In the app package on private persistent disk, record <code>pwd -P</code>. Use Bash or Zsh on macOS or Linux, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Stop if <code>first-job/</code> exists. Use the same path and export throughout. Choose one setup.</p>
+              <details id="report-plan">
+                <summary>See which 12 files setup will create</summary>
+                <p>Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.100.0">First Worker 0.100.0</a>. Get approval to download it, read your source and save a new private <code>worker-plan.json</code>. This won’t run your function or create the worker. On any error, stop and keep every file.</p>
+                <pre tabindex="0">(umask 077 &amp;&amp; set -C &amp;&amp; npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './src/report.mts#buildReport' &gt; worker-plan.json) &amp;&amp; cat worker-plan.json</pre>
+                <p>Keep the plan unchanged and out of Git. Look for <code>"schemaVersion":1,"stop":true,"setupAuthorized":false</code>. Check the path and export in <code>argv</code>. Match <code>entrySha256</code> to your source and review each path, size and SHA-256 in <code>files</code>.</p>
+                <p>Get separate approval for setup. Stop if the source changed or <code>first-job/</code> now exists.</p>
+                <pre tabindex="0">npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.100.0 --init --from './src/report.mts#buildReport'</pre>
+                <p>Before editing or running anything in <code>first-job/</code>, check the files offline. Review imports and dependencies separately.</p>
+                <pre tabindex="0">npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './src/report.mts#buildReport' &lt; worker-plan.json</pre>
+                <p>Stop unless you get exit 0 and exactly <code>{"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}</code>. Never repeat setup.</p>
+              </details>
+              <p><strong>Skip this command if you saved a plan.</strong> Otherwise, review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.82.0">First Worker 0.82.0</a> and get approval for the npm download and setup.</p>
               <pre>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.82.0 --init --from './src/report.mts#buildReport'</pre>
             </div>
             <div id="report-save" hidden>
-              <p>Skip the printed <code>demo-1</code> example. Require <code>spec</code> and <code>sha256</code> in <code>first-job/job.json</code> to match the reviewed export and file. Read the code and imports. With approval, load the module. This runs top-level code with your permissions.</p>
+              <p>If you saved a plan, stop unless the offline check passed. Skip the printed <code>demo-1</code> example. Require <code>spec</code> and <code>sha256</code> in <code>first-job/job.json</code> to match the reviewed export and file. Read the code and imports. With approval, load the module. This runs top-level code with your permissions.</p>
               <pre>node first-job/worker.mjs check-module</pre>
               <p>Stop unless you see <code>{"status":"loaded"}</code> and exit 0. With approval, save once. This stores the input without running your function.</p>
               <pre>node first-job/worker.mjs request report-1 &lt; sample.json</pre>
@@ -189,7 +201,7 @@
             <p><strong>New work?</strong> Start with the synthetic carton case. Review the <a id="python-source" href="https://github.com/primitivesystemsdev/examples/blob/main/python/own_calculation/README.md#start-with-the-source-zip">setup steps</a> and get approval before downloading, installing packages or running code. Save <a id="python-zip" href="https://primitivesystemsdev.github.io/examples/trials/e458b07f4e7c/python-calculation-trial.zip">python-calculation-trial.zip</a> in a new private folder outside your app and check its SHA-256 before extracting. Stop on a mismatch.</p>
             <pre id="python-sha" tabindex="0"></pre>
             <p>Extract once and follow the README inside <code>python-calculation-trial/</code>. Stop unless all eight setup tests pass. Run only the carton case, once. Expect <strong>3 cartons</strong>, then check the saved receipt and stop. This doesn’t test your own function or app.</p>
-            <p><strong>Worker Planner 1.12.0, 1.11.2 or 1.11.1 already approved and connected?</strong> This prompt checks your seven answers, which your model provider may see. Keep code, file paths and data out of the chat.</p>
+            <p><strong>Worker Planner 1.13.0, 1.12.0, 1.11.2 or 1.11.1 already approved and connected?</strong> This prompt checks your seven answers, which your model provider may see. Keep code, file paths and data out of the chat.</p>
             <div class="copy-row">
               <button id="copy-python" type="button">Copy Python prompt</button>
               <span id="python-status" role="status"></span>
@@ -304,7 +316,7 @@
           <details id="function-check" hidden>
             <summary>Have a TypeScript function but no queue? Ask Worker Planner</summary>
             <p><strong>Already tried to submit this report, or unsure?</strong> Stop here. Check the original request or receipt as its owner. Never submit again to find out.</p>
-            <p>For a new calculation, use a Worker Planner connection you already have. Versions 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 works only without a shared disk. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
+            <p>For a new calculation, use a Worker Planner connection you already have. Versions 1.13.0, 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 works only without a shared disk. Copy the TypeScript prompt below into your agent. The call sends your seven answers and the name of a built-in checklist. Keep code, file paths, inputs and IDs out of the chat.</p>
             <div class="copy-row">
               <button id="copy-function" type="button">Copy TypeScript prompt</button>
               <span id="function-status" role="status"></span>

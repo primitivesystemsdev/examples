@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.primitivesystemsdev/worker-planner",
   "title": "Background Worker Planner",
-  "description": "Plan a first TypeScript or Python background worker. Read offline guides and compare queue delays.",
-  "version": "1.12.0",
+  "description": "Plan a first TypeScript or Python worker. Preview local setup files and compare queue delays.",
+  "version": "1.13.0",
   "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
   "repository": {
     "url": "https://github.com/primitivesystemsdev/examples",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@primitivesystemsdev/first-worker",
-      "version": "0.97.0",
+      "version": "0.101.0",
       "transport": {
         "type": "stdio"
       },
@@ -27,8 +27,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.12.0/primitive-worker-planner-1.12.0.mcpb",
-      "fileSha256": "4bc29fc8667fe74a5c52a134090cc4f70dbf68889d264365155a0554128c667a",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.13.0/primitive-worker-planner-1.13.0.mcpb",
+      "fileSha256": "e107163867e697029b4f8b93e7af8673cc0ce6cb1cde8766ae4c25b86b7f9dfc",
       "transport": {
         "type": "stdio"
       }

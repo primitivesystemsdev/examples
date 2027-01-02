@@ -64,7 +64,7 @@ function check(spec, directory = "first-job") {
     message = "Use the original ./path/to/file.ts#exportName in this app. Avoid symbolic links.";
     const { sha256 } = describeJob(process.cwd(), spec);
     const [file, name] = spec.split("#");
-    message = "Staging copies one .ts or .mts file. Keep this .mjs worker local.";
+    message = "Staging copies one .ts or .mts file. Keep this JavaScript worker local.";
     if (!/\.m?ts$/.test(file)) throw Error();
     message = `The entry differs from ${config}. Keep the original queue and check a new trial separately.`;
     const bytes = readFileSync(file);

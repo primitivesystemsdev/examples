@@ -6,9 +6,15 @@ What has to survive a closed tab or a stopped server? [Compare the options for y
 
 ## Where should a 90-second report run?
 
-If a save is uncertain, [check the original](first-worker.md#did-my-request-save) and stop. Keep a queue that meets the deadline. Stay inline if work fits under load and can stop safely. For CPU work that can stop with the app, [test a worker thread](#would-a-worker-thread-be-enough).
+If a save is uncertain, [check the original](first-worker.md#did-my-request-save) and stop. Stay inline if work fits under load and can stop safely. For CPU work that can stop with the app, [test a worker thread](#would-a-worker-thread-be-enough).
 
-Suppose you have PostgreSQL and no queue or persistent local disk. Can the app read everything up front? [Change the answers in your browser](https://primitivesystemsdev.github.io/examples/where/#stateless) or try these [seven facts](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small, standalone TypeScript job. Keep code and records private. Resolve unknowns before choosing a host.
+**One JavaScript or CommonJS function and no host yet?** [Prove the real export locally](javascript-job.md) with a tiny input and a known answer. First-worker 0.103.0 needs a named export from a `.js` or `.cjs` file that Node's `import` can see. Get permission first, because the module runs with your privileges. The trial doesn't install a worker. Then choose where the report belongs.
+
+- **Existing queue or PostgreSQL.** Keep a queue that meets the deadline. Otherwise, save the request in PostgreSQL and [run a separate worker](../queue-bridge/postgres/README.md) that can reach it, even from another host.
+- **One machine with a persistent disk.** Use SQLite if the app and worker can write to the same private directory. Never share the SQLite file across hosts.
+- **Hosted job.** You can't upload the script as-is. The [hosted comparison](worker-hosting.md#try-your-90-second-report-on-primitive) takes one standalone `.ts` or `.mts` file with no runtime imports, network, database or file access. Port the function and check the known answer again first.
+
+**Standalone TypeScript?** Suppose you have PostgreSQL and no queue or persistent local disk. Can the app read everything up front? [Change the answers in your browser](https://primitivesystemsdev.github.io/examples/where/#stateless) or try these [seven facts](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small job. Keep code and records private. Resolve unknowns before choosing a host.
 
 With [Node and npm](first-worker.md#try-the-report-in-your-app) and download approval, run this local check. With gh-first-worker v1.9.0+ installed, replace the `npx` line with `gh first-worker where`. Read `path` and `nextCheck`.
 

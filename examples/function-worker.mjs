@@ -8,6 +8,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { isModuleNamespaceObject } from "node:util/types";
 import { checkJobInput, parseJobInput, workerRuntimeError } from "./check-job-input.mjs";
 
 const digest = (data) => hash("sha256", data);
@@ -20,12 +21,18 @@ class Problem extends Error {
   }
 }
 
+// Keep the original .mjs and TypeScript export choices for existing jobs.
+const namedOnly = spec => /\.c?js#/.test(spec);
+
 // A saved job can outlive its entry file. Check the spec independently of the source.
 function parseSpec(spec) {
   const [file, name, ...extra] = spec.split("#");
   if (extra.length || !name || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ||
-      !file.startsWith("./") || !/\.(?:mjs|m?ts)$/.test(file) || /\.d\.m?ts$/.test(file)) {
-    throw new Problem("Use ./path/to/file.ts#exportName, or the same form with .mts or .mjs.");
+      !file.startsWith("./") || !/\.(?:[cm]?js|m?ts)$/.test(file) || /\.d\.m?ts$/.test(file)) {
+    throw new Problem("Use ./path/to/file.ts#exportName, or the same form with .mts, .mjs, .js or .cjs.");
+  }
+  if (namedOnly(spec) && (name === "default" || name === "then")) {
+    throw new Problem("Choose a named function other than default or then.");
   }
   const parts = file.slice(2).split("/");
   for (const part of parts) {
@@ -83,8 +90,12 @@ function revisionCommand(separate) {
   return "--init --from FILE#EXPORT --name LABEL" + (separate ? " --separate-state" : "");
 }
 
-// A .ts file can also be valid CommonJS.
+// Node resolves .js and .ts in the entry's package, even for a nested app.
 export function moduleHint(spec, separate = false) {
+  if (namedOnly(spec)) {
+    return "\nUse a named export Node can import. In CommonJS, try exports.build = build.\n" +
+      "For .js, review the nearest package.json type too. Only the entry file is hashed.";
+  }
   if (!spec.includes(".ts#")) return "";
   return '\nIf your .ts file uses ESM exports and its nearest package.json sets "type": "commonjs",\n' +
     `use .mts and rerun ${revisionCommand(separate)} with the new path and an unused label.\n` +
@@ -251,7 +262,9 @@ async function loadFunction(config) {
       ? workspaceHint : moduleHint(config.spec, config.state === "separate");
     throw new Problem(`${reason} Check the saved status before retrying.${hint}`, reason + hint);
   }
-  const fn = module[entry.name];
+  // A callable export named then can make import() resolve to an ordinary
+  // object. For .js and .cjs, accept only Node's named exports.
+  const fn = namedOnly(config.spec) && !isModuleNamespaceObject(module) ? undefined : module[entry.name];
   if (typeof fn !== "function") throw new Problem("The selected export must be a function.");
   return { fn };
 }

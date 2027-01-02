@@ -1,16 +1,29 @@
 # Run your function after the caller exits
 
-Use a trusted local project and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check the relative entry path, export name and entry file digest in `job.json`. Keep the function and its dependencies unchanged until the work finishes. The digest covers the entry file only. Use an ESM `.mjs`, `.mts` or `.ts` file Node can load without a build. In a CommonJS package, use `.mts` for ESM TypeScript. The worker calls the export with one JSON value and awaits the return value.
+Use a trusted local project and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The worker passes one JSON value to your function and awaits the result.
 
 The app and the worker must share one private disk that survives restarts. A temporary disk can lose the entire queue. If you need a hosted worker, [try a separate hosted export](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo). It uses the network and shared capacity. Get approval first. Only a fixed synthetic example runs there.
 
 **Restoring a saved queue?** Stop both processes. If a `requests.sqlite-journal`, `requests.sqlite-wal` or `requests.sqlite-shm` file remains without `requests.sqlite`, leave the files together and locate the original queue or a consistent backup. Keep the same directory and worker. If you use `--separate-state`, check the original `state/` volume.
 
-**Missed a reply from your editor?** [Check the original task](#use-a-file-in-an-editor-task) before running any code or saving again.
+**Missed a reply?** [Check the original terminal request](#did-my-request-save) or [check the original editor task](#use-a-file-in-an-editor-task) before running code or saving again.
 
 ## Check the module before saving a request
 
-Run from the app package that owns the entry. `--init` reads the entry without importing it. Plain Node ignores `tsconfig.json` paths and bundler aliases. For example, if the source file is `rows.ts`, import `./lib/rows.ts` with the extension. A Vite build can accept `./lib/rows` or `@/lib/rows` even when Node cannot load them.
+Run from the app package that owns the entry. If you used `--plan-function`, verify the new worker before editing or running any generated file. Run `--check-function-setup` with the same CLI version and entry. Pass the original plan on stdin, including its final newline. Stop unless it exits 0 with `"planMatches":true`.
+
+Check the path, export name and SHA-256 in `job.json`. The digest covers only the entry file. Keep it, its dependencies and the nearest `package.json` unchanged until pending jobs finish.
+
+Use a file Node can load without a build. For `.js`, check `type` in the nearest `package.json`. Use `.mjs` for explicit ESM or `.cjs` for CommonJS.
+
+- In an ES module, `./report.js#build` selects `export const build = n => n * 2`.
+- In CommonJS, `./report.cjs#build` selects `exports.build = n => n * 2`.
+
+For `.js` and `.cjs`, choose a named function Node exposes to `import()`. The worker rejects `#default` and `#then` for both. Avoid exporting a function called `then` because `import()` can call it even when you select `build`.
+
+JavaScript jobs stay local. `--plan-stage` and `--stage-job` require a self-contained `.ts` or `.mts` calculation. In a CommonJS package, use `.mts` for ESM TypeScript.
+
+`--init` reads the entry without importing it. Plain Node ignores `tsconfig.json` paths and bundler aliases. For example, if the source file is `rows.ts`, import `./lib/rows.ts` with the extension. A Vite build can accept `./lib/rows` or `@/lib/rows` even when Node cannot load them.
 
 Review the module and its dependencies first. Run the check below in the worker environment before saving your first request. It runs top-level code with your permissions, without calling the function or opening the queue.
 

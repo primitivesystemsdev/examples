@@ -30,7 +30,7 @@ Keep a queue that works. These checks run no app code and write no files.
   Exporting a CSV on one private disk shared by the app and worker?
   primitive-first-worker --where --demo csv
 
-  Have a TypeScript function? Use your file and export with synthetic JSON.
+  Have a JavaScript or TypeScript function? Try it with synthetic JSON.
   primitive-first-worker --try-function './report.mts#build' < sample.json
   Expect "mode":"review". Read the code and imports before running anything.
   Know the answer? See --expect-file in the full help to omit result values.
@@ -183,6 +183,9 @@ A serverless app's disk is disposable and can lose the queue.
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
   --try-function './src/report.ts#buildReport' [--run-trusted [--timing] [--timeout-ms N] [--expect-file expected.json]]
+          Use .ts, .mts, .mjs, .js or .cjs with a named export Node can import.
+          For example, use './report.js#build' for export function build(input)
+          or './report.cjs#build' for exports.build = build. Avoid exporting then.
           Pipe synthetic JSON from sample.json. Review the entry digest and
           input size without loading the app or creating a queue. This checks
           neither the export nor its imports. Read the source and imports first.
@@ -279,7 +282,9 @@ A serverless app's disk is disposable and can lose the queue.
           On failure, keep the folder and plan. Do not repeat setup. For a
           worker that may have saved a request, use --help recover instead.
   --init --from './src/report.mts#buildReport'
-          Create first-job for your trusted .ts, .mts or .mjs function.
+          Create first-job for your trusted .ts, .mts, .mjs, .js or .cjs function.
+          Use the same named export as --try-function. For .js, keep the
+          nearest package.json type unchanged. Only the entry file is hashed.
           For Next.js, quote './app/(dashboard)/reports/[id]/report.mts#buildReport'.
           Review your code first. check-module imports it without calling
           the function. preview, work-checked and work-next run your code.
@@ -588,7 +593,7 @@ Read the answer only after "succeeded".
 }
 
 function comparisonSteps(spec, directory) {
-  if (spec.includes(".mjs#")) return `No persistent host? One optional sample shows managed execution. It needs
+  if (!/\.m?ts#/.test(spec)) return `No persistent host? One optional sample shows managed execution. It needs
 network access and permission, and runs only a fixed synthetic export.
 ${hostedGuide}`;
 

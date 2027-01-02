@@ -57,13 +57,15 @@ async function sample() {
 function pickupHint({ code, stdout, stderr }, spec) {
   if (code !== 1 || stdout !== "" || typeof stderr !== "string") return;
   const end = "\nRequest try-1 did not finish. Check the saved status.\nnode worker.mjs status try-1\n";
+  const jsHint = /\.[cm]?js#/.test(spec) ? moduleHint(spec) : undefined;
   if (stderr.endsWith("The selected export must be a function." + end)) {
-    return "Check the export name after #. It must select a function. Review any changes before running again.";
+    return "Check the export name after #. It must select a function." + (jsHint ?? "") +
+      " Review any changes before running again.";
   }
   const reason = "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying.";
   const workspace = stderr.endsWith(reason + workspaceHint + end);
   if (workspace || stderr.endsWith(reason + moduleHint(spec) + end)) {
-    const hint = workspace ? workspaceHint :
+    const hint = workspace ? workspaceHint : jsHint ??
       ' Under "type": "commonjs", use .mts for ESM TypeScript helpers and the entry.';
     return "Node could not load the entry or an import. Check top-level code and use explicit file extensions. " +
       "Node ignores tsconfig aliases." + hint + " Review any changes before running again.";
@@ -121,7 +123,8 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false, expe
     const matching = expectedFile !== undefined;
     if (matching) assert(trusted);
     const expected = matching ? readExpected(expectedFile) : undefined;
-    problem = "Use ./path/to/report.ts#buildReport and a regular entry up to 256 KiB. Avoid symbolic links.";
+    problem = "Use ./path/to/report.ts#buildReport or a named export in .mts, .mjs, .js or .cjs. " +
+      "Choose a regular entry up to 256 KiB. Avoid symbolic links.";
     const [file] = spec.split("#");
     assert(file.startsWith("./") && !file.split("/").includes("..") && lstatSync(file).size <= limit);
     const job = describeJob(process.cwd(), spec);
@@ -161,7 +164,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false, expe
     await worker("request"); // Recover from a separate process without relying on this reply.
     assert.deepEqual(await worker("confirm"), { id, status: "pending" });
     problem = "The temporary calculation failed. Check the export, imports, input and unexpected output.";
-    // Node can load an ESM .ts entry with no package type. Suppress only
+    // Node can load an ESM .js or .ts entry with no package type. Suppress only
     // that advisory so an otherwise valid result passes the stderr check.
     const pickup = await run([
       "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "worker.mjs", "work-checked", id,
@@ -187,7 +190,7 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false, expe
       problem = "The temporary result does not match the expected JSON.";
       assert(isDeepStrictEqual(result, expected));
     }
-    hostedHint = hostedResultHint(result, receipt.bytes);
+    if (/\.m?ts#/.test(spec)) hostedHint = hostedResultHint(result, receipt.bytes);
     if (matching && hostedHint) hostedHint = "Check the expected file against the hosted result limits.";
   } catch (error) {
     // Never forward app errors, child output, input bytes or local paths.

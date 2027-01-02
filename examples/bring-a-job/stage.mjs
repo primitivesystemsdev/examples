@@ -339,11 +339,17 @@ async function main(args) {
 
   step = "Restore the original single-file .ts or .mts calculation and its job.json.";
   const binding = JSON.parse(readFileSync(join(directory, "job.json"), "utf8"));
-  const { spec, sha256 } = describeJob(process.cwd(), binding.spec);
-  const [file, fn] = spec.split("#");
+  // Refuse local-only entries before opening their source. The staged package
+  // is ESM, so .mts source keeps its meaning as calculation.ts.
+  const [file, fn] = binding.spec.split("#");
+  if (!/\.m?ts$/.test(file)) {
+    step = "Staging needs a single-file .ts or .mts calculation. Keep this worker local.";
+    throw new Error();
+  }
+  const { sha256 } = describeJob(process.cwd(), binding.spec);
+  if (sha256 !== binding.sha256) throw new Error();
   const code = readFileSync(file);
-  // The staged package is ESM, so .mts source keeps its meaning as calculation.ts.
-  if (!/\.m?ts$/.test(file) || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
+  if (hash("sha256", code) !== sha256) throw new Error();
 
   // Link the verified bytes without running them. The child keeps the experimental VM flag
   // out of direct stage.mjs calls. --check-stage skips this so older copies can still match.

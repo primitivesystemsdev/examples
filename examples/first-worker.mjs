@@ -6,8 +6,8 @@ import { deepStrictEqual, ok } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash, randomUUID } from "node:crypto";
 import {
-  closeSync, fsyncSync, linkSync, lstatSync, mkdirSync,
-  openSync, readFileSync, realpathSync, unlinkSync, writeFileSync,
+  closeSync, constants, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, opendirSync,
+  openSync, readFileSync, readSync, realpathSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -268,7 +268,17 @@ A serverless app's disk is disposable and can lose the queue.
           Writes nothing and runs no app code. Refuses an existing first-job.
           Checking files doesn't reserve the folder, inspect imports, prove
           the disk is persistent or grant permission to run setup.
-  --init --from './src/report.ts#buildReport'
+  --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+          Verify a new, inactive first-job before running any of its code.
+          Use the same CLI version and entry. Supply the exact stdout saved
+          from --plan-function before setup, including its final newline.
+          The reviewed plan, entry and every new file must match. No extra
+          files or links. This reads no queue and runs no app or worker code.
+          Expect exit 0, planMatches true and checkedFiles 12. Stop for review.
+          This checks no dependencies and gives no permission to run code.
+          On failure, keep the folder and plan. Do not repeat setup. For a
+          worker that may have saved a request, use --help recover instead.
+  --init --from './src/report.mts#buildReport'
           Create first-job for your trusted .ts, .mts or .mjs function.
           For Next.js, quote './app/(dashboard)/reports/[id]/report.mts#buildReport'.
           Review your code first. check-module imports it without calling
@@ -469,7 +479,7 @@ function functionGuide(directory, separate) {
 }
 
 // Validate the entry and render every generated file in memory. --init writes
-// these bytes and --plan-function only measures them.
+// these bytes, --plan-function measures them and --check-function-setup compares them.
 async function renderFunction(root, spec, directory, readme, separate) {
   const { describeJob, moduleHint } = await import("./function-worker.mjs");
   const config = describeJob(root, spec);
@@ -614,31 +624,88 @@ for an optional offline preview. Keep demo-1 and the existing copy.
 https://github.com/primitivesystemsdev/examples/blob/e3cb1623bc5b7dfaa8889c9d8da266d5e01ca268/examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds`;
 }
 
-// Print what the default --init --from would add. Never write or load app code.
-async function planFunction(spec) {
+// Never take a path or command from the plan. Compare the original stdout
+// directly to a fresh render from the caller's explicit entry and this CLI.
+async function matchPlan(json) {
+  ok(!process.stdin.isTTY);
+  const expected = Buffer.from(json + "\n");
+  let offset = 0;
+  for await (const chunk of process.stdin) {
+    ok(chunk.equals(expected.subarray(offset, offset + chunk.length)));
+    offset += chunk.length;
+  }
+  ok(offset === expected.length);
+}
+
+// Check every name before opening a file, so a saved queue is never opened.
+// Reads stop one byte past the expected size. This is not an atomic snapshot.
+function checkSetup(directory, files) {
+  ok(lstatSync(directory).isDirectory());
+  const missing = new Set(files.map(([name]) => name));
+  const folder = opendirSync(directory);
+  try {
+    for (let item; (item = folder.readSync());) ok(missing.delete(item.name));
+  } finally {
+    folder.closeSync();
+  }
+  ok(!missing.size);
+
+  const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = constants;
+  for (const [name, data] of files) {
+    const expected = Buffer.from(data);
+    const path = join(directory, name);
+    const checkStat = stat => ok(stat.isFile() && stat.nlink === 1 && stat.size === expected.length);
+    checkStat(lstatSync(path));
+    const fd = openSync(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    try {
+      checkStat(fstatSync(fd));
+      const bytes = Buffer.alloc(expected.length + 1);
+      let size = 0;
+      while (size < bytes.length) {
+        const count = readSync(fd, bytes, size, bytes.length - size, null);
+        if (!count) break;
+        size += count;
+      }
+      ok(bytes.subarray(0, size).equals(expected));
+    } finally {
+      closeSync(fd);
+    }
+  }
+}
+
+// Plan or verify default setup without writing files or loading app code.
+async function planFunction(spec, checking) {
   const directory = "first-job";
   const { files, entrySha256 } = await renderFunction(process.cwd(), spec, directory, functionGuide(directory, false), false);
   // lstat also finds a dangling link, which would make setup fail.
-  if (lstatSync(directory, { throwIfNoEntry: false })) {
+  if (!checking && lstatSync(directory, { throwIfNoEntry: false })) {
     console.error(`${directory} already exists. Nothing was written. To recover a request, keep its original queue, ID and input bytes.`);
     process.exitCode = 1;
     return;
   }
-  console.log(JSON.stringify({
-    schemaVersion: 1,
-    stop: true,
-    setupAuthorized: false,
+  const header = { schemaVersion: 1, stop: true, setupAuthorized: false };
+  const plan = JSON.stringify({
+    ...header,
     entrySha256,
     files: files.map(([name, data]) => ({
       path: `${directory}/${name}`, bytes: Buffer.byteLength(data), sha256: hash("sha256", data),
     })),
     argv: ["--init", "--from", spec],
-  }));
+  });
+  if (!checking) {
+    console.log(plan);
+    return;
+  }
+  await matchPlan(plan);
+  checkSetup(directory, files);
+  console.log(JSON.stringify({ ...header, planMatches: true, checkedFiles: files.length }));
 }
 
 async function installFunction(spec, directory, separate) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory, separate), separate);
-  console.log(`Created ${directory}. Review ${directory}/job.json, your code and its imports first.${hint}
+  console.log(`Created ${directory}. Review ${directory}/job.json, your code and its imports first.${hint}${directory === "first-job" && !separate ? `
+If you saved a plan, use --check-function-setup with the same entry and
+original plan before editing or running any generated files. Stop on a mismatch.` : ""}
 Keep the app and ${directory} on one private disk that survives restarts.
 A serverless app's disk is disposable and can lose the queue.
 
@@ -1433,7 +1500,8 @@ const saveCsv = args.length === 3 && (local || args[0] === "--run-free-sample") 
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const planNext = args.includes("--plan-next-report");
 const planJson = !separate && args.length === 2 && args[0] === "--plan-next-report" && args[1] === "--json";
-const planning = args.length === 2 && args[0] === "--plan-function" && !args[1].startsWith("-");
+const checkingSetup = args[0] === "--check-function-setup";
+const planning = args.length === 2 && (checkingSetup || args[0] === "--plan-function") && !args[1].startsWith("-");
 const checkCsv = args[0] === "--check-csv";
 const totals = args.includes("--sample-totals") || args.includes("--sample-from-receipt");
 const validTotals = !separate && (args[0] === "--sample-totals" ? args.length === 2 || args.length === 3
@@ -1569,10 +1637,14 @@ If you installed the npm package, reinstall it.`);
   }
 } else if (planning) {
   try {
-    await planFunction(args[1]);
+    await planFunction(args[1], checkingSetup);
   } catch {
     // Raw file system errors include absolute paths.
-    console.error("Could not plan first-job. Check the relative path, file and export name. Nothing was written.");
+    console.error(checkingSetup
+      ? "Could not verify first-job. Stop and do not run it. Keep the original folder as it is and do not recreate it. " +
+        "Check the source, argument, CLI version and exact plan supplied on stdin. " +
+        "If a request may be saved, use primitive-first-worker --help recover."
+      : "Could not plan first-job. Check the relative path, file and export name. Nothing was written.");
     process.exitCode = 1;
   }
 } else if (args[0] === "--init") {

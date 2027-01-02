@@ -1,6 +1,6 @@
 // Copied beside job.json by --init --from. Only check-module, preview and work commands import your code.
 // Use one trusted local project and a pure function. See the generated README.
-import { hash } from "node:crypto";
+import { createHash, hash } from "node:crypto";
 import {
   closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, statSync, writeFileSync, writeSync,
 } from "node:fs";
@@ -48,7 +48,31 @@ function locate(root, spec) {
     if (lstatSync(path).isSymbolicLink()) throw new Problem("Choose an entry without symbolic links.");
   }
   if (!lstatSync(path).isFile()) throw new Problem("Choose a regular file.");
-  return { path, name, sha256: digest(readFileSync(path)) };
+  return { path, name, sha256: entryDigest(path) };
+}
+
+// Hash an entry larger than the sample limit without buffering the whole file.
+// Read at most the initial file size plus one byte, even if the file grows.
+function entryDigest(path) {
+  const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = constants;
+  const fd = openSync(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+  try {
+    const file = fstatSync(fd);
+    if (!file.isFile() || !Number.isSafeInteger(file.size) || file.size < 0) throw new Problem("Choose a regular file.");
+    const sha = createHash("sha256");
+    const buffer = Buffer.alloc(64 * 1024);
+    let left = file.size;
+    while (left > 0) {
+      const n = readSync(fd, buffer, 0, Math.min(left, buffer.length), null);
+      if (!n) throw new Problem("The entry changed while reading it.");
+      sha.update(buffer.subarray(0, n));
+      left -= n;
+    }
+    if (readSync(fd, buffer, 0, 1, null)) throw new Problem("The entry changed while reading it.");
+    return sha.digest("hex");
+  } finally {
+    closeSync(fd);
+  }
 }
 
 export function describeJob(root, spec) {

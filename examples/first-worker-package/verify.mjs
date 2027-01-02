@@ -1019,11 +1019,22 @@ try {
   assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const answer = local(process.execPath, [job, "result-checked", "total-1"], original);
   assert.deepEqual(JSON.parse(local(bin, ["--check-inline-answer"], answer)), { mode: "inline-only", inlineBytes: 1 });
+  const proposed = JSON.parse(local(bin, ["--plan-stage", "total-1", "measure"], original));
+  assert.deepEqual(readdirSync(staging).sort(), ["first-job", "total.ts"]);
+  assert.deepEqual(readFileSync(join(staging, saved[0])), queued);
   const stage = ["--stage-job", "total-1", "measure", "review"];
   refused(stage, '{"a":2, "b":3}', "Conflict. Recover the original input bytes and job definition.");
   // Staging needs an unused path, so this also proves the refusal left nothing behind.
   assert.equal(local(bin, stage, original).toString(),
     "Staged jobs/measure.ts locally from first-job/. Inspect all three job files before running them.\n");
+  assert.deepEqual(proposed, {
+    schemaVersion: 1, stop: true, stagingAuthorized: false, submissionAuthorized: false,
+    inlineBytes: 1, timeoutSeconds: 30,
+    files: ["package.json", "jobs/calculation.ts", "jobs/measure.ts", "jobs/measure.json", "comparison.json"].map(path => {
+      const bytes = readFileSync(join(staging, "review", path));
+      return { path, bytes: bytes.length, sha256: hash("sha256", bytes) };
+    }),
+  });
   assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "review"], original)), {
     mode: "local", matchesSavedResult: true, job: "measure",
   });

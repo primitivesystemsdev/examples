@@ -642,6 +642,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--init", "--postgres"],
     ["--init", "--postgres", "--tanstack"], ["--init", "--postgres", "--nextjs"],
     ["--init", "--postgres", "--nextjs", "--fit-app"], ["--stage-job", "one", "quote", "out"],
+    ["--plan-stage", "one", "quote"],
     ["--check-csv", "november", "2026-11"], ["--check-answer", "review", "sample.json", "--rehearse"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
@@ -666,6 +667,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
 test("trial commands reject missing arguments, option mixing and extra operands before dispatch", (t) => {
   const { script, log, marker } = withHostedMock(t);
   const help = run(t, ["--help"], script).stdout;
+  assert.match(help, /--plan-stage COMPLETED_ID JOB_NAME \[--name LABEL\] \[--timeout-seconds N\] < sample\.json/);
   assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--name LABEL\] \[--timeout-seconds N\] < sample\.json/);
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
@@ -677,6 +679,12 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.ok(help.includes("--init --postgres --report './bills.mts#buildReport'"));
   assert.match(help, /--try-function '\.\/src\/report\.ts#buildReport' \[--run-trusted \[--timing\] \[--timeout-ms N\] \[--expect-file expected\.json\]\]/);
   for (const args of [
+    ["--plan-stage"], ["--plan-stage", "id"], ["--plan-stage", "id", "name", "--separate-state"],
+    ["--plan-stage", "id", "name", "--name", "v/2"], ["--plan-stage", "id", "name", "--run-free-sample"],
+    ["--plan-stage", "id", "--name", "v2"], ["--plan-stage", "id", "name", "--input-file", "sample.json"],
+    ["--plan-stage", "id", "name", "--name", "v2", "--name", "v3"],
+    ["--plan-stage", "id", "name", "--name", "v2", "--timeout-seconds"],
+    ["--plan-stage", "id", "name", "--timeout-seconds", "--run-free-sample"],
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],
     ["--compare-job"], ["--compare-job", ""], ["--compare-job", "--json"], ["--compare-job", "out", "extra"],
@@ -987,9 +995,9 @@ test("--check-inline-answer checks only a complete saved answer without printing
   check('"' + "é".repeat(32767) + 'x"\n', /64 KiB/);
 });
 
-test("--stage-job uses only the named queue for a shared ID and input", t => {
+test("--plan-stage and --stage-job select the same queue for a shared ID and input", t => {
   const cwd = tempDir(t);
-  const input = '{"units":4}';
+  const input = '{ "units": 4.0 }\r\n'; // Reformatting this JSON would change the saved bytes.
   const run = (args, status = 0, bytes = input) => {
     const child = spawnSync(process.execPath, args, {
       cwd, env: {}, input: bytes, encoding: "utf8", timeout: 15_000,
@@ -1004,8 +1012,11 @@ test("--stage-job uses only the named queue for a shared ID and input", t => {
     writeFileSync(join(cwd, file), `export const price = ({units}: {units: number}) => units * ${factor};`);
     const setup = run([command, "--init", "--from", file + "#price", ...name]);
     const selector = label ? " --name " + label : "";
-    assert.ok(setup.includes("primitive-first-worker --check-entry" + selector + "\n"));
-    assert.ok(setup.includes("node " + worker + " result-checked demo-1 < sample.json |\n    primitive-first-worker --check-inline-answer"));
+    const preview = "primitive-first-worker --plan-stage demo-1 measure" + selector +
+      " --timeout-seconds 120 < sample.json";
+    assert.ok(setup.includes(preview + "\n"));
+    const beforeStage = setup.slice(setup.indexOf(preview), setup.indexOf("primitive-first-worker --stage-job"));
+    assert.match(beforeStage, /approv/i);
     for (const flag of ["--stage-job", "--check-stage"]) {
       const line = setup.split("\n").find(line => line.includes("primitive-first-worker " + flag));
       assert.ok(line.includes('demo-1 measure "') && line.includes('/review"' + selector + " --timeout-seconds 120"));
@@ -1022,13 +1033,26 @@ test("--stage-job uses only the named queue for a shared ID and input", t => {
   const queues = () => ["first-job/requests.sqlite", "first-job-v2/state/requests.sqlite"]
     .map(path => readFileSync(join(cwd, path)));
   const before = queues();
-  const stage = [command, "--stage-job", "order-1", "measure", "review", "--name"];
+  const plan = [command, "--plan-stage", "order-1", "measure"];
   const timeout = ["--timeout-seconds", "120"];
+  assert.match(run([...plan, "--name", "missing"], 1), /first-job-missing/);
+  const defaultPlan = JSON.parse(run([...plan, ...timeout]));
+  const namedPlan = JSON.parse(run([...plan, "--name", "v2", ...timeout]));
+  const digest = (preview, path) => preview.files.find(file => file.path === path).sha256;
+  assert.equal(digest(defaultPlan, "jobs/calculation.ts"), hash("sha256", readFileSync(join(cwd, "initial.ts"))));
+  assert.equal(digest(namedPlan, "jobs/calculation.ts"), hash("sha256", readFileSync(join(cwd, "updated.ts"))));
+  assert.equal(namedPlan.timeoutSeconds, 120);
+
+  const stage = [command, "--stage-job", "order-1", "measure", "review", "--name"];
   assert.match(run([...stage, "missing"], 1), /first-job-missing/);
   assert.match(run([...stage, "v2"], 1, input + "\n"), /Confirm a completed request in first-job-v2/);
   assert.ok(!existsSync(join(cwd, "review")));
   assert.match(run([...stage, "v2", ...timeout]), /locally from first-job-v2\//);
-  assert.equal(JSON.parse(readFileSync(join(cwd, "review/comparison.json"))).resultSha256, updated);
+  const comparison = readFileSync(join(cwd, "review/comparison.json"));
+  assert.equal(digest(namedPlan, "comparison.json"), hash("sha256", comparison));
+  const proof = JSON.parse(comparison);
+  assert.equal(proof.inputSha256, hash("sha256", input));
+  assert.equal(proof.resultSha256, updated);
   assert.deepEqual(readFileSync(join(cwd, "review/jobs/calculation.ts")), readFileSync(join(cwd, "updated.ts")));
   assert.equal(JSON.parse(run([command, "--compare-job", "review", ...timeout])).matchesSavedResult, true);
   assert.deepEqual(queues(), before);

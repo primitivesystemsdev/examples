@@ -15,7 +15,7 @@ const shapeLimits = "The sample does not fit the staged shape limits.";
 const nullValue = "A value is null. Null is not allowed in fields, records or lists.";
 const mixedList = "A list item has a different type from item 1. Use one type throughout the list.";
 
-// Only --check-stage-input prints this message. Staging prints step instead.
+// --check-stage-input and --plan-stage print this message. Staging prints step instead.
 // Pass fixed advice and a one-based item number, never a field name, value or other error text.
 class ShapeRefusal extends Error {
   constructor(advice, item) {
@@ -265,14 +265,36 @@ async function checkStageInput(extra) {
   }
 }
 
+// Planning only. Read the saved result without running the job, then reuse the inline-answer check.
+// Discard child stderr and keep stdout as bytes, including the final LF that the receipt does not count.
+function checkSavedAnswer(worker, id, input, receipt) {
+  const options = { env: {}, timeout: 10_000, maxBuffer: 65537, stdio: ["pipe", "pipe", "ignore"] };
+  step = "The saved result could not be read or does not match its confirmed receipt. " +
+    "Keep the original queue and input. Do not resubmit. Planning needs result-checked (worker 0.20.0 or later).";
+  const saved = spawnSync(process.execPath, [worker, "result-checked", id], { ...options, input });
+  if (saved.error || saved.status !== 0 || saved.stdout.length !== receipt.bytes + 1 || saved.stdout.at(-1) !== 10 ||
+      hash("sha256", saved.stdout.subarray(0, -1)) !== receipt.sha256) throw new Error();
+
+  step = "The saved answer did not pass the inline check. Keep check-answer.mjs beside stage.mjs. " +
+    "If the answer is null or has a truthy top-level artifactId, try a fresh sample that returns a different value.";
+  const answer = spawnSync(process.execPath, [join(import.meta.dirname, "check-answer.mjs"), "--check-inline-answer"],
+    { ...options, input: saved.stdout });
+  if (answer.error || answer.status !== 0 ||
+      answer.stdout.toString() !== JSON.stringify({ mode: "inline-only", inlineBytes: receipt.bytes }) + "\n") throw new Error();
+}
+
 let step;
 async function main(args) {
   const checking = args[0] === "--check-stage";
-  if (checking) args.shift();
-  step = `Use node stage.mjs ${checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY"} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
-  if (!checking && args[0] === "--check-stage-input") return checkStageInput(args.slice(1));
-  const [id, name, output, ...options] = args;
-  if (!id || !name || !output) throw new Error();
+  const planning = args[0] === "--plan-stage";
+  if (checking || planning) args.shift();
+  const usage = planning ? "--plan-stage COMPLETED_ID JOB_NAME"
+    : checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY";
+  step = `Use node stage.mjs ${usage} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
+  if (!checking && !planning && args[0] === "--check-stage-input") return checkStageInput(args.slice(1));
+  const [id, name, ...options] = args;
+  const output = planning ? undefined : options.shift();
+  if (!id || !name || (!planning && !output)) throw new Error();
   let directory = "first-job";
   if (options[0] === "--name") {
     if (options.length < 2 || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(options[1])) throw new Error();
@@ -284,10 +306,10 @@ async function main(args) {
   if (options.length && !(options.length === 2 && flag === "--timeout-seconds")) throw new Error();
   if (!/^[1-9][0-9]{1,3}$/.test(seconds) || timeoutSeconds < 30 || timeoutSeconds > 3600) throw new Error();
   if (process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation" ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output.startsWith("-")) throw new Error();
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output?.startsWith("-")) throw new Error();
 
   // Check the selected worker before running confirm, including direct stage.mjs calls.
-  step = `Run ${checking ? "--check-stage" : "--stage-job"} from your trusted app root with its original ${directory} directory and regular worker files.`;
+  step = `Run ${planning ? "--plan-stage" : checking ? "--check-stage" : "--stage-job"} from your trusted app root with its original ${directory} directory and regular worker files.`;
   if (!lstatSync(directory).isDirectory() ||
       !["job.json", "worker.mjs", "check-job-input.mjs"].every(file => lstatSync(join(directory, file)).isFile())) {
     throw new Error();
@@ -343,7 +365,7 @@ with ${setup} and an unused label, then finish a new request there.`;
   step = "Use numbers, short strings or booleans. A field can also hold a flat record of 1–16 such values or a list of 1–1,000 matching values or records.";
   const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds, inputEnvelope);
   const settings = manifestText(manifest);
-  // Staging writes these files in order. Checking compares the same bytes.
+  // Staging writes these files in order. Checking compares and planning hashes the same bytes.
   const files = [
     ["package.json", '{"private":true,"type":"module"}\n'],
     ["jobs/calculation.ts", code],
@@ -354,7 +376,14 @@ with ${setup} and an unused label, then finish a new request there.`;
       inputEnvelope, sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: receipt.sha256,
     }) + "\n"],
   ];
-  if (checking) {
+  if (planning) {
+    checkSavedAnswer(join(directory, "worker.mjs"), id, input, receipt);
+    console.log(JSON.stringify({
+      schemaVersion: 1, stop: true, stagingAuthorized: false, submissionAuthorized: false,
+      inlineBytes: receipt.bytes, timeoutSeconds,
+      files: files.map(([path, data]) => ({ path, bytes: Buffer.byteLength(data), sha256: hash("sha256", data) })),
+    }));
+  } else if (checking) {
     step = "Could not finish reading the review directory. Check its permissions and stop anything that is changing it.";
     const problem = stageProblem(output, files);
     if (problem) {
@@ -378,8 +407,9 @@ No staged code ran.`);
 if (import.meta.main) {
   try {
     await main(process.argv.slice(2));
-  } catch {
-    console.error(step);
+  } catch (error) {
+    const describe = process.argv[2] === "--plan-stage" && error instanceof ShapeRefusal;
+    console.error(describe ? error.message : step);
     process.exitCode = 1;
   }
 }

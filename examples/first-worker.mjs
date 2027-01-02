@@ -55,8 +55,8 @@ Now make the last item a string. Expect exit 1 and an error for list item 3.
   printf '%s' '{"units":[3,5,"7"]}' |
     primitive-first-worker --check-stage-input
 
-A pass checks this input's shape and size only. For your own report, follow
-"Compare one answer" in the guide. Approve each local run of your code.
+This checks input only. Already have a saved answer? See --plan-stage in
+--help. Approve each local run. Follow "Compare one answer" in the guide.
 https://primitivesystemsdev.github.io/examples/agent/hosted.md
 
 A local match or a deploy preview stops before submission. Hosting requires
@@ -330,6 +330,15 @@ A serverless app's disk is disposable and can lose the queue.
           Check only the trial's inline answer rules. Use non-null JSON up to
           64 KiB without a truthy top-level artifactId. Reads stdin only.
           This cannot verify the source or input. Keep the later comparison.
+  --plan-stage COMPLETED_ID JOB_NAME [--name LABEL] [--timeout-seconds N] < sample.json
+          Preview five files for a saved TypeScript report before staging a copy.
+          Run in your trusted app with the original synthetic input. The worker
+          reads the receipt and saved answer with confirm and result-checked
+          (worker 0.20.0 or later). The calculation does not run. This checks
+          input shape, static imports and the inline result. Review dynamic imports
+          and side effects yourself. Stages no files, uploads nothing and spends no credit.
+          Expect one JSON object with paths, sizes and SHA-256 digests. Stop there.
+          Use --name v2 for first-job-v2. The default timeout is 30 seconds.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
           From your trusted app root, confirm the original synthetic bytes.
           Use --name v2 for first-job-v2. Omitting --name selects first-job.
@@ -590,17 +599,15 @@ succeeds. This example allows 120 seconds for a 90-second report. No account
 or upload. Replace primitive-first-worker with the launcher and version you
 used above, without --init or its arguments. Run from this app in Bash or Zsh.
 
-  primitive-first-worker --check-entry${label}
+If you used a different request ID, keep it in every command below.
+Already staged or unsure? Skip staging. Check the original copy instead.
 
-Stop on error. Check the saved answer against the trial's inline JSON rules
-without rerunning your report. This checks the answer only.
+  primitive-first-worker --plan-stage demo-1 measure${options}
 
-  (set -o pipefail && node ${directory}/worker.mjs result-checked demo-1 < sample.json |
-    primitive-first-worker --check-inline-answer)
-
-Stop on error. Review imports and side effects. Keep the original disk and
-synthetic input. If staging may have started, skip this block. For a new
-copy, save the private path printed before staging.
+Stop on error. The plan checks the saved answer and previews five files.
+Check the paths, sizes and hashes. Review the source. Keep the original
+disk and sample. Only with approval, create a new private copy and keep
+the path printed before staging.
 
   scratch=$(mktemp -d "\${HOME:?}/report.XXXXXXXX") &&
     printf '%s\\n' "$scratch" &&
@@ -614,8 +621,10 @@ Check the copy against ${directory}/ without running the staged code.
     cat "$scratch/review/jobs/"* &&
     stage="$scratch/review"
 
-Stop unless all five files match. Read the three job files. Compare in this
-shell only if you approve running the code again with your permissions.
+Stop unless --check-stage confirms all five files match the saved request.
+If you kept a plan, compare each file's SHA-256 with it before continuing.
+Read the three job files. Compare in this shell only if you approve
+running the code again with your permissions.
 
   primitive-first-worker --compare-job "\${stage:?}" --timeout-seconds 120 < sample.json
 
@@ -1455,6 +1464,7 @@ const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--check-stage-input", { file: "stage.mjs", keepCommand: true, stdinOnly: true }],
   ["--check-inline-answer", { file: "check-answer.mjs", keepCommand: true, stdinOnly: true }],
+  ["--plan-stage", { file: "stage.mjs", count: 2, keepCommand: true }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],
@@ -1523,9 +1533,10 @@ function trialArguments({ count, stdinOnly }) {
     return extra[0] === "--max-credit-micro-usd" &&
       (extra.length === 2 || (extra.length === 3 && extra[2] === "--terminal"));
   }
-  if (["--stage-job", "--check-stage"].includes(command) && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
+  if (["--plan-stage", "--stage-job", "--check-stage"].includes(command) && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
     extra.splice(0, 2);
   }
+  if (command === "--plan-stage" && extra[0] === "--timeout-seconds" && extra[1]?.startsWith("--")) return false;
   if (command !== "--check-entry" && extra[0] === "--timeout-seconds" && extra.length >= 2) extra.splice(0, 2);
   if (command === "--check-preview" && extra.length === 4 && extra[2] === "--development-project") extra.splice(2);
   return !extra.length || (command === "--check-preview" && extra.length === 2 && extra[0] === "--max-credit-micro-usd");

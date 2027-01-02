@@ -1,7 +1,7 @@
 // The app owns authentication, approval, request deadlines and rate limits.
 // Never take a queue key or the bytes to run directly from the HTTP request.
 import { isDeepStrictEqual } from "node:util";
-import { readJobResult, readJobStatusChecked, requestJobChecked } from "./client.mjs";
+import { readJobChecked, readJobResult, requestJobChecked } from "./client.mjs";
 import { checkJobInput } from "./check-job-input.mjs";
 
 const maxBytes = 256 * 1024;
@@ -60,12 +60,13 @@ export function createJobHandler({ lookup, selectResult }) {
       if (!job) return denied();
 
       // A GET cannot create a request, even when the queue has gone missing.
-      const check = save ? requestJobChecked : readJobStatusChecked;
+      const check = save ? requestJobChecked : readJobChecked;
       const found = await check(job.key, job.bytes);
       if (!found.ok) return found.outcome === "conflict" ? reply(409, "conflict") : unknown();
       if (found.receipt.status === "pending") return reply(202, "pending");
 
-      const saved = await readJobResult(found.receipt);
+      // A completed GET already has its value. A replayed POST has only the receipt.
+      const saved = save ? await readJobResult(found.receipt) : found;
       if (!saved.ok) return unknown();
       const result = snapshot(await selectResult(saved.value));
 

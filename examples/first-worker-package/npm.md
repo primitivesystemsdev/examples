@@ -7,13 +7,13 @@ A customer starts a 90-second report and closes the tab. Save the request, finis
 With approval to download the package, print the recovery steps.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --help recover
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --help recover
 ```
 
 **Starting a first job?** Keep any queue that already works. If you need a worker, print the first steps.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --help start
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --help start
 ```
 
 Both commands print help only. With npm 11, `npx` may first download the package. For a command that starts with `primitive-first-worker`, use the same `npx` prefix through the version number in place of that name.
@@ -25,7 +25,7 @@ Both commands print help only. With npm 11, `npx` may first download the package
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. Run this in an empty private folder after approving the package download.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --local-sample
 ```
 
 The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It needs no account and submits no hosted job. Check the output for these values.
@@ -44,7 +44,7 @@ Already saved the sample CSV? Keep the original. Otherwise, for the offline demo
 In the same folder, check the rows before using them. This prints a JSON array of totals, from 10 to 2000.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --sample-totals local-200.csv
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --sample-totals local-200.csv
 ```
 
 [Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). The check is local. It can’t tell you whether a hosted job finished.
@@ -56,7 +56,7 @@ This optional path saves a 100,000-row synthetic report in SQLite. **Any outstan
 Use the demo's npm cache. Start in an empty private folder on a disk that survives restarts.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --init &&
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -87,10 +87,12 @@ node check-csv.mjs november 2026-11
 Choose a pure TypeScript function that takes one JSON value and returns JSON. After the demo, use the same npm cache. From your app package, save a small synthetic input as `sample.json`. Replace the path and export name below, then run it in Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.95.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`. This checks the path and input without importing the module or creating a queue. Check the export and review the code and its imports, then [create a worker and keep the result](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function).
+
+Saving jobs from Node? New function workers include [`readJobChecked(id, bytes)`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save). It checks the original input and returns a completed result in one read. Keep an existing worker with its own client and queue.
 
 A worker can repeat a calculation after an interruption. Keep emails, payments and other side effects out of the function.
 

@@ -34,6 +34,12 @@ export async function readJobStatusChecked(id, input, options) {
   return withInput("confirm", id, input, options);
 }
 
+// Confirm the exact request and read its result in one read-only worker process.
+// Pending replies omit value. A completed job can return any JSON value, including null.
+export async function readJobChecked(id, input, options) {
+  return withInput("read-checked", id, input, options);
+}
+
 function withInput(action, id, input, options) {
   if (!(input instanceof Uint8Array) || !input.length || input.length > maxBytes) {
     return failed("not_started");
@@ -71,22 +77,26 @@ function runWorker(action, id, input, options, saved) {
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
     return failed("not_started");
   }
+  const checkedRead = action === "read-checked";
   return new Promise((resolve) => {
     try {
       const child = execFile(process.execPath, [worker, action, id], {
         cwd: import.meta.dirname,
         env: {},
         encoding: "buffer",
-        // execFile limits each stream. Allow the JSON plus one newline and room for stderr.
-        maxBuffer: saved ? Math.max(16_384, saved.bytes + 1) : 16_384,
+        // execFile limits each stream. Only read-checked needs room for both a full
+        // result and a receipt (64-byte ID, digest, fields and newline fit in 256 bytes).
+        maxBuffer: checkedRead ? maxBytes + 256 : Math.max(16_384, (saved?.bytes ?? 0) + 1),
         timeout: timeoutMs,
         killSignal: "SIGKILL",
         windowsHide: true,
       }, (error, stdout) => {
         if (error) return resolve(failed("unknown"));
-        if ((action === "request-checked" || action === "confirm") && isConflict(stdout, id)) {
+        if ((checkedRead || action === "request-checked" || action === "confirm") &&
+            exactLine(stdout, { id, status: "conflict" })) {
           return resolve(failed("conflict"));
         }
+        if (checkedRead) return resolve(readChecked(stdout, id));
         resolve(saved ? readValue(stdout, saved) : readReceipt(stdout, id));
       });
       // A worker can reject the request before reading stdin. Trust only a successful reply.
@@ -98,9 +108,29 @@ function runWorker(action, id, input, options, saved) {
   });
 }
 
-// Accept only the worker's exact JSON line for this ID. Anything else is not a conflict.
-function isConflict(stdout, id) {
-  return stdout.equals(Buffer.from(`${JSON.stringify({ id, status: "conflict" })}\n`));
+function exactLine(stdout, reply) {
+  return stdout.equals(Buffer.from(`${JSON.stringify(reply)}\n`));
+}
+
+// Rebuild the whole line from known fields. Reject extra fields, duplicate keys,
+// invalid UTF-8 and anything other than one compact JSON line for this ID.
+function readChecked(stdout, id) {
+  try {
+    const { receipt: raw, value } = JSON.parse(stdout.toString());
+    const receipt = copyReceipt(raw);
+    if (receipt?.id !== id) return failed("unknown");
+    if (receipt.status === "pending") {
+      return exactLine(stdout, { receipt }) ? { ok: true, receipt } : failed("unknown");
+    }
+    if (value === undefined || !exactLine(stdout, { receipt, value })) return failed("unknown");
+    const json = JSON.stringify(value);
+    if (Buffer.byteLength(json) === receipt.bytes && hash("sha256", json) === receipt.sha256) {
+      return { ok: true, receipt, value };
+    }
+  } catch {
+    // Report malformed output as unknown without exposing it.
+  }
+  return failed("unknown");
 }
 
 function readReceipt(stdout, id) {

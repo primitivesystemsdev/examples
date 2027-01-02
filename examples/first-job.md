@@ -209,37 +209,37 @@ console.log(JSON.stringify(reply));
 if (!reply.ok) process.exitCode = 1;
 ```
 
-The receipt from `requestJob` confirms that the request was saved. An HTTP handler can reply then without waiting for the result. Store the ID and its owner in your app before queueing. On a later GET, authorize the caller and look up that ID. A receipt does not grant access. Save the later read as `read-result.mjs` beside `queue.mjs`.
+Keep the owner, ID and original bytes in your app before queueing. On a later GET, authorize the caller and look up the approved record. A receipt does not grant access.
+
+Save this as `read-result.mjs` beside `queue.mjs`. Here `sample.json` stands in for the original bytes. The read never submits a job.
 
 ```js
-import { readJobStatus, readJobResult } from "./first-job/client.mjs";
+import { readFile } from "node:fs/promises";
+import { readJobChecked } from "./first-job/client.mjs";
 
-// In a GET handler, use the ID your app stored for the authorized caller.
-const status = await readJobStatus(process.argv[2]);
-const reply = status.ok && status.receipt.status === "succeeded"
-  ? await readJobResult(status.receipt)
-  : status;
+const bytes = await readFile(new URL("./sample.json", import.meta.url));
+const reply = await readJobChecked(process.argv[2], bytes);
 console.log(JSON.stringify(reply));
 if (!reply.ok) process.exitCode = 1;
 ```
 
-Run the block together in a POSIX shell. Change `request_id` for new input. If submission fails, stop here. Reading by ID alone could return a previous result.
+For a new request only, run the block together in a POSIX shell. Use an unused ID. Stop if any step fails.
 
 ```sh
 request_id=demo-1
 node queue.mjs "$request_id" &&
-  node first-job/worker.mjs work-next --id "$request_id" &&
+  node first-job/worker.mjs work-checked "$request_id" < sample.json &&
   node read-result.mjs "$request_id"
 ```
 
-The pickup uses only the ID because `queue.mjs` has just matched the bytes. This also suits an existing client that builds its input in memory and has no `sample.json`. Keep those exact bytes in your app so you can [check them after a lost reply](#did-my-request-save).
+**Already submitted?** Skip that block and run only `node read-result.mjs demo-1` with the original ID. An `ok` reply with a `value` property means the calculation finished, even if the result is `null`. Without that property, an `ok` reply means the request is pending. Check for an active worker before considering pickup. Stop on `conflict` or any unconfirmed result.
 
 - Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
 - A successful request or status call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record, changed entry or conflicting input can all lead to that outcome.
 - To return HTTP 409 for a confirmed mismatch, import `requestJobChecked` from the same client and use it in place of `requestJob`. It can also return `{ ok: false, outcome: "conflict" }` if this ID already belongs to different input bytes or a different job definition. The saved job stays unchanged. If the outcome is `unknown`, check the original input before retrying. A lookup by ID alone cannot prove a conflict. Keep the generated client and worker together.
 - `readJobResult` accepts only a succeeded receipt and checks the saved JSON against its byte count and SHA-256. Success returns `{ ok: true, value }`. Check the shape of `value` before using it. Only newly generated workers include this helper.
 - After a lost reply, [use `readJobStatusChecked`](#did-my-request-save) with the same ID and exact bytes. The helper never retries for you.
-- All five calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
+- All client functions take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
 
 ## Let a web request start work
 
@@ -303,6 +303,8 @@ Send the POST without a body, because the input comes from the approved record. 
 | 409 `conflict` | This key was saved with different input or a different job definition. Stop and investigate. |
 | 503 `unknown` | The handler could not confirm the job or return its result. The job may still be saved. |
 
+GET uses `readJobChecked(key, bytes)` to check the original request and read any finished result in one process. It opens SQLite for reading. A completed GET still calls `lookup` again after `selectResult` and before returning data.
+
 After a lost reply or a 503 from POST, send GET. Don't POST again. If GET also returns 503, stop and [check the original key and bytes](#did-my-request-save) on the original disk. A missing record also returns 503, and so does a result that `selectResult` rejects.
 
 For a working example, [try the forecast handler](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#return-202-for-your-own-function). The demo simulates a session and opens no port.
@@ -344,6 +346,8 @@ This allows 20 minutes, including child startup. The maximum is one hour. Stop t
 - The function runs in one direct child process with an empty environment and your local permissions. The child checks the raw input and job definition again before running it. The command then checks the child's receipt against the queue.
 - Use it only on one trusted local disk, with a quiet, pure calculation that needs no environment variables and starts no other processes.
 - At the limit, the command tries to stop its direct child. The result may already be saved. After a timeout, an error or a lost reply, run `confirm` with the same ID and file. Nothing is retried for you. If the status is `pending`, make sure the earlier pickup has stopped before running it again.
+
+Need the result as well? [Read it from Node](#queue-work-from-node) or, after checking access, call `const reply = await readJobChecked(id, bytes)` from this folder’s `client.mjs`. Supply the original input bytes. Stop if `!reply.ok`. On success, `"value" in reply` tells you the result is ready, even for `null` or `false`. Otherwise the request is pending. Validate the result and recheck access before sharing it.
 
 If a Node client saved the bytes directly, you may not have a `sample.json` to pass to these commands. Don't rebuild one by formatting the JSON again, because whitespace counts. Import `readJobStatusChecked` from `./first-job/client.mjs` and call `await readJobStatusChecked(id, bytes)` with the exact bytes your app kept. It opens SQLite for reading and never runs the function. Only an `ok` reply confirms the match. For `unknown`, stop and investigate. Keep older workers with their own queues.
 

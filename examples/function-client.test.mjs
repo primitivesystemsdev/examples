@@ -76,12 +76,14 @@ test("invalid arguments never start the child, missing status does not create a 
     assert.deepEqual(await app.requestJob(id, input), invalid);
     assert.deepEqual(await app.requestJobChecked(id, input), invalid);
     assert.deepEqual(await app.readJobStatusChecked(id, input), invalid);
+    assert.deepEqual(await app.readJobChecked(id, input), invalid);
     assert.deepEqual(await app.readJobStatus(id), invalid);
   }
   for (const body of [undefined, input.toString(), new Uint8Array(), Buffer.alloc(262145)]) {
     assert.deepEqual(await app.requestJob("demo", body), invalid);
     assert.deepEqual(await app.requestJobChecked("demo", body), invalid);
     assert.deepEqual(await app.readJobStatusChecked("demo", body), invalid);
+    assert.deepEqual(await app.readJobChecked("demo", body), invalid);
   }
   for (const timeoutMs of [0, 1.2, -3, Infinity, 60001]) {
     assert.deepEqual(await app.requestJob("demo", input, { timeoutMs }), invalid);
@@ -246,6 +248,56 @@ test("an older, missing, malformed or failed worker never implies a conflict", a
   assert(!existsSync(app.imports));
 });
 
+test("a checked read sends one read-checked command and never falls back to older commands", async t => {
+  const app = await fixture(t);
+  writeFileSync(app.worker, `
+    import { appendFileSync } from "node:fs";
+    import { buffer } from "node:stream/consumers";
+    const body = await buffer(process.stdin);
+    appendFileSync("calls", JSON.stringify([process.argv.slice(2), body.toString()]) + "\\n");
+    // An older worker cannot supply the requested envelope.
+    console.log(JSON.stringify({ id: "demo", status: "pending" }));`);
+  assert.deepEqual(await app.readJobChecked("demo", input), unknown);
+  const calls = readFileSync(join(app.dir, "calls"), "utf8");
+  assert.equal(calls, JSON.stringify([["read-checked", "demo"], input.toString()]) + "\n");
+});
+
+test("a checked read trusts only one exact line with the right ID and a verified value", async t => {
+  const app = await fixture(t);
+  const print = (output, after = "") => writeFileSync(app.worker, `
+    for await (const chunk of process.stdin);
+    process.stdout.write(Buffer.from("${Buffer.from(output).toString("base64")}", "base64"));
+    ${after}`);
+  const line = reply => JSON.stringify(reply) + "\n";
+  const tooLarge = "x".repeat(262143); // 262145 bytes with quotes, still inside the envelope allowance.
+  const pending = { id: "demo", status: "pending" };
+  const receipt = succeeded("demo", "5");
+  const good = line({ receipt, value: 5 });
+  const mismatch = line({ id: "demo", status: "conflict" });
+  print(good);
+  assert.deepEqual(await app.readJobChecked("demo", input), { ok: true, receipt, value: 5 });
+  // A lossy UTF-8 decode would yield the same value and digest as the replacement character.
+  const lossy = Buffer.from(line({ receipt: succeeded("demo", '"\ufffd"'), value: "\ufffd" }));
+  const invalidUtf8 = Buffer.concat([lossy.subarray(0, -6), Buffer.from([0xff]), lossy.subarray(-3)]);
+  for (const output of [
+    "", "null\n", "5\n", "log\n" + good, good.trimEnd(), good.trimEnd() + "\r\n", good + "\n",
+    good + good, good.replace('"value":5', '"value":5,"value":5'), good.replace(":5", ": 5"), invalidUtf8,
+    line({ receipt: pending, value: null }), line({ receipt: { ...pending, bytes: 1 } }),
+    line({ receipt }), line({ value: 5, receipt }), line({ receipt, value: 5, extra: "private" }),
+    line({ receipt: { ...receipt, extra: true }, value: 5 }), line({ receipt: { ...receipt, id: "other" }, value: 5 }),
+    line({ receipt: { ...receipt, bytes: 2 }, value: 5 }), line({ receipt, value: 6 }),
+    line({ receipt: succeeded("demo", JSON.stringify(tooLarge)), value: tooLarge }),
+    mismatch.trimEnd(), line({ id: "other", status: "conflict" }), line({ receipt: JSON.parse(mismatch) }),
+  ]) {
+    print(output);
+    assert.deepEqual(await app.readJobChecked("demo", input), unknown);
+  }
+  print(mismatch, "process.exitCode = 1;");
+  assert.deepEqual(await app.readJobChecked("demo", input), unknown);
+  print(good, "setInterval(() => {}, 10000);");
+  assert.deepEqual(await app.readJobChecked("demo", input, { timeoutMs: 300 }), unknown);
+});
+
 // Capture the file names too, so a leftover SQLite sidecar counts as a change.
 function snapshot(app) {
   const files = readdirSync(app.dir).sort();
@@ -262,11 +314,13 @@ test("a checked status never creates or initializes a queue", async t => {
   const app = await fixture(t);
   const files = readdirSync(app.dir).sort();
   assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+  assert.deepEqual(await app.readJobChecked("sample-1", input), unknown);
   assert.deepEqual(readdirSync(app.dir).sort(), files);
 
   // SQLite treats an empty file as a valid database. A writable open could add the table.
   writeFileSync(app.db, "");
   assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+  assert.deepEqual(await app.readJobChecked("sample-1", input), unknown);
   assert.equal(readFileSync(app.db).length, 0);
   assert(!existsSync(app.imports));
 });
@@ -280,10 +334,14 @@ test("a checked status confirms the exact input and definition without changing 
 
   const bytes = Buffer.from(input);
   const reply = app.readJobStatusChecked("sample-1", bytes);
+  const read = app.readJobChecked("sample-1", bytes);
   bytes.fill(0);
   assert.deepEqual(await reply, pending);
+  assert.deepEqual(await read, pending);
   assert.deepEqual(await app.readJobStatusChecked("sample-1", reformatted), conflict);
+  assert.deepEqual(await app.readJobChecked("sample-1", reformatted), conflict);
   assert.deepEqual(await app.readJobStatusChecked("missing", input), unknown);
+  assert.deepEqual(await app.readJobChecked("missing", input), unknown);
 
   const confirm = (id, body) => {
     const { status, stdout } = spawnSync(process.execPath, [app.worker, "confirm", id],
@@ -298,6 +356,7 @@ test("a checked status confirms the exact input and definition without changing 
   const reviewed = readFileSync(definition);
   writeFileSync(definition, JSON.stringify({ ...JSON.parse(reviewed.toString()), sha256: "0".repeat(64) }));
   assert.deepEqual(await app.readJobStatusChecked("sample-1", input), conflict);
+  assert.deepEqual(await app.readJobChecked("sample-1", input), conflict);
   writeFileSync(definition, reviewed);
 
   assert.deepEqual(snapshot(app), before);
@@ -338,8 +397,10 @@ test("a checked status recovers a completed job after its source moves", async t
 
   const reply = await app.readJobStatusChecked("sample-1", input);
   assert.deepEqual(reply, { ok: true, receipt });
+  assert.deepEqual(await app.readJobChecked("sample-1", input), { ok: true, receipt, value: 5 });
   assert.deepEqual(await app.readJobResult(reply.receipt), { ok: true, value: 5 });
   assert.deepEqual(await app.readJobStatusChecked("sample-1", Buffer.from('{"values":[9,9]}')), conflict);
+  assert.deepEqual(await app.readJobChecked("sample-1", Buffer.from('{"values":[9,9]}')), conflict);
   assert.deepEqual(snapshot(app), before);
   assert.equal(readFileSync(app.imports, "utf8"), "1");
 
@@ -351,6 +412,7 @@ test("a checked status recovers a completed job after its source moves", async t
     db.close();
   }
   assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+  assert.deepEqual(await app.readJobChecked("sample-1", input), unknown);
 });
 
 test("a saved result keeps its exact JSON value without running the job again", async t => {
@@ -358,10 +420,12 @@ test("a saved result keeps its exact JSON value without running the job again", 
   const values = [false, null, 0, "", "São Paulo 東京 🎉\n", { b: [1, { "é": null }], a: "x" }, largest];
   const app = await fixture(t, `return ${JSON.stringify(values)}[values[0]];`);
   for (const [i, value] of values.entries()) {
-    const id = `value-${i}`;
-    await app.requestJob(id, Buffer.from(JSON.stringify({ values: [i] })));
+    const id = value === largest ? "x".repeat(64) : `value-${i}`;
+    const body = Buffer.from(JSON.stringify({ values: [i] }));
+    await app.requestJob(id, body);
     const receipt = app.command("work-next", "--id", id);
     assert.deepEqual(receipt, succeeded(id, JSON.stringify(value)));
+    assert.deepEqual(await app.readJobChecked(id, body), { ok: true, receipt, value });
     const reply = app.readJobResult(receipt);
     Object.assign(receipt, { id: "other", status: "pending", bytes: 1, sha256: "" });
     assert.deepEqual(await reply, { ok: true, value });
@@ -425,6 +489,7 @@ test("an invalid receipt or option never starts a child", async t => {
     assert.deepEqual(await app.requestJob("demo", input, options), invalid);
     assert.deepEqual(await app.requestJobChecked("demo", input, options), invalid);
     assert.deepEqual(await app.readJobStatusChecked("demo", input, options), invalid);
+    assert.deepEqual(await app.readJobChecked("demo", input, options), invalid);
     assert.deepEqual(await app.readJobStatus("demo", options), invalid);
     assert.deepEqual(await app.readJobResult(receipt, options), invalid);
   }

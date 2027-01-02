@@ -387,14 +387,15 @@ async function run(args, original, inputFile) {
   const request = checked || action === "request";
   const workChecked = action === "work-checked";
   const resultChecked = action === "result-checked";
-  const confirm = action === "confirm";
+  const readChecked = action === "read-checked";
+  const confirm = action === "confirm" || readChecked;
   const compare = confirm || workChecked || resultChecked;
   const id = args[next || pending ? 2 : 1];
   const withoutId = args.length === 1 && (next || pending || summary || prepare);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && (request || compare || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    if (resultChecked || workChecked) {
+    if (resultChecked || workChecked || readChecked) {
       throw new Problem("Use " + action + " ID < original.json with the saved ID and the exact original input bytes.");
     }
     throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID [--timeout-ms N] < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N] [--max-jobs N] [--idle-timeout-ms MS].");
@@ -433,6 +434,8 @@ async function run(args, original, inputFile) {
   if (newDatabase) checkNewRequest(config);
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
+    // Keep the separate queue header and the checked row in one read snapshot.
+    if (readChecked) db.exec("BEGIN");
     if (separate) requireBinding(db, binding);
     else if (!readOnly && !workChecked) db.exec(requestsSchema);
     if (summary) {
@@ -456,10 +459,14 @@ async function run(args, original, inputFile) {
     let selected;
     if (compare) {
       const { row, proof } = checkSaved(db, id, binding, separate);
+      if (readChecked) db.exec("COMMIT");
       if (row.input !== input || row.binding !== binding || (original && original.binding !== binding)) {
         if (confirm && !original) return { id, status: "conflict" };
         throw new Problem("This ID was saved with different input bytes or another job definition. " +
           "Use the original input file and the worker that saved it.");
+      }
+      if (readChecked) {
+        return proof.status === "pending" ? { receipt: proof } : { receipt: proof, value: JSON.parse(row.result) };
       }
       if (confirm) return proof;
       if (resultChecked) {

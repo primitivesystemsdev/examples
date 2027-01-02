@@ -24,7 +24,7 @@ async function fixture(t, separate = false) {
   writeFileSync(join(cwd, "job.mjs"), `
     import { appendFileSync } from "node:fs";
     appendFileSync(new URL("./imports", import.meta.url), "1");
-    export const sum = ([a, b]) => ({ total: a + b, internal: "do not return" });
+    export const sum = ([a, b]) => a + b ? { total: a + b, internal: "do not return" } : null;
   `);
   const flags = separate ? ["--name", "reports", "--separate-state"] : [];
   run([cli, "--init", "--from", "./job.mjs#sum", ...flags]);
@@ -76,6 +76,13 @@ test("after a lost POST reply, a fresh app finds the approved request without ru
   assert.deepEqual(await send("POST"), done);
   assert.deepEqual(worker(["pending"]).ids, ["older"]);
   assert.equal(readFileSync(imports, "utf8"), "1");
+
+  // A saved null is a completed result, not a missing one.
+  const empty = { key: "owner-a.v2", input: Buffer.from("[0,0]") };
+  worker(["request", empty.key], empty.input);
+  worker(["work-checked", empty.key], empty.input);
+  assert.deepEqual(await send("GET", { lookup: () => empty, selectResult: value => value }),
+    [200, { status: "succeeded", result: null }]);
 });
 
 test("a named worker requires prepared state and rechecks access before returning a result", async t => {

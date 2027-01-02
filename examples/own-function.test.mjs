@@ -249,6 +249,54 @@ for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "c
   });
 }
 
+for (const flags of [[], ["--name", "v2"], ["--name", "v2", "--separate-state"]]) {
+  const directory = flags.length ? "first-job-v2" : "first-job";
+  const separate = flags.includes("--separate-state");
+  test(`read-checked ties the receipt and value to one request in ${directory}${separate ? "/state" : ""}`, t => {
+    const { app, entry, marker } = makeApp(t, "mjs");
+    appendFileSync(entry, "export const empty = () => null;\n");
+    const name = separate ? "empty" : "buildReport";
+    passed(run(app, [command, "--init", "--from", `./src/report.mjs#${name}`, ...flags]));
+    const id = "report-1";
+    const input = JSON.stringify({ note: canary, values: [2, 3] });
+    const call = (action, bytes = input) => run(app, [join(directory, "worker.mjs"), action, id], { input: bytes });
+    const read = bytes => call("read-checked", bytes);
+    const rejects = result => {
+      failed(result);
+      assert.equal(result.stdout, "");
+    };
+    const database = join(app, directory, separate ? "state" : "", "requests.sqlite");
+    rejects(read());
+    assert(!existsSync(database));
+    if (separate) passed(run(app, [join(directory, "worker.mjs"), "prepare-state"]));
+    passed(call("request"));
+    const pending = { receipt: { id, status: "pending" } };
+    assert.equal(passed(read()).stdout, JSON.stringify(pending) + "\n");
+    assert(!existsSync(marker));
+
+    passed(call("work-checked"));
+    const value = separate ? null : { label: "Résumé ✓", total: 5 };
+    const output = JSON.stringify(value);
+    const receipt = {
+      id, status: "succeeded", bytes: Buffer.byteLength(output),
+      sha256: createHash("sha256").update(output).digest("hex"),
+    };
+    const saved = readFileSync(database);
+    const conflict = JSON.stringify({ id, status: "conflict" }) + "\n";
+    assert.equal(passed(read()).stdout, JSON.stringify({ receipt, value }) + "\n");
+    assert.equal(passed(read(input + "\n")).stdout, conflict);
+    rejects(read("{"));
+    assert.equal(readFileSync(marker, "utf8"), "imported\n");
+    assert.ok(readFileSync(database).equals(saved));
+
+    const config = join(app, directory, "job.json");
+    const definition = JSON.parse(readFileSync(config, "utf8"));
+    writeFileSync(config, JSON.stringify({ ...definition, spec: "./src/report.mjs#another" }));
+    if (separate) rejects(read()); // The queue header belongs to the original job.
+    else assert.equal(passed(read()).stdout, conflict);
+  });
+}
+
 for (const flags of [[], ["--name", "v2", "--separate-state"]]) {
   const directory = flags.length ? "first-job-v2" : "first-job";
   test(`the printed steps recover a lost reply for ${directory} with the original bytes`, { skip: windows }, t => {
@@ -314,7 +362,14 @@ test("the generated Node walkthrough stops on conflicting input before pickup or
 
   writeFileSync(join(app, "sample.json"), input);
   const lines = passed(replay()).stdout.trim().split("\n");
-  assert.deepEqual(JSON.parse(lines.at(-1)), { ok: true, value: { label: "Résumé ✓", total: 5 } });
+  const reply = JSON.parse(lines.at(-1));
+  assert.equal(reply.ok, true);
+  assert.equal(reply.receipt.status, "succeeded");
+  assert.deepEqual(reply.value, { label: "Résumé ✓", total: 5 });
+  writeFileSync(join(app, "sample.json"), input + "\n");
+  const changed = run(app, ["read-result.mjs", "demo-1"]);
+  assert.equal(changed.status, 1);
+  assert.deepEqual(JSON.parse(changed.stdout), { ok: false, outcome: "conflict" });
 });
 
 // The control for .mts. Node reads the same source as CommonJS when it is .ts.

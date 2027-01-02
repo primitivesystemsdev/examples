@@ -34,6 +34,18 @@ export function readJobStatus(id: string, options?: Options): Promise<Reply>;
  */
 export function readJobStatusChecked(id: string, input: Uint8Array, options?: Options): Promise<CheckedReply>;
 
+export type CheckedReadReply =
+  | { ok: true; receipt: Extract<Receipt, { status: "pending" }> }
+  | { ok: true; receipt: Extract<Receipt, { status: "succeeded" }>; value: unknown }
+  | Extract<CheckedReply, { ok: false }>;
+
+/**
+ * Confirm the exact input and job definition and read the saved result in one read-only call.
+ * Check the owner and use the original queue. After checking reply.ok, use "value" in reply
+ * to distinguish a verified result (including null) from pending. Failures match readJobStatusChecked.
+ */
+export function readJobChecked(id: string, input: Uint8Array, options?: Options): Promise<CheckedReadReply>;
+
 /**
  * Read the saved JSON value for a succeeded receipt without running the job.
  * JSON.stringify(value) reproduces the verified UTF-8 JSON without a trailing newline.

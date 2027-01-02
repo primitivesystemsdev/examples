@@ -46,6 +46,10 @@ Four items are cheap to price inline. Before adding a worker, check
 and decide whether the job must finish if the customer closes the tab.
 Keep an existing queue if it already meets those needs.
 
+**Will the next order fit?** [Check the same staged job with two known answers](../staged-cases/README.md).
+One extra item can push an order past the staged list limit, even if the
+calculation could handle it locally.
+
 ## Finish a quote after a restart
 
 To try the handoff, use the same directory on a private persistent

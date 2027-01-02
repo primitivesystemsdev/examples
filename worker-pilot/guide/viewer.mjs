@@ -155,6 +155,8 @@ function showTrial() {
   if (byId('trial-options').hidden) trial.value = '';
   byId('disk-trial').hidden = trial.value !== 'disk';
   byId('postgres-trial').hidden = trial.value !== 'postgres';
+  byId('no-host-trial').hidden = trial.value !== 'no-host';
+  byId('hosted-csv').open = false;
   byId('trial-help').hidden = trial.value !== 'disk' && trial.value !== 'postgres';
 }
 

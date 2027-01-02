@@ -107,11 +107,12 @@
       <details id="trial-options" hidden>
         <summary>Try one job before adding slots</summary>
         <p id="trial-note">Keep a queue that already meets the deadline. For a first worker, choose a local check or <a href="https://primitivesystemsdev.github.io/examples/where/#report">compare other setups</a>. Your choice stays out of both prompts.</p>
-        <label for="trial">What can your app and worker share?</label>
+        <label for="trial">What’s available for your first worker?</label>
         <select id="trial" autocomplete="off" aria-describedby="trial-note">
           <option value="">Choose a check</option>
           <option value="disk">One host, private durable disk</option>
           <option value="postgres">Existing PostgreSQL database</option>
+          <option value="no-host">No worker host yet</option>
         </select>
         <div aria-live="polite">
           <p id="trial-help" hidden>Run this from the root of a reviewed <a href="https://github.com/primitivesystemsdev/examples">examples checkout</a> with Node 24.24+ on 24.x or 26.15.1+ on 26.x. It uses made-up data offline and needs no packages.</p>
@@ -140,6 +141,18 @@
           <div id="postgres-trial" hidden>
             <pre tabindex="0" role="region" aria-label="PostgreSQL worker tests">node --test examples/postgres-worker/route.test.mjs examples/postgres-worker/long.test.mjs</pre>
             <p>The tests check that the route returns 401 without a signed-in user and the worker discards a result after losing its claim. They simulate database replies. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/postgres-worker/route.md">Connect the PostgreSQL routes</a> and test concurrent claims separately in a disposable database.</p>
+          </div>
+          <div id="no-host-trial" hidden>
+            <p><strong>Serverless app?</strong> Preview a plan for a 90-second stock forecast with no queue or shared disk. Use synthetic data only. No checkout or account needed.</p>
+            <p>Review <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.94.0">First Worker 0.94.0</a> and get approval to download and run it. Use an empty folder on a private development machine with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
+            <pre tabindex="0" role="region" aria-label="Preview the forecast plan locally">npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --where --demo forecast</pre>
+            <p>Look for <code>compare_hosted</code>. Read <code>nextCheck</code> and stop before setup. The preview ignores your timings, runs no forecast and uploads nothing.</p>
+            <p><a href="https://primitivesystemsdev.github.io/examples/where/#report">Check your own report</a>. Choose <strong>No</strong> for shared disk. Compare hosting only for pure, standalone TypeScript with non-sensitive data and no network, files or native dependencies. Keep wrapped JSON input within 256 KiB, inline JSON output within 64 KiB and each attempt comfortably under one hour.</p>
+            <details id="hosted-csv">
+              <summary>Try a separate hosted CSV</summary>
+              <p>Already tried it or unsure? <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply">Check the original request</a>. Never resubmit to check.</p>
+              <p>Only with explicit approval for a new job, <a href="https://primitivesystems.dev/try">run one free CSV export</a> with 200 synthetic rows on shared capacity.</p>
+            </details>
           </div>
         </div>
       </details>

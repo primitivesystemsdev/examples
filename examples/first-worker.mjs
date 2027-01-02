@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Default: run the two local cases in worker-crash.mjs. --init, --stage-job and --save-csv
+// Default: run the two local cases in worker-crash.mjs. --init, --stage-job, --stage-example and --save-csv
 // write files. --compare-job runs reviewed code. Only --run-free-sample
 // loads the hosted client. Only --mcp loads the bundled Worker Planner server.
 import { deepStrictEqual, ok } from "node:assert/strict";
@@ -33,7 +33,7 @@ Keep a queue that works. These checks run no app code and write no files.
   Have a JavaScript or TypeScript function? Try it with synthetic JSON.
   primitive-first-worker --try-function './report.mts#build' < sample.json
   Expect "mode":"review". Read the code and imports before running anything.
-  Know the answer? See --expect-file in the full help to omit result values.
+  Know the answer? See --expect-file or --plan-example to omit result values.
 
   Using Next.js 16 and PostgreSQL? From the app package root, run
   primitive-first-worker --plan-next-report --json
@@ -329,12 +329,31 @@ A serverless app's disk is disposable and can lose the queue.
           Runs none of your code and writes nothing. Checks the input only.
           Shape errors name the rule and, when possible, the list item.
           Item numbers start at 1. Errors print no field names or values.
-          Staging still needs a completed local request.
+          For a known answer see --plan-example. For a saved request see --plan-stage.
   --check-inline-answer
           Before staging, pipe the original worker's result-checked output here.
           Check only the trial's inline answer rules. Use non-null JSON up to
           64 KiB without a truthy top-level artifactId. Reads stdin only.
           This cannot verify the source or input. Keep the later comparison.
+  --plan-example './report.mts#build' measure expected.json [--timeout-seconds N] < sample.json
+          Know the answer before setting up a worker? Plan a local comparison
+          in your trusted app. Use one self-contained .ts or .mts export (up to
+          256 KiB), a synthetic object or list and a bare .json name as for
+          --expect-file. Supply the exact UTF-8 output of JSON.stringify, up to
+          64 KiB plus an optional final LF. Key order matters. No null result
+          or truthy top-level artifactId. Expect answerSource "expected-file"
+          and five file digests. Stop and review. Nothing is written.
+          Here measure is the job name. Use 1–31 lowercase letters, digits or
+          hyphens, starting with a letter. The name calculation is reserved.
+  --stage-example FILE#EXPORT JOB_NAME EXPECTED.json NEW_DIRECTORY [--timeout-seconds N] < sample.json
+          After approval, repeat the example with a new private directory
+          after expected.json. Writes the five files for local review.
+  --check-example FILE#EXPORT JOB_NAME EXPECTED.json DIRECTORY [--timeout-seconds N] < sample.json
+          Verify the five files without writing. Keep the exact entry, input,
+          expected answer, job name and timeout (30–3600 seconds, default 30).
+          All three commands check static imports without running your code,
+          opening a queue, creating a worker or sending a request. Review the
+          export, dynamic imports, require() and side effects before --compare-job.
   --plan-stage COMPLETED_ID JOB_NAME [--name LABEL] [--timeout-seconds N] < sample.json
           Preview five files for a saved TypeScript report before staging a copy.
           Run in your trusted app with the original synthetic input. The worker
@@ -369,7 +388,9 @@ A serverless app's disk is disposable and can lose the queue.
   --compare-job DIRECTORY [--timeout-seconds N] < sample.json
           Review all staged files first. This executes your calculation locally
           with your permissions. Use only trusted offline code with no side effects.
-          Compare the result with the saved answer for the same input bytes.
+          Compare the result with the saved or expected answer for the same
+          input bytes. For --stage-example, matchesSavedResult means the result
+          matched your expected file. It proves nothing about a worker request.
           If hostedTrialIssue appears, the local match stands. Stop before building or uploading.
   --check-answer STAGE ORIGINAL_INPUT [--rehearse]
           After matchesSavedResult, check whether the saved answer fits the hosted trial.
@@ -1469,6 +1490,9 @@ const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--check-stage-input", { file: "stage.mjs", keepCommand: true, stdinOnly: true }],
   ["--check-inline-answer", { file: "check-answer.mjs", keepCommand: true, stdinOnly: true }],
+  ["--plan-example", { file: "stage.mjs", count: 3, keepCommand: true }],
+  ["--stage-example", { file: "stage.mjs", count: 4, keepCommand: true }],
+  ["--check-example", { file: "stage.mjs", count: 4, keepCommand: true }],
   ["--plan-stage", { file: "stage.mjs", count: 2, keepCommand: true }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--check-stage", { file: "stage.mjs", count: 3, keepCommand: true }],
@@ -1541,7 +1565,8 @@ function trialArguments({ count, stdinOnly }) {
   if (["--plan-stage", "--stage-job", "--check-stage"].includes(command) && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
     extra.splice(0, 2);
   }
-  if (command === "--plan-stage" && extra[0] === "--timeout-seconds" && extra[1]?.startsWith("--")) return false;
+  if ((command === "--plan-stage" || command.endsWith("-example")) &&
+      extra[0] === "--timeout-seconds" && extra[1]?.startsWith("--")) return false;
   if (command !== "--check-entry" && extra[0] === "--timeout-seconds" && extra.length >= 2) extra.splice(0, 2);
   if (command === "--check-preview" && extra.length === 4 && extra[2] === "--development-project") extra.splice(2);
   return !extra.length || (command === "--check-preview" && extra.length === 2 && extra[0] === "--max-credit-micro-usd");

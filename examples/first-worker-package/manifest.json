@@ -1,8 +1,8 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.103.0",
+  "version": "0.104.0",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
-  "description": "Run JavaScript and TypeScript reports as background jobs in Node.js. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 --local-sample",
+  "description": "Run JavaScript and TypeScript reports as background jobs in Node.js. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.104.0 --local-sample",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "javascript", "commonjs", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "pi-package", "pi-extension", "pi-skill", "mcp", "sveltekit", "nuxt", "fastify"],
   "type": "module",

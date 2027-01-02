@@ -1,12 +1,12 @@
-// Run from a trusted app with a completed synthetic request.
+// Run from a trusted app with a completed synthetic request or an expected answer.
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
 import {
-  closeSync, constants, fstatSync, lstatSync, mkdirSync, opendirSync, openSync, readFileSync, readSync, writeFileSync,
+  closeSync, constants, fstatSync, lstatSync, mkdirSync, opendirSync, openSync, readFileSync, readSync, statSync, writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { readSample } from "./sample.mjs";
-import { toStagedInput } from "../check-job-input.mjs";
+import { checkSampleInput, toStagedInput } from "../check-job-input.mjs";
 import { describeJob } from "../function-worker.mjs";
 
 // These are trial limits, not a guess at the application's business rules.
@@ -15,7 +15,7 @@ const shapeLimits = "The sample does not fit the staged shape limits.";
 const nullValue = "A value is null. Null is not allowed in fields, records or lists.";
 const mixedList = "A list item has a different type from item 1. Use one type throughout the list.";
 
-// --check-stage-input and --plan-stage print this message. Staging prints step instead.
+// The input check, plans and example commands show the specific refusal.
 // Pass fixed advice and a one-based item number, never a field name, value or other error text.
 class ShapeRefusal extends Error {
   constructor(advice, item) {
@@ -151,26 +151,30 @@ function hasExactly(directory, expected) {
   }
 }
 
-// Read at most one byte more than expected. Refuse a link or pipe swapped in after the type check.
-function sameBytes(path, expected) {
+// Take one bounded snapshot. Refuse a link or pipe swapped in after the type check.
+function readBytes(path, limit, exact = false) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const info = fstatSync(fd);
     if (!info.isFile()) throw new Error();
-    if (info.size !== expected.length) return false;
-    const found = Buffer.alloc(expected.length + 1);
+    if (info.size > limit || (exact && info.size !== limit)) return;
+    const found = Buffer.alloc(info.size + 1);
     let size = 0;
     let count;
     while (size < found.length && (count = readSync(fd, found, size, found.length - size, null))) size += count;
-    return found.subarray(0, size).equals(expected);
+    if (size === info.size) return found.subarray(0, size);
   } finally {
     closeSync(fd);
   }
 }
 
+function sameBytes(path, expected) {
+  return readBytes(path, expected.length, true)?.equals(expected);
+}
+
 // Return a message for the first structural problem, or for all files that differ.
 // Never print an unexpected filename or any file contents.
-function stageProblem(output, files) {
+function stageProblem(output, files, example) {
   const root = resolve(output); // Drop a trailing slash, which would make lstat follow a link.
   // Resolving a missing directory or a link followed by ".." can select a different review.
   const inspect = path => lstatSync(path, { bigint: true, throwIfNoEntry: false });
@@ -196,6 +200,9 @@ function stageProblem(output, files) {
 
   const differs = files.filter(([file, data]) => !sameBytes(join(root, file), Buffer.from(data))).map(([file]) => file);
   if (!differs.length) return;
+  if (example) {
+    return ["No match. Check the entry, sample, expected answer and timeout.", ...differs.map(file => "- " + file)].join("\n");
+  }
   let hint = "The three job files match. comparison.json has a different input or result hash, or was edited. " +
     "Check the request ID and original sample, or try another review directory.";
   if (!differs.includes("comparison.json")) {
@@ -265,49 +272,47 @@ async function checkStageInput(extra) {
   }
 }
 
-// Planning only. Read the saved result without running the job, then reuse the inline-answer check.
-// Discard child stderr and keep stdout as bytes, including the final LF that the receipt does not count.
+// Both sources must supply one unmodified line to the same inline-answer check.
+const answerOptions = { env: {}, timeout: 10_000, maxBuffer: 65537, stdio: ["pipe", "pipe", "ignore"] };
+function checkInlineAnswer(input, bytes) {
+  const answer = spawnSync(process.execPath, [join(import.meta.dirname, "check-answer.mjs"), "--check-inline-answer"],
+    { ...answerOptions, input });
+  if (answer.error || answer.status !== 0 ||
+      answer.stdout.toString() !== JSON.stringify({ mode: "inline-only", inlineBytes: bytes }) + "\n") throw new Error();
+}
+
+// Planning only. Read the saved result without running the job.
 function checkSavedAnswer(worker, id, input, receipt) {
-  const options = { env: {}, timeout: 10_000, maxBuffer: 65537, stdio: ["pipe", "pipe", "ignore"] };
   step = "The saved result could not be read or does not match its confirmed receipt. " +
     "Keep the original queue and input. Do not resubmit. Planning needs result-checked (worker 0.20.0 or later).";
-  const saved = spawnSync(process.execPath, [worker, "result-checked", id], { ...options, input });
+  const saved = spawnSync(process.execPath, [worker, "result-checked", id], { ...answerOptions, input });
   if (saved.error || saved.status !== 0 || saved.stdout.length !== receipt.bytes + 1 || saved.stdout.at(-1) !== 10 ||
       hash("sha256", saved.stdout.subarray(0, -1)) !== receipt.sha256) throw new Error();
 
   step = "The saved answer did not pass the inline check. Keep check-answer.mjs beside stage.mjs. " +
     "If the answer is null or has a truthy top-level artifactId, try a fresh sample that returns a different value.";
-  const answer = spawnSync(process.execPath, [join(import.meta.dirname, "check-answer.mjs"), "--check-inline-answer"],
-    { ...options, input: saved.stdout });
-  if (answer.error || answer.status !== 0 ||
-      answer.stdout.toString() !== JSON.stringify({ mode: "inline-only", inlineBytes: receipt.bytes }) + "\n") throw new Error();
+  checkInlineAnswer(saved.stdout, receipt.bytes);
 }
 
-let step;
-async function main(args) {
-  const checking = args[0] === "--check-stage";
-  const planning = args[0] === "--plan-stage";
-  if (checking || planning) args.shift();
-  const usage = planning ? "--plan-stage COMPLETED_ID JOB_NAME"
-    : checking ? "--check-stage COMPLETED_ID JOB_NAME DIRECTORY" : "COMPLETED_ID JOB_NAME NEW_DIRECTORY";
-  step = `Use node stage.mjs ${usage} [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
-  if (!checking && !planning && args[0] === "--check-stage-input") return checkStageInput(args.slice(1));
-  const [id, name, ...options] = args;
-  const output = planning ? undefined : options.shift();
-  if (!id || !name || (!planning && !output)) throw new Error();
-  let directory = "first-job";
-  if (options[0] === "--name") {
-    if (options.length < 2 || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(options[1])) throw new Error();
-    directory += "-" + options[1];
-    options.splice(0, 2);
-  }
-  const [flag, seconds = "30"] = options;
-  const timeoutSeconds = Number(seconds);
-  if (options.length && !(options.length === 2 && flag === "--timeout-seconds")) throw new Error();
-  if (!/^[1-9][0-9]{1,3}$/.test(seconds) || timeoutSeconds < 30 || timeoutSeconds > 3600) throw new Error();
-  if (process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation" ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output?.startsWith("-")) throw new Error();
+// Like --expect-file, use a bare name in this app and check safe JSON. Replay
+// compares bytes, so accept only result-checked output with its final LF optional.
+function expectedAnswer(file) {
+  step = "Use a regular .json file in this directory with the same naming rules as --expect-file. Avoid symbolic links.";
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.json$/.test(file) || !lstatSync(file).isFile()) throw new Error();
+  step = "Use a complete expected answer up to 64 KiB, plus one optional final LF.";
+  const raw = readBytes(file, 65537);
+  if (!raw) throw new Error();
+  const line = raw.at(-1) === 10 ? raw : Buffer.concat([raw, Buffer.from("\n")]);
+  const json = line.subarray(0, -1);
+  if (json.length > 65536) throw new Error();
+  step = "Use the exact UTF-8 bytes of JSON.stringify for a safe, non-null answer. " +
+    "Omit a truthy top-level artifactId. Only one final LF is optional.";
+  if (!checkSampleInput(json).ok) throw new Error();
+  checkInlineAnswer(line, json.length);
+  return { bytes: json.length, sha256: hash("sha256", json) };
+}
 
+async function savedRequest(directory, id, planning, checking) {
   // Check the selected worker before running confirm, including direct stage.mjs calls.
   step = `Run ${planning ? "--plan-stage" : checking ? "--check-stage" : "--stage-job"} from your trusted app root with its original ${directory} directory and regular worker files.`;
   if (!lstatSync(directory).isDirectory() ||
@@ -315,7 +320,8 @@ async function main(args) {
     throw new Error();
   }
 
-  const { input, inputEnvelope, sample } = await readStagedInput();
+  const staged = await readStagedInput();
+  const { input } = staged;
 
   const unchecked = checking ? " The review directory was not checked. Use --name LABEL to select a different worker." : "";
   step = `Confirm a completed request in ${directory}/ with the identical input bytes and job definition.${unchecked}`;
@@ -339,28 +345,78 @@ async function main(args) {
 
   step = "Restore the original single-file .ts or .mts calculation and its job.json.";
   const binding = JSON.parse(readFileSync(join(directory, "job.json"), "utf8"));
+  return { ...staged, binding, answer: receipt };
+}
+
+const examples = new Set(["--plan-example", "--stage-example", "--check-example"]);
+let step;
+async function main(args) {
+  const command = args[0];
+  if (command === "--check-stage-input") return checkStageInput(args.slice(1));
+  const example = examples.has(command);
+  const checking = command === "--check-stage" || command === "--check-example";
+  const planning = command === "--plan-stage" || command === "--plan-example";
+  if (checking || planning || example) args.shift();
+  const destination = planning ? "" : checking ? " DIRECTORY" : " NEW_DIRECTORY";
+  const usage = example ? `${command} FILE#EXPORT JOB_NAME EXPECTED.json${destination}`
+    : `${checking || planning ? command + " " : ""}COMPLETED_ID JOB_NAME${destination} [--name LABEL]`;
+  step = `Use node stage.mjs ${usage} [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.`;
+  const [source, name, ...options] = args;
+  const expected = example ? options.shift() : undefined;
+  const output = planning ? undefined : options.shift();
+  if (!source || !name || (example && !expected) || (!planning && !output)) throw new Error();
+  let directory = "first-job";
+  if (!example && options[0] === "--name") {
+    if (options.length < 2 || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(options[1])) throw new Error();
+    directory += "-" + options[1];
+    options.splice(0, 2);
+  }
+  const [flag, seconds = "30"] = options;
+  const timeoutSeconds = Number(seconds);
+  if (options.length && !(options.length === 2 && flag === "--timeout-seconds")) throw new Error();
+  if (!/^[1-9][0-9]{1,3}$/.test(seconds) || timeoutSeconds < 30 || timeoutSeconds > 3600) throw new Error();
+  if (process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation" ||
+      (!example && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(source)) || output?.startsWith("-")) throw new Error();
+
+  // mkdir sees the caller's path. join() below will collapse parent components.
+  if (command === "--stage-example") {
+    step = "Choose a new private review directory with a direct path to its parent.";
+    const parent = dirname(output);
+    const requested = statSync(parent, { bigint: true });
+    const resolved = statSync(resolve(parent), { bigint: true });
+    if (!requested.isDirectory() || requested.dev !== resolved.dev || requested.ino !== resolved.ino) throw new Error();
+  }
+
+  const { input, inputEnvelope, sample, binding, answer } = example
+    ? { ...await readStagedInput(), binding: { spec: source }, answer: expectedAnswer(expected) }
+    : await savedRequest(directory, source, planning, checking);
+
+  if (example) step = "Choose one regular ./file.ts#exportName or ./file.mts#exportName up to 256 KiB. Avoid symbolic links.";
   // Refuse local-only entries before opening their source. The staged package
   // is ESM, so .mts source keeps its meaning as calculation.ts.
   const [file, fn] = binding.spec.split("#");
   if (!/\.m?ts$/.test(file)) {
-    step = "Staging needs a single-file .ts or .mts calculation. Keep this worker local.";
+    if (!example) step = "Staging needs a single-file .ts or .mts calculation. Keep this worker local.";
+    throw new Error();
+  }
+  if (example && (!file.startsWith("./") || file.split(/[/\\]/).includes("..") || lstatSync(file).size > 262144)) {
     throw new Error();
   }
   const { sha256 } = describeJob(process.cwd(), binding.spec);
-  if (sha256 !== binding.sha256) throw new Error();
-  const code = readFileSync(file);
-  if (hash("sha256", code) !== sha256) throw new Error();
+  if (!example && sha256 !== binding.sha256) throw new Error();
+  const code = example ? readBytes(file, 262144) : readFileSync(file);
+  if (!code || hash("sha256", code) !== sha256) throw new Error();
 
   // Link the verified bytes without running them. The child keeps the experimental VM flag
   // out of direct stage.mjs calls. --check-stage skips this so older copies can still match.
-  if (!checking) {
+  if (example || !checking) {
     step = "Could not check the entry for runtime imports. Keep check-entry.mjs beside stage.mjs. No review directory was created.";
     const link = spawnSync(process.execPath,
       ["--experimental-vm-modules", join(import.meta.dirname, "check-entry.mjs"), "--stdin", fn],
       { env: {}, input: code, encoding: "utf8", timeout: 10_000, maxBuffer: 16384, stdio: ["pipe", "pipe", "ignore"] });
     if (link.status === 1 && link.stdout) {
       const setup = "--init --from FILE#EXPORT --name LABEL" + (binding.state === "separate" ? " --separate-state" : "");
-      step = `${link.stdout.trim()}
+      step = example ? link.stdout.trim() : `${link.stdout.trim()}
 No review directory was created. Keep ${directory}/ and its original code for local work.
 To stage, extract a self-contained calculation into a new .ts or .mts file. Set up a separate worker
 with ${setup} and an unused label, then finish a new request there.`;
@@ -379,22 +435,26 @@ with ${setup} and an unused label, then finish a new request there.`;
     ["jobs/" + name + ".json", settings],
     ["comparison.json", JSON.stringify({
       name, entrySha256: hash("sha256", entry), manifestSha256: hash("sha256", settings),
-      inputEnvelope, sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: receipt.sha256,
+      inputEnvelope, sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: answer.sha256,
     }) + "\n"],
   ];
   if (planning) {
-    checkSavedAnswer(join(directory, "worker.mjs"), id, input, receipt);
+    if (!example) checkSavedAnswer(join(directory, "worker.mjs"), source, input, answer);
     console.log(JSON.stringify({
       schemaVersion: 1, stop: true, stagingAuthorized: false, submissionAuthorized: false,
-      inlineBytes: receipt.bytes, timeoutSeconds,
+      answerSource: example ? "expected-file" : undefined, inlineBytes: answer.bytes, timeoutSeconds,
       files: files.map(([path, data]) => ({ path, bytes: Buffer.byteLength(data), sha256: hash("sha256", data) })),
     }));
   } else if (checking) {
     step = "Could not finish reading the review directory. Check its permissions and stop anything that is changing it.";
-    const problem = stageProblem(output, files);
+    const problem = stageProblem(output, files, example);
     if (problem) {
       step = problem;
       throw new Error();
+    }
+    if (example) {
+      console.log(`Match. All ${files.length} files match the entry, sample and expected answer. No app code ran. No request was made.`);
+      return;
     }
     console.log(`Match. All ${files.length} files have the expected contents for ${name} from ${directory}/.
 This proves matching contents only. It cannot show which request or staging run created the directory.
@@ -405,7 +465,8 @@ No staged code ran.`);
     mkdirSync(output, { mode: 0o700 });
     mkdirSync(join(output, "jobs"), { mode: 0o700 });
     for (const [file, data] of files) writeFileSync(join(output, file), data, { flag: "wx", mode: 0o600 });
-    console.log("Staged jobs/" + name + ".ts locally from " + directory + "/. Inspect all three job files before running them.");
+    const origin = example ? "with your expected answer. No app code ran. No request was made" : "from " + directory + "/";
+    console.log("Staged jobs/" + name + ".ts locally " + origin + ". Inspect all three job files before running them.");
     if (inputEnvelope) console.log("Keep the original array for --compare-job. The staged job accepts an object with that array in items.");
   }
 }
@@ -414,7 +475,7 @@ if (import.meta.main) {
   try {
     await main(process.argv.slice(2));
   } catch (error) {
-    const describe = process.argv[2] === "--plan-stage" && error instanceof ShapeRefusal;
+    const describe = (process.argv[2] === "--plan-stage" || examples.has(process.argv[2])) && error instanceof ShapeRefusal;
     console.error(describe ? error.message : step);
     process.exitCode = 1;
   }

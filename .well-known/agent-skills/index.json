@@ -45,10 +45,10 @@
     },
     {
       "name": "first-typescript-worker",
-      "description": "Decide whether a slow pure TypeScript function in an app with no queue needs a background worker. Time it on synthetic input, save one local job and recover the same ID after a lost reply.",
+      "description": "Try a first background worker for a long-running TypeScript function. Recover one saved request and compare a standalone copy locally, even for a serverless app with no worker host.",
       "type": "archive",
-      "url": "../../skills/.well-known/agent-skills/first-typescript-worker-7d0640cc677820145014fcd3adab57aa94fae957d7e049d6bfb3ebead0c13332.zip",
-      "digest": "sha256:7d0640cc677820145014fcd3adab57aa94fae957d7e049d6bfb3ebead0c13332"
+      "url": "../../skills/.well-known/agent-skills/first-typescript-worker-1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593.zip",
+      "digest": "sha256:1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593"
     },
     {
       "name": "first-python-worker",

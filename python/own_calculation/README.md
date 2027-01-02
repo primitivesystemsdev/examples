@@ -4,7 +4,9 @@ Use this for a reviewed, standalone module with a synchronous `calculate(batch)`
 that takes and returns a nonempty JSON object. If a report is slow, try
 one case with an answer you already know before changing your app.
 
-**Have the source ZIP?** [Start or recover inside the extracted folder](#start-with-the-source-zip).
+**Using the 200-row CSV?** [Check your saved trial or start one](#try-the-200-row-csv-in-python-and-fastapi).
+
+**Have `python-calculation-trial.zip`?** [Start or recover inside the extracted folder](#start-with-the-source-zip).
 The wheel instructions below are for a checkout.
 
 **Already started?** Go straight to [check the receipt](#check-the-receipt).
@@ -13,6 +15,28 @@ unknown. Keep it and stop. Don't repeat the run.
 
 Adding a ranking endpoint? [Check the FastAPI handler](#check-the-fastapi-handler)
 with simulated sign-in and a disposable queue.
+
+## Try the 200-row CSV in Python and FastAPI
+
+**Already ran this trial?** Open the README in the original extracted folder and use the
+[read-only CSV check](CSV-DEMO.md#already-ran-the-calculation).
+Don't extract or run it again. The receipt covers only the local trial.
+It can't show whether a hosted job ran.
+
+For a first try, save [`csv-calculation-trial.zip`](https://github.com/primitivesystemsdev/examples/releases/download/python-csv-trial-3a92a7d4/csv-calculation-trial.zip)
+in a new private folder outside your app. On macOS or Linux with CPython 3.11+
+and `shasum`, verify and extract it once in that folder. Stop on any error.
+
+```sh
+printf '%s  %s\n' '3a92a7d44248aeabba0a6c6403b8c4afb3f4dbbdbef81607b7c0be6a1203d17d' csv-calculation-trial.zip |
+  shasum -a 256 -c - && mkdir -m 700 csv-lab &&
+  python3 -ISB -m zipfile -e csv-calculation-trial.zip csv-lab
+```
+
+Follow `csv-lab/csv-calculation-trial/README.md` to use the default CSV or make
+one locally. Expect 100 totals above 1,000 with a sum of 150,500. Setup may
+download packages. The CSV stays on your machine. A sum this small belongs
+inline in an app. Here it gives you a known answer to check after the worker exits.
 
 ## Start with the source ZIP
 

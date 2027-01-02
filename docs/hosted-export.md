@@ -4,6 +4,7 @@ A worker saves 200 rows and crashes before it acknowledges the write. The retry 
 
 - **Missing a reply or unsure what ran?** [Check the browser request](#keep-the-csv-or-recover-a-lost-reply) or [read the terminal or API evidence](#recover-a-command-line-or-api-request). Never launch again to recover a file or receipt.
 - **Kept the result?** Use the [CSV](#check-all-200-rows-and-stage-your-own-calculation-offline) or [complete CLI receipt](#use-the-fixed-totals-without-a-csv) to try a TypeScript calculation locally. [Browser evidence](#check-a-browser-download-after-expiry) has its own check.
+- **Prefer Python and FastAPI?** With the default 200-row CSV or no CSV yet, [check your saved trial or start one locally](../python/own_calculation/README.md#try-the-200-row-csv-in-python-and-fastapi) without Node.
 - **Starting fresh?** Simulate a crash [locally](#export-200-rows-offline) or choose one approved hosted job by [browser](#run-one-hosted-export-in-your-browser) or [CLI](#start-a-new-hosted-trial). The preset uses synthetic data and needs no account or key.
 - **Have your own report?** Skip the preset. [Check your function](#check-your-report-without-a-hosted-job) or [try up to 20 totals](#try-your-own-totals-offline).
 

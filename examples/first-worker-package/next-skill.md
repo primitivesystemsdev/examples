@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.98.0'
+  library_version: '0.99.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -37,7 +37,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.98.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.99.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 ```sh
 test ! -e postgres-worker && test ! -L postgres-worker &&
@@ -51,7 +51,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.98.0)" &&
+' 0.99.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -74,7 +74,7 @@ Use Next.js 16 with TypeScript and a Node.js server. Work in the package serving
 Ask before running this names-only check in the app package. npm may download the tool. Capture stdout and the exit code separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.98.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --plan-next-report --json
 ```
 
 Read one JSON object from stdout. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. The plan never authorizes writes. Stop on missing, unfamiliar or inconsistent output or any unexpected exit code. Treat paths as data, never shell commands.
@@ -83,7 +83,7 @@ Read one JSON object from stdout. Require `schemaVersion: 1`, `stop: true` and `
 - On exit 0 with `ok: true`, check `workerStatus` and `nextStep` first. For `existing` / `REVIEW_EXISTING_WORKER`, keep the original worker and route. Skip setup. After a lost reply, [confirm the original request](#check-the-original-first).
 - Only for `missing` / `REVIEW_BEFORE_SETUP`, show `reportPath`, `route`, `client`, `panel`, `access` and the `review` checks. `PLAN_REPORTS` uses `/reports`. `PLAN_API_REPORTS` keeps the existing page and uses `/api/reports` with `passReportPath: true`.
 
-Keep a single page like `app/(team)/reports/page.tsx` in place. For a new worker, expect `PLAN_API_REPORTS` only when the `reports` folder contains just that page. The API needs its own session and permission checks.
+Keep a single page like `app/(team)/reports/page.tsx` in place. For a new worker, expect `PLAN_API_REPORTS` if that page is alone or sits beside one calculation like `[id]/report.mts`. The parameter folder can hold only the one ordinary module. The planner leaves it in place and the example worker uses its own query. The API needs its own session and permission checks.
 
 Check pages, routes, route groups, rewrites and proxies. Reserve the suggested path and its children. Stop on any collision, including existing destination files or symlinks. Wait for separate approval before running this at the app root.
 
@@ -100,7 +100,7 @@ manifest="$(node --no-global-search-paths -e '
     console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.98.0)" &&
+' 0.99.0)" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs --fit-app

@@ -714,7 +714,21 @@ try {
     assert.deepEqual(next(), { status: "idle" });
   }
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
-  run(bin, "--init", "--from", "./report.mjs#sum");
+  const setupPlan = JSON.parse(run(bin, "--plan-function", "./report.mjs#sum"));
+  assert.equal(setupPlan.schemaVersion, 1);
+  assert.equal(setupPlan.stop, true);
+  assert.equal(setupPlan.setupAuthorized, false);
+  assert.deepEqual(setupPlan.argv, ["--init", "--from", "./report.mjs#sum"]);
+  assert.equal(setupPlan.entrySha256, hash("sha256", readFileSync(join(dir, "report.mjs"))));
+  assert(!readdirSync(dir).includes("first-job"));
+  run(bin, ...setupPlan.argv);
+  const addedBySetup = readdirSync(join(dir, "first-job")).map(name => "first-job/" + name);
+  assert.deepEqual(setupPlan.files.map(file => file.path).sort(), addedBySetup.sort());
+  for (const file of setupPlan.files) {
+    const bytes = readFileSync(join(dir, file.path));
+    assert.equal(file.bytes, bytes.length);
+    assert.equal(file.sha256, hash("sha256", bytes));
+  }
   const job = "first-job/worker.mjs";
   // Exercise the packaged period guide in its own directory, away from the app.
   {
@@ -1001,6 +1015,7 @@ try {
   assert.match(appHelp, /--max-jobs 1 --idle-timeout-ms 60000/);
   assert.match(appHelp, /requestJobChecked\("app-2"/);
   assert.match(appHelp, /readJobChecked\("app-2"/);
+  assert.match(local(bin, ["--help", "hosted"]).toString(), /--check-stage-input/);
   assert.match(help, /--trial-settings SCRATCH RECORDS INPUT_FILE/);
   assert.match(help, /^ +--init --postgres --nextjs --fit-app$/m);
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,

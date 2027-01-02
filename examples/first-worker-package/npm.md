@@ -8,13 +8,19 @@ Your app saves a request in SQLite. A separate Node process finishes the 90-seco
 
 The app and worker share a private, persistent disk on one macOS or Linux host. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. [No shared disk?](#choose-where-it-runs) [No function yet? Try a CSV.](#see-a-crash-and-retry-locally)
 
-In an app with no `first-job/`, choose a pure function with JSON input and output (256 KiB each at most). Approve the download and setup. Run from the app root with your path and export.
+In an app with no `first-job/`, choose a pure function with JSON input and output (256 KiB each at most). Approve the download. Preview the files from the app root with your path and export.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --plan-function './src/report.mts#buildReport'
 ```
 
-Review `first-job/job.json`, your module and its imports before `check-module` runs top-level code. Follow the printed steps with a small synthetic `sample.json` through `result-checked demo-1`. Stop on errors or `conflict`, even at exit 0.
+Check the paths and sizes under `files`. The command reads your entry file without running it or creating a worker. The plan stops for review. If the source changes, check again. With approval, create the worker.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --init --from './src/report.mts#buildReport'
+```
+
+Check the new files against the planned SHA-256 digests. Review `first-job/job.json`, your module and its imports before `check-module` runs top-level code. Follow the printed steps with a small synthetic `sample.json` through `result-checked demo-1`. Stop on errors or `conflict`, even at exit 0.
 
 Prefer a one-job trial? Replace everything after the package version with `--help app` and skip the loop below. For read-only checks, use `--help recover`.
 
@@ -51,7 +57,7 @@ Ctrl-C stops new pickups. On timeout or error the loop stops. Check the original
 Approve the download and run in an empty private folder. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --local-sample
 ```
 
 Look for `"attempts":[42,0],"writes":1`. The worker crashed after saving 200 synthetic rows. The retry made no extra write. The demo deletes its temporary database. [Keep a CSV worker](#keep-a-csv-worker).
@@ -63,7 +69,7 @@ Keep any saved CSV. For a first save on macOS or Linux, approve file creation, a
 In the same folder, check the rows and print totals from 10 to 2000 as JSON.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --sample-totals local-200.csv
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --sample-totals local-200.csv
 ```
 
 [Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). This local check cannot confirm a hosted job.
@@ -75,7 +81,7 @@ npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-wor
 For 100,000 synthetic rows, use the demo’s npm cache and an empty private folder on persistent disk.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --init &&
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -106,7 +112,7 @@ node check-csv.mjs november 2026-11
 Before [setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function), check your path and synthetic `sample.json` in the app root. Use the demo’s npm cache and Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`. This checks the input without importing code or creating a queue. [Check a known answer](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-known-answer-without-printing-it) with `--expect-file expected.json` last on a trusted trial.

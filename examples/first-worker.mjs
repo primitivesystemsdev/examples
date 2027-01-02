@@ -21,9 +21,9 @@ const helpTopics = new Map([
   ["start", `Where should a 90-second report run?
 Lost a reply or unsure? Skip setup. Use primitive-first-worker --help recover
 Finished a job in first-job/? See primitive-first-worker --help app
+Serverless app with no worker host? See primitive-first-worker --help hosted
 
 Keep a queue that works. These checks run no app code and write no files.
-
   Need live PostgreSQL rows? See a sample plan without connecting.
   primitive-first-worker --where --demo query
 
@@ -40,6 +40,28 @@ Keep a queue that works. These checks run no app code and write no files.
   Stop and review the plan. Even exit 0 can mean a worker already exists.
 
 See primitive-first-worker --help for setup. Ask before making changes.`],
+  ["hosted", `Try a pure 90-second TypeScript report with no worker host
+Already submitted or unsure? Stop. Use primitive-first-worker --help recover
+
+Skip this if your current queue works or the report needs runtime imports,
+network access or secrets. Keep that report on your own worker.
+
+Check a synthetic input in Bash or Zsh. This reads stdin only. It runs none
+of your code, writes no files, uses no network and submits nothing.
+  printf '%s' '{"units":[3,5,7]}' |
+    primitive-first-worker --check-stage-input
+Expect {"mode":"input-only","ok":true,"inputEnvelope":null}
+Now make the last item a string. Expect exit 1 and an error for list item 3.
+  printf '%s' '{"units":[3,5,"7"]}' |
+    primitive-first-worker --check-stage-input
+
+A pass checks this input's shape and size only. For your own report, follow
+"Compare one answer" in the guide. Approve each local run of your code.
+https://primitivesystemsdev.github.io/examples/agent/hosted.md
+
+A local match or a deploy preview stops before submission. Hosting requires
+an account and credit. Get approval to deploy, then separate approval to
+send input and spend credit once.`],
   ["app", `Send a second job from Node to a waiting worker
 Tried app-2? Let the save finish, then use step 3 only. Never resubmit.
 Use two Bash or Zsh terminals in the app root on one Mac or Linux host.
@@ -115,6 +137,7 @@ const usage = `Usage: primitive-first-worker [command]
   --help start     Choose a local check for a new report.
   --help recover   Lost a reply? Check the original request. Do not resubmit.
   --help app       Send a second job from Node to a waiting first-job/ worker.
+  --help hosted    No worker host? Check an input for a pure TypeScript report.
   --help           Print the full reference without starting a worker.
 
 With no arguments, the local demo stops a worker after it saves a CSV.
@@ -238,6 +261,13 @@ A serverless app's disk is disposable and can lose the queue.
           Create forecast-worker with a .ts calculation, sample input and worker.
           Setup never runs the forecast. Finish one request locally, then pass
           its ID to --stage-job. For HTTP, see forecast-worker/route-demo.mjs.
+  --plan-function './src/report.mts#buildReport'
+          Plan --init --from for the default first-job folder. Print JSON with
+          each new file's path, size and SHA-256, plus the entry digest.
+          Stop for review. After approval, use argv with the same CLI version.
+          Writes nothing and runs no app code. Refuses an existing first-job.
+          Checking files doesn't reserve the folder, inspect imports, prove
+          the disk is persistent or grant permission to run setup.
   --init --from './src/report.ts#buildReport'
           Create first-job for your trusted .ts, .mts or .mjs function.
           For Next.js, quote './app/(dashboard)/reports/[id]/report.mts#buildReport'.
@@ -438,10 +468,9 @@ function functionGuide(directory, separate) {
     .replaceAll("first-job/", directory + "/");
 }
 
-// Create one directory directly under the app. An occupied name, including
-// a symlink, must fail before we open anything in it.
-// Write the adapter without loading app code, opening a database or reading a sample.
-async function writeFunction(root, spec, directory, readme, separate) {
+// Validate the entry and render every generated file in memory. --init writes
+// these bytes and --plan-function only measures them.
+async function renderFunction(root, spec, directory, readme, separate) {
   const { describeJob, moduleHint } = await import("./function-worker.mjs");
   const config = describeJob(root, spec);
   // The worker accepts only this fixed marker, never a path.
@@ -464,17 +493,23 @@ async function writeFunction(root, spec, directory, readme, separate) {
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
     [".gitignore", "*.sqlite*\n*.jsonl\n.env*\nnode_modules/\n"],
   ];
+  // Git keeps the folder but ignores everything saved in it.
+  if (separate) files.push(["state/.gitignore", "*\n!.gitignore\n"]);
+  return { files, entrySha256: config.sha256, hint: moduleHint(spec, separate) };
+}
+
+// Create one directory directly under the app. An occupied name, including
+// a symlink, must fail before we open anything in it.
+// Write the adapter without loading app code, opening a database or reading a sample.
+async function writeFunction(root, spec, directory, readme, separate) {
+  const { files, hint } = await renderFunction(root, spec, directory, readme, separate);
   const target = join(root, directory);
   mkdirSync(target, { mode: 0o700 });
-  if (separate) {
-    mkdirSync(join(target, "state"), { mode: 0o700 });
-    // Git keeps the folder but ignores everything saved in it.
-    files.push(["state/.gitignore", "*\n!.gitignore\n"]);
-  }
+  if (separate) mkdirSync(join(target, "state"), { mode: 0o700 });
   for (const [name, data] of files) {
     writeFileSync(join(target, name), data, { flag: "wx", mode: 0o600 });
   }
-  return moduleHint(spec, separate);
+  return hint;
 }
 
 // Printed instructions pass the new app folder, so every block works from its parent.
@@ -577,6 +612,28 @@ shell only if you approve running the code again with your permissions.
 Stop on an error or hostedTrialIssue. After a match, skip to "For the build"
 for an optional offline preview. Keep demo-1 and the existing copy.
 https://github.com/primitivesystemsdev/examples/blob/e3cb1623bc5b7dfaa8889c9d8da266d5e01ca268/examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds`;
+}
+
+// Print what the default --init --from would add. Never write or load app code.
+async function planFunction(spec) {
+  const directory = "first-job";
+  const { files, entrySha256 } = await renderFunction(process.cwd(), spec, directory, functionGuide(directory, false), false);
+  // lstat also finds a dangling link, which would make setup fail.
+  if (lstatSync(directory, { throwIfNoEntry: false })) {
+    console.error(`${directory} already exists. Nothing was written. To recover a request, keep its original queue, ID and input bytes.`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(JSON.stringify({
+    schemaVersion: 1,
+    stop: true,
+    setupAuthorized: false,
+    entrySha256,
+    files: files.map(([name, data]) => ({
+      path: `${directory}/${name}`, bytes: Buffer.byteLength(data), sha256: hash("sha256", data),
+    })),
+    argv: ["--init", "--from", spec],
+  }));
 }
 
 async function installFunction(spec, directory, separate) {
@@ -1376,13 +1433,14 @@ const saveCsv = args.length === 3 && (local || args[0] === "--run-free-sample") 
   /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/.test(args[2]);
 const planNext = args.includes("--plan-next-report");
 const planJson = !separate && args.length === 2 && args[0] === "--plan-next-report" && args[1] === "--json";
+const planning = args.length === 2 && args[0] === "--plan-function" && !args[1].startsWith("-");
 const checkCsv = args[0] === "--check-csv";
 const totals = args.includes("--sample-totals") || args.includes("--sample-from-receipt");
 const validTotals = !separate && (args[0] === "--sample-totals" ? args.length === 2 || args.length === 3
   : args[0] === "--sample-from-receipt" && args.length === 2) &&
   args.slice(1).every(value => value && !value.startsWith("-"));
 const topic = args[0] === "--help" && args.length === 2 ? helpTopics.get(args[1]) : undefined;
-const simple = topic !== undefined || validTotals || checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
+const simple = topic !== undefined || planning || validTotals || checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count, stdinOnly }) {
@@ -1432,7 +1490,7 @@ if (totals && !validTotals) {
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
-} else if ((validTotals || checkCsv || saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
+} else if ((planning || validTotals || checkCsv || saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
 } else if (checkCsv) {
@@ -1507,6 +1565,14 @@ If you installed the npm package, reinstall it.`);
     if (!result.ok) process.exitCode = 1;
   } catch {
     console.log(JSON.stringify({ ok: false, error: { code: "read", message: "Could not check stdin." } }));
+    process.exitCode = 1;
+  }
+} else if (planning) {
+  try {
+    await planFunction(args[1]);
+  } catch {
+    // Raw file system errors include absolute paths.
+    console.error("Could not plan first-job. Check the relative path, file and export name. Nothing was written.");
     process.exitCode = 1;
   }
 } else if (args[0] === "--init") {

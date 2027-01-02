@@ -243,6 +243,40 @@ test("--help start and --help recover fit one screen and never start a worker", 
   assert.equal(existsSync(marker), false);
 });
 
+test("--help hosted prints two working local input checks and rejects extra arguments", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const start = run(t, ["--help", "start"], script);
+  assert.match(start.stdout, /primitive-first-worker --help hosted$/m);
+  const help = run(t, ["--help", "hosted"], script, tmpdir(), canary);
+  assert.equal(help.status, 0, help.stderr);
+  assert.equal(help.stderr, "");
+  const lines = help.stdout.trimEnd().split("\n");
+  assert.ok(lines.length <= 22 && lines.every(line => line.length < 80));
+  assert.match(lines[1], /^Already submitted.*primitive-first-worker --help recover$/);
+  assert.deepEqual(help.stdout.match(/https?:\/\/\S+/g), ["https://primitivesystemsdev.github.io/examples/agent/hosted.md"]);
+  assert.match(help.stdout, /approval to deploy, then separate approval to\nsend input and spend credit/);
+  assert.doesNotMatch(help.stdout, /--init|--run-|--stage-job|npx/);
+
+  // Pass both printed inputs to the real command.
+  const inputs = [...help.stdout.matchAll(/^  printf '%s' '([^']+)' \|\n    primitive-first-worker --check-stage-input$/gm)]
+    .map(([, input]) => input);
+  assert.deepEqual(inputs, ['{"units":[3,5,7]}', '{"units":[3,5,"7"]}']);
+  const [valid, changed] = inputs.map(input => run(t, ["--check-stage-input"], command, tmpdir(), input));
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(valid.stdout, help.stdout.match(/^Expect (\{.+\})$/m)[1] + "\n");
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /item 3\b/i);
+
+  for (const extra of [canary, "", "--json", "--separate-state", "--check-stage-input", "--run-free-sample"]) {
+    const result = run(t, ["--help", "hosted", extra], script);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
+  assert.equal(existsSync(log), false);
+  assert.equal(existsSync(marker), false);
+});
+
 test("--help app shows a bounded worker and separates a new save from read-only recovery", t => {
   const { script, log, marker } = withHostedMock(t);
   const help = run(t, ["--help", "app"], script, tmpdir(), canary);
@@ -612,6 +646,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
     ["--inspect-trial", "records"], ["--inspect-trial", "records", "--expect-review", "a".repeat(64)],
+    ["--plan-function", "./report.mts#report"],
     ["--try-function", "./report.mts#report"],
     ["--try-function", "./report.mts#report", "--run-trusted"],
     ["--try-function", "./report.mts#report", "--run-trusted", "--timing"],
@@ -1441,6 +1476,68 @@ function contents(dir) {
     .filter(name => statSync(join(dir, name)).isFile())
     .map(name => [name, readFileSync(join(dir, name))]));
 }
+
+test("--plan-function matches the files setup writes without loading the app", (t) => {
+  const cwd = tempDir(t);
+  const spec = "./src/report.mts#buildReport";
+  const source = `import "./sentinel.mts";\nexport const buildReport = () => "${canary}";\n`;
+  mkdirSync(join(cwd, "src"));
+  writeFileSync(join(cwd, "src/report.mts"), source);
+  writeFileSync(join(cwd, "src/sentinel.mts"), `import { writeFileSync } from "node:fs";
+writeFileSync(new URL("./loaded", import.meta.url), "");
+`);
+  const before = contents(cwd);
+  const result = initIn(cwd, ["--plan-function", spec]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.ok(!result.stdout.includes(canary) && !result.stdout.includes(basename(cwd)));
+  assert.deepEqual(contents(cwd), before);
+  assert.deepEqual(readdirSync(cwd), ["src"]);
+
+  const plan = JSON.parse(result.stdout);
+  const setup = initIn(cwd, plan.argv);
+  assert.equal(setup.status, 0, setup.stderr);
+  const files = [...contents(join(cwd, "first-job"))].map(([name, data]) =>
+    ({ path: "first-job/" + name, bytes: data.length, sha256: hash("sha256", data) }));
+  plan.files.sort((a, b) => a.path < b.path ? -1 : 1);
+  assert.deepEqual(plan, {
+    schemaVersion: 1, stop: true, setupAuthorized: false,
+    entrySha256: hash("sha256", source), files, argv: ["--init", "--from", spec],
+  });
+  assert.equal(existsSync(join(cwd, "src/loaded")), false);
+});
+
+test("--plan-function refuses extras, unsafe entries and occupied output without changes", (t) => {
+  const cwd = tempDir(t);
+  const output = join(cwd, "first-job");
+  const plan = ["--plan-function", "./report.mts#report"];
+  writeFileSync(join(cwd, "report.mts"), "export const report = () => 1;");
+  const refuse = (status, args, message) => {
+    const before = readdirSync(cwd, { recursive: true });
+    const result = initIn(cwd, args);
+    assert.equal(result.status, status, args.join(" "));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, message);
+    assert.ok(!result.stderr.includes(cwd));
+    assert.deepEqual(readdirSync(cwd, { recursive: true }), before);
+  };
+  for (const args of [["--plan-function"], ["--plan-function", "--init"], ["--init", ...plan],
+    [...plan, "--name", "v2"], [...plan, "--separate-state"], [...plan, canary]]) {
+    refuse(2, args, /^Unexpected arguments/);
+  }
+  for (const spec of ["./report.mts", "../report.mts#report", "./report.mts#bad-name", "./missing.mts#report",
+    join(cwd, "report.mts") + "#report"]) {
+    refuse(1, ["--plan-function", spec], /^Could not plan first-job/);
+  }
+  mkdirSync(output);
+  writeFileSync(join(output, "job.json"), "keep");
+  refuse(1, plan, /^first-job already exists/);
+  assert.equal(readFileSync(join(output, "job.json"), "utf8"), "keep");
+  if (process.platform === "win32") return;
+  rmSync(output, { recursive: true });
+  symlinkSync("missing", output);
+  refuse(1, plan, /^first-job already exists/);
+});
 
 test("--plan-next-report matches the standalone planner without running or changing the app", (t) => {
   const cwd = realpathSync(tempDir(t));

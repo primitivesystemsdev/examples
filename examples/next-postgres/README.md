@@ -31,7 +31,7 @@ Use `.` only if the Git root serves the page. For `apps/web/src/app/reports/page
 **New worker with npm 11?** From that package, check the route before creating files. npm may download First Worker. If you already have `postgres-worker/`, keep it and skip setup. For [the 15-minute report](#run-a-15-minute-report-from-nextjs), use `0.73.0` in both commands here. That version refuses a grouped reports page.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --plan-next-report --json
 ```
 
 The planner lists names without loading app code or writing files. It prints one JSON object. Omit `--json` to read the plan as text. Every JSON plan has `"stop":true` and `"setupAuthorized":false`, so get approval before setup.
@@ -47,7 +47,7 @@ The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 g
 For a new worker, get permission to create files, then fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --init --postgres --nextjs --fit-app
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --init --postgres --nextjs --fit-app
 ```
 
 Stop on refusal or error. Review the files, then test the handler offline.
@@ -60,7 +60,9 @@ Expect two tests with simulated storage. **Skip manual placement below.** [Conne
 
 ### Keep a grouped reports page
 
-For a **new worker**, keep one grouped page such as `app/(dashboard)/reports/page.tsx` or `src/app/(team)/reports/page.jsx` where it is. The group must sit directly under `app/`, and `reports` must contain only one `page.js`, `page.jsx`, `page.ts` or `page.tsx`.
+For a **new worker**, keep one grouped page such as `app/(dashboard)/reports/page.tsx` or `src/app/(team)/reports/page.jsx` where it is. The group must sit directly under `app/`. Use one `page.js`, `page.jsx`, `page.ts` or `page.tsx`.
+
+With 0.99.0, that page can have one sibling folder like `[id]/` containing just `report.mts`. Use a single named parameter and a lowercase module name like `sales-total.mts`. Special files, another folder or a second file stop the plan. The check reads names only. The PostgreSQL example still uses its own report. It never imports or connects your calculation.
 
 Expect exit 0, `PLAN_API_REPORTS` and `app/api/reports/[[...path]]/route.ts`, with a `src/` prefix for `src/app/`. Reserve all of `/api/reports`. Review the plan and get approval before running the `--fit-app` command above.
 

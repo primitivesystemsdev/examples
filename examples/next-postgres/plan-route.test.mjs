@@ -289,6 +289,63 @@ test("one grouped reports page matches a direct page exactly", (t) => {
 const privateReports = "app/(private-name)/reports";
 const privatePage = `${privateReports}/page.tsx`;
 
+test("one calculation under a grouped reports page preserves the plan and inactive templates", (t) => {
+  for (const [app, calculation] of [["app", "[id]/report.mts"], ["src/app", "[teamId]/sales-total.mts"]]) {
+    const reports = `${app}/(dashboard)/reports`;
+    const paths = ["package.json", `${app}/(public)/feed.xml/route.ts`, `${reports}/page.tsx`];
+    const plain = fixture(t, paths);
+    const root = fixture(t, [...paths, `${reports}/${calculation}`]);
+    const expected = fit(plain);
+    assert.equal(expected.reportPath, "/api/reports");
+    assert.deepEqual(fit(root), expected);
+    const plan = readRecord(run(root, jsonArgs, cli), 0);
+    assert.deepEqual(plan, readRecord(run(plain, jsonArgs, cli), 0));
+    assert.equal(plan.code, "PLAN_API_REPORTS");
+    assert.equal(plan.setupAuthorized, false);
+
+    const before = snapshot(root);
+    const setup = launch(root, ["--init", "--postgres", "--nextjs", "--fit-app"], cli);
+    assert.equal(setup.status, 0, setup.stderr);
+    assert.equal(setup.stderr, "");
+    for (const [name, source] of Object.entries(expected.templates)) {
+      assert.equal(readFileSync(join(root, "postgres-worker/nextjs", name + ".template"), "utf8"), source);
+    }
+    assert.deepEqual(snapshot(root).filter(({ path }) => !path.startsWith("postgres-worker")), before);
+    assert.equal(readRecord(run(root, jsonArgs, cli), 0).nextStep, "REVIEW_EXISTING_WORKER");
+    assert.match(fit(root).message, /^REFUSED_WORKER_EXISTS\n/);
+  }
+});
+
+test("a grouped calculation cannot hide a route, link or competing path", (t) => {
+  const param = `${privateReports}/[id]`;
+  const calc = `${param}/report.mts`;
+  const ambiguous = [
+    ...["page.mts", "route.mts", "layout.mts", "not-found.mts", "icon.mts", "icon2.mts", "robots.mts",
+      "opengraph-image.mts", "sitemap.mts", "Report.mts", "report.MTS", "report.ts", "report.mjs",
+      "report.test.mts", "report.mts/", "(more)/report.mts", "@slot/report.mts", "(..)api/route.ts"]
+      .map(name => [`${param}/${name}`]),
+    ...["[...id]", "[[...id]]", "(.)[id]", "@id", "(id)", "requests", "%5Bid%5D"]
+      .map(name => [`${privateReports}/${name}/report.mts`]),
+    ...[`${param}/page.tsx`, `${param}/route.ts`, `${param}/total.mts`, `${privateReports}/[other]/report.mts`,
+      "app/(other)/(inner)/api/reports/route.ts", "app/api/(team)/reports/route.ts", "app/api/[name]/route.ts"]
+      .map(path => [calc, path]),
+  ];
+  for (const [code, paths, link] of [
+    ...ambiguous.map(paths => ["UNCERTAIN_ROUTE", paths]),
+    ["LINK", [], param], ["LINK", [], calc], ["LINK", [calc], `${param}/extra.mts`],
+    ["OCCUPIED", [calc, "app/api/reports/"]], ["OCCUPIED", [calc, "public/api/reports"]],
+  ]) {
+    const result = fit(fixture(t, ["package.json", privatePage, ...paths], link));
+    assert.equal(result.ok, false, `${paths} ${link}`);
+    assert.equal(result.message.split("\n")[0], `REFUSED_${code}`, `${paths} ${link}`);
+    assert.ok(!result.message.includes("private-name"));
+  }
+  const root = fixture(t, ["package.json", privatePage, calc, `${param}/route.ts`]);
+  const setup = run(root, ["--init", "--postgres", "--nextjs", "--fit-app"], cli);
+  assertRefused(setup, "UNCERTAIN_ROUTE");
+  assert.deepEqual(readRecord(run(root, jsonArgs, cli), 2), refusedRecord("UNCERTAIN_ROUTE", setup.stderr.split("\n")[1]));
+});
+
 test("refuses ambiguous grouped reports and keeps the other checks", (t) => {
   const uncertain = [
     ...["", "route.ts", "Page.tsx", "page.TSX", "page.mdx", "page.tsx/", "[[...path]]/page.tsx"]
@@ -315,6 +372,15 @@ test("refuses ambiguous grouped reports and keeps the other checks", (t) => {
     assert.equal(result.message.split("\n")[0], `REFUSED_${code}`, `${paths} ${link}`);
     assert.ok(!result.message.includes("private-name"));
   }
+});
+
+test("the parameter folder and its calculation both count toward the shared entry limit", (t) => {
+  const paths = ["package.json", privatePage, `${privateReports}/[id]/report.mts`];
+  const [allowed, refused] = [252, 253].map(length => fit(fixture(t, [
+    ...paths, ...Array.from({ length }, (_, i) => `app/(other)/p${i}/`),
+  ])));
+  assert.equal(allowed.reportPath, "/api/reports");
+  assert.match(refused.message, /^REFUSED_UNCERTAIN_ROUTE\nRoute groups exceed the inspection limit/);
 });
 
 test("a grouped reports page shares the entry and group limits", (t) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.99.0]
+
+- Preview the files a first worker would add to your app. `--plan-function` prints their paths, sizes and SHA-256 digests without loading your code or writing a worker.
+- A Next.js reports page inside one route group can keep a calculation like `[id]/report.mts` beside it. The planner leaves it alone and suggests `/api/reports`.
+- No worker host? Run `--help hosted` for two local checks before you decide where to run a TypeScript report.
+
 ## [0.98.0]
 
 - After your first function returns a result, use `--help app` to send the next job to a waiting worker. The example stops after one job or a minute without work.

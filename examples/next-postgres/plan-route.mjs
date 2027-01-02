@@ -44,6 +44,16 @@ function checkSegments(entries, path, allowParam = false) {
   }
 }
 
+// Keep Next.js 16 special files out of the calculation exception even if
+// pageExtensions includes mts. Lowercase words exclude numbered icons and
+// extra suffixes. Configuration and rewrites still need a separate review.
+const reservedStems = new Set([
+  "page", "route", "layout", "template", "default", "loading", "error", "global-error",
+  "not-found", "global-not-found", "forbidden", "unauthorized", "middleware", "proxy",
+  "instrumentation", "instrumentation-client", "mdx-components", "favicon", "icon",
+  "apple-icon", "opengraph-image", "twitter-image", "manifest", "robots", "sitemap",
+]);
+
 // A group consumes no URL segment. Stop at the first ordinary folder, except for
 // one reports page directly inside a top-level group. Return whether it exists.
 // Never use a name supplied by the app in a diagnostic.
@@ -80,11 +90,24 @@ function checkAppRoutes(routes, app) {
   function checkReportsPage(path) {
     let pages = 0;
     let extras = 0;
+    let param;
     scan(path, entry => {
       if (entry.isFile() && /^page\.[jt]sx?$/.test(entry.name)) pages++;
+      else if (!param && entry.isDirectory() && /^\[[A-Za-z][\w-]*\]$/.test(entry.name)) param = entry.name;
       else extras++;
     });
     if (pages !== 1 || extras) uncertain();
+    if (!param) return;
+
+    // One named parameter may contain one calculation, never another route
+    // or directory. Inspect its names with the same link and entry checks.
+    let calculations = 0;
+    scan(`${path}/${param}`, entry => {
+      const stem = /^([a-z]+(?:-[a-z]+)*)\.mts$/.exec(entry.name)?.[1];
+      if (entry.isFile() && stem && !reservedStems.has(stem)) calculations++;
+      else extras++;
+    });
+    if (calculations !== 1 || extras) uncertain();
   }
   function visit(path, depth) {
     if (depth > 3 || ++groups > 16) limit();

@@ -255,7 +255,8 @@ test("the CLI lists and runs the forecast, CSV, lambda and Python demos and reje
   });
   const help = run("--help");
   assert.equal(help.status, 0);
-  assert.equal(help.stdout.split("--where [--schema | --demo [query | forecast | csv | lambda | python]]").length - 1, 2);
+  const synopsis = "  --where [--schema | --demo [query | forecast | csv | lambda | python]]";
+  assert.deepEqual(help.stdout.split("\n").filter(line => line.startsWith("  --where [")), [synopsis]);
   assert.match(help.stdout, /--where --schema.*JSON Schema/);
   assert.match(help.stdout, /--demo csv.*first CSV export/);
   assert.match(help.stdout, /--demo lambda.*API Gateway/);

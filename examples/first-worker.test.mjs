@@ -185,7 +185,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   const { script, marker } = withStandIn(t);
   const help = run(t, ["--help"], script);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /^Usage: primitive-first-worker/);
+  assert.match(help.stdout, /^Usage: primitive-first-worker \[command\]\n\n  --help start .*\n  --help recover /);
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*openapi\.json[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
@@ -205,6 +205,39 @@ test("--help and bad arguments do not start the exercise", (t) => {
     assert.match(result.stderr, /primitive-first-worker --help/);
     assert.ok(Buffer.byteLength(result.stderr) < 1024);
   }
+  assert.equal(existsSync(marker), false);
+});
+
+test("--help start and --help recover fit one screen and never start a worker", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const read = (topic) => {
+    const result = run(t, ["--help", topic], script, tmpdir(), canary);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, "");
+    const lines = result.stdout.trimEnd().split("\n");
+    assert.ok(lines.length <= 22 && lines.every(line => line.length < 80));
+    return result.stdout;
+  };
+  const start = read("start");
+  assert.match(start, /--help recover/);
+  assert.match(start, /--where --demo query/);
+  assert.match(start, /--where --demo csv/);
+  assert.match(start, /--try-function .* < sample\.json/);
+  assert.match(start, /--plan-next-report --json/);
+  const recover = read("recover");
+  assert.match(recover, /Never submit again/);
+  assert.match(recover, /confirm ID < sample\.json[\s\S]*conflict[\s\S]*succeeded[\s\S]*result-checked ID/);
+  assert.match(recover, /--check-csv ID YYYY-MM/);
+  assert.match(recover, /Check report/);
+  assert.match(recover, /--inspect-trial/);
+  assert.doesNotMatch(start + recover, /--init|--run-|work-checked|work-next|worker\.mjs request/);
+  for (const extra of [[canary], ["constructor"], ["start", canary], ["recover", "--run-free-sample"],
+    ["start", "--separate-state"], ["recover", "--json"]]) {
+    const result = run(t, ["--help", ...extra], script, tmpdir(), canary);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+  }
+  assert.equal(existsSync(log), false);
   assert.equal(existsSync(marker), false);
 });
 

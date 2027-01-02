@@ -128,7 +128,8 @@ Since 0.0.6, the generator stops if a sibling module such as `report_jobs.py`
 would be hidden. [0.0.5](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-fbc17a67) and manual copies lack this check. If the name is taken
 and you need a standalone router, pick a free name like `settlement_jobs`. Pass
 `settlement_jobs --app-jobs` to the wheel or copy the checked folder
-under that name. Use it in imports, tests (`settlement_jobs.test_jobs`),
+under that name. The 0.0.16 generator uses your chosen name in its README.
+With an older release or a manual copy, use it in imports, tests (`settlement_jobs.test_jobs`),
 `init` and `work`. Skip the optional runner and helpers that import
 `report_jobs` by name.
 
@@ -183,15 +184,17 @@ Skip the other setup methods and [test the generated router](#test-the-generated
 **Already saved a report in your app?** Keep the original app, calculation and queue.
 [Check the receipt](app_jobs/README.md#check-a-saved-report-after-a-500) before doing anything else.
 
-You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-1d814551/python)
-and save the [0.0.15 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl)
+**Pinned to 0.0.15?** [Use its setup command and checksum](https://github.com/primitivesystemsdev/examples/blob/e3a64274c87a34a7e6dab7148f1033bff1b59981/python/first_worker/README.md#check-your-own-calculation-from-a-wheel).
+
+You can try this without a running server or queue. Review the [source](https://github.com/primitivesystemsdev/examples/tree/python-worker-2e3e4c09/python)
+and save the [0.0.16 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-2e3e4c09/primitive_fastapi_forecast_demo-0.0.16-py3-none-any.whl)
 in an empty private folder outside your app. From there, check it against
 a trusted digest and generate `report_jobs/`. Use Bash or Zsh, `shasum`
 and CPython 3.11+ with SQLite.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl
-printf '%s  %s\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.16-py3-none-any.whl
+printf '%s  %s\n' 'c02e301f318820bef9e0cbbb15515dc0b2dd9b968dc98a6ba8503e3ad09492dc' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
@@ -203,12 +206,12 @@ with one synthetic input and an expected result.
 For the sales example, [copy the function and request model](app_jobs/README.md#adapt-the-calculation)
 and [check that 17 and 23 total 40](app_jobs/README.md#check-your-edited-calculation).
 To keep the verified receipt, add the optional `trial.json` lines **before**
-running that check. They work with 0.0.15 and 0.0.14. The trial deletes its
+running that check. They work with 0.0.14 through 0.0.16. The trial deletes its
 temporary queue on exit.
 [Include a Pydantic date](#save-a-pydantic-date-with-a-sales-total) if your report covers one day.
 
 For a slow function, use the optional timeout in the same example with
-0.0.15. On cancellation the check stops its direct worker and waits for
+0.0.15 or 0.0.16. On cancellation the check stops its direct worker and waits for
 it to exit. Cleanup can take longer than the timeout. It cannot stop
 descendant processes or undo side effects.
 
@@ -265,7 +268,7 @@ This checks one synthetic example. A receipt alone cannot identify an owner.
 
 ##### Save a Pydantic date with a sales total
 
-A valid date can still get a 422 from the 0.0.15 router. If `model_dump()`
+A valid date can still get a 422 from the router. If `model_dump()`
 leaves a Python `date` in the request, the router stops before approval
 and `check_calculation` raises `TypeError`. In a fresh [sales example](app_jobs/README.md#adapt-the-calculation),
 add this below `Sales` in `sales_request.py` to save the day as ISO text.
@@ -317,7 +320,7 @@ to the approval. The earlier `trial.json` check only covers undated sales.
 
 #### Generate the router from a wheel
 
-For your own function, [start a fresh 0.0.15 trial](#check-your-own-calculation-from-a-wheel).
+For your own function, [start a fresh 0.0.16 trial](#check-your-own-calculation-from-a-wheel).
 The 0.0.9 wheel below supports approved invoice reports but lacks `check_calculation`.
 For an existing request, keep the original worker and
 [check its receipt](app_jobs/README.md#check-a-saved-report-after-a-500).
@@ -370,7 +373,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
 ```
 
 Before editing `calculation.py`, expect six tests with wheels 0.0.9 through
-0.0.14 and eight with 0.0.15 or this checkout. The extra tests cover cancellation
+0.0.14 and eight with 0.0.15, 0.0.16 or this checkout. The extra tests cover cancellation
 and cleanup in the [local calculation check](app_jobs/README.md#check-your-edited-calculation).
 In `test_handoff`, two owners reuse `march` and get
 different invoice counts after a restart. In `test_custom_report`, both
@@ -390,7 +393,7 @@ Keep existing code and queues intact.
 Copy the tested `report_jobs/` folder with its license into your app’s import
 root. Leave the trial receipt and any database behind.
 
-**Using the 0.0.15 sales example?** Copy `sales_request.py` beside
+**Using the sales example from 0.0.15 or 0.0.16?** Copy `sales_request.py` beside
 `report_jobs/` too. The [sales route](app_jobs/README.md#mount-the-sales-route)
 imports `Sales` from that file. From the app’s import root, check both
 imports with the app’s Python before mounting the route. Expect no output.

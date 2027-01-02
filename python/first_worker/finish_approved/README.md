@@ -10,7 +10,7 @@ Two owners have a report called `may`, and the other owner's was saved first.
 It needs Python 3.11+ and a checkout or new scaffold whose `Jobs` has
 `work_approved`. Use the [FastAPI router](../app_jobs/README.md) in your app as `report_jobs`.
 Keep existing queues on the release that created them. For a new trial,
-[verify the 0.0.15 wheel and generate `report_jobs/`](../README.md#check-your-own-calculation-from-a-wheel).
+[verify the 0.0.16 wheel and generate `report_jobs/`](../README.md#check-your-own-calculation-from-a-wheel).
 Follow “Adapt the calculation” in the generated README for your own function.
 
 ## Try it

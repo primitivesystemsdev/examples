@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.101.1]
+
+- All six skills can use the copy of First Worker that Pi installed in the project. Choose `worker_install=pi` in that project or keep `worker_install=app` for the app dependency. If the chosen copy is missing or has the wrong version, setup stops.
+- The Next.js route check now runs from that same installation without a separate npm download.
+
 ## [0.101.0]
 
 - In OpenCode or Worker Planner 1.13.0, ask for `typescript_setup` to preview the 12 files for a first local TypeScript worker. The reply explains how to check the files before you run any code. It doesn't create the worker.

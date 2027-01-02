@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.101.0'
+  library_version: '0.101.1'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -18,7 +18,7 @@ sources:
 
 # Run a report after the tab closes
 
-Use the installed First Worker 0.101.0 CLI with `--tanstack` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill. Keep a queue that already works.
+Use the installed First Worker 0.101.1 CLI with `--tanstack` only for the monthly sample orders. For a new query on your own tables, use the `primitive-postgres-report` skill. Keep a queue that already works.
 
 ## Recover before starting
 
@@ -48,20 +48,29 @@ Stop here. The routes deny access by default. See `bills-check/README.md` before
 
 For the monthly sample orders only, use Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x at the app root. Stay in that app even if npm hoisted the package or pnpm linked it. Get permission to write. Stop on errors. Never install missing tools or replace a worker.
 
+Keep `worker_install=app` for an app dependency. Change it to `worker_install=pi` only for an explicitly reviewed `pi install --local` in this trusted project. In `pi` mode, run from the folder containing `.pi/`.
+
 ```sh
+worker_install=app &&
 pwd -P &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
 manifest="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
   const expected = process.argv[1]
   if (name !== pkg || version !== expected) {
     console.error(`This guide needs First Worker ${expected}. Found ${name}@${version} at ${file}.`)
-    console.error("Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
+    console.error(install === "pi"
+      ? "Stop setup. Check pi list and use the guide for the installed version."
+      : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.0)" &&
+' 0.101.1 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --tanstack

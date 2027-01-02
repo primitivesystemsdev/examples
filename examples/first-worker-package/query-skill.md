@@ -16,7 +16,7 @@ Each block works in a new shell. Replace example values.
 
 ## Create the worker
 
-Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.101.0 installed. Choose one path before setup.
+Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and a trusted app with First Worker 0.101.1 installed. Choose one path before setup.
 
 - **Fresh trial.** Use a separate private app and run the block below as written. `--bills` copies the package's reviewed [overdue bills query](../../examples/postgres-report/README.md#try-a-query). You don't need to create `bills.mts`.
 - **Existing report.** Change the block's last line to `node "$cli" --init --postgres --report './src/bills.mts#buildReport'` with your own path and export. Keep the quotes for a Next.js path such as `'./src/app/(finance)/reports/[id]/bills.mts#buildReport'`. Your source file stays in place.
@@ -30,20 +30,28 @@ With default `pg` parsers, `count(*)` returns a string and a `date` returns a Ja
 
 Keep an existing `postgres-worker/`. Otherwise, ask before writing files. Both options work offline without loading the module, connecting to PostgreSQL or running the report.
 
+Keep `worker_install=app` for an app dependency. Change it to `worker_install=pi` only for an explicitly reviewed `pi install --local` in this trusted project. In `pi` mode, the `cd` path must be the folder containing `.pi/`.
+
 ```sh
+worker_install=app &&
 cd '/absolute/app' &&
 test ! -e postgres-worker && test ! -L postgres-worker &&
 cli="$(node --no-global-search-paths -e '
   const pkg = "@primitivesystemsdev/first-worker"
   const script = "examples/first-worker.mjs"
-  const file = require.resolve(pkg + "/package.json")
+  const install = process.argv[2]
+  if (install !== "app" && install !== "pi") throw new Error("Set worker_install to app or pi.")
+  const file = install === "pi"
+    ? require("node:path").resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version, bin } = require(file)
+  const expected = process.argv[1]
   const found = bin?.["primitive-first-worker"]?.replace(/^\.\//, "")
-  if (name !== pkg || version !== "0.101.0" || found !== script) {
-    console.error(`Need ${pkg}@0.101.0. Check ${file}.`)
+  if (name !== pkg || version !== expected || found !== script) {
+    console.error(`Need ${pkg}@${expected}. Check ${file}.`)
     process.exitCode = 1
   } else console.log(require("node:path").join(file, "..", script))
-')" &&
+' 0.101.1 "$worker_install")" &&
 node "$cli" --init --postgres --bills
 ```
 

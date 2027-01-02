@@ -1,5 +1,8 @@
 # Reconcile an Excel workbook after the caller exits
 
+Need to send a workbook to a customer? [Save an orders export and pick it up
+after the tab closes](export/README.md).
+
 A warehouse sends `week.xlsx` every Friday. One purchase order can arrive in several
 deliveries. Find short, excess and missing deliveries before paying for the order,
 even if the next export replaces the file.

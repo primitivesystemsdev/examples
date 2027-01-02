@@ -1,5 +1,7 @@
 # Use Primitive Systems from a coding agent
 
+**Claude Code or Codex?** [Choose a plugin for your first report](../plugins/README.md). The same name, `first-worker`, loads one skill in Codex and eight in Claude Code.
+
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline, Gemini CLI or [Zed](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker/zed). You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
 **Using `npx skills`?** [Preview eight guides and choose one](../README.md#preview-eight-worker-guides-without-cloning). Already installed one? [Check your copy](#choose-the-check-for-your-copy) before [trying a Node report](#build-a-first-csv-export-worker).
@@ -1786,7 +1788,7 @@ node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sam
 
 Read the JSON. Stop on errors, conflict or an unknown result. For `succeeded`, read with `result-checked` and skip pickup. For `pending`, get approval and check that no worker is running before finishing just that ID.
 
-From a trusted project, check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it and skip installation. Otherwise choose one catalog. Claude Code’s `first-worker` contains [six different guides](#use-the-worker-guides).
+From a trusted project, check `claude plugin list --json` first. If either `worker-quickstart` is installed, keep it and skip installation. Otherwise choose one catalog. Claude Code’s `first-worker` contains [eight task-specific guides](#use-the-worker-guides).
 
 ### Use Build with Claude
 

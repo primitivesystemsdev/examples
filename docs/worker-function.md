@@ -12,6 +12,14 @@ Already tried to save? [Confirm the same ID and input](first-worker.md#did-my-re
 - **What if the caller exits?** [Recover a CSV after a lost reply](#recover-the-agent-skill-exchange-csv) with four sample timings and a local Node worker.
 - **Have the examples checkout?** Open `examples/own-function` in a fresh copy. Review the [worker](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts), then [try the function](#try-your-function-before-setup) or [save a request](#save-and-finish-one-request). On Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary test from the repository root.
 
+### Use the Worker Planner setup preview
+
+`typescriptSetup` gives you a checklist. Before planning, stop if you already have a queue or `first-job/`. If you might have saved a request, [check the original](first-worker.md#did-my-request-save) and stop.
+
+For a first worker, the [two-file example](first-worker.md#try-the-report-in-your-app) uses the preview’s `./src/report.mts#buildReport` and `sample.json`. In a CommonJS app, keep the `.mts` extension. With `"type": "commonjs"`, the same `export function` in a `.ts` file can pass all 12 file checks and still fail to load.
+
+**Just verified the new files?** Skip setup. With fresh approval, [check the module and save `report-1`](../examples/first-worker-package/README.md#check-the-module-and-save-one-report) once. For the sample boxes `[3,5]`, expect `{"cartons":8}`.
+
 ### Start a report inside your app without cloning
 
 How many requests took longer than 200 ms? Try the [example report](../examples/own-function/README.md) with 20 synthetic timings and check what survives a restart. A report this small can stay inline in production.

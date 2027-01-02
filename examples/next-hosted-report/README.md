@@ -78,7 +78,7 @@ Expect thirteen passing tests. Both approvals reach the claim together. A separa
 **Already tried to submit anywhere?** Check that original request. Each new preparation gets a new key and could cost you twice.
 
 1. If you have a local match, keep the original worker, request ID, input bytes, staged job name and timeout. Use one attempt, a timeout of 30 to 120 seconds and non-null inline JSON up to 64 KiB without an artifact reference. Starting fresh? [Run your function locally](../first-worker-package/README.md#run-a-function-from-your-app). For a 45-second report, use the [longer staging example](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) and keep its 120-second timeout throughout. For work under 30 seconds, [stage and compare](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Require `matchesSavedResult: true`. Stop if the comparison also returns `hostedTrialIssue`.
-2. Copy [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs) and [check-job-input.mjs](../check-job-input.mjs) into your app with the same `examples/` paths. Check for existing files first. Copy the three files by name. Leave the rehearsal’s `node_modules` behind.
+2. Copy [report.mjs](report.mjs), [hosted.mjs](../bring-a-job/hosted.mjs), [check-job-input.mjs](../check-job-input.mjs) and the setup check [check-app.mjs](../bring-a-job/check-app.mjs) into your app with the same `examples/` paths. Check for existing files first. Copy the four files by name. Leave the rehearsal’s `node_modules` behind.
 
 ### Check the app SDK before signing up
 
@@ -94,32 +94,17 @@ For a new app, run this from the app root with permission.
 npm install --ignore-scripts --save-prod --save-exact @primitivesystemsdev/sdk@0.2.5
 ```
 
-From the app root, using the app's Node version, check which SDK the helper loads and that it can read a run snapshot. The npm SDK 0.2.0 lacks `runs.snapshot`, which the helper needs to verify the result. This stays offline and needs no key. Stop unless you see `Ready to check receipts`.
+If you already copied `hosted.mjs`, add [check-app.mjs](../bring-a-job/check-app.mjs) beside it. For a hoisted workspace install, list `@primitivesystemsdev/sdk` under `dependencies` in the app’s own `package.json`.
+
+From the app root, use the app’s Node version. The check looks for the companion files and loads the SDK resolved beside the helper. It checks for the snapshot method without calling it. The npm SDK 0.2.0 lacks `runs.snapshot`, which the helper needs to verify the result. This stays offline and needs no key. Stop unless you see `Ready to check receipts` with the expected version. It doesn't check hosted access.
 
 ```sh
-(
-  cd examples/bring-a-job &&
-  node --input-type=module -e '
-    import { readFileSync } from "node:fs";
-    const entry = import.meta.resolve("@primitivesystemsdev/sdk");
-    const { name, version } = JSON.parse(readFileSync(new URL("package.json", entry), "utf8"));
-    const [major, minor, patch] = process.versions.node.split(".").map(Number);
-    const newAppNode = (major === 24 && minor >= 24) ||
-      (major === 26 && (minor > 15 || (minor === 15 && patch >= 1)));
-    const supported = newAppNode && (version === "0.2.5" || version === "0.2.4" ||
-      (version === "0.2.3" && major === 24));
-    if (name !== "@primitivesystemsdev/sdk" || !supported) {
-      throw Error("Unsupported SDK " + version + " on Node " + process.versions.node + " at " + entry);
-    }
-    const { Jobs } = await import(entry);
-    const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev" });
-    if (typeof jobs.runs.snapshot !== "function") throw Error("Check the app SDK version");
-    console.log("Ready to check receipts with SDK " + version);
-  '
-)
+node examples/bring-a-job/check-app.mjs
 ```
 
-If the check fails or shows a different version than expected, look for a nested install beside the helper. It can override the app dependency. If you copied the rehearsal’s `node_modules` by mistake, move that copy outside the app and repeat the check.
+Using [`hosted.mjs` on its own](../bring-a-job/README.md#did-the-deployed-calculation-match) without the report adapter? Add `--helper-only` to the command above. This skips only the check for `report.mjs`.
+
+If the version differs, check the app and workspace installs. An SDK in `examples/node_modules` or `examples/bring-a-job/node_modules` can override the app dependency. The check refuses either location, even at the same version. If you copied the rehearsal’s `node_modules` by mistake, move only that copy outside the app and repeat the check.
 
 ### Deploy and save the review
 

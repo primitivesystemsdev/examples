@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory picks · Field Supply</title>
+  <link rel="stylesheet" href="/inventory.css">
+  <script defer src="/jquery.js"></script>
+  <script defer src="/dataTables.js"></script>
+  <script defer src="/dataTables.select.js"></script>
+  <script type="module" src="/inventory.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="rail">
+    <div class="identity">
+      <svg viewBox="0 0 42 40" width="36" height="35" aria-hidden="true">
+        <path d="M2 14 21 4l19 10v16l-7 4V18l-12-6-12 6v16l-7-4z" fill="#c7ee66"/>
+        <path d="m13 21 8-4 8 4v14l-8 4-8-4zm1 0 7 4 7-4m-7 4v13" fill="#f6faee" stroke="#173d33" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      Field Supply
+    </div>
+    <span class="meta">Blue warehouse <span aria-hidden="true">/</span> Local demo</span>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <p class="eyebrow">Inventory 07</p>
+    <h1>Pick a packing list</h1>
+    <p>Select items across pages. The export keeps only the picks that match your site filter.</p>
+  </div>
+  <section class="export" aria-labelledby="status">
+    <div>
+      <span class="eyebrow" id="tag">CSV export</span>
+      <h2 id="status" role="status">Checking the saved request…</h2>
+      <p id="next"></p>
+      <code id="pickup" hidden>node first-job/worker.mjs work-checked blue-table-1 --input-file blue-table-1.json</code>
+    </div>
+    <div class="actions">
+      <button id="sample" disabled>Try five picks</button>
+      <button id="save" class="primary" disabled>Save export</button>
+      <button id="refresh" hidden>Check result</button>
+      <a id="download" class="primary" href="/selection.csv" download hidden>Download CSV ↓</a>
+    </div>
+  </section>
+  <section id="stock" aria-labelledby="items" hidden>
+    <div class="toolbar">
+      <h2 id="items">Stock <span id="count"></span></h2>
+      <label>Site
+        <select id="site" disabled>
+          <option value="">All sites</option>
+          <option value="East">East</option>
+          <option value="West">West</option>
+        </select>
+      </label>
+    </div>
+    <p class="problem" id="problem" role="alert" hidden>Couldn’t load this page. Refresh to check the saved request.</p>
+    <div class="scroll">
+      <table id="inventory" aria-labelledby="items">
+        <thead><tr><th>Item</th><th>Site</th><th>Units</th><th>Note</th></tr></thead>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="page" aria-live="polite">Loading stock…</span>
+      <div>
+        <button id="prev" disabled>← Previous</button>
+        <button id="nextPage" disabled>Next →</button>
+      </div>
+    </div>
+  </section>
+  <footer>Sample inventory · DataTables Select &amp; Primitive First Worker</footer>
+</main>
+</body>
+</html>

@@ -2,6 +2,7 @@
 // node examples/first-worker-package/mcp.check.mjs /absolute/path/to/installed/examples/first-worker.mjs
 import { deepEqual, doesNotMatch, equal, match, ok, rejects } from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +26,7 @@ child.stdin.on("error", () => {}); // An early exit is reported by the next read
 
 const send = message => child.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
 let id = 0;
-async function request(method, params) {
+async function exchange(method, params) {
   send({ id: ++id, method, params });
   let reply;
   do {
@@ -35,6 +36,10 @@ async function request(method, params) {
     equal(reply.jsonrpc, "2.0");
   } while (reply.id === undefined); // Skip notifications.
   equal(reply.id, id);
+  return reply;
+}
+async function request(method, params) {
+  const reply = await exchange(method, params);
   ok(reply.result, `${method} failed. ${JSON.stringify(reply.error)}`);
   return reply.result;
 }
@@ -47,6 +52,54 @@ async function call(name, args) {
   return (await callResult(name, args)).structuredContent;
 }
 
+// SHA-256 of worker-pilot/agent/<name>.md at c6917770ccbcfb7a57fe175d549504a44c284757.
+// Check the installed bytes, including the final newline, without a source checkout.
+const guides = {
+  recover: "d2d4c213e471afce70b9aedd470184d2f126bd0bfb3821520747e67b080621e8",
+  node: "a44845ba634e22cc5958eebdd5654bd7a464d30a3a672e1676572dc4370b0f04",
+  python: "de26af4b37f8a545ff8e8655e6adcc34b9ed19dcd0df9fe234158405769551e0",
+  next: "de5163d9d8aabe28cdaef35951c914e98ea764b5541f7fbb44bf1ba7d38fac8f",
+  hosted: "249b196ecb1e4c7aba3392b1733f79efe07cb648c83972de31c8ddf8092308e0",
+};
+const guideUri = name => `primitive-worker://guides/${name}.md`;
+const viewUri = "ui://primitive-worker-planner/comparison.html";
+
+async function readResource(uri) {
+  const { contents } = await request("resources/read", { uri });
+  equal(contents.length, 1);
+  equal(contents[0].uri, uri);
+  equal(typeof contents[0].text, "string");
+  equal(contents[0].blob, undefined);
+  return contents[0];
+}
+
+async function checkResources() {
+  const { resources } = await request("resources/list", {});
+  const listed = resources.filter(item => !item.uri.startsWith("ui://"));
+  deepEqual(listed.map(item => item.uri).sort(), Object.keys(guides).map(guideUri).sort());
+  ok(resources.some(item => item.uri === viewUri));
+  for (const [name, digest] of Object.entries(guides)) {
+    const uri = guideUri(name);
+    const item = listed.find(resource => resource.uri === uri);
+    equal(item.name, name);
+    match(item.title, /\S/, uri);
+    ok(item.title.trim() !== name, `Expected a human-readable title for ${uri}`);
+    equal(item.mimeType, "text/markdown");
+    const guide = await readResource(uri);
+    equal(guide.mimeType, "text/markdown");
+    equal(hash("sha256", guide.text), digest, uri);
+  }
+
+  // A missing guide must return a protocol error and leave this session usable.
+  const missing = await exchange("resources/read", { uri: guideUri("unknown") });
+  equal(missing.result, undefined);
+  ok(Number.isInteger(missing.error?.code));
+  match(missing.error.message, /\S/);
+  const view = await readResource(viewUri);
+  match(view.mimeType, /^text\/html(?:;|$)/);
+  match(view.text, /<html\b/i);
+}
+
 try {
   const protocolVersion = "2025-06-18";
   const hello = await request("initialize", {
@@ -54,9 +107,11 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.11.2");
+  equal(hello.serverInfo.version, "1.12.0");
+  ok(hello.capabilities.resources);
   send({ method: "notifications/initialized" });
 
+  await checkResources();
   const { tools } = await request("tools/list", {});
   deepEqual(tools.map(tool => tool.name).sort(), ["choose_worker_placement", "compare_worker_counts"]);
 

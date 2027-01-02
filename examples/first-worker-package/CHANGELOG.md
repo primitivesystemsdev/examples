@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.97.0]
+
+- Open one of five offline Markdown guides from an MCP client. Worker Planner 1.12.0 includes Node.js, Python, Next.js with PostgreSQL, hosted TypeScript and recovery after a lost reply.
+- If the tab closed before you saw a receipt, open `primitive-worker://guides/recover.md`. Reading the guide doesn't inspect the queue or submit another job.
+
 ## [0.96.0]
 
 - Check a trusted function against a known answer with `--expect-file expected.json`. The trial reports a match and result size without printing the answer. A mismatch exits 1 with no stdout.

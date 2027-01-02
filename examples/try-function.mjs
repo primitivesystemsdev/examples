@@ -2,9 +2,11 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
-import { copyFileSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  closeSync, constants, copyFileSync, fstatSync, lstatSync, mkdtempSync, openSync, readSync, rmSync, writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { trialIssue } from "./bring-a-job/sample.mjs";
 import { fitsStagedInput } from "./bring-a-job/stage.mjs";
 import { checkSampleInput } from "./check-job-input.mjs";
@@ -13,6 +15,25 @@ import { describeJob, moduleHint, workspaceHint } from "./function-worker.mjs";
 const execute = promisify(execFile);
 const limit = 262144;
 const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
+
+// Check the same bounded snapshot we'll compare, before any app code runs.
+function readExpected(file) {
+  assert(typeof file === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.json$/.test(file));
+  assert(lstatSync(file).isFile());
+  const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = constants;
+  const fd = openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    assert(stat.isFile() && stat.size <= limit);
+    const buffer = Buffer.alloc(stat.size + 1);
+    assert(readSync(fd, buffer) === stat.size);
+    const bytes = buffer.subarray(0, stat.size);
+    assert(checkSampleInput(bytes).ok);
+    return JSON.parse(bytes.toString("utf8"));
+  } finally {
+    closeSync(fd);
+  }
+}
 
 async function sample() {
   assert(!process.stdin.isTTY);
@@ -69,7 +90,7 @@ function hostedResultHint(result, bytes) {
   }
 }
 
-export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
+export async function tryFunction(spec, trusted, timeoutMs, timing = false, expectedFile) {
   let dir, child, output, input, hostedHint;
   let cancelled = false;
   const cancel = () => {
@@ -93,9 +114,14 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     return JSON.parse(stdout);
   }
 
-  let problem = "Use ./path/to/report.ts#buildReport and a regular entry up to 256 KiB. Avoid symbolic links.";
+  let problem = "Use --run-trusted and a regular .json file up to 256 KiB with one safe JSON value for --expect-file. " +
+    "Avoid symbolic links.";
   for (const signal of signals) process.on(signal, cancel);
   try {
+    const matching = expectedFile !== undefined;
+    if (matching) assert(trusted);
+    const expected = matching ? readExpected(expectedFile) : undefined;
+    problem = "Use ./path/to/report.ts#buildReport and a regular entry up to 256 KiB. Avoid symbolic links.";
     const [file] = spec.split("#");
     assert(file.startsWith("./") && !file.split("/").includes("..") && lstatSync(file).size <= limit);
     const job = describeJob(process.cwd(), spec);
@@ -112,13 +138,16 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     }
     if (!trusted) {
       console.error("Entry digest only. No app code ran. Types, imports and the export were not checked. " +
-        "Review the function and its imports before adding --run-trusted. Use only pure code and synthetic input.");
+        "Review the function and its imports before adding --run-trusted. Use only pure code and synthetic input. " +
+        "To check a known answer without printing it, put --expect-file expected.json last on a trusted trial.");
       warnAboutHostedInput(spec, input);
       console.log(JSON.stringify({ mode: "review", entrySha256: job.sha256, inputBytes: input.length, timeoutMs }));
       return;
     }
 
-    console.error("Trusted code only. Your function and imports run with your permissions. This trial prints the result and discards its queue.");
+    const action = matching ? "checks" : "prints";
+    console.error("Trusted code only. Your function and imports run with your permissions. This trial " +
+      action + " the result and discards its queue.");
     problem = "Could not create a private trial in this app. Check the folder and available space.";
     dir = mkdtempSync(join(process.cwd(), ".first-worker-try-"));
     copyFileSync(new URL("./function-worker.mjs", import.meta.url), join(dir, "worker.mjs"));
@@ -146,14 +175,20 @@ export async function tryFunction(spec, trusted, timeoutMs, timing = false) {
     });
     const queue = await run(["worker.mjs", "summary"]);
     assert.deepEqual(queue, { pending: 0, completed: 1 });
-    output = { mode: "temporary", id, before: "pending", after: receipt.status, result, queue };
+    const answer = matching ? { resultMatches: true, resultBytes: receipt.bytes } : { result };
+    output = { mode: "temporary", id, before: "pending", after: receipt.status, ...answer, queue };
     if (timing) {
       const { calculationMs, ...proof } = pickup;
       assert.deepEqual(proof, receipt);
       assert(Number.isFinite(calculationMs) && calculationMs >= 0);
       output.calculationMs = calculationMs;
     }
+    if (matching) {
+      problem = "The temporary result does not match the expected JSON.";
+      assert(isDeepStrictEqual(result, expected));
+    }
     hostedHint = hostedResultHint(result, receipt.bytes);
+    if (matching && hostedHint) hostedHint = "Check the expected file against the hosted result limits.";
   } catch (error) {
     // Never forward app errors, child output, input bytes or local paths.
     if (cancelled) problem = "Temporary trial cancelled.";

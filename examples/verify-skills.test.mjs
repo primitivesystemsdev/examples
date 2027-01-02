@@ -52,10 +52,12 @@ const ref162 = "d9ded0a0ba77cc338b1241db6f305124e98f57e8";
 const ref163 = "3528cab046c93267e6528d25b2e49f7101b54d13";
 const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
 const ref165 = "477a175fe79eac2cd0ccdc8f0798c83f68ae6815";
-const guide165 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide165 = name => name === "first-postgres-worker"
+  ? new URL("./fixtures/first-postgres-worker-1.65.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide164 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/first-node-csv-worker-1.64.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide165(name);
 const guide163 = guide164;
 const guide162 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/first-fastapi-worker-1.62.0.txt", import.meta.url)
@@ -1158,15 +1160,29 @@ test("an existing Next.js reports page can keep its URL", () => {
   const fitted = readFileSync(guide152(name), "utf8");
   assert.ok(fitted.includes("first-worker@0.71.0 --plan-next-report"));
   assert.ok(fitted.includes("first-worker@0.71.0 --init --postgres --nextjs --fit-app"));
-  const plan = current.indexOf("first-worker@0.73.0 --plan-next-report --json");
-  const init = current.indexOf("first-worker@0.71.0 --init --postgres --nextjs --fit-app");
-  assert.ok(plan > current.indexOf("## Add the files for a separate report queue") && init > plan);
+  const prior = readFileSync(guide165(name), "utf8");
+  assert.ok(prior.includes("first-worker@0.73.0 --plan-next-report --json"));
+  assert.ok(prior.includes("first-worker@0.71.0 --init --postgres --nextjs --fit-app"));
+
+  const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1";
+  const start = current.indexOf("## Add the files for a separate report queue");
+  const plan = current.indexOf("\n" + cli + " --plan-next-report --json\n");
+  const init = current.indexOf("`" + cli + " --init --postgres --nextjs --fit-app`");
+  assert.ok(start > 0 && plan > start && init > plan);
+  assert.match(current.slice(start, plan), /Existing `postgres-worker\/`[?] Skip setup.*\n\n.*package serving the page/);
+  assert.doesNotMatch(current, /first-worker@0\.(71|73)\.0 /);
   const decision = current.slice(plan, init);
   for (const field of ["schemaVersion: 1", "stop: true", "setupAuthorized: false", "ok: true",
-    'workerStatus: "missing"', "Skip setup on `existing`", "REFUSED_", "After approval"]) {
+    'workerStatus: "missing"', "Omit `--json` for text", "Skip setup on `existing`", "text `found`",
+    "Keep the worker, path and database", "REFUSED_", "Even on exit 0, stop after review", "After approval"]) {
     assert.ok(decision.includes(field), field);
   }
   assert.match(decision, /PLAN_REPORTS[\s\S]*PLAN_API_REPORTS/);
+  assert.match(decision, /app\/\(team\)\/reports\/page\.tsx.*app\/\(team\)\/feed\.xml\/route\.ts.*PLAN_API_REPORTS.*`src\/`/);
+  assert.ok(current.includes("src/app/api/reports/[[...path]]/route.ts"));
+  const recovery = current.slice(0, current.indexOf("## Check the fit"));
+  assert.match(recovery, /orderReport\(id, month\)\.confirm\(\).*GET by ID alone cannot verify the month/);
+  assert.match(recovery, /202 `pending`.*Retry-After.*GET the `Location` path/);
   assert.ok(Buffer.byteLength(current) + 334 <= 32768);
   assert.ok(current.includes("/api/reports") && current.includes("src/app/"));
   assert.ok(current.includes("reportPath"));
@@ -1187,6 +1203,8 @@ test("check only raw PostgreSQL guides at the selected project paths", t => {
 
   const file = join(project, ".claude", "skills", name, "SKILL.md");
   const changed = readFileSync(file);
+  cpSync(guide165(name), file);
+  assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide155(name), file);
   assert.notEqual(verifyPostgres().status, 0);
   cpSync(guide152(name), file);

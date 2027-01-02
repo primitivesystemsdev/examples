@@ -53,10 +53,12 @@ const ref163 = "3528cab046c93267e6528d25b2e49f7101b54d13";
 const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
 const ref165 = "477a175fe79eac2cd0ccdc8f0798c83f68ae6815";
 const ref166 = "c04a04d381eefabaceac83c7e3271eceb3826db5";
-const guide166 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide166 = name => name === "first-typescript-worker"
+  ? new URL("./fixtures/first-typescript-worker-1.66.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide165 = name => name === "first-postgres-worker"
   ? new URL("./fixtures/first-postgres-worker-1.65.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide166(name);
 const guide164 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/first-node-csv-worker-1.64.0.txt", import.meta.url)
   : guide165(name);
@@ -1246,11 +1248,16 @@ test("the TypeScript guide checks the original request before running a new func
   assert.doesNotMatch(calls[1], /--run-trusted|--init/);
   assert.equal(calls[2], calls[1].slice(0, -input.length) + " --run-trusted --timing --timeout-ms 120000" + input);
   assert.ok(calls[3].endsWith("--init --from " + entry));
+  const cli = "npx --offline --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.94.0 ";
+  const review = '"${report_dir:?}/review" --timeout-seconds 120' + input;
   assert.deepEqual(calls.slice(4), [
     worker + "check-module",
     worker + "request report-1" + input,
     worker + "work-checked report-1 --timeout-ms 120000" + input,
     worker + "result-checked report-1" + input,
+    cli + "--stage-job report-1 measure " + review,
+    cli + "--check-stage report-1 measure " + review,
+    cli + "--compare-job " + review,
   ]);
 });
 

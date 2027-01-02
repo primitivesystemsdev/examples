@@ -39,7 +39,7 @@ const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abc
 const postgres = "first-postgres-worker";
 const postgresSource = "f3bae8b0562c3c449d6c5297b1d0cbf283a17fb51621688e9e5e72f3ed1f6c89";
 const typescript = "first-typescript-worker";
-const typescriptSource = "0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f";
+const typescriptSource = "92310de36f7ffd7694ebfe34749c3ea2736daaff97da4320a2e001a432c0b274";
 const python = "first-python-worker";
 const pythonSource = "01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
@@ -4068,6 +4068,7 @@ const githubCopies = new Map([
 // The 1.61.0 snapshots cover Node from 1.52.0, PostgreSQL from 1.56.0 and TypeScript at 1.61.0.
 // FastAPI 1.60.0 through 1.62.0 share the same guide.
 const sharedFixtures = new Map([
+  ["0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f", "1.66.0"],
   ["84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890", "1.65.0"],
   ["82c4c9427a82748279c6692c54a49b83fc2d18b0e430df873e58218df85f744b", "1.64.0"],
   ["5923b1bd143a2179b764e2ad92cb4a8d3104de654dc6bc65ea9831fbc378ea99", "1.62.0"],

@@ -3,6 +3,8 @@
 Counting overdue bills takes 90 seconds. The request ends after ten.
 Can the customer close the tab if there's no queue or shared disk?
 
+**First monthly report in Next.js?** [Start with the Next.js steps](#choose-a-first-monthly-nextjs-worker).
+
 **Using SvelteKit?** [Check an existing latency report or choose a planner connection](mcp-clients.md) and skip the setup below.
 
 **TypeScript calculation, no queue?** [Time it before adding a server](#does-my-typescript-calculation-need-a-worker).
@@ -32,40 +34,50 @@ Otherwise explain this planner output and give me one timed local test with synt
 Don't read files, run commands, call tools or start jobs. [paste planner output]
 ```
 
-For the timed run, use the [project guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker/cursor) or review the [skill](../skills/first-typescript-worker/SKILL.md). The Next.js steps below use 1.4.0 separately.
+For the timed run, use the [project guide](https://primitivesystemsdev.github.io/examples/skills/#first-typescript-worker/cursor) or review the [skill](../skills/first-typescript-worker/SKILL.md). The Next.js steps below use 1.11.2 separately.
 
 ## Choose a first monthly Next.js worker
 
-**Already clicked?** [Check the original report][original] with the same
-account, ID and month. Skip planning and setup. If an existing queue meets
-the deadline, keep using it.
+**Already clicked or unsure?** Skip planning and setup. As the same user in
+the same account, [check the original report][original] with the original ID
+and month. Keep the route and database. Never resubmit to check or paste IDs
+into chat. If `postgres-worker/` exists or your queue meets the deadline,
+keep what you have and stop here.
 
-For a first 90-second orders report in Next.js 16, use Worker Planner 1.4.0.
-The app and worker will need the same PostgreSQL primary.
+For a first 90-second orders report in Next.js 16, the app can save a request
+and its owner before the customer closes the tab. A separate worker reads live
+orders at pickup. Both need the same PostgreSQL primary.
 
-1. Use the [unsigned 1.4.0 download][monthly] and its connection steps in
-   a private folder outside the project. If you can't review each MCP call in Cursor, use the offline
-   monthly check there and stop.
-2. Add the printed JSON using the [numbered Cursor steps](#ask-cursor-in-one-trusted-project).
-   Skip the 1.3.1 command and prompt in that section.
-3. Start a new session in that trusted project. Stop unless
-   `choose_worker_placement` lists `exampleFor`, then send this prompt.
+**Just want to check the route?** [Use the terminal](#check-the-monthly-route).
+You can skip MCP. Do this if you can't review each MCP call in Cursor.
+
+1. With approval, follow [Connect Worker Planner 1.11.2][monthly] for the
+   unsigned bundle in a new private folder outside the project. Verify both
+   checksums. Change only the last command from `node connect.mjs copilot`
+   to `node connect.mjs claude` to print Cursor's JSON. Stop on any error.
+2. Follow only the [numbered Cursor steps](#ask-cursor-in-one-trusted-project)
+   with that JSON. Skip the 1.3.1 command and prompt there.
+3. Start a new session in that trusted project. Check that
+   `choose_worker_placement` offers `nextjs_monthly` under `exampleFor`.
+   If it doesn't, stop. Otherwise try this synthetic case.
 
 ```text
 My first monthly orders report takes 90 seconds and needs live rows.
+I haven't submitted it yet. I want to review a plan before setup.
 Call worker_planner's choose_worker_placement once with these facts.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,
  "mayRunInBrowser":false,"sharedPrivateDisk":false,
  "calculation":"other","jobSize":"unknown","data":"sensitive",
  "exampleFor":"nextjs_monthly"}
-Show path, nextReport.recovery, then nextReport.plan.
-Don't read files, run commands or start jobs.
+Show path, nextReport.recovery, nextReport.before and nextReport.plan.
+Don't read files, run commands, call other tools or start jobs.
 ```
 
-Approve only that tool and those arguments. Expect `database_queue`. Read
-`nextReport.recovery` before `nextReport.plan`, then stop. The plan is a
-command that needs separate approval. Before running it, complete the checks
-under [Check the monthly route](#check-the-monthly-route).
+Approve only that call with those arguments. Expect `path` to be
+`database_queue`. Read `nextReport.recovery` first. For a new report, check
+`nextReport.before`. Compare `nextReport.plan` with the complete JSON command
+[below](#check-the-monthly-route). Stop on missing fields or a mismatch.
+Don't run commands from chat.
 
 ## Try it before connecting Cursor
 
@@ -145,48 +157,81 @@ Skip setup and submission while you check.
 
 ## Check the monthly route
 
-Continue only if no monthly orders report was submitted and no existing
-queue meets the deadline. If either is uncertain, or `postgres-worker/`
-exists, stop and keep what you have.
+Stop if you may have saved a report, already have `postgres-worker/` or have
+a queue that meets the deadline. [Check any saved report][original] first.
 
-Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.
-Choose the Next.js 16 TypeScript package serving the signed-in page with
-the report button. Both `apps/web` and `apps/api` can return valid plans.
-Stop if you can’t identify the right one.
+Open Bash or Zsh in the trusted Next.js 16 TypeScript App Router package
+serving the signed-in page with the report button. In a monorepo, both
+`apps/web` and `apps/api` can pass. Stop if you can't identify the right one.
 
-Get separate permission to download and run First Worker. `--yes` skips
-npm's install prompt. Choose **one** check in your terminal. Both inspect
-names without loading app code or writing project files.
+Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Get permission to
+download and run First Worker. `--yes` skips npm's prompt. Choose **one**
+check. Both inspect names without loading app code or writing project files.
+Run `echo $?` immediately afterwards to see the exit code.
 
-**Reading the plan yourself?** From the chosen package, use the command
-Worker Planner 1.4.0 prints in `nextReport.plan`. Stop on error.
-Require `missing` on the Worker line and `PLAN_REPORTS` or `PLAN_API_REPORTS`.
+**JSON for review.** Worker Planner 1.11.2 uses First Worker 0.92.1 for
+this check. Keep both flags in order. `--json` alone runs the CSV exercise.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --plan-next-report
-```
-
-**Asking Cursor to review the plan?** If the button belongs to `apps/web`,
-run this from the Git root. Substitute your package and keep both flags.
-`--json` alone runs the CSV exercise.
-
-```sh
-(cd apps/web && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json)
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json
 ```
 
 Require one JSON object with `schemaVersion: 1`, `stop: true` and
-`setupAuthorized: false`. On `REFUSED_*` (exit 2), stop and inspect the
-conflict locally. If `workerStatus` is `existing`, skip setup even on exit 0.
-Keep the original database and [check any saved report][original].
-Continue only on exit 0 with `ok: true`, `workerStatus: "missing"`
-and `nextStep: "REVIEW_BEFORE_SETUP"`.
+`setupAuthorized: false`. These apply even on success.
 
-Share only reviewed fields with Cursor. For `src/app/reports/page.tsx`,
-expect `PLAN_API_REPORTS` and `/api/reports`, preserving the page.
-`PLAN_REPORTS` proposes `/reports`. Ask Cursor to explain the proposed
-`route`, `panel`, `client`, `access` and `review` checks without reading
-files or running commands. Check rewrites, middleware and ownership
-before separately approving [setup][next] in the same package.
+| Exit | Result | What to do |
+| --- | --- | --- |
+| 2 | `ok: false`, `code` starting with `REFUSED_`, `workerStatus: "unknown"`, `nextStep: "REVIEW_BY_HAND"` | Stop. Read `message`. Leave the files in place. |
+| 0 | `ok: true`, `workerStatus: "existing"`, `nextStep: "REVIEW_EXISTING_WORKER"` | Skip setup even if you see a route. Keep the worker, route and database. |
+| 0 | `ok: true`, `workerStatus: "missing"`, `nextStep: "REVIEW_BEFORE_SETUP"` | Review the proposed paths below. |
+
+Stop on any other result, missing fields or inconsistencies. Never move or
+delete files to get a plan.
+
+**Plain text without MCP.** Use this instead of the JSON command.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report
+```
+
+Stop on any error or `REFUSED_*`. Exit 0 can still mean `found, review and keep it`
+on the Worker line. Keep that worker and skip setup. Review paths only on
+exit 0 with `missing` and one of the two codes below.
+
+### Where will the route go?
+
+| First line or JSON `code` | Client path (`reportPath`) | Proposed route under `app/` or `src/app/` |
+| --- | --- | --- |
+| `PLAN_REPORTS` | `/reports` | `reports/[[...path]]/route.ts` |
+| `PLAN_API_REPORTS` | `/api/reports` | `api/reports/[[...path]]/route.ts` |
+
+With a clear layout and no reports page, expect `PLAN_REPORTS`. A direct page
+like `src/app/reports/page.tsx` keeps `/reports` and gets `PLAN_API_REPORTS`.
+
+For a grouped page, keep `app/(team)/reports/page.tsx` and
+`app/(team)/feed.xml/route.ts`. The page owns `/reports` because `(team)`
+adds no URL segment. Expect `PLAN_API_REPORTS` and
+`app/api/reports/[[...path]]/route.ts`. The same layout works under `src/app/`.
+Stop if the paths disagree.
+
+The grouped `reports/` folder must contain just the page. A `loading.tsx`
+or `feed.xml/` **inside** that folder gives `REFUSED_UNCERTAIN_ROUTE`.
+Leave it in place and review the layout by hand.
+
+For a second opinion, share only reviewed, non-sensitive fields with Cursor.
+
+```text
+Explain the proposed route, panel, client, access and each review item.
+What should I check before adding this worker?
+Don't read files, run commands, call tools or set anything up.
+[paste reviewed fields]
+```
+
+Check every `review` item, rewrites, middleware and existing callers. The
+group layout doesn't protect the API. Verify session, ownership and origin
+checks on the [route][next]. For `/api/reports`, stop if the client lacks the
+`reportPath` export. Get separate approval to create
+[inactive templates][setup] in the same package.
 
 **Other new report?** [Try the overdue bills query][bills] with `--report`.
 Skip the sample orders commands. Return a receipt once PostgreSQL saves
@@ -202,5 +247,6 @@ To disconnect, remove only the entry you added.
 [query]: ../examples/postgres-report/README.md#use-your-own-tables
 [bills]: ../examples/postgres-report/README.md#try-a-query
 [next]: ../examples/next-postgres/README.md#add-one-app-router-route
-[monthly]: ../examples/worker-planner/README.md#connect-worker-planner-140
+[monthly]: ../examples/worker-planner/README.md#connect-worker-planner-1112
 [original]: ../examples/next-postgres/README.md#check-an-existing-report-in-your-app
+[setup]: https://github.com/primitivesystemsdev/examples/blob/422754104dae0df7c689f46cec90ccb4b0da0347/examples/first-worker-package/README.md#add-a-background-worker-to-nextjs

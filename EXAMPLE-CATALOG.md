@@ -93,6 +93,7 @@
 | Which invoices could a payment cover? | [Check a CSV for two ways to match the same amount](examples/csv-import-worker/README.md#which-invoices-could-one-payment-cover) · Save the input and recover the answer after a timeout |
 | Finish a Typesense import after a lost reply | [Resume a frozen book catalog from the last confirmed ID](examples/drizzle-catalog/README.md) with Drizzle and PostgreSQL. |
 | Check an Excel workbook in the background | [Match orders to split deliveries after the workbook is replaced](examples/workbook-receipts/README.md) |
+| Export selected DataTables rows from several pages | [Pick five items, stop the server and download four matching rows](examples/grid-snapshot/README.md#try-it-in-chrome). |
 | Why did I get only the five rows on screen? | Export all 1,001 posts from [AG Grid](examples/react-admin-export/ag-grid/README.md), [Refine](examples/react-admin-export/refine/README.md) or [TanStack Table](examples/react-admin-export/table/README.md). |
 | Export more than 1,000 rows in React-admin | [Recover the posts export](examples/react-admin-export/README.md) or [verify a 100,000-row CSV from Express](examples/react-admin-export/EXPRESS.md#check-a-100000-row-monthly-csv) |
 | Can I download GeoJSON after closing a MapLibre tab? | [Export the original bounds, time range and source on a Node.js worker](examples/maplibre-export/README.md) |
@@ -121,6 +122,7 @@
 | Close Jupyter before a forecast finishes | [Check a saved batch](python/PACKING.md#open-the-lesson) or [download the notebook and worker](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-packing-d3375a52) to price two orders from one forecast. |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
+| Did a new renderer save time? | [Stop a Panel server and reopen its paired benchmark](examples/dashboard-reopen/README.md) after a separate worker checks every assignment. |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
 | Build an Observable Framework dashboard from a finished job | [Read 100,000 sales rows and their receipt from one ZIP](examples/observable-export/README.md) |

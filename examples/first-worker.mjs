@@ -17,14 +17,63 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --check-inline-answer | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --sample-totals CSV [RECEIPT_JSON] | --sample-from-receipt RECEIPT_JSON | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const helpTopics = new Map([
+  ["start", `Where should a 90-second report run?
+Submitted or unsure? Skip setup. Use primitive-first-worker --help recover
 
-The SQLite examples need a private disk that survives restarts. Both the app
-and worker must share it. A serverless app's disk is disposable and can lose the queue.
+For a new report, pick one local check. None runs your app or writes files.
+Keep your current queue if it meets the deadline.
 
-Stops a local worker after it saves a CSV, retries it with the same request ID,
-then repeats the exercise with a changed ID.
+  Need live PostgreSQL rows? See a sample plan without connecting.
+  primitive-first-worker --where --demo query
+
+  Exporting a CSV on one private disk shared by the app and worker?
+  primitive-first-worker --where --demo csv
+
+  Have a TypeScript function? Use your file and export with synthetic JSON.
+  primitive-first-worker --try-function './report.mts#build' < sample.json
+  Expect "mode":"review". Read the code and imports before running anything.
+
+  Using Next.js 16 and PostgreSQL? From the app package root, run
+  primitive-first-worker --plan-next-report --json
+  Stop and review the plan. Even exit 0 can mean a worker already exists.
+
+See primitive-first-worker --help for setup. Ask before making changes.`],
+  ["recover", `Lost a reply? Never submit again to check. Skip setup and wait for any save
+to finish. Keep the original folder, queue, owner, ID and input. Use only
+the matching read-only check. Stop on errors, missing data or uncertainty.
+
+Function worker in first-job/ (use the original ID and exact input bytes)
+  node first-job/worker.mjs confirm ID < sample.json
+  Stop on a wrong ID or conflict even on exit 0. A pending job may be running.
+  If the status is "succeeded", read the saved result with
+  node first-job/worker.mjs result-checked ID < sample.json
+
+CSV request in first-export/ (stop the app and workers first)
+  Keep the SQLite files together. Stop on an uncertain restore.
+  In that folder, use the saved ID and month.
+  primitive-first-worker --check-csv ID YYYY-MM
+
+Next.js orders demo
+  Use the same account, ID and month. Leave the box unchecked.
+  Choose "Check report". Pending means the request was accepted.
+
+Hosted terminal trial
+  See --inspect-trial in primitive-first-worker --help before checking
+  the original private records. A saved run ID doesn't prove success.`],
+]);
+
+const usage = `Usage: primitive-first-worker [command]
+
+  --help start     Choose a local check for a new report.
+  --help recover   Lost a reply? Check the original request. Do not resubmit.
+  --help           Print the full reference without starting a worker.
+
+With no arguments, the local demo stops a worker after it saves a CSV.
+It retries with the same request ID, then repeats with a changed ID.
 Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+SQLite needs a private disk shared by the app and worker across restarts.
+A serverless app's disk is disposable and can lose the queue.
 
   --json  Print one JSON observation for CI
   --where [--schema | --demo [query | forecast | csv | lambda | python]]
@@ -249,7 +298,6 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Exit 0 recovers a locally saved run ID. Keep it private. The hosted result
           remains unverified. Use the terminal helper's read step to check the answer.
           Exit 1 means prepared, unknown, unreadable or a mismatch. Never submit again to check.
-  --help Print this help without running anything
 
   --local-sample [--save-csv NEW_FILE]
           Run the 200-row CSV crash and retry offline with temporary SQLite.
@@ -1270,7 +1318,8 @@ const totals = args.includes("--sample-totals") || args.includes("--sample-from-
 const validTotals = !separate && (args[0] === "--sample-totals" ? args.length === 2 || args.length === 3
   : args[0] === "--sample-from-receipt" && args.length === 2) &&
   args.slice(1).every(value => value && !value.startsWith("-"));
-const simple = validTotals || checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
+const topic = args[0] === "--help" && args.length === 2 ? helpTopics.get(args[1]) : undefined;
+const simple = topic !== undefined || validTotals || checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count, stdinOnly }) {
@@ -1445,7 +1494,7 @@ If you installed the npm package, reinstall it.`);
     process.exitCode = 1;
   }
 } else if (args[0] === "--help") {
-  console.log(usage);
+  console.log(topic ?? usage);
 } else if (local) {
   localSample(saveCsv ? args[2] : undefined);
 } else if (validTotals) {

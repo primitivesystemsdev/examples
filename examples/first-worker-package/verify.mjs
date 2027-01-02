@@ -981,6 +981,8 @@ try {
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
     "VALIDATE_JSON is missing or unreadable.");
   const help = local(bin, ["--help"]).toString();
+  assert.match(local(bin, ["--help", "start"]).toString(), /--where --demo query/);
+  assert.match(local(bin, ["--help", "recover"]).toString(), /confirm ID < sample\.json/);
   assert.match(help, /--trial-settings SCRATCH RECORDS INPUT_FILE/);
   assert.match(help, /^ +--init --postgres --nextjs --fit-app$/m);
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,

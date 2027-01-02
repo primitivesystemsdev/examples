@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.94.0]
+
+- Use `--help start` to choose a local check for a new report. After a lost reply, use `--help recover` to find the check for your original request.
+- Both commands print a short guide without reading the input or starting a worker. `--help` still lists all commands.
+
 ## [0.93.0]
 
 - Use `--sample-totals report.csv` to check all 200 sample rows offline. Pass the JSON array to your own TypeScript function.

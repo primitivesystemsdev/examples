@@ -12,7 +12,8 @@ const html = read("index.template.html");
 // The chooser links to a published CLI. A new release may still be in review.
 const version = "0.49.0";
 const fitVersion = "0.92.1";
-// New TypeScript reports use the same CLI for the checks, save and comparison.
+const planVersion = "0.100.0";
+// Keep the original checks, setup and comparison together for reports without a plan.
 const compareVersion = "0.82.0";
 const CLI = `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@${version}`;
 const COMPARE_CLI = CLI.replace(version, compareVersion);
@@ -916,7 +917,7 @@ test("the Python trial links recovery first and copies only the eligible seven f
   const { version } = JSON.parse(read("../../examples/worker-planner/package.json"));
   const supported = prompt.split("\n").find(line => line.includes("The connection details show version"));
   assert.ok(supported?.match(/\d+\.\d+\.\d+/g)?.includes(version), `Python prompt must accept Worker Planner ${version}`);
-  assert.match(prompt, /version 1\.12\.0, 1\.11\.2 or 1\.11\.1.*lists python_function under exampleFor.*make no call.*call it once.*Expect local_worker/s);
+  assert.match(prompt, /version 1\.13\.0, 1\.12\.0, 1\.11\.2 or 1\.11\.1.*lists python_function under exampleFor.*make no call.*call it once.*Expect local_worker/s);
   assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [source, zip]);
   assert.ok(prompt.endsWith(sha));
   const button = page.element("copy-python");
@@ -986,7 +987,7 @@ test("the function checklist starts hidden, puts recovery first and adds no setu
   assert.ok(!positions.includes(-1));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.match(details, /Never submit again.*id="function-prompt" tabindex="0".*Expect <code>compare_hosted<\/code>.*example\.existingJob.*decide separately/s);
-  assert.match(details, /1\.12\.0, 1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1 and 1\.10\.0 support both paths.*1\.9\.0 works only without a shared disk.*<code>local_worker<\/code> with one.*can’t confirm a version with the local checklist, make no call.*Don’t change the disk answer/s);
+  assert.match(details, /1\.13\.0, 1\.12\.0, 1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1 and 1\.10\.0 support both paths.*1\.9\.0 works only without a shared disk.*<code>local_worker<\/code> with one.*can’t confirm a version with the local checklist, make no call.*Don’t change the disk answer/s);
   assert.match(details, /local worker.*<code>--check-input<\/code>.*hosted comparison.*<code>--check-stage-input<\/code>.*1\.10\.0 and 1\.10\.1.*local job.*--check-input/s);
   assert.doesNotMatch(details, /npx|npm|--init|<input|<textarea/);
   assert.match(details, /<button id="copy-function" type="button">Copy TypeScript prompt<\/button>/);
@@ -1172,7 +1173,7 @@ test("the function prompt checks the selector, asks for one call and leaves the 
   assert.doesNotMatch(prompt, /npx|npm|--/);
   assert.doesNotMatch(prompt.replace(call, "").replace(FUNCTION_GUIDE, ""), /[:;]/);
   // The hosted check still works with 1.9.0.
-  assert.match(prompt, /Worker Planner 1\.12\.0, 1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1, 1\.10\.0 or 1\.9\.0\./);
+  assert.match(prompt, /Worker Planner 1\.13\.0, 1\.12\.0, 1\.11\.2, 1\.11\.1, 1\.11\.0, 1\.10\.1, 1\.10\.0 or 1\.9\.0\./);
   assert.doesNotMatch(prompt, /local_worker|confirm from the connection details/);
   // The guide shows the same call.
   assert.ok(read("README.md").includes(`\n${call}\n`));
@@ -1196,7 +1197,7 @@ test("the local function prompt checks the planner version and never switches to
     "Never submit again",
     "lists typescript_function under exampleFor",
     "If the tool or value is missing, make no call",
-    "Worker Planner 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 or 1.10.0.",
+    "Worker Planner 1.13.0, 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 or 1.10.0.",
     "the planner is one of the listed versions",
     "If the version is different, missing or uncertain, make no call",
     "If both checks pass, call choose_worker_placement once",
@@ -1378,13 +1379,41 @@ test("the packing example uses the checked sample before saving, then compares t
   assert.match(html, /id="report-disk".*read the original records.*id="report-step".*id="report-new"/s);
 });
 
+function localReportSteps() {
+  // The plan has its own closing </details> before the result panel.
+  const recipe = html.match(/<details id="local-function" hidden>(.*?<div id="report-result" hidden>.*?)<\/details>/s)[1];
+  const setup = recipe.match(/<div id="report-new" hidden>(.*?)<\/div>/s)[1];
+  const plan = setup.match(/<details id="report-plan">(.*?)<\/details>/s)[1];
+  return { recipe, setup, plan };
+}
+
+function reportCommands(source) {
+  return [...source.matchAll(/<pre\b[^>]*>(.*?)<\/pre>/gs)].map(([, command]) =>
+    command.replaceAll("&amp;", "&").replaceAll("&gt;", ">").replaceAll("&lt;", "<"));
+}
+
+test("only a new report offers the saved plan and offline check before loading code", () => {
+  const { recipe, setup, plan } = localReportSteps();
+  const pkg = `@primitivesystemsdev/first-worker@${planVersion}`;
+  const entry = "'./src/report.mts#buildReport'";
+  assert.ok(plan.includes(`href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/${planVersion}"`));
+  assert.deepEqual(reportCommands(plan), [
+    `(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts ${pkg} --plan-function ${entry} > worker-plan.json) && cat worker-plan.json`,
+    `${CLI.replace(version, planVersion)} --init --from ${entry}`,
+    `npx --offline --workspaces=false --ignore-scripts ${pkg} --check-function-setup ${entry} < worker-plan.json`,
+  ]);
+  assert.match(plan, /Get approval.*--plan-function.*entrySha256.*separate approval.*--init.*--check-function-setup.*exit 0/s);
+  assert.ok(plan.includes('{"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}'));
+  assert.match(setup, /Skip this command if you saved a plan.*--init --from/s);
+  assert.match(recipe, /id="report-save".*offline check passed.*With approval.*check-module/s);
+  assert.doesNotMatch(html.replace(plan, ""), /--plan-function|--check-function-setup/);
+});
+
 test("the local function recipe saves once and confirms before pickup", () => {
   assert.equal(buildElements().get("local-function").hidden, true);
-  const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
-  assert.ok(recipe);
+  const { recipe, plan } = localReportSteps();
   const worker = "node first-job/worker.mjs";
-  const commands = [...recipe.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, command]) => command.replaceAll("&lt;", "<"));
-  assert.deepEqual(commands, [
+  assert.deepEqual(reportCommands(recipe.replace(plan, "")), [
     `${COMPARE_CLI} --init --from './src/report.mts#buildReport'`,
     `${worker} check-module`,
     `${worker} request report-1 < sample.json`,
@@ -1394,7 +1423,7 @@ test("the local function recipe saves once and confirms before pickup", () => {
   ]);
   // Someone who lost a reply must see the way back before any setup command.
   const recovery = recipe.indexOf("Never save again to check");
-  assert.ok(recovery !== -1 && recovery < recipe.indexOf("<pre>"));
+  assert.ok(recovery !== -1 && recovery < recipe.indexOf("<pre"));
   assert.match(recipe, /<code>conflict<\/code>, a missing request or any error, stop/);
 });
 
@@ -1601,19 +1630,18 @@ test("only the PostgreSQL setup covers saved approvals and long reports", () => 
 });
 
 test("the terminal and setup commands retain their reviewed CLI versions", () => {
+  const { recipe } = localReportSteps();
   const setup = html.match(/<details id="postgres-setup" hidden>(.*?)<\/details>/s)?.[1];
-  const recipe = html.match(/<details id="local-function" hidden>(.*?)<\/details>/s)?.[1];
   const input = html.match(/<details id="input-check" hidden>(.*?)<\/details>/s)[1];
   const entry = html.match(/<details id="entry-check" hidden>(.*?)<\/details>/s)[1];
   const compare = html.match(/<details id="compare-local" hidden>(.*?)<\/details>/s)?.[1];
   const cherry = html.match(/<details id="cherry-disk" hidden>(.*?)<\/details>/s)?.[1];
   assert.ok(cherry);
   assert.ok(setup);
-  assert.ok(recipe);
   assert.ok(compare);
   for (const [name, text, ...expected] of [
     ["PostgreSQL setup", setup, fitVersion, version],
-    ["local function recipe", recipe, compareVersion],
+    ["local function recipe", recipe, planVersion, compareVersion],
     ["input-only check", input, compareVersion],
     ["file-only check", entry, compareVersion],
     ["local comparison", compare, compareVersion],

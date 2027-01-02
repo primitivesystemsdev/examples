@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES = ("first-node-csv-worker", "first-fastapi-worker", "first-django-worker",
           "approved-job-receipt", "first-pydantic-ai-worker", "first-postgres-worker",
-          "first-typescript-worker", "first-python-worker")
+          "first-typescript-worker", "first-python-worker", "first-javascript-worker")
 SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
 
 

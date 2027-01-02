@@ -17,6 +17,7 @@ Keep a worker that already meets the deadline. For new work, start with a synthe
 
 ## Implementation references
 
+- [Check a JavaScript report in its own package before adding a queue](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-javascript-worker/SKILL.md)
 - [Read the TypeScript function skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-typescript-worker/SKILL.md)
 - [Read the Python worker skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-python-worker/SKILL.md)
 - [Read the PostgreSQL worker skill](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/skills/first-postgres-worker/SKILL.md)

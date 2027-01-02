@@ -6,6 +6,7 @@ from runpy import run_path
 from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import urljoin
+from zipfile import ZipFile
 
 
 build = run_path(str(Path(__file__).with_name("discovery.py")))["build"]
@@ -23,13 +24,12 @@ class CatalogTest(unittest.TestCase):
         project = self.site / INDEX
         picker = self.site / "skills" / INDEX
         self.assertEqual(list(project.parent.iterdir()), [project])
-        self.assertEqual(len(list(picker.parent.glob("*.zip"))), 8)
+        self.assertEqual(len(list(picker.parent.glob("*.zip"))), 9)
         root = json.loads(project.read_bytes())
         child = json.loads(picker.read_bytes())
-        self.assertEqual(len(root["skills"]), 8)
+        self.assertEqual(len(root["skills"]), 9)
         names = [skill["name"] for skill in root["skills"]]
-        self.assertIn("first-typescript-worker", names)
-        self.assertIn("first-python-worker", names)
+        self.assertEqual(names[-3:], ["first-typescript-worker", "first-python-worker", "first-javascript-worker"])
         base = "https://example.org/examples/"
         for a, b in zip(root["skills"], child["skills"], strict=True):
             entry = a.pop("url")
@@ -42,6 +42,21 @@ class CatalogTest(unittest.TestCase):
         single = self.site / "standalone"
         build(single)
         self.assertEqual((single / INDEX).read_bytes(), picker.read_bytes())
+
+    def test_downloads_contain_only_the_listed_files_and_license(self):
+        build(self.site)
+        source = Path(__file__).resolve().parents[2] / "skills"
+        catalog = json.loads((source / "index.json").read_bytes())["skills"]
+        index = self.site / INDEX
+        downloads = json.loads(index.read_bytes())["skills"]
+        for skill, entry in zip(catalog, downloads, strict=True):
+            name = skill["name"]
+            with self.subTest(name=name), ZipFile(index.parent / entry["url"]) as archive:
+                self.assertEqual(entry["name"], name)
+                self.assertEqual(archive.namelist(), [*skill["files"], "LICENSE"])
+                for path in skill["files"]:
+                    self.assertEqual(archive.read(path), (source / name / path).read_bytes())
+                self.assertEqual(archive.read("LICENSE"), (source / "LICENSE").read_bytes())
 
     def test_repository_catalog_links_the_generated_archives(self):
         build(self.site, site=True)

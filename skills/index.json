@@ -45,7 +45,7 @@
     },
     {
       "name": "first-typescript-worker",
-      "version": "9cfaf6bf31588d0cb044d14c6c98e12819031237e249986fe53d2331ed5710e8",
+      "version": "6a9944a4c1574b3334de5955fc008d566ff834eed0e9faa50742d1a5fa783b10",
       "files": [
         "SKILL.md"
       ]
@@ -53,6 +53,13 @@
     {
       "name": "first-python-worker",
       "version": "01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "first-javascript-worker",
+      "version": "d7250f109548076f088a73e7074539b8c234be8c7e06c19cfe8bb18a4193ee32",
       "files": [
         "SKILL.md"
       ]

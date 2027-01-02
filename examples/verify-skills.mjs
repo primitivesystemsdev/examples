@@ -39,7 +39,9 @@ const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abc
 const postgres = "first-postgres-worker";
 const postgresSource = "f3bae8b0562c3c449d6c5297b1d0cbf283a17fb51621688e9e5e72f3ed1f6c89";
 const typescript = "first-typescript-worker";
-const typescriptSource = "9cfaf6bf31588d0cb044d14c6c98e12819031237e249986fe53d2331ed5710e8";
+const typescriptSource = "6a9944a4c1574b3334de5955fc008d566ff834eed0e9faa50742d1a5fa783b10";
+const javascript = "first-javascript-worker";
+const javascriptSource = "d7250f109548076f088a73e7074539b8c234be8c7e06c19cfe8bb18a4193ee32";
 const python = "first-python-worker";
 const pythonSource = "01e06543dc192d27dd10ca76688d1679635a4fd31aabb98567bcdd4f9908fb6b";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
@@ -4294,6 +4296,7 @@ const githubCopies = new Map([
 // The 1.61.0 snapshots cover Node from 1.52.0, PostgreSQL from 1.56.0 and TypeScript at 1.61.0.
 // FastAPI 1.60.0 through 1.62.0 share the same guide.
 const sharedFixtures = new Map([
+  ["9cfaf6bf31588d0cb044d14c6c98e12819031237e249986fe53d2331ed5710e8", "1.68.0"],
   ["92310de36f7ffd7694ebfe34749c3ea2736daaff97da4320a2e001a432c0b274", "1.67.0"],
   ["0f9a91ba537f3608ebe4123cc45bd2f7d536c40ab15848e83297d09888f0ce6f", "1.66.0"],
   ["84af5c080478494687bb95abb9764a73fd1e99dea0a5205a22bae11c2e87a890", "1.65.0"],
@@ -4352,9 +4355,10 @@ const rawDjango = mode === "--django-source";
 const rawPydantic = mode === "--pydantic-source";
 const rawPostgres = mode === "--postgres-source";
 const rawTypescript = mode === "--typescript-source";
+const rawJavascript = mode === "--javascript-source";
 const rawPython = mode === "--python-source";
 const rawApproval = mode === "--approval-source";
-const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawTypescript || rawPython || rawApproval;
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawPostgres || rawTypescript || rawJavascript || rawPython || rawApproval;
 const github = mode === "--gh-installed";
 const singleChecklist = mode === "--installed-checklist";
 const selection = github || singleChecklist ? targets.shift() : undefined;
@@ -4400,7 +4404,8 @@ if (pythonGit) {
   "Use --offline with --installed PATH, --installed-checklist PATH NAME, " +
     "--worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
     "--pydantic-source PATH, --postgres-source PATH, --typescript-source PATH, " +
-    "--python-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
+    "--javascript-source PATH, --python-source PATH, --approval-source PATH " +
+    "or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -4418,7 +4423,7 @@ async function read(path) {
 // for commands that omit a revision, even when a newer release is available.
 const selectedGuide = selection?.split("@")[0];
 if (github) {
-  assert([implementation, forecast, django, pydantic, postgres, typescript, python, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+  assert([implementation, forecast, django, pydantic, postgres, typescript, javascript, python, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
     "No verifier for this GitHub install");
 }
 for (const [name, raw, sourceHash] of [
@@ -4428,6 +4433,7 @@ for (const [name, raw, sourceHash] of [
   [pydantic, rawPydantic, pydanticSource],
   [postgres, rawPostgres, postgresSource],
   [typescript, rawTypescript, typescriptSource],
+  [javascript, rawJavascript, javascriptSource],
   [python, rawPython, pythonSource],
   [approval, rawApproval, approvalSource],
 ]) {

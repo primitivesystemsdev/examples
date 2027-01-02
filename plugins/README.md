@@ -4,12 +4,12 @@
 
 A report takes 90 seconds and your route times out after 10. Keep an existing queue if it meets the deadline. For a first worker, start with the first row.
 
-In the Primitive Tools catalog, Codex’s `first-worker` and Claude Code’s `worker-quickstart` share one skill, `add-background-job`. Claude Code also has a plugin named `first-worker` with eight different skills.
+In the Primitive Tools catalog, Codex’s `first-worker` and Claude Code’s `worker-quickstart` share one skill, `add-background-job`. Claude Code also has a plugin named `first-worker` with nine different skills.
 
 | Need | Plugin |
 | --- | --- |
 | Finish one report after a restart | [`worker-quickstart` in Claude Code](../docs/plugins.md#try-one-job-after-a-restart) or [`first-worker` in Codex](../docs/plugins.md#try-a-first-worker-in-codex) |
-| Pick a guide, including `first-typescript-worker` and `first-python-worker` | [`first-worker` in Claude Code](../docs/plugins.md#use-the-worker-guides), with no MCP server |
+| Pick a guide, including `first-javascript-worker`, `first-typescript-worker` and `first-python-worker` | [`first-worker` in Claude Code](../docs/plugins.md#use-the-worker-guides), with no MCP server |
 | Decide [where the report runs](worker-planner/README.md#choose-where-a-report-runs) | [`worker-planner`](worker-planner/README.md#review-first), which runs a local MCP server from an unsigned bundle |
 | Search the public docs | [`primitive-systems`](primitive-systems/README.md#install-in-claude-code), which connects to a read-only server |
 

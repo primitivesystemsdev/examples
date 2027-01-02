@@ -12,6 +12,9 @@ inside `flaskr/` so the [tutorial's build](https://github.com/pallets/flask/blob
 includes it in the wheel. No FastAPI installation, service account or
 listening port is needed.
 
+If a web request saves the report, [rehearse recovery after a Gunicorn
+worker timeout](../gunicorn_report/README.md) with the same calculation.
+
 ## Try it with Flaskr's fixtures
 
 Start in the Primitive examples checkout. In Bash or Zsh, replace the

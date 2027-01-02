@@ -814,9 +814,31 @@ In VS Code, open **Chat: Open Customizations**, then **MCP Servers** for the act
 
 ## Gemini CLI
 
-[Check where Gemini CLI enables Worker Planner 1.4.0](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#install-for-a-project) before starting a chat. Keep one copy. Run `gemini extensions list` in the project and in folders where it should stay off, including other drives. Check `/mcp` for both tools. The [1.1.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project) supports placement and sizing. Version 1.0.0 only sizes workers. Neither tool needs the documentation server.
+**Lost the reply to a job?** The planner can’t see your queue. [Check the original request](https://primitivesystemsdev.github.io/examples/agent/recover.md) with the same owner and input. Never submit it again to check.
 
-**Monthly Next.js orders report?** If you might have saved it, [check the original request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) as the same owner. Otherwise, when `choose_worker_placement` lists `exampleFor`, [try the synthetic monthly call](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.4.0/README.md#plan-a-monthly-nextjs-report) with `"exampleFor": "nextjs_monthly"` and omit `includeExample`. Expect `database_queue`. Stop at `nextReport.plan` and ask before running it in the app.
+**Where should a 90-second fee report run?** Try the calculation before enabling an extension. With permission, [verify the unsigned 1.12.0 ZIP and matching script](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.12.0/README.md#verify-the-release-offline). Review both and use Node 22.24 or later. These commands run the local server without Gemini, an account or a model.
+
+```sh
+node smoke-1.12.0.mjs "/absolute/path/to/unpacked folder" --fees gemini
+```
+
+A fee of 250 cents applies to orders **above** 10,000 cents. B is exactly 10,000. Only C and D count, for 500 cents. The script reads the example from a bundled guide and checks three placements for a small, non-sensitive report.
+
+| Your app | Look for | Next step |
+| --- | --- | --- |
+| The queue finishes on time | `existing_queue` | Keep the queue. |
+| App and worker share a private directory on one persistent disk | `local_worker` | Read the Node guide below. |
+| Separate disks and no queue | `compare_hosted` | Compare a worker polling your database with a standalone TypeScript job on Primitive. |
+
+```sh
+node smoke-1.12.0.mjs "/absolute/path/to/unpacked folder" --guide node gemini
+```
+
+This prints the steps. Get separate approval before running commands from the guide.
+
+**Connecting Gemini CLI?** [Check where the extension is enabled](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.12.0/README.md#install-for-a-project) before starting a chat. Keep one copy. Run `gemini extensions list` in the project and in folders where it should stay off, including other drives. Check `/mcp` for both tools. The [1.1.0 extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project) supports placement and sizing. Version 1.0.0 only sizes workers. Neither tool needs the documentation server.
+
+**Monthly Next.js orders report?** If you might have saved it, [check the original request](../examples/next-postgres/README.md#check-an-existing-report-in-your-app) as the same owner. Otherwise, when `choose_worker_placement` lists `exampleFor`, [try the synthetic monthly call](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/v1.12.0/README.md#plan-a-monthly-nextjs-report) with `"exampleFor": "nextjs_monthly"` and omit `includeExample`. Expect `database_queue`. Stop at `nextReport.plan` and ask before running it in the app.
 
 To look up job limits and examples on the public documentation server, merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settings.json` for your user. Gemini CLI uses `httpUrl` for streaming HTTP and `url` for SSE. Leave tool approvals enabled.
 

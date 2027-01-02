@@ -1,0 +1,7 @@
+{
+  "grams": [400, 200, 400, 200],
+  "boxes": [
+    { "capacityGrams": 600, "priceCents": 89 },
+    { "capacityGrams": 1000, "priceCents": 150 }
+  ]
+}

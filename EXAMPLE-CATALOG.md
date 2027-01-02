@@ -4,6 +4,7 @@
 
 | Goal | Start here |
 | --- | --- |
+| Check a calculation before moving it to a worker | Compare a known answer in [TypeScript](examples/shipping-quote/README.md) or [Python](examples/python-known-answer/README.md) without printing the report. |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Add the first worker to a FastAPI app | [Run your own Python function](python/first_worker/README.md#run-your-own-function) or [pick up a stock forecast after FastAPI stops](python/first_worker/README.md) |
 | Does my Next.js task need a worker? | [Choose between `after()`, a PostgreSQL worker and Vercel Workflow](docs/nextjs.md#choose-where-to-start) |

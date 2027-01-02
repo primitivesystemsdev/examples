@@ -2,7 +2,7 @@
   "name": "primitive-worker-planner",
   "private": true,
   "type": "module",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Choose where a background job runs and compare queue delays against a deadline.",
   "license": "MIT",
   "engines": {

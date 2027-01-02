@@ -1,5 +1,10 @@
 # Worker Planner changelog
 
+## 1.13.0
+
+- Ask for `typescript_setup` when a first saved TypeScript report fits one local worker. Review a plan for an existing export, then compare all 12 generated files with it before running anything.
+- After a source build, try `node demo.mjs --setup`. The preview prints a checklist. It does not install a package, read your project or start a job.
+
 ## 1.12.0
 
 - [Read a guide offline](README.md#read-one-guide-offline) from an MCP resource picker. Start with a lost reply, Node.js, FastAPI, Next.js or a hosted TypeScript input check.

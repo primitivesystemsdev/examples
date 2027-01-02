@@ -10,6 +10,7 @@ Already tried to save? [Confirm the same ID and input](first-worker.md#did-my-re
 
 - **Have a function?** [Try it with its imports](first-worker.md#try-the-report-in-your-app). Then [save a request beside your app](#save-and-finish-one-request) or, for standalone TypeScript without shared disk, [compare one answer locally](worker-placement.md#where-should-a-90-second-report-run).
 - **What if the caller exits?** [Recover a CSV after a lost reply](#recover-the-agent-skill-exchange-csv) with four sample timings and a local Node worker.
+- **What if an upload finishes twice?** [Run a report after a tus upload](../examples/tus-upload-report/README.md) and check the same job after a lost reply.
 - **Have the examples checkout?** Open `examples/own-function` in a fresh copy. Review the [worker](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts), then [try the function](#try-your-function-before-setup) or [save a request](#save-and-finish-one-request). On Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary test from the repository root.
 
 ### Use the Worker Planner setup preview

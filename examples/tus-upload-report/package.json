@@ -1,0 +1,10 @@
+{
+  "name": "tus-upload-report",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.101.0",
+    "@tus/file-store": "2.1.4",
+    "@tus/server": "2.4.19"
+  }
+}

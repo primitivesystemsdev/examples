@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.98.0]
+
+- After your first function returns a result, use `--help app` to send the next job to a waiting worker. The example stops after one job or a minute without work.
+- The npm quickstart shows how to keep the worker running, submit from your app and check a saved request after a lost reply.
+
 ## [0.97.0]
 
 - Open one of five offline Markdown guides from an MCP client. Worker Planner 1.12.0 includes Node.js, Python, Next.js with PostgreSQL, hosted TypeScript and recovery after a lost reply.

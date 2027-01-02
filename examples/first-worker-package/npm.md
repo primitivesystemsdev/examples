@@ -1,62 +1,81 @@
 # First Worker · Background jobs for Node.js
 
-A customer starts a 90-second report and closes the tab. Save the request, finish the work in a separate process and show the result when they return.
+Your app saves a request in SQLite. A separate Node process finishes the 90-second report even if the customer closes the tab.
 
-**Already submitted a job?** Don't submit again. Go back to the original account, job ID and folder, then check the [CSV export](#reopen-the-worker), [local function](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save), [hosted terminal trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) or [free hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request).
+**Submitted or unsure?** Skip setup. Wait for any save to finish. Don't submit again. Check the [function](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save), [CSV](#reopen-the-worker), [hosted trial](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#recover-a-saved-run-id-after-a-lost-reply) or [free sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#recover-a-command-line-or-api-request) with the original account, folder, ID and exact input.
 
-With approval to download the package, print the recovery steps.
+## Run your TypeScript function from your app
 
-```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --help recover
-```
+The app and worker share a private, persistent disk on one macOS or Linux host. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11. [No shared disk?](#choose-where-it-runs) [No function yet? Try a CSV.](#see-a-crash-and-retry-locally)
 
-**Starting a first job?** Keep any queue that already works. If you need a worker, print the first steps.
+In an app with no `first-job/`, choose a pure function with JSON input and output (256 KiB each at most). Approve the download and setup. Run from the app root with your path and export.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --help start
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --init --from './src/report.mts#buildReport'
 ```
 
-Both commands print help only. With npm 11, `npx` may first download the package. For a command that starts with `primitive-first-worker`, use the same `npx` prefix through the version number in place of that name.
+Review `first-job/job.json`, your module and its imports before `check-module` runs top-level code. Follow the printed steps with a small synthetic `sample.json` through `result-checked demo-1`. Stop on errors or `conflict`, even at exit 0.
 
-**No function yet?** After the demo, [keep a CSV worker](#keep-a-csv-worker).
+Prefer a one-job trial? Replace everything after the package version with `--help app` and skip the loop below. For read-only checks, use `--help recover`.
+
+**Keep one worker running** in a separate terminal in the same folder. It processes all pending jobs oldest first, then waits for more. Queue only approved work.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000
+```
+
+**In your app**, store the owner, a unique server-assigned ID and the exact JSON bytes (`Buffer`) before submitting. Authorize each call and load that record on the server. Save `reports.mjs` beside `first-job/`.
+
+```js
+import { requestJobChecked, readJobChecked } from "./first-job/client.mjs";
+
+export async function submitReport({ id, bytes }) {
+  const saved = await requestJobChecked(id, bytes);
+  if (!saved.ok) throw new Error(saved.outcome);
+  return saved.receipt;
+}
+
+export async function getReport({ id, bytes }) {
+  const job = await readJobChecked(id, bytes);
+  if (!job.ok) throw new Error(job.outcome);
+  return "value" in job ? { value: job.value } : { pending: true };
+}
+```
+
+Call `submitReport` once per new report. Return HTTP 202 only after success. On refresh or a lost reply, use only `getReport`. Stop on errors. Validate the result and recheck access before sharing.
+
+Ctrl-C stops new pickups. On timeout or error the loop stops. Check the original job before restarting. A calculation can repeat, so keep emails and payments out.
 
 ## See a crash and retry locally
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. Run this in an empty private folder after approving the package download.
+Approve the download and run in an empty private folder. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --local-sample
 ```
 
-The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It needs no account and submits no hosted job. Check the output for these values.
-
-- `"attempts":[42,0]` shows the first worker exited after saving and the second picked up the same request.
-- `"writes":1` means the retry did not add a second write.
-- `"bytes":1593` is the size of the CSV.
-- `"hosted":false` means it ran on your machine.
-
-The demo removes its temporary database.
+Look for `"attempts":[42,0],"writes":1`. The worker crashed after saving 200 synthetic rows. The retry made no extra write. The demo deletes its temporary database. [Keep a CSV worker](#keep-a-csv-worker).
 
 ## Use the 200 totals in your report
 
-Already saved the sample CSV? Keep the original. Otherwise, for the offline demo above on macOS or Linux, add `--save-csv local-200.csv` with permission to create a new file. Wait for the save to finish.
+Keep any saved CSV. For a first save on macOS or Linux, approve file creation, add `--save-csv local-200.csv` to the demo and wait for it to finish.
 
-In the same folder, check the rows before using them. This prints a JSON array of totals, from 10 to 2000.
+In the same folder, check the rows and print totals from 10 to 2000 as JSON.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --sample-totals local-200.csv
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --sample-totals local-200.csv
 ```
 
-[Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). The check is local. It can’t tell you whether a hosted job finished.
+[Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). This local check cannot confirm a hosted job.
 
 ## Keep a CSV worker
 
-This optional path saves a 100,000-row synthetic report in SQLite. **Any outstanding or uncertain request? Skip setup.** For this CSV, [check the original](#reopen-the-worker).
+**Submitted or unsure?** Skip setup and [check the original](#reopen-the-worker).
 
-Use the demo's npm cache. Start in an empty private folder on a disk that survives restarts.
+For 100,000 synthetic rows, use the demo’s npm cache and an empty private folder on persistent disk.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --init &&
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -84,33 +103,27 @@ node check-csv.mjs november 2026-11
 
 ## Check your own function
 
-Choose a pure TypeScript function that takes one JSON value and returns JSON. After the demo, use the same npm cache. From your app package, save a small synthetic input as `sample.json`. Replace the path and export name below, then run it in Bash or Zsh.
+Before [setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function), check your path and synthetic `sample.json` in the app root. Use the demo’s npm cache and Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
-Expect `"mode":"review"`. This checks the path and input without importing the module or creating a queue. Check the export and review the code and its imports, then [create a worker and keep the result](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function).
-
-**Already know the right answer?** [Check your function against a local JSON file](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-known-answer-without-printing-it). Use `--expect-file expected.json` last on a trusted trial. Your coding agent can read the timing and result size without getting every row in the report.
-
-Saving jobs from Node? New function workers include [`readJobChecked(id, bytes)`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#did-my-request-save). It checks the original input and returns a completed result in one read. Keep an existing worker with its own client and queue.
-
-A worker can repeat a calculation after an interruption. Keep emails, payments and other side effects out of the function.
+Expect `"mode":"review"`. This checks the input without importing code or creating a queue. [Check a known answer](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-known-answer-without-printing-it) with `--expect-file expected.json` last on a trusted trial.
 
 ## Choose where it runs
 
 - **Your queue already meets the deadline.** Keep it.
-- **The app and worker share a private, persistent disk.** Use the local SQLite worker.
-- **The job reads live or private PostgreSQL data.** Use a [PostgreSQL worker](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#start-a-postgresql-worker). The app and worker must reach the same primary.
-- **The app is serverless with no shared disk.** For a small, standalone, non-sensitive calculation, [check it locally before comparing a hosted job](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Uploading code and spending credit each need separate approval.
+- **One private, persistent disk.** Use the SQLite worker.
+- **Live or private PostgreSQL data.** Use a [PostgreSQL worker](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#start-a-postgresql-worker). The app and worker must reach the same primary.
+- **Serverless app, no shared disk.** For a small, standalone, non-sensitive calculation, [check it locally before comparing a hosted job](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Uploading code and spending credit each need separate approval.
 
-For a coding agent, replace `--local-sample` in the first command with `--where --schema`. It prints the seven facts to supply and two examples. Run `--where` with your answers on standard input to get a recommendation.
+Replace `--local-sample` in the CSV demo with `--where --schema` for seven facts to supply and two examples. Pass answers to `--where` on standard input.
 
 ## Use it with your tools
 
 - [Pi](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-a-local-worker-in-pi) adds commands to create and check a local job.
-- [Worker Planner for MCP](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-with-mcp) includes five offline guides and compares worker counts. If the tab closed before you got a receipt, read `primitive-worker://guides/recover.md` before you retry.
-- [OpenCode V2](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode) has an optional plugin for the same placement choice.
+- [Worker Planner for MCP](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-with-mcp) compares worker counts. Lost a receipt? Read `primitive-worker://guides/recover.md` first.
+- [OpenCode V2](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode) offers an optional worker planner.
 
-For complete commands and recovery steps, open `node_modules/@primitivesystemsdev/first-worker/GUIDE.md` in a local install or read the [full guide on GitHub](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md).
+Open `node_modules/@primitivesystemsdev/first-worker/GUIDE.md` in a local install or read the [full guide on GitHub](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md).

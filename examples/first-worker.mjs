@@ -19,10 +19,10 @@ const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
 const helpTopics = new Map([
   ["start", `Where should a 90-second report run?
-Submitted or unsure? Skip setup. Use primitive-first-worker --help recover
+Lost a reply or unsure? Skip setup. Use primitive-first-worker --help recover
+Finished a job in first-job/? See primitive-first-worker --help app
 
-For a new report, pick one local check. None runs your app or writes files.
-Keep your current queue if it meets the deadline.
+Keep a queue that works. These checks run no app code and write no files.
 
   Need live PostgreSQL rows? See a sample plan without connecting.
   primitive-first-worker --where --demo query
@@ -40,6 +40,52 @@ Keep your current queue if it meets the deadline.
   Stop and review the plan. Even exit 0 can mean a worker already exists.
 
 See primitive-first-worker --help for setup. Ask before making changes.`],
+  ["app", `Send a second job from Node to a waiting worker
+Tried app-2? Let the save finish, then use step 3 only. Never resubmit.
+Use two Bash or Zsh terminals in the app root on one Mac or Linux host.
+Keep the default first-job/ from --init --from on its original private,
+persistent local disk. Keep SQLite files together. Stop on a missing
+queue or uncertain restore.
+
+1. In terminal 2, check the queue. Allow no other workers or writers.
+  node first-job/worker.mjs summary
+Require {"pending":0,"completed":1} and a successful first result-checked.
+Review first-job/job.json, the entry and imports. Keep them unchanged.
+The oldest pending job runs first with your permissions and an empty
+environment. Use only a quiet, pure function that starts no processes.
+  node first-job/worker.mjs serve --timeout-ms 120000 \\
+    --max-jobs 1 --idle-timeout-ms 60000
+
+2. After "Ready.", save the new ID app-2 once in terminal 1 within 60s.
+Keep synthetic sample.json unchanged. Limit input and output to 256 KiB each.
+  node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    import { requestJobChecked } from "./first-job/client.mjs"
+    const job = await requestJobChecked("app-2", readFileSync("sample.json"))
+    if (!job.ok) { console.error(job.outcome); process.exitCode = 1 }
+    else console.log(job.receipt.status)'
+
+3. Read after "Completed 1." Lost reply, timeout, idle stop or unknown?
+The job might be saved. Use only this read with the original bytes.
+  node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    import { readJobChecked } from "./first-job/client.mjs"
+    const job = await readJobChecked("app-2", readFileSync("sample.json"))
+    if (!job.ok) { console.error(job.outcome); process.exitCode = 1 }
+    else console.log("value" in job ? JSON.stringify(job.value) : "pending")'
+
+Pending may be running. Even null is a verified result. Stop on conflict
+(different bytes or job definition), not_started or any read error.
+
+On your server, authenticate and authorize every save and read. Store owner,
+unique ID and exact bytes together per approved job before saving. Protect
+POST from CSRF. Return 202 on pending. Validate results and recheck access
+before sharing allowed fields. See first-job/route.mjs.
+
+The worker stops after one success or 60s idle. For continuous pickup, omit
+--max-jobs and --idle-timeout-ms. Supervise one foreground worker separately.
+Ctrl-C stops new pickups. Active calls keep their 120s including startup.
+Check failures before restarting. See first-job/README.md.`],
   ["recover", `Lost a reply? Never submit again to check. Skip setup and wait for any save
 to finish. Keep the original folder, queue, owner, ID and input. Use only
 the matching read-only check. Stop on errors, missing data or uncertainty.
@@ -68,6 +114,7 @@ const usage = `Usage: primitive-first-worker [command]
 
   --help start     Choose a local check for a new report.
   --help recover   Lost a reply? Check the original request. Do not resubmit.
+  --help app       Send a second job from Node to a waiting first-job/ worker.
   --help           Print the full reference without starting a worker.
 
 With no arguments, the local demo stops a worker after it saves a CSV.
@@ -550,7 +597,12 @@ Save once from this directory. Use a new ID only for new work.
 
   node ${directory}/worker.mjs request demo-1 < sample.json
 
-${checkedSteps(directory)}
+${checkedSteps(directory)}${directory === "first-job" && !separate ? `
+
+Have your answer? Try a second job from Node with a worker already waiting.
+Replace primitive-first-worker with your setup launcher through its version.
+
+  primitive-first-worker --help app` : ""}
 
 For an optional preview that runs your function without saving, see ${directory}/README.md.
 It also shows how to connect ${directory}/route.mjs to your web app.

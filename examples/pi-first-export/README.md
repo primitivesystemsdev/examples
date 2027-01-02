@@ -174,6 +174,49 @@ requests, a p95 of 260 ms and two over budget. Compare your own result
 with the expected answer. A pending calculation can repeat. Keep the code
 and input unchanged. See [how to check a lost reply](../first-job.md#did-my-request-save).
 
+## Compare the Pi invoice before choosing a host
+
+No persistent worker host for a longer calculation? Use the saved
+invoice to check the hosted job format offline. In a real app, keep
+this tiny sum inline. Keep your own worker for live database queries,
+network calls or a queue that already meets the deadline.
+
+Continue only if the npm invoice’s `report-1` succeeded above and Pi’s
+project install of First Worker 0.94.0 is still in place. Leave Pi closed.
+Keep the original `first-job/`, `./invoice.mts#total` and `sample.json`, including
+the newline after `[50,75,125]`. With permission to make a private copy,
+run this in Bash or Zsh from the original project.
+
+```sh
+review= &&
+pkg=./.pi/npm/node_modules/@primitivesystemsdev/first-worker &&
+cli="$pkg/examples/first-worker.mjs" &&
+[ "$(node -p "require('$pkg/package.json').version")" = 0.94.0 ] &&
+[ "$(node -p 'require("./first-job/job.json").spec')" = './invoice.mts#total' ] &&
+saved=$(node first-job/worker.mjs result-checked report-1 < sample.json) &&
+[ "$saved" = 250 ] &&
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/pi-invoice.XXXXXXXX") &&
+node "$cli" --stage-job report-1 invoice "$scratch/review" < sample.json &&
+cat "$scratch/review/"*.json "$scratch/review/jobs/"* &&
+review="$scratch/review"
+```
+
+Stop if any check fails or you don't see all five files. Don't reinstall
+or resubmit. Review each file. The wrapper takes `{"items":[50,75,125]}`
+and passes the list to `total`. Keep the original list as input. Only if you
+approve running that copy once with your permissions, continue in the
+same shell. The first command checks the files against the saved job.
+
+```sh
+node "${cli:?}" --check-stage report-1 invoice "${review:?}" < sample.json &&
+node "$cli" --compare-job "$review" < sample.json
+```
+
+Require exit 0 and `{"mode":"local","matchesSavedResult":true,"job":"invoice"}`.
+Stop on a mismatch, error or `hostedTrialIssue`. A match confirms only
+that the copy returned the same 250 cents locally. Neither step queues
+a request, needs an account, uploads anything or spends credit.
+
 ## Run the CSV example
 
 Select **/first-export** and confirm the destination. The command creates

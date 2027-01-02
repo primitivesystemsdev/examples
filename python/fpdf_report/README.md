@@ -1,13 +1,17 @@
 # How do I download the same PDF after FastAPI restarts?
 
-Save the counts before returning 202. Run fpdf2 in a separate process and
-commit the PDF bytes with the result. If the connection drops just after
-commit, the next download uses those bytes. A fresh render could have a
-different creation date.
+The [fpdf2 FastAPI example](https://github.com/py-pdf/fpdf2/blob/0f93ef04746d01484105dbffa1f2fa06cfcba687/docs/UsageInWebAPI.md#fastapi)
+returns a PDF directly. For a quick report you can afford to lose, keep
+[`sales_pdf`](calculation.py) in the request.
 
-For a quick report you can afford to lose, call [`sales_pdf`](calculation.py)
-in the request. This example uses a small year of synthetic sales to test
-recovery. It runs on one machine with SQLite and a private persistent disk.
+**Need the file after closing the tab?** Save the counts before returning
+202. Run fpdf2 in a separate process and commit the PDF bytes with the result.
+
+A fresh render can have a different creation date, so the same counts can
+produce a different SHA-256. If the connection drops just after commit, the
+next download uses the saved bytes and their hash still matches.
+
+This guide runs on one machine with SQLite and a private persistent disk.
 If you already have a queue that meets your deadline, keep it.
 
 ## Try one year without a web server
@@ -18,9 +22,14 @@ uv to download fpdf2 into an isolated environment. Reading needs only Python.
 
 **Already started?** Return to the original folder and run only `check` first.
 Keep the database, journal, package and original counts together. A new folder
-cannot recover your report.
+cannot recover your report. If a receipt might be missing, never run `save`
+again to find out.
 
-For a new trial, copy the [SQLite worker](../first_worker/app_jobs/jobs.py)
+**New trial without a checkout?** Get the [source ZIP and checksum](https://github.com/primitivesystemsdev/examples/releases/tag/fastapi-pdf-015db4a6).
+Verify `fastapi-pdf.zip` against `SHA256SUMS` and follow the [ZIP guide](ZIP.md).
+Skip the checkout steps below.
+
+For a new trial from a checkout, copy the [SQLite worker](../first_worker/app_jobs/jobs.py)
 and this calculation into a fresh package. Stop on any error.
 
 ```sh
@@ -68,7 +77,9 @@ Follow the [app setup](../first_worker/app_jobs/README.md#connect-your-existing-
 for authentication, approval and persistent storage. Use the `sales_jobs`
 package above with a **new** database outside the release directory. Initialize
 it once with `Jobs(database).init()` from `sales_jobs.jobs`. Use the same
-absolute path for the app and worker.
+absolute path for the app and worker. If the database or any of its
+`-journal`, `-wal` or `-shm` files already exist, stop before initialization.
+Check the original request and keep those files together.
 
 ```python
 from sales_jobs.api import sales_reports
@@ -84,8 +95,14 @@ app.include_router(sales_reports(database, current_owner, approved, original))
 - `original(owner, key)` returns the retained `(revision, batch)` even after
   submission permission expires. Use the original counts, never today’s sales.
 
+The terminal trial saves 365 days. To try the three days from the fpdf2
+example, approve that snapshot for the signed-in owner under `march`.
+If you already tried to submit it, skip the POST.
+
 POST `{"units":[4,7,2]}` to `/reports/march`. After a lost reply, GET that URL
-as the same owner. Match the input hash and revision before doing any work.
+as the same owner. If the receipt is missing or unexpected, stop and keep the
+database. Never POST again to find out. Match the input hash and revision
+before doing any work.
 For one confirmed pending request, an operator can run this in the approved
 worker environment with the original owner and key.
 
@@ -96,18 +113,20 @@ revision, batch = original(owner, key)
 Jobs(database).work_approved(owner, key, revision, batch)
 ```
 
-GET `/reports/march/sales.pdf` after success. A pending download returns 409.
-Another owner with no such report gets 404. The standard JSON receipt
-**also contains the PDF** as base64. Protect both routes and avoid logging
+GET `/reports/march/sales.pdf` after success. Expect 13 units over 3 days,
+ending with 2 on day 3. Match the file’s SHA-256 to `result.sha256` in the
+JSON receipt. A pending download returns 409. Another owner with no such
+report gets 404. The standard JSON receipt **also contains the PDF** as base64. Protect both routes and avoid logging
 response bodies. Keep the complete JSON result within the worker’s 64 KiB
 limit. For larger PDFs, use private object storage and save a reference with
 the size and digest. An oversized result leaves this request pending.
 
 ## Check the API without opening a port
 
-From the trial folder, run the [test](check_report.py) with synthetic data
-in a temporary database. It discards the HTTP 202, stops the worker after
-commit and checks every line in the downloaded PDF.
+From the trial folder, run the [test](check_report.py) with the 365-day
+synthetic data in a temporary database. It discards the HTTP 202, stops the
+worker after commit and checks every line in the saved PDF. Two downloads
+must match those bytes exactly.
 
 ```sh
 uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \

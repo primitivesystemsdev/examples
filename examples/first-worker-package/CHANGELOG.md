@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.95.0]
+
+- In new function workers, `readJobChecked(id, bytes)` checks the original request and reads a completed result in one process. Pending replies have no `value`. A completed result can be `null`.
+- The generated GET handler uses the same read and still checks access again before returning the result. Existing workers keep their original client and queue.
+
 ## [0.94.0]
 
 - Use `--help start` to choose a local check for a new report. After a lost reply, use `--help recover` to find the check for your original request.

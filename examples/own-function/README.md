@@ -179,18 +179,41 @@ For real requests, [use a private persistent disk](#keep-a-local-worker).
 Already tried saving `sample-1`? [Check the save](#reopen-sample-1) before
 running anything else. Keep the original folder and SQLite files together.
 
-Start in the same directory with no `first-job/`. Initialization creates that
-directory without running your function or editing the caller. This example
-uses an ESM export and TypeScript syntax Node can strip. Review the generated
-worker and use only trusted code. It runs with your local permissions.
+For a new worker, start in the same directory with no `first-job/`. Keep the
+folder private, on one host with a persistent disk. This example uses an ESM
+export and TypeScript syntax Node can strip. Use only trusted code.
+
+Once you agree to save a plan, write it to an unused private path. This command
+won't overwrite an existing `worker-plan.json`. Don't commit the file.
+
+```sh
+(umask 077 && set -C && node ../first-worker.mjs --plan-function './src/report.ts#buildReport' > worker-plan.json) && cat worker-plan.json
+```
+
+Stop on any error. Require `schemaVersion` 1, `stop` true and `setupAuthorized`
+false. Review the paths, sizes, digests, `entrySha256` and `argv`. The plan
+doesn't approve setup. Get explicit consent before creating `first-job/`.
+Initialization doesn't run your function or edit the caller.
 
 ```sh
 node ../first-worker.mjs --init --from './src/report.ts#buildReport'
 ```
 
-Review `first-job/job.json`, the entry and its imports. With permission,
-run the check in the worker environment. Top-level code runs with your
-permissions. The check imports the report without calling it.
+Before using the new folder, compare it with the saved plan. Keep the plan's
+exact stdout, including the final LF.
+
+```sh
+node ../first-worker.mjs --check-function-setup './src/report.ts#buildReport' < worker-plan.json
+```
+
+Continue only if it exits 0 with `planMatches` true and `checkedFiles` 12.
+On any error or mismatch, stop and leave the files in place. A match doesn't
+verify dependencies or authorize running code.
+
+Review `first-job/job.json`, the generated worker, the report module and its
+imports. With permission, run the next check in the worker environment. It
+imports the report without calling it, but top-level code runs with your
+permissions.
 
 ```sh
 node first-job/worker.mjs check-module

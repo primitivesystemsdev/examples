@@ -12,10 +12,10 @@ Your route times out after 10 seconds. Save the request, return a status URL and
 
 ## Did a retry write the same CSV twice?
 
-Try a local CSV in an empty private folder. No account needed. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Approve the CLI download and execution first. Stop if 0.99.0 is unavailable.
+Try a local CSV in an empty private folder. No account needed. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Approve the CLI download and execution first. Stop if 0.100.0 is unavailable.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --local-sample
 ```
 
 The worker crashes after saving 200 synthetic rows. Look for `"attempts":[42,0]` and `"writes":1`. The retry skips the write. The demo removes its database.
@@ -30,21 +30,34 @@ Reuse a queue that meets the deadline. Keep short, interruptible work inline. Fo
 
 For SQLite, share a private, persistent disk on one Mac or Linux host. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Record `pwd -P` in your app package. If `first-job/` exists, [check it](#already-sent-a-request) and skip setup.
 
-**Plan first.** Use a trusted, pure function with synthetic `sample.json`. Limit JSON input and result to 256 KiB each. Approve the CLI download first. Substitute your file and export in both commands.
+**Plan your report.** Use a trusted, pure function and synthetic `sample.json`. Limit JSON input and result to 256 KiB each. Use your file and export in all three commands.
+
+Get approval to download and run the CLI and save a private plan. Use an unused path for `worker-plan.json`. `--yes` keeps npm’s prompt out of the plan.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --plan-function './src/report.mts#buildReport'
+(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) &&
+cat worker-plan.json
 ```
 
-This reads your entry without running app code, opening a queue or creating a worker. Stop for review. Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. Match `entrySha256` to your source. Review `files`, `argv` and imports. If anything changes, plan again.
+Planning reads your entry without running it. Don’t edit or commit the plan. Stop on any error and keep the files.
+
+**Review the plan.** Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. Match `entrySha256` to your source. Check `files` (paths, sizes and digests), `argv` and your imports. If the source changes, review a new plan under another name.
 
 **Create the worker only with setup approval.**
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --init --from './src/report.mts#buildReport'
 ```
 
-Match file paths, sizes and SHA-256 digests to the plan. Verify `spec` and `sha256` in `first-job/job.json`. Stop on mismatch. Review your code and imports before approving `check-module`. It runs top-level code with your permissions.
+**Check the new files** before editing or running anything in `first-job/`.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+```
+
+Continue only on exit 0 with `{"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}`. Otherwise stop, keep the plan and folder and don’t repeat setup.
+
+Stop unless `spec` and `sha256` in `first-job/job.json` match the reviewed export and digest. The check skips imports. Review your code and imports before approving `check-module`. It runs top-level code with your permissions.
 
 Skip the printed `demo-1`. [Check the module and save `report-1` once](examples/first-worker-package/README.md#check-the-module-and-save-one-report). Reopen the original folder and `confirm` with unchanged bytes.
 
@@ -57,7 +70,7 @@ Skip the printed `demo-1`. [Check the module and save `report-1` once](examples/
 **Try a second local job.** After verifying `report-1`, print the two-terminal steps.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.99.0 --help app
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --help app
 ```
 
 Already tried `app-2`? Wait for the save to settle and use only step 3 with the original bytes.

@@ -11,7 +11,7 @@ A customer starts a 90-second report and closes the tab. Save the request, finis
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. Run this in an empty private folder after approving the package download.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.92.2 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.93.0 --local-sample
 ```
 
 The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It needs no account and submits no hosted job. Check the output for these values.
@@ -23,6 +23,18 @@ The sample exports 200 synthetic rows to CSV using a temporary SQLite file. It n
 
 The demo removes its temporary database.
 
+## Use the 200 totals in your report
+
+Already saved the sample CSV? Keep the original. Otherwise, for the offline demo above on macOS or Linux, add `--save-csv local-200.csv` with permission to create a new file. Wait for the save to finish.
+
+In the same folder, check the rows before using them. This prints a JSON array of totals, from 10 to 2000.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.93.0 --sample-totals local-200.csv
+```
+
+[Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). The check is local. It can’t tell you whether a hosted job finished.
+
 ## Keep a CSV worker
 
 This optional path saves a 100,000-row synthetic report in SQLite. **Any outstanding or uncertain request? Skip setup.** For this CSV, [check the original](#reopen-the-worker).
@@ -30,7 +42,7 @@ This optional path saves a 100,000-row synthetic report in SQLite. **Any outstan
 Use the demo's npm cache. Start in an empty private folder on a disk that survives restarts.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.92.2 --init &&
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.93.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -61,7 +73,7 @@ node check-csv.mjs november 2026-11
 Choose a pure TypeScript function that takes one JSON value and returns JSON. After the demo, use the same npm cache. From your app package, save a small synthetic input as `sample.json`. Replace the path and export name below, then run it in Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.92.2 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.93.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`. This checks the path and input without importing the module or creating a queue. Check the export and review the code and its imports, then [create a worker and keep the result](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function).

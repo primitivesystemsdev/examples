@@ -17,7 +17,7 @@ import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const postgresGuides = "https://github.com/primitivesystemsdev/examples/blob/434d7bb7edd0ef25741d537d9eb3cb97ff7ca2af/examples";
 const nextGuide = "https://github.com/primitivesystemsdev/examples/blob/93c70f3c24f0bb8764a9539583c90495bbe857b2/examples/next-postgres/README.md#add-one-app-router-route";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --check-inline-answer | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --try-function './file.ts#exportName' [--run-trusted [--timing] [--timeout-ms N]] | --where [--schema | --demo [query | forecast | csv | lambda | python]] | --size DEADLINE_MS MAX_SLOTS [--demo | --trial-arrivals MS,... | --timing-log] | --plan-next-report [--json] | --init --postgres [--tanstack | --nextjs [--fit-app] | --bills | --report './file.mts#exportName'] | --init [(--example | --forecast | --from './file.ts#exportName' [--name LABEL]) [--separate-state]] | --check-entry ['./path/to/file.mts#exportName' | --name LABEL] | --check-stage-input | --check-inline-answer | --stage-job ... | --check-stage ... | --compare-job ... | --check-answer ... | --check-preview ... | --trial-settings ... | --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256] | --check-csv ID YYYY-MM | --local-sample [--save-csv NEW_FILE] | --sample-totals CSV [RECEIPT_JSON] | --sample-from-receipt RECEIPT_JSON | --run-free-sample [--save-csv NEW_FILE] | --mcp | --help]
 
 The SQLite examples need a private disk that survives restarts. Both the app
 and worker must share it. A serverless app's disk is disposable and can lose the queue.
@@ -259,6 +259,14 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use a new .csv name in a private directory with local hard links on
           macOS or Linux. Wait for exit code 0 and the save confirmation.
 
+  --sample-totals CSV [RECEIPT_JSON]
+          Check a saved 200-row sample CSV offline and print its totals as a
+          JSON array. Add the --run-free-sample receipt to check that too.
+          The --local-sample receipt has a different format and is refused.
+  --sample-from-receipt RECEIPT_JSON
+          No CSV? Check a saved --run-free-sample receipt offline and print the
+          fixed synthetic totals. Stderr notes that no CSV was checked.
+
   --run-free-sample [--save-csv NEW_FILE]
           Optional way to evaluate managed execution without a persistent host.
           Start a real job on primitivesystems.dev with 200 synthetic rows.
@@ -288,8 +296,8 @@ const exits = [42, 0];
 const rows = 100_000;
 const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
 
-function runExercise(flags) {
-  return spawnSync(process.execPath, [script, ...flags], {
+function runExercise(flags, file = script) {
+  return spawnSync(process.execPath, [file, ...flags], {
     encoding: "utf8",
     // Sandboxed runners may allow writes only in their chosen temporary directory.
     // Pass that path alone so the exercise never inherits the caller's other settings.
@@ -1069,6 +1077,16 @@ function localSample(output) {
   }));
 }
 
+// The script reports one line on stderr. Hide anything else because a Node
+// crash, such as a missing script, prints local paths.
+function sampleTotals(values) {
+  const child = runExercise(values, fileURLToPath(new URL("./sample-totals.mjs", import.meta.url)));
+  const reported = !child.error && child.status !== null && /^.+\n$/.test(child.stderr);
+  console.error(reported ? child.stderr.trimEnd() : "Could not run the sample totals script. Check the installation.");
+  if (reported && child.status === 0) console.log(child.stdout.trimEnd());
+  else process.exitCode = 1;
+}
+
 // Only suggest the installed release. Never replay caller arguments or print local paths.
 function showCachedSample() {
   if (process.env.npm_lifecycle_event !== "npx") return;
@@ -1248,7 +1266,11 @@ const saveCsv = args.length === 3 && (local || args[0] === "--run-free-sample") 
 const planNext = args.includes("--plan-next-report");
 const planJson = !separate && args.length === 2 && args[0] === "--plan-next-report" && args[1] === "--json";
 const checkCsv = args[0] === "--check-csv";
-const simple = checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
+const totals = args.includes("--sample-totals") || args.includes("--sample-from-receipt");
+const validTotals = !separate && (args[0] === "--sample-totals" ? args.length === 2 || args.length === 3
+  : args[0] === "--sample-from-receipt" && args.length === 2) &&
+  args.slice(1).every(value => value && !value.startsWith("-"));
+const simple = validTotals || checkCsv || planNext || local || saveCsv || inspect || !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--mcp", "--help"].includes(args[0]));
 // Dispatch only complete flag pairs, in order. Each command checks its own limits.
 function trialArguments({ count, stdinOnly }) {
@@ -1272,7 +1294,10 @@ function trialArguments({ count, stdinOnly }) {
 }
 const validTrial = trial && trialArguments(trial);
 // Reject a mixed command before another mode can treat the flag as a value.
-if (args.includes("--schema") && (!placing || separate || args.length !== 2)) {
+if (totals && !validTotals) {
+  console.error("Unexpected arguments. Use --sample-totals CSV [RECEIPT_JSON] or --sample-from-receipt RECEIPT_JSON.");
+  process.exitCode = 2;
+} else if (args.includes("--schema") && (!placing || separate || args.length !== 2)) {
   console.error("Use --where --schema with no other options.");
   process.exitCode = 2;
 } else if (args.includes("--local-sample") && (!local || separate || (args.length !== 1 && !saveCsv))) {
@@ -1289,13 +1314,13 @@ if (args.includes("--schema") && (!placing || separate || args.length !== 2)) {
     console.error("Unexpected arguments. Use --inspect-trial RECORDS_DIRECTORY [--expect-review SHA256]. " +
       "Use 64 lowercase hex characters from the original approval. Do not submit again.");
   } else {
-    console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
+    console.error("Unexpected arguments. Usage: primitive-first-worker [command]. Run primitive-first-worker --help for examples.");
   }
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
-} else if ((checkCsv || saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
+} else if ((validTotals || checkCsv || saveCsv || (trial && !trial.stdinOnly) || trying || inspect || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
   process.exitCode = 1;
 } else if (checkCsv) {
@@ -1423,6 +1448,8 @@ If you installed the npm package, reinstall it.`);
   console.log(usage);
 } else if (local) {
   localSample(saveCsv ? args[2] : undefined);
+} else if (validTotals) {
+  sampleTotals(args[0] === "--sample-totals" ? args.slice(1) : args);
 } else if (args[0] === "--run-free-sample") {
   await hostedSample(saveCsv ? args[2] : undefined);
 } else {

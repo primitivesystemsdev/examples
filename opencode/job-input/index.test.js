@@ -35,6 +35,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/invoice-job/route.md",
     "examples/invoice-openapi/openapi.json",
     "examples/hosted-export.mjs",
+    "examples/sample-totals.mjs",
     "worker-pilot/where.mjs",
     "examples/worker-planner/placement.mjs",
     "examples/worker-planner/placement-example.mjs",

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.93.0]
+
+- Use `--sample-totals report.csv` to check all 200 sample rows offline. Pass the JSON array to your own TypeScript function.
+- With only a saved terminal receipt, `--sample-from-receipt receipt.json` returns the fixed synthetic totals. It checks the receipt fields without downloading or verifying a CSV.
+
 ## [0.92.2]
 
 - Ask Worker Planner or OpenCode where to put a Next.js orders export. The JSON plan keeps an existing reports page and shows when a worker already exists. Both tools use the same First Worker 0.92.1 check.

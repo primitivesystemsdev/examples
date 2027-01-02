@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.103.0]
+
+- Try a named function in a `.js` or `.cjs` file with `--try-function` and compare it with a known answer. Use the same entry for `--plan-function`, `--init --from` and `--check-function-setup` on a local worker.
+- For CommonJS, choose a name that Node exposes to `import()`, such as `exports.buildReport`. Avoid `default` and `then`. Hosted staging still needs standalone TypeScript.
+
 ## [0.102.0]
 
 - Preview a saved TypeScript report with `--plan-stage` before creating a review directory. It checks the original request, input shape, static imports and saved inline answer. You get the paths, sizes and SHA-256 hashes of the five proposed files without running the calculation again.

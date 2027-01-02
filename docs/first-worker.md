@@ -8,10 +8,53 @@
 | --- | --- |
 | A queue already meets the deadline, including wait time | Keep it. [Check that one job finishes without a second request](#will-the-job-finish-if-the-customer-never-retries). |
 | Python or FastAPI on one persistent disk | [Try a Python worker](#try-a-python-worker) with SQLite. Use BackgroundTasks for short callbacks you can afford to lose. |
-| Node.js on one persistent disk | [Save three invoice amounts and recover their total](#start-without-a-function) or [use your TypeScript report](#try-the-report-in-your-app). |
+| Node.js on one persistent disk | [Try a JavaScript function](#check-a-javascript-function-before-setup), [use your TypeScript report](#try-the-report-in-your-app) or [start with an invoice](#start-without-a-function). |
 | Multiple hosts or temporary disk | Share a durable queue. For PostgreSQL try [FastAPI](../python/postgres_reports/README.md) or [TypeScript](#preview-a-live-query). For a small, non-sensitive, standalone TypeScript calculation, [compare Primitive locally](#try-your-90-second-report-on-primitive). |
 
 Use SQLite only if both processes can write to one private directory on the same machine’s persistent disk. [Unsure where to run?](#where-should-a-90-second-report-run) For a new trial, use synthetic data and get permission for downloads, file changes and execution.
+
+## Check a JavaScript function before setup
+
+Already submitted or unsure? [Check the original request](#did-my-request-save). This trial uses a fresh queue.
+
+Use your own path and export in both commands. Suppose `src/report.js` is an ES module that adds up boxes.
+
+```js
+export function buildReport({ boxes }) {
+  return { cartons: boxes.reduce((sum, n) => sum + n, 0) };
+}
+```
+
+**CommonJS?** Omit `export` before `function` and add `exports.buildReport = buildReport;` below it. For `report.cjs`, use `'./src/report.cjs#buildReport'` in both commands. Keep your package type unchanged. [Try a complete CommonJS example](javascript-job.md). Both `.js` and `.cjs` need a named export Node can import. Avoid `#default` and modules that export a function called `then`.
+
+**1. Check the input.** Choose a synthetic input and a known answer. With permission, save two new files in your private, writable app root. Keep existing files intact. Limit each file, the entry and the result to 256 KiB.
+
+| File | Example |
+| --- | --- |
+| `sample.json` | `{"boxes":[3,5]}` |
+| `expected.json` | `{"cartons":8}` |
+
+Use macOS or Linux, Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Get approval to download and run the CLI with npm 11. Stop if the pinned version is unavailable.
+
+Already have a reviewed `examples` checkout beside your app? To run offline, replace everything before `--try-function` in both commands with `node ../examples/examples/first-worker.mjs`.
+
+```sh
+npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 \
+  --try-function './src/report.js#buildReport' < sample.json
+```
+
+Require exit 0 and `"mode":"review"`. Check `inputBytes` and match `entrySha256` to your file. The CLI hasn’t loaded the export. The digest covers only the entry. Review the code, imports and nearest `package.json`. Stop if anything changes.
+
+**2. Check the answer.** Ask separately before running trusted code with your permissions. Use a pure function that logs nothing. The `--offline` flag applies only to npm. The trial creates a temporary SQLite queue inside your app and removes it on normal exit.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 \
+  --try-function './src/report.js#buildReport' --run-trusted --timeout-ms 120000 --expect-file expected.json < sample.json
+```
+
+Look for exit 0, `"before":"pending"`, `"after":"succeeded"` and `"resultMatches":true`. A wrong answer exits 1 with empty stdout. Stop on any error.
+
+Leave a small sum inline. To keep requests across restarts, [plan a local worker](#try-the-report-in-your-app) with the same quoted path and export. Hosted staging needs standalone TypeScript.
 
 ## Try a Python worker
 
@@ -41,7 +84,7 @@ No stdin? [Pass the original file](worker-start.md#run-it-from-your-development-
 
 **Already tried to save?** Skip downloads, setup and resubmission. [Resume the saved report](#resume-a-saved-report) with its original ID.
 
-**If `first-job/` exists, keep it and skip setup.** For a new report, record `pwd -P` in a private, writable app folder on persistent disk. Use macOS or Linux, Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Pick a pure TypeScript export and synthetic `sample.json` with a known answer.
+**If `first-job/` exists, keep it and skip setup.** For a new report, record `pwd -P` in a private, writable app folder on persistent disk. Use macOS or Linux, Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Pick a pure JavaScript or TypeScript export and synthetic `sample.json` with a known answer. Use your path and export wherever commands show `'./src/report.mts#buildReport'` and check for the same value in `argv`.
 
 <details>
 <summary>No function yet? Create two small files</summary>
@@ -70,7 +113,7 @@ The answer should be `{"cartons":8}`. Keep a sum this small inline in a real app
 **Review the input.** Get approval to download and run the CLI. This checks the path and input without loading the app. Keep the same quoted export and sample. Run each step separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.100.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Require `"mode":"review"`. Check `inputBytes` and match `entrySha256` to the reviewed source. That digest covers only the entry file. [Rejected input?](check-job-input.md#recover-a-rejected-function-sample)
@@ -78,7 +121,7 @@ Require `"mode":"review"`. Check `inputBytes` and match `entrySha256` to the rev
 **Save the plan.** Ask to write a new private `worker-plan.json`. Keep it out of Git. Preserve stdout exactly, including the final newline. On any error, stop and keep all files.
 
 ```sh
-(umask 077 && set -C && npx --yes --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
+(umask 077 && set -C && npx --yes --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
 ```
 
 Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `entrySha256` and this `argv`.
@@ -90,13 +133,13 @@ Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `en
 Review each path, byte count and SHA-256 in `files`. Never run `argv` automatically. Stop if `first-job/` appears. If the source changes first, review a fresh plan under a new name. Get separate setup approval.
 
 ```sh
-npx --workspaces=false --ignore-scripts --offline @primitivesystemsdev/first-worker@0.100.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --offline @primitivesystemsdev/first-worker@0.103.0 --init --from './src/report.mts#buildReport'
 ```
 
 **Check the inactive worker.** Skip setup’s `demo-1`. Before editing or running anything in `first-job/`, compare it with the saved plan.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
 ```
 
 Require exit 0 and exactly this JSON.
@@ -148,7 +191,7 @@ After an error, timeout or lost reply, confirm again before considering another 
 node first-job/worker.mjs result-checked report-1 < sample.json
 ```
 
-**No persistent host?** [Preview a Primitive job from `report-1`](#check-report-1-before-staging) without running the calculation again.
+**Standalone TypeScript and no persistent host?** [Preview a Primitive job from `report-1`](#check-report-1-before-staging) without running the calculation again.
 
 **Next request?** [Connect the route](#return-202-from-a-node-route) or try the two terminals below.
 
@@ -186,9 +229,9 @@ To process more jobs, [keep the worker running](../examples/own-function/CONTINU
 <details>
 <summary>Your own function, Next.js or hosting</summary>
 
-- **Your own function.** Use the same quoted path and export in every command and expect them in `argv`. Include extensions in relative imports. Use `.mts` in CommonJS. Allow 120 seconds for a 90-second report.
+- **Your own function.** Use the same quoted path and export in every command and expect them in `argv`. Include extensions in relative imports. Use `.mts` for ESM TypeScript inside a CommonJS package. Allow 120 seconds for a 90-second report.
 - **[Next.js route folders](../examples/first-worker-package/README.md#nextjs-route-folders).** Quote the full path, for example `'./app/(dashboard)/reports/[id]/report.mts#buildReport'`. Replace `./app/` with `./src/app/` if needed.
-- **Considering hosting?** [Check for runtime imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own) and [check input limits before saving](#try-your-90-second-report-on-primitive). A [paid Next.js run](../examples/next-hosted-report/README.md) needs separate approval.
+- **Considering hosting for standalone TypeScript?** [Check for runtime imports](../examples/first-worker-package/README.md#can-this-function-run-on-its-own) and [check input limits before saving](#try-your-90-second-report-on-primitive). A [paid Next.js run](../examples/next-hosted-report/README.md) needs separate approval.
 
 </details>
 
@@ -198,7 +241,7 @@ To process more jobs, [keep the worker running](../examples/own-function/CONTINU
 Review the function and imports. Ask separately to download and execute with your permissions. Timing and pickup each run the calculation.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.100.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
 ```
 
 Expect `"after":"succeeded"` and check `result`. `calculationMs` includes waits. Above 10,000 ms the calculation alone missed the deadline. A clean run removes its temporary queue. Keep interrupted `.first-worker-try-*` folders private. Never look up `try-1` in another queue.
@@ -335,12 +378,14 @@ Wait for staging to stop. [Check all five files](worker-hosting.md#did-github-cl
 
 **Possibly submitted to Primitive?** [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. Already staged? [Check that copy](#check-the-existing-stage).
 
+For a JavaScript entry, keep the worker local. `--plan-stage` needs a standalone `.ts` or `.mts` file.
+
 Once [the answer matches](#resume-a-saved-report), keep the original folder, disk, ID and exact synthetic input. Use a trusted worker generated by 0.20.0 or later. Its `confirm` and `result-checked` commands run with your permissions. For `first-job-v2/`, insert `--name v2` before `--timeout-seconds`.
 
 Ask before running `npx`. npm may download the CLI and write logs and cache files. Leave output on screen. Shell redirection with `>` can overwrite files even on failure.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.102.0 --plan-stage report-1 measure --timeout-seconds 120 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --plan-stage report-1 measure --timeout-seconds 120 < sample.json
 ```
 
 Require exit 0 and one JSON plan with `schemaVersion: 1`, `timeoutSeconds: 120`, `stop: true`, `stagingAuthorized: false` and `submissionAuthorized: false`. Expect `inlineBytes: 13` for `{"cartons":8}`. Review all five paths, sizes and SHA-256 digests.

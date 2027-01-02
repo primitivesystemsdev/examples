@@ -42,7 +42,7 @@ Choose **one** path from a reviewed checkout unless specified. [More frameworks 
 
   Only with explicit setup approval, replace `--plan-next-report --json` with [`--init --postgres --nextjs --fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs). Keep the inactive templates’ imports. Run `node --test postgres-worker/server/route.test.mjs` and [review access](examples/next-postgres/README.md#connect-report-access) before edits. [Offline trial](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef).
 - **Small CPU job, considering hosting.** [Run a synthetic forecast locally](#serverless-forecast). Compare the saved answer before upload. Hosted code has no internet access. Keep live database queries, private records and native binaries on your own worker.
-- **Have a function?** [Save a TypeScript job](#run-one-90-second-report) or [try a Python batch](#python-and-fastapi) on one machine with persistent private storage. For custom SQL or a frozen month see [database options](docs/worker-procedures.md#choose-a-first-worker).
+- **Have a function?** [Verify a JavaScript answer before setup](docs/first-worker.md#check-a-javascript-function-before-setup), [save a TypeScript job](#run-one-90-second-report) or [try a Python batch](#python-and-fastapi) on one machine with persistent private storage. For custom SQL or a frozen month see [database options](docs/worker-procedures.md#choose-a-first-worker).
 
 ### Check where the job belongs
 

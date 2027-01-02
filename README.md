@@ -8,7 +8,7 @@ Your route times out after 10 seconds. Save the request, return a status URL and
 
 > Move my 90-second report to a worker. Keep `buildReport`. Reuse our queue if it fits. Show me the files you’d add. Ask before downloading, editing or running code.
 
-[Your TypeScript report](#run-your-typescript-report-after-the-tab-closes) · [Local CSV](#did-a-retry-write-the-same-csv-twice) · [Python](python/own_calculation/README.md) · [FastAPI](AGENTS.md#fastapi) · [Coding agents](AGENTS.md)
+[Try your JavaScript function](docs/first-worker.md#check-a-javascript-function-before-setup) · [Your TypeScript report](#run-your-typescript-report-after-the-tab-closes) · [Local CSV](#did-a-retry-write-the-same-csv-twice) · [Python](python/own_calculation/README.md) · [FastAPI](AGENTS.md#fastapi) · [Coding agents](AGENTS.md)
 
 ## Did a retry write the same CSV twice?
 

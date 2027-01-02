@@ -20,7 +20,7 @@ const env = { [windows ? "TEMP" : "TMPDIR"]: tmpdir() };
 // The only side effect is one line in the marker file on each import.
 // The input alone decides whether the function returns, throws or waits.
 function source(marker, extension) {
-  const typed = extension !== "mjs";
+  const typed = extension.endsWith("ts");
   return `import { appendFileSync } from "node:fs";
 appendFileSync(${JSON.stringify(marker)}, "imported\\n");
 ${typed ? "type Input = { mode?: string; note?: string; values: number[] };\n" : ""}
@@ -398,6 +398,109 @@ test("a .ts entry can export a CommonJS function in a nested package", (t) => {
   assert.equal(passed(job(app, ["result", "demo-1"])).stdout, "6\n");
 });
 
+for (const [ext, commonjs] of [["js", false], ["js", true], ["cjs", true]]) {
+  test(`a .${ext} ${commonjs ? "CommonJS" : "ESM"} report uses the reviewed entry through recovery`, async t => {
+    const { app, marker, entry } = makeApp(t, ext);
+    const spec = "./src/report." + ext + "#buildReport";
+    if (commonjs) {
+      // Nested package settings override the app for .js. A .cjs entry works in either package.
+      if (ext === "js") writeFileSync(join(app, "src", "package.json"), '{"type":"commonjs"}');
+      writeFileSync(entry, `require("node:fs").appendFileSync(${JSON.stringify(marker)}, "imported\\n");
+exports.buildReport = async ({ values }) => ({ total: values[0] + values[1] });`);
+    }
+    const original = readFileSync(entry);
+    const sha = createHash("sha256").update(original).digest("hex");
+    const input = JSON.stringify({ values: [2, 3], note: canary });
+    const plan = passed(run(app, [command, "--plan-function", spec])).stdout;
+    const { argv, entrySha256 } = JSON.parse(plan);
+    assert.equal(entrySha256, sha);
+    assert.deepEqual(argv, ["--init", "--from", spec]);
+    const setup = passed(run(app, [command, ...argv]));
+    assert.doesNotMatch(setup.stdout, /--plan-stage|--stage-job|--check-entry/);
+    printed(run(app, [command, "--check-function-setup", spec], { input: plan }),
+      { planMatches: true, checkedFiles: 12, setupAuthorized: false });
+    assert(!existsSync(marker));
+    assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+
+    const call = (action, bytes = input) => job(app, [action, "demo-1"], bytes);
+    const client = await import(pathToFileURL(join(app, "first-job/client.mjs")));
+    const bytes = Buffer.from(input);
+    const pending = printed(call("request"), { status: "pending" });
+    assert.deepEqual(await client.requestJobChecked("demo-1", bytes), { ok: true, receipt: pending });
+    printed(call("confirm", input + "\n"), { status: "conflict" });
+    appendFileSync(entry, "// changed\n");
+    failed(call("work-checked"));
+    printed(call("confirm"), { status: "pending" });
+    assert(!existsSync(marker));
+    writeFileSync(entry, original);
+    const saved = printed(call("work-checked"), { status: "succeeded" });
+    const db = join(app, "first-job/requests.sqlite");
+    const before = readFileSync(db);
+    const refused = run(app, [command, "--plan-stage", "demo-1", "report"], { input });
+    failed(refused);
+    assert.equal(refused.stdout, "");
+    assert.match(refused.stderr, /Keep this worker local/);
+    assert.deepEqual(readFileSync(db), before);
+    if (ext === "cjs") {
+      const check = run(app, [command, "--check-entry"]);
+      failed(check);
+      assert.match(check.stderr, /Keep this JavaScript worker local/);
+      const stage = run(app, [command, "--stage-job", "demo-1", "report", "review"], { input });
+      failed(stage);
+      assert.match(stage.stderr, /single-file \.ts or \.mts calculation/);
+      assert(!existsSync(join(app, "review")));
+    }
+    rmSync(entry);
+    printed(call("confirm"), saved);
+    const value = printed(call("result-checked"), { total: 5 });
+    assert.deepEqual(await client.readJobChecked("demo-1", bytes), { ok: true, receipt: saved, value });
+    assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  });
+}
+
+test("a .js review and known answer work without a package type or a permanent queue", t => {
+  const { app, marker } = makeApp(t, "js");
+  writeFileSync(join(app, "package.json"), "{}");
+  const input = JSON.stringify({ values: [2, 3], note: canary });
+  const trial = (...args) => run(app, [command, "--try-function", "./src/report.js#buildReport", ...args], { input });
+  printed(trial(), { mode: "review" });
+  assert(!existsSync(marker));
+  writeFileSync(join(app, "answer.json"), JSON.stringify({ label: "Résumé ✓", total: 5 }));
+  const match = trial("--run-trusted", "--expect-file", "answer.json");
+  const record = printed(match, { mode: "temporary", resultMatches: true });
+  assert(!Object.hasOwn(record, "result"));
+  assert.doesNotMatch(match.stdout + match.stderr, /Résumé|own function /);
+  assert(!(match.stdout + match.stderr).includes(canary));
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  assert.deepEqual(readdirSync(app).sort(), ["answer.json", "package.json", "src"]);
+});
+
+test("existing TypeScript and .mjs jobs can still select a default export", t => {
+  for (const ext of ["ts", "mts", "mjs"]) {
+    const { app, entry } = makeApp(t, ext);
+    writeFileSync(entry, "export default n => n * 2;");
+    passed(init(app, "./src/report." + ext + "#default"));
+    assert.equal(passed(job(app, ["preview"], "3")).stdout, "6\n");
+  }
+});
+
+test("a JavaScript job requires a named function on the imported module", t => {
+  for (const [ext, code] of [
+    ["js", "export default { buildReport() {} };"],
+    ["cjs", "module.exports = function buildReport() {};"],
+    ["cjs", "exports.then = resolve => resolve({ buildReport() {} });"],
+  ]) {
+    const { app, entry } = makeApp(t, ext);
+    writeFileSync(entry, code);
+    const file = "./src/report." + ext;
+    failed(init(app, file + "#default"));
+    failed(init(app, file + "#then"));
+    passed(init(app, file + "#buildReport"));
+    rejectedPreview(job(app, ["check-module"]), /selected export must be a function/);
+    assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+  }
+});
+
 test("review and run a report inside a route group and parameter directory", t => {
   const { app, marker } = makeApp(t, "mts");
   const folder = join(app, "app", "(dashboard)", "reports", "[id]");
@@ -417,9 +520,8 @@ test("init rejects unsafe or unusable entries without importing or creating anyt
   const { root, app, marker, entry } = makeApp(t);
   const outside = join(root, "outside.mjs");
   writeFileSync(outside, source(marker, "mjs"));
-  writeFileSync(join(app, "src", "report.js"), source(marker, "mjs"));
   // These files exist, so only their extensions can cause the refusal.
-  const refused = ["d.ts", "d.mts", "cts", "d.cts"];
+  const refused = ["d.ts", "d.mts", "cts", "d.cts", "jsx", "js.map"];
   for (const extension of refused) {
     writeFileSync(join(app, "src", `report.${extension}`), source(marker, extension));
   }
@@ -435,7 +537,6 @@ test("init rejects unsafe or unusable entries without importing or creating anyt
     `${entry}#buildReport`,
     "../outside.mjs#buildReport",
     "./src/../../outside.mjs#buildReport",
-    "./src/report.js#buildReport",
     ...refused.map((extension) => `./src/report.${extension}#buildReport`),
     "./src/report.ts",
     "./src/report.ts#",

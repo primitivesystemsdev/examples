@@ -71,19 +71,37 @@ After a lost reply, call `readJobStatusChecked(id, bytes)` with the saved row. N
 
 If you saved the `first=…` line above, restore it and skip this block.
 
-**Started with the installed `primitive-period-report` guide?** Return to the trusted app where you loaded the guide. The report folder can be outside that workspace. Keep the same installation. This check supports First Worker 0.73.0 and the earlier 0.49.0. Stop if it fails. Don't reinstall to recover a request.
+**Started with the installed `primitive-period-report` guide?** Return to the trusted app where you loaded the guide. The report folder can be outside that workspace. Keep the same installation.
+
+Set `guide_version` to the exact First Worker version in the guide you used. The example uses `0.101.0`. If you used the Intent walkthrough at `0.80.0`, set `guide_version=0.80.0`. Keep the original pin for older guides too.
+
+Keep `worker_install=app` for a package installed in the app. Use `worker_install=pi` only if you reviewed `pi install --local` in this same trusted project root, and run the block from that root.
+
+This only finds the CLI. It leaves your saved worker and input alone. If you are unsure of either value or the check fails, stop. Never reinstall or rerun setup to recover a request.
 
 ```sh
-unset first
+unset first manifest
+guide_version=0.101.0
+worker_install=app
 manifest="$(node --no-global-search-paths -e '
+  const { resolve } = require("node:path")
   const pkg = "@primitivesystemsdev/first-worker"
-  const file = require.resolve(pkg + "/package.json")
+  const [expected, install] = process.argv.slice(1)
+  const exact = /^(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}$/.test(expected)
+  if (exact === false || (install !== "app" && install !== "pi")) {
+    console.error("Stop. Set guide_version to an exact version and worker_install to app or pi.")
+    process.exit(1)
+  }
+  const file = install === "pi"
+    ? resolve(".pi/npm/node_modules", pkg, "package.json")
+    : require.resolve(pkg + "/package.json")
   const { name, version } = require(file)
-  if (name !== pkg || !["0.49.0", "0.73.0"].includes(version)) {
-    console.error("Stop. Check the original app and installed guide version.")
-    process.exitCode = 1
-  } else console.log(file)
-')" &&
+  if (name !== pkg || version !== expected) {
+    console.error(`Stop. Expected ${pkg}@${expected}. Found ${name}@${version} at ${file}.`)
+    process.exit(1)
+  }
+  console.log(file)
+' -- "$guide_version" "$worker_install")" &&
 test -x "${manifest%/*}/examples/first-worker.mjs" &&
 first="${manifest%/*}/examples/first-worker.mjs"
 ```

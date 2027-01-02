@@ -92,6 +92,7 @@
 | A CSV upload timed out. Did the invoices make it into billing? | [Drop the replies and check the batch after each step](examples/csv-import-worker/README.md#try-one-batch-without-keeping-any-files) |
 | Which invoices could a payment cover? | [Check a CSV for two ways to match the same amount](examples/csv-import-worker/README.md#which-invoices-could-one-payment-cover) · Save the input and recover the answer after a timeout |
 | Finish a Typesense import after a lost reply | [Resume a frozen book catalog from the last confirmed ID](examples/drizzle-catalog/README.md) with Drizzle and PostgreSQL. |
+| Finish a large ExcelJS export after closing the app | [Stream 20,001 parcels across three sheets and check the saved workbook](examples/exceljs-worker/README.md) |
 | Check an Excel workbook in the background | [Match orders to split deliveries after the workbook is replaced](examples/workbook-receipts/README.md) |
 | Export selected DataTables rows from several pages | [Pick five items, stop the server and download four matching rows](examples/grid-snapshot/README.md#try-it-in-chrome). |
 | Why did I get only the five rows on screen? | Export all 1,001 posts from [AG Grid](examples/react-admin-export/ag-grid/README.md), [Refine](examples/react-admin-export/refine/README.md) or [TanStack Table](examples/react-admin-export/table/README.md). |

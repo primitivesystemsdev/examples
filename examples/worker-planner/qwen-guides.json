@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "worker_guides": {
+      "command": "npx",
+      "args": [
+        "--offline",
+        "--no",
+        "--workspaces=false",
+        "--ignore-scripts",
+        "@primitivesystemsdev/first-worker@0.97.0",
+        "--mcp"
+      ],
+      "excludeTools": ["choose_worker_placement", "compare_worker_counts"]
+    }
+  }
+}

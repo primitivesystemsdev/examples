@@ -14,6 +14,8 @@ Expect `database_queue`. Save the request in the database, then let a separate w
 
 ## Ask in your editor
 
+Using Qwen Code in the terminal? [Check how a fee report survives a restart](#plan-a-fee-report-in-qwen-code) with one guide.
+
 If Worker Planner is already connected, skip setup. Otherwise choose one connection.
 
 - **VS Code, Copilot CLI or Codex CLI.** [Load the local plugin](../planner-plugin/README.md) from a ZIP you verify first. It needs Node 22.24 or newer and doesn’t use npm. For Codex, point the CLI at the local catalog inside the ZIP.
@@ -56,6 +58,39 @@ node demo.mjs --guide node
 ```
 
 Expect **Run your first Node.js background job**. The [client](demo.mjs) prints the guide. Running its commands is a separate decision. Use `recover`, `python`, `next` or `hosted` in place of `node` for the other guides.
+
+### Plan a fee report in Qwen Code
+
+Can you close the terminal after saving a job and finish it later? [Read the Node.js example](../../worker-pilot/agent/node.md) or attach just that guide to one [Qwen Code 0.36.1 request](https://github.com/QwenLM/qwen-code/blob/b3560532d81efe93d8c58d98c14b434bc17770b3/docs/users/features/mcp.md#resources).
+
+**Already saved or unsure?** Skip setup and [check the original request](../../worker-pilot/agent/recover.md). Keep IDs and inputs out of chat.
+
+**Already connected?** With Worker Planner 1.12.0, skip setup and substitute your server name in the message below. For an older connection or a name conflict with `worker_guides`, use the Node.js example directly.
+
+For a new connection, start in an empty private folder you trust. Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review [First Worker 0.97.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.97.0?activeTab=code). With permission to download and run it, preview a report on one machine with persistent storage.
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.97.0 --where --demo
+```
+
+Continue only on `local_worker`. No job was saved. Review and save [qwen-guides.json](qwen-guides.json) in that folder. Starting Qwen can run Worker Planner from the same npm cache without another prompt. The preset excludes both planner tools. Other configured tools can still be available.
+
+```sh
+qwen --approval-mode default --mcp-config ./qwen-guides.json
+```
+
+For this preset, check `/mcp` for `worker_guides`. Wait until connected. Stop on errors or if the preset exposes either planner tool.
+
+**Send one message.** The first line attaches the guide to your chat. Your provider can receive both and may charge for the request. Use only this sample.
+
+```text
+@worker_guides:primitive-worker://guides/node.md
+Use only the attached guide. If it's missing, say so and stop. Don't use tools, read files or run commands.
+Which order is exactly at the threshold? Which orders pay, and how much in total?
+After reopening the terminal, what's the first check? When should I stop even if it exits successfully?
+```
+
+B is at the threshold. Only C and D pay, 500 cents in total. The first check in the saved folder is `node first-job/worker.mjs confirm fees-1 < sample.json` with the original input. Stop on `conflict` even at exit 0. If the guide is missing or the answer differs, check the [example](../../worker-pilot/agent/node.md) directly. Exit Qwen to disconnect the preset.
 
 ## Connect Worker Planner 1.12.0
 

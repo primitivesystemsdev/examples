@@ -195,6 +195,8 @@ batch=$(mktemp -d "$HOME/python-batch.XXXXXX") &&
 
 Stop on error. Keep the printed path. Review `first_worker/model.py` with the developer or [use your own calculation](../python/first_worker/BATCH.md#use-your-own-calculation). [Prepare one batch](../python/first_worker/BATCH.md#prepare) and save the revision. Get approval for the exact code and input. Close the terminal after approval and finish in the same folder. Expect one duplicate, 75 minutes and 13,500 cents for the sample.
 
+**Bokeh dashboard.** [Run a parameter sweep after closing the tab](../python/bokeh_sweep/README.md). Check the original queue before resuming. A new session plots the finished simulations without starting the rest.
+
 You can also [run a forecast offline](first-worker.md#try-a-python-worker) or [create an editable project](../python/first_worker/README.md#start-from-one-verified-wheel).
 
 [Try the Python examples](../WORKER-EXAMPLES.md#python-and-fastapi) for Django, SQLAdmin, Pydantic AI or a hosted forecast.

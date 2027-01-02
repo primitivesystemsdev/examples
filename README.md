@@ -1,16 +1,42 @@
 # Primitive Systems · Background workers for web apps
 
-**Already sent a request?** [Check the original job](#already-sent-a-request) in the same account or local folder. Keep the ID and exact input. Don’t submit again.
+**Already submitted or unsure?** [Check the original](#already-sent-a-request) with the same account, folder, ID and exact input. Don’t resubmit.
 
-[Choose a short Markdown guide](llms.txt) for Node.js, FastAPI, Next.js or a hosted TypeScript report.
+## Run your TypeScript report after the tab closes
 
-When a report outlasts a web request, save the job and its owner. Return `202` with a status URL and check access on every read.
+**Ask your coding agent**
 
-- **TypeScript** · [Create a worker for your report function](examples/first-worker-package/README.md#create-the-worker) or [try an invoice](#run-your-first-background-job).
-- **Python** · [Process a timesheet with FastAPI](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/14d63f385423052aeb5037c7766bf3994724401a/README.md#reopen-a-report-without-a-checkout) in three commands after setup or [use your own `calculate(batch)`](python/own_calculation/README.md#start-with-the-source-zip).
-- **No worker host?** [Compare a standalone TypeScript report locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving an upload or spending credit.
+> Move my 90-second report to a worker. Keep `buildReport`. Reuse our queue if it fits. Ask before downloading, editing or running code.
 
-**Try a CSV offline.** Save a request in SQLite, close the terminal and build 100,000 rows later. [No checkout? Use npm](#use-local-node-and-npm).
+For SQLite, share a private, persistent disk on one Mac or Linux host. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+
+[Already have `first-job/`?](examples/first-worker-package/README.md#create-the-worker) Skip this trial. Otherwise, with approval, run from your app package. Substitute your [pure function](examples/first-worker-package/README.md#run-a-function-from-your-app) (JSON in and out, 256 KiB each maximum).
+
+```sh
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --init --from './src/report.mts#buildReport'
+```
+
+Review `first-job/job.json`, your module and imports before `check-module` runs top-level code. Follow the printed steps with a synthetic `sample.json`. Stop on errors or `conflict`, even at exit 0. Use `work-checked` only with approval, `confirm` showing `pending` and no active worker.
+
+Got the expected answer from `result-checked demo-1`? Print the steps to run `serve` in another terminal and submit from Node.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.98.0 --help app
+```
+
+[Connect your app](examples/first-worker-package/npm.md#run-your-typescript-function-from-your-app) and [keep one worker running](examples/first-worker-package/README.md#leave-the-worker-running). Authorize each call. Save the owner, unique ID and exact input bytes on the server first.
+
+- Submit once with `await requestJobChecked(id, bytes)`. Return `202` and a status URL only after the save succeeds.
+- On refresh or a lost reply, use only `const reply = await readJobChecked(id, bytes)`. Stop unless `reply.ok`. Test `"value" in reply` since `null` can be valid. Validate the result and recheck access before sharing it.
+
+[Invoice](#run-your-first-background-job) · [CSV without a checkout](#use-local-node-and-npm) · [FastAPI timesheet](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/14d63f385423052aeb5037c7766bf3994724401a/README.md#reopen-a-report-without-a-checkout) · [Python `calculate(batch)`](python/own_calculation/README.md#start-with-the-source-zip) · [Agent guides](llms.txt)
+
+**No shared disk?** [Use PostgreSQL](examples/first-worker-package/README.md#start-a-postgresql-worker) or [compare hosting locally](docs/first-worker.md#try-your-90-second-report-on-primitive) before approving uploads or spending credit.
+
+<details>
+<summary>Try a CSV offline from a checkout</summary>
+
+Save a request in SQLite, close the terminal and build 100,000 rows later.
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux and a private, persistent disk with hard links. Review the [worker](examples/first-export/worker.mjs), [checker](examples/first-export/check-csv.mjs) and [saver](examples/first-export/save-csv.mjs). Start at the root of a fresh checkout.
 
@@ -36,6 +62,8 @@ node save-csv.mjs --check november 2026-11 november.csv
 ```
 
 Expect `verified`, 100,000 rows and 2,377,880 bytes. Repeat only the last line to check the file. [Lost a reply?](#reopen-the-november-export)
+
+</details>
 
 <details>
 <summary>Where should a 90-second report run?</summary>

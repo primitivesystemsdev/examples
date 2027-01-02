@@ -1,0 +1,14 @@
+{
+  "name": "turflp-report",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test report.test.mjs"
+  },
+  "dependencies": {
+    "turflp": "0.5.0"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.100.0"
+  }
+}

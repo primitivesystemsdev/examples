@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.26",
-  "description": "Choose a first background worker. Run a PostgreSQL report from Next.js or TanStack Start, verify a CSV or recover a lost reply.",
+  "version": "1.1.0",
+  "description": "Choose a first background worker. Connect a slow TypeScript function to a waiting worker, plan a PostgreSQL report or check a lost reply.",
   "author": {
     "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
   },
-  "homepage": "https://github.com/primitivesystemsdev/examples/blob/dc751650e1e228e3bfce3009b324492d778644f3/examples/first-worker-plugin/skills/add-background-job/SKILL.md#try-a-restart-in-node",
+  "homepage": "https://github.com/primitivesystemsdev/examples/blob/2a595948244890fe4d1dcfa7d28569d7733b656e/examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-a-function-from-the-app",
   "repository": "https://github.com/primitivesystemsdev/examples",
   "license": "MIT",
   "keywords": [
@@ -39,7 +39,7 @@
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
           "My Next.js app needs a 90-second report on live orders in Postgres. Show me how to finish it after the request ends.",
-          "My TypeScript report takes 90 seconds. Save one synthetic request and show me the result after the caller exits.",
+          "My TypeScript report takes 90 seconds. Show how my app can send a job to a waiting worker and check it after a restart.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
       }

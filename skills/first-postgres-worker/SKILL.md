@@ -157,23 +157,27 @@ Use a [dedicated worker](#run-a-dedicated-default-worker) with its own `pg` pool
 
 ## Add the files for a separate report queue
 
-Get permission for downloads, edits and commands. Trusted app or empty private trial only. Existing `postgres-worker/`? Skip setup. Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
+Ask before downloads, edits and commands. Trusted app or empty private trial only. Existing `postgres-worker/`? Skip setup. Node 24.24+ on 24.x or, outside TanStack Start, 26.15.1+ on 26.x.
 
-Monthly report? Plan in the Next.js 16 TypeScript package serving the page (`app/` or `src/app/`, never both). npm 11, names only.
+Monthly orders? Plan in the Next.js 16 TypeScript package serving the page (`app/` or `src/app/`, never both). npm 11, names only.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.73.0 --plan-next-report --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --plan-next-report --json
 ```
 
-Omit `--json` for text. Agents need one JSON object with `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`. Show paths and `review` only on exit 0, `ok: true`, `workerStatus: "missing"`. Skip setup on `existing`. Stop on `REFUSED_*` (exit 2) or any mismatch.
+Omit `--json` for text. Agents need one JSON object (`schemaVersion: 1`, `stop: true`, `setupAuthorized: false`). Stop on `REFUSED_*` (exit 2), errors or mismatches. Skip setup on `existing` (text `found`). Keep the worker, path and database.
 
-Reserve `/reports` (`PLAN_REPORTS`) or keep the page and use `/api/reports` (`PLAN_API_REPORTS`), including children. Check middleware, proxy, redirects, page extensions, rewrites and callers. Stop on conflicts, base paths or trailing slashes.
+Even on exit 0, stop after review. Show paths and `review` only for `ok: true`, `workerStatus: "missing"`.
+
+Reserve `/reports` (`PLAN_REPORTS`) or keep the page and use `/api/reports` (`PLAN_API_REPORTS`), including children. Keep `app/(team)/reports/page.tsx` and `app/(team)/feed.xml/route.ts`. Expect `PLAN_API_REPORTS` here or under `src/`.
+
+Check middleware, proxy, redirects, page extensions, rewrites and callers. Stop on conflicts, base paths or trailing slashes.
 
 After approval choose **one** generator. [Manual Next.js 0.70.0][manual].
 
 | Project | npm 11 | [gh first-worker v1.16.0][gh] |
 | --- | --- | --- |
-| [Next.js](#connect-nextjs-app-router) | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --postgres --nextjs --fit-app` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
+| [Next.js](#connect-nextjs-app-router) | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --init --postgres --nextjs --fit-app` | `gh first-worker postgres --nextjs` only for root `app/` with free `/reports` |
 | [TanStack Start](#connect-tanstack-start), React file routes under `src/routes/` | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres --tanstack` | `gh first-worker postgres --tanstack` |
 | Plain Node.js or a disposable CLI trial | `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.43.0 --init --postgres` | `gh first-worker postgres` |
 
@@ -191,9 +195,9 @@ With approval install `pg` 8.23.1 per **From the ZIP** in `postgres-worker/serve
 
 ## Connect private app access
 
-For [Next.js](#connect-nextjs-app-router) or [TanStack Start](#connect-tanstack-start), use the templates instead of this snippet. The access rules below still apply.
+Next.js and TanStack Start use templates with the same rules.
 
-Pass the original unread Fetch `Request` to [the handler][handler]. Supply `authorizedReportOwner` and `pool` from trusted server code.
+Pass the original unread `Request` to [the handler][handler]. Use trusted server auth and pool.
 
 ```js
 import { handleReportRequest } from "./postgres-worker/server/route.mjs";
@@ -212,7 +216,7 @@ export async function reports(request) {
 
 Keep `postgres-worker/` at the package root. Use Node.js, `pg` and dev `@types/pg`. [Connect access][next] first. Import `server-only` and export `authorizedReportOwner()`, `reportOrigin` and `pool` at the printed path (default `lib/report-access.ts`).
 
-**Fitted.** Setup rechecks paths. Keep imports and `reportPath`. With permission copy reviewed `postgres-worker/nextjs/` templates unchanged to free printed paths. Quote shell paths. With `page.tsx` in `src/app/reports/`, expect these paths.
+**Fitted.** Setup rechecks paths. With approval copy reviewed `postgres-worker/nextjs/` templates unchanged to free printed paths. Keep imports and `reportPath`. Quote paths. For the group under `src/` expect
 
 ```text
 src/lib/report-access.ts

@@ -1,8 +1,8 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.92.2",
+  "version": "0.93.0",
   "mcpName": "io.github.primitivesystemsdev/worker-planner",
-  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.92.2 --local-sample",
+  "description": "Node.js background jobs for CSV exports, imports and reports. SQLite and PostgreSQL workers, Next.js, Fastify, Nuxt, Pi, OpenCode and MCP. Try npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.93.0 --local-sample",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "opencode-plugin", "postgresql", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "nextjs", "tanstack-intent", "tanstack-start", "sv-add", "pi-package", "pi-extension", "pi-skill", "mcp", "sveltekit", "nuxt", "fastify"],
   "type": "module",
@@ -76,6 +76,7 @@
     "examples/check-job-input.mjs",
     "examples/worker-crash.mjs",
     "examples/hosted-export.mjs",
+    "examples/sample-totals.mjs",
     "worker-pilot/where.mjs",
     "examples/worker-planner/placement.mjs",
     "examples/worker-planner/placement-example.mjs",

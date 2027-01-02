@@ -61,6 +61,7 @@ const files = [
   "examples/function-client.mjs", "examples/function-client.d.mts", "examples/function-save-text.mjs",
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
+  "examples/sample-totals.mjs",
   "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
   "examples/worker-planner/placement-example.mjs",
   ...["server.mjs", "comparison.html", "THIRD-PARTY-NOTICES.txt", "LICENSE"]
@@ -377,6 +378,50 @@ try {
     cwd: dir, env, timeout: 10000, input: '{"orderId":"9007199254740993"}',
   });
   assert.equal(JSON.parse(input).ok, true);
+  // Reopen just the saved CSV in a new process. Stdout must be ready to redirect to a job.
+  {
+    const cwd = join(dir, "saved sample");
+    mkdirSync(cwd, { mode: 0o700 });
+    const options = { cwd, env, encoding: "utf8", timeout: 30000, stdio: "pipe" };
+    const sample = (...args) => spawnSync(bin, args, options);
+    const saved = sample("--local-sample", "--save-csv", "report.csv");
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.equal(JSON.parse(saved.stdout).hosted, false);
+    const expected = JSON.stringify(Array.from({ length: 200 }, (_, i) => (i + 1) * 10)) + "\n";
+    const recovered = sample("--sample-totals", "report.csv");
+    assert.equal(recovered.status, 0, recovered.stderr);
+    assert.equal(recovered.stdout, expected);
+    assert.match(recovered.stderr, /no receipt checked/);
+    assert.deepEqual(JSON.parse(execFileSync(bin, ["--check-stage-input"], { ...options, input: recovered.stdout })),
+      { mode: "input-only", ok: true, inputEnvelope: "items" });
+
+    // The local summary isn't a hosted receipt. Build a fixture without making a request.
+    writeFileSync(join(cwd, "local.json"), saved.stdout);
+    const csv = readFileSync(join(cwd, "report.csv"), "utf8");
+    writeFileSync(join(cwd, "fixture.json"), JSON.stringify({
+      backend: "fixture", rows: 200, attempts: [42, 0], replayMatched: true, writes: 1,
+      bytes: Buffer.byteLength(csv), sha256: hash("sha256", csv), anonymousStatus: 403,
+      costMicroUsd: 0, elapsedMs: 12, deletionRequested: true, tokenRevoked: true,
+    }));
+    const paired = sample("--sample-totals", "report.csv", "fixture.json");
+    assert.equal(paired.status, 0, paired.stderr);
+    assert.equal(paired.stdout, expected);
+    assert.match(paired.stderr, /fixture receipt matches/);
+    writeFileSync(join(cwd, "report.csv"), csv.replace("200,2000\n", "200,2001\n"));
+    const synthetic = sample("--sample-from-receipt", "fixture.json");
+    assert.equal(synthetic.status, 0, synthetic.stderr);
+    assert.equal(synthetic.stdout, expected);
+    assert.match(synthetic.stderr, /Synthetic totals only.*No CSV checked/);
+    for (const args of [
+      ["--sample-totals", "report.csv"],
+      ["--sample-from-receipt", "local.json"],
+      ["--sample-totals", "--sample-from-receipt", "fixture.json"],
+    ]) {
+      const failed = sample(...args);
+      assert([1, 2].includes(failed.status), args.join(" "));
+      assert.equal(failed.stdout, "", args.join(" "));
+    }
+  }
   // Use the installed binary in an app that already has a reports page.
   {
     const app = join(dir, "first report");

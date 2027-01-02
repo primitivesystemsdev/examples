@@ -1100,6 +1100,8 @@ Both options return instructions in `example`. They run nothing. Choose just one
 
 ## Use your own timings
 
+Using LangChain.js? [Replay three exports without a model](../langchain-worker-planner/README.md) to see when a third worker helps and when a single export already takes too long.
+
 For a private CSV, [pipe the timings to the local client](TRACE.md#compare-a-busy-window) or [try new deadlines for two customers](TRACE.md#try-a-new-deadline-for-two-customers). You can also [use a browser](https://primitivesystemsdev.github.io/examples/) or the [queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0) for one to 64 workers. To try the tool in chat, use these synthetic numbers.
 
 Pass this to `compare_worker_counts`.

@@ -1,0 +1,15 @@
+{
+  "name": "langchain-worker-planner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test burst.test.mjs",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/mcp-adapters": "2.0.3",
+    "@primitivesystemsdev/first-worker": "0.101.0"
+  }
+}

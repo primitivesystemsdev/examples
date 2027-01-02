@@ -1,0 +1,8 @@
+{
+  "invoices": [
+    {"cents": 1250, "paid": false},
+    {"cents": 400, "paid": true},
+    {"cents": 750, "paid": false}
+  ],
+  "reviewAboveCents": 2000
+}

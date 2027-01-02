@@ -240,6 +240,35 @@ export const localTypescriptFunction = {
     "It cannot verify privacy, your function or hosted eligibility. Stop on any error. Keep the sample unchanged.",
 };
 
+// For the first saved report, leave the new worker inactive until its files match the reviewed plan.
+const setupPackage = "@primitivesystemsdev/first-worker@0.100.0";
+export const typescriptSetup = {
+  existingJob: "Already tried saving, lost the reply or unsure? Skip setup. As the original owner, make only a read-only check in the original app and stop. " +
+    "For First Worker, follow its README's confirm step on the original disk and queue with the same ID and exact input bytes. " +
+    "Require that ID and pending or succeeded. Stop on conflict even at exit 0. Never resubmit to check. " +
+    "If any queue or first-job/ exists, keep it and stop.",
+  before: "Open the trusted app package on the private persistent disk shared with the worker. Use macOS or Linux, Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. " +
+    `${reportFunction} illustrates an existing pure export. Keep paths, code, input and the plan private. ` +
+    "These steps load no app code, submit no job and need no Primitive account.",
+  beforePlan: "Ask separately to read local files, download and install First Worker 0.100.0, and write worker-plan.json at an unused private path. " +
+    "Use 0.100.0 throughout. Stop if unavailable. --yes skips the npm prompt. Run one command at a time. " +
+    "On error, interruption or a lost reply, stop and keep even partial files. Never repeat setup.",
+  plan: `(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts ${setupPackage} --plan-function ${reportFunction} > worker-plan.json) && cat worker-plan.json`,
+  review: "Keep the exact stdout including its final newline out of Git. Require exit 0, schemaVersion 1, stop true and setupAuthorized false. " +
+    "Match entrySha256 to the SHA-256 of the reviewed source. Under files, review path, bytes and sha256 for all 12 files proposed in first-job/. " +
+    'For this example require argv exactly ["--init","--from","./src/report.mts#buildReport"]. Review imports separately. Stop on any mismatch.',
+  beforeSetup: "The plan grants no permission. Get separate explicit approval for setup and each proposed write. " +
+    "Stop if first-job/ now exists. If the source changed, stop and ask to review a new plan under a fresh name.",
+  setup: `npx --workspaces=false --ignore-scripts --yes ${setupPackage} --init --from ${reportFunction}`,
+  beforeCheck: "Skip the printed demo-1 steps. Only after successful setup, leave the new default first-job/ inactive and check it offline with permission. " +
+    "Use the same CLI version, export and original plan. Stop for an older, named, separate-state or active worker.",
+  check: `npx --offline --workspaces=false --ignore-scripts ${setupPackage} --check-function-setup ${reportFunction} < worker-plan.json`,
+  expected: 'Require exit 0 and exactly {"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}. ' +
+    "On a mismatch keep the folder and plan untouched. Stop even on success, before edits, check-module or submission. " +
+    "A match covers only the entry and generated files. Only after a match and fresh approval, follow the guide with synthetic sample.json.",
+  guide: "https://github.com/primitivesystemsdev/examples/blob/6a98cc6f34ee6cbff1bad7c8516aa70de2202511/examples/first-worker-package/README.md#check-the-module-and-save-one-report",
+};
+
 export const pythonGuide = "https://github.com/primitivesystemsdev/examples/blob/ac1ce79f401b0971e35b54628e790f27b541ac34/python/own_calculation/README.md#start-with-the-source-zip";
 
 // Recover from the original extraction or checkout. Only a new trial needs the ZIP.

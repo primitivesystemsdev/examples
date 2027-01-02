@@ -1,6 +1,7 @@
 // Compare queue delays and placement choices through the local server, without starting a model.
 // After building, use npm run demo -- --python to preview a local calculate(batch) trial.
 // Use node demo.mjs --guide <recover|node|python|next|hosted> to print one short Markdown guide.
+// Use node demo.mjs --setup to preview a first saved TypeScript report. Nothing is set up or run.
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { join } from "node:path";
@@ -36,6 +37,13 @@ const pythonLabels = {
   before: "Before a new trial", review: "Review before setup", setup: "Prepare",
   test: "Run the eight setup tests unless the uv setup already ran them", next: "Review calculate(batch) and the synthetic case",
   ...finish,
+};
+const setupLabels = {
+  existingJob: "Recovery first", before: "Before you start",
+  beforePlan: "Before planning", plan: "Plan", review: "Review the plan",
+  beforeSetup: "Before setup", setup: "Setup, only after separate approval",
+  beforeCheck: "Before checking", check: "Check",
+  expected: "Expected result", guide: "Guide",
 };
 
 // Print the checklist as text. Its commands are never run here.
@@ -74,6 +82,22 @@ async function previewFunction(exampleFor) {
   }
 }
 
+// Check every field before printing any of them. Labels set the order, whatever order the server uses.
+async function previewSetup() {
+  const { isError, structuredContent: result } = await client.callTool({
+    name: "choose_worker_placement",
+    arguments: { ...facts, exampleFor: "typescript_setup" },
+  });
+  const fields = result?.typescriptSetup;
+  const keys = Object.keys(setupLabels);
+  if (isError || result?.path !== "local_worker" || !fields || Object.keys(fields).length !== keys.length ||
+    keys.some(key => typeof fields[key] !== "string" || !fields[key].trim())) {
+    throw new Error("Unexpected setup preview.");
+  }
+  console.log("Preview only. Nothing has been set up or run.\n");
+  console.log(keys.map(key => `${setupLabels[key]}\n  ${fields[key]}`).join("\n"));
+}
+
 // Print one guide exactly as the server returns it. Its commands are never run here.
 async function printGuide(topic) {
   const uri = `primitive-worker://guides/${topic}.md`;
@@ -92,10 +116,12 @@ async function printGuide(topic) {
   process.stdout.write(guide.text);
 }
 
-// Guide errors can carry server text, so print a fixed message. Other modes keep the original error.
+// Guide and setup errors can carry server text, so print a fixed message. Other modes keep the original error.
 function handleFailure(error) {
-  if (!guideTopic) throw error;
-  console.error("Could not complete the guide request. Check that dist/server.mjs is Worker Planner 1.12.0 or later.");
+  if (!guideTopic && !setupPreview) throw error;
+  console.error(setupPreview
+    ? "Could not complete the setup preview. Check that dist/server.mjs is Worker Planner 1.13.0 or later."
+    : "Could not complete the guide request. Check that dist/server.mjs is Worker Planner 1.12.0 or later.");
   process.exitCode = 1;
 }
 
@@ -108,6 +134,12 @@ if (guideMode && (args.length !== 2 || args[0] !== "--guide" || !guideTopics.inc
 }
 const guideTopic = guideMode ? args[1] : undefined;
 
+const setupPreview = args.some(arg => arg.startsWith("--setup"));
+if (setupPreview && (args.length !== 1 || args[0] !== "--setup")) {
+  console.error("Usage: node demo.mjs --setup");
+  process.exit(2);
+}
+
 const pythonPreview = process.argv.includes("--python");
 if (pythonPreview && process.argv.length !== 3) throw new Error("Use --python alone. No files or inputs are needed.");
 
@@ -115,10 +147,12 @@ try {
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [join(import.meta.dirname, "dist/server.mjs")],
-    stderr: guideTopic ? "ignore" : "inherit",
+    stderr: guideTopic || setupPreview ? "ignore" : "inherit",
   }));
   if (guideTopic) {
     await printGuide(guideTopic);
+  } else if (setupPreview) {
+    await previewSetup();
   } else if (pythonPreview) {
     await previewFunction("python_function");
   } else if (process.argv.includes("--typescript")) {

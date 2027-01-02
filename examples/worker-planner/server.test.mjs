@@ -326,7 +326,7 @@ test("a monthly Next.js opt-in offers only the planner, after recovery, on a fit
       const { tools } = await client.listTools();
       const { inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
       const selector = inputSchema.properties.exampleFor;
-      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function"]);
+      assert.deepEqual(selector.enum, [exampleFor, "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function", "typescript_setup"]);
       assert.equal(outputSchema.properties.nextReport.additionalProperties, false);
       assert.ok(!outputSchema.required.includes("nextReport"));
 
@@ -743,6 +743,77 @@ test("a TypeScript function opt-in adds a check-first list only to a fitting loc
       assert.deepEqual(await expectPlacement(client, facts, "compare_hosted"), plain);
     });
   }
+});
+
+test("the first saved TypeScript report gets an inactive setup plan only on an explicit local fit", { timeout: 60_000 }, async () => {
+  const exampleFor = "typescript_setup";
+  const local = { ...facts, sharedPrivateDisk: true };
+  const args = { ...local, exampleFor };
+  const fields = [
+    "existingJob", "before", "beforePlan", "plan", "review", "beforeSetup", "setup", "beforeCheck", "check", "expected", "guide",
+  ];
+  const pkg = "@primitivesystemsdev/first-worker@0.100.0";
+  const spec = "'./src/report.mts#buildReport'";
+  const replies = [];
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const { description, inputSchema, outputSchema } = tools.find(tool => tool.name === placementName);
+      assert.match(description, /typescript_function for a temporary trial.*typescript_setup.*first saved report.*no existing queue/);
+      assert.match(inputSchema.properties.exampleFor.description, /typescript_setup.*no queue.*typescriptSetup only for local_worker with standalone_typescript, small and non_sensitive/);
+      const schema = outputSchema.properties.typescriptSetup;
+      assert.ok(!outputSchema.required.includes("typescriptSetup"));
+      assert.equal(schema.additionalProperties, false);
+      assert.deepEqual(schema.required.toSorted(), fields.toSorted());
+      assert.deepEqual(Object.keys(schema.properties).toSorted(), fields.toSorted());
+
+      for (const extra of [
+        { includeExample: true }, { includeExample: false }, { exampleFor: "typescript_setup_v2" }, { sharedPrivateDisk: undefined },
+        { path: "./private.mts" }, { code: "export {}" }, { input: {} }, { id: "report-1" }, { apiKey: "demo" },
+        { argv: [] }, { setupAuthorized: true }, { typescriptSetup: {} },
+      ]) await expectRefused(client, { ...args, ...extra }, placementName);
+
+      // One changed fact can keep the existing queue or rule out local storage.
+      for (const [change, path] of [...placements, [{ sharedPrivateDisk: true, existingQueueMeetsDeadline: true }, "existing_queue"]]) {
+        if (path === "local_worker") continue;
+        const input = { ...facts, ...change };
+        assert.deepEqual(await expectPlacement(client, { ...input, exampleFor }, path), await expectPlacement(client, input, path));
+      }
+      const plain = await expectPlacement(client, local, "local_worker");
+      for (const change of [{ calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }]) {
+        assert.deepEqual(await expectPlacement(client, { ...args, ...change }, "local_worker"), plain);
+      }
+
+      const reply = await client.callTool({ name: placementName, arguments: args });
+      assert.ok(!reply.isError);
+      const { typescriptSetup: steps, nextCheck, ...decision } = reply.structuredContent;
+      const { reason, guide } = plain.structuredContent;
+      assert.deepEqual(decision, { path: "local_worker", reason, guide });
+      assert.match(nextCheck, /check the original request and stop.*review the file plan before approving setup.*before any edits or execution/);
+      assert.deepEqual(Object.keys(steps), fields);
+      const text = [steps.existingJob, "", reason, nextCheck, guide, "", ...Object.values(steps).slice(1)].join("\n");
+      assert.deepEqual(reply.content, [{ type: "text", text }]);
+      assert.match(steps.existingJob, /lost the reply.*Skip setup.*original owner.*read-only.*original app.*confirm.*original disk and queue.*same ID and exact input bytes/);
+      assert.match(steps.existingJob, /pending or succeeded.*conflict even at exit 0.*Never resubmit.*any queue or first-job\/ exists, keep it and stop/);
+      assert.match(steps.before, /private persistent disk.*npm 11.*Node 24\.24\+.*26\.15\.1\+.*load no app code.*submit no job.*no Primitive account/);
+      assert.match(steps.beforePlan, /Ask separately.*download and install.*write worker-plan.json.*unused private path.*0\.100\.0 throughout.*Stop if unavailable/);
+      assert.match(steps.beforePlan, /interruption.*keep even partial files.*Never repeat setup/);
+      assert.equal(steps.plan, `(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts ${pkg} --plan-function ${spec} > worker-plan.json) && cat worker-plan.json`);
+      assert.match(steps.review, /exact stdout.*final newline.*schemaVersion 1, stop true and setupAuthorized false.*entrySha256.*SHA-256.*path, bytes and sha256.*12 files/);
+      assert.ok(steps.review.includes('argv exactly ["--init","--from","./src/report.mts#buildReport"]'));
+      assert.match(steps.beforeSetup, /separate explicit approval for setup and each proposed write.*Stop if first-job\/ now exists.*source changed.*new plan/);
+      assert.equal(steps.setup, `npx --workspaces=false --ignore-scripts --yes ${pkg} --init --from ${spec}`);
+      assert.match(steps.beforeCheck, /Skip the printed demo-1.*successful setup.*inactive.*same CLI version, export and original plan.*older, named, separate-state or active worker/);
+      assert.equal(steps.check, `npx --offline --workspaces=false --ignore-scripts ${pkg} --check-function-setup ${spec} < worker-plan.json`);
+      assert.ok(steps.expected.startsWith('Require exit 0 and exactly {"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}.'));
+      assert.match(steps.expected, /mismatch keep the folder and plan untouched.*Stop even on success, before edits, check-module or submission.*match and fresh approval/);
+      assert.equal(steps.guide, "https://github.com/primitivesystemsdev/examples/blob/6a98cc6f34ee6cbff1bad7c8516aa70de2202511/examples/first-worker-package/README.md#check-the-module-and-save-one-report");
+      assert.doesNotMatch(text, /--try-function|--run-trusted|node first-job|--stage-job|--submit|--deploy|--upload|API_KEY/);
+      assert.deepEqual(await expectPlacement(client, local, "local_worker"), plain);
+      replies.push(reply);
+    });
+  }
+  assert.deepEqual(replies[0], replies[1]);
 });
 
 test("a SvelteKit latency opt-in adds a recovery-first plan only when every fact fits", { timeout: 60_000 }, async () => {

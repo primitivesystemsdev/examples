@@ -7,7 +7,7 @@ import {
 import { choose, describePlacement } from "./placement.mjs";
 import { describe, plan } from "./plan.mjs";
 import {
-  describeExample, fastapiCsv, fastifyReport, lambdaForecast, localTypescriptFunction, nextReport, niceguiInvoice, placementExamples, pythonFunction, savedBills, svelteReports, typescriptFunction,
+  describeExample, fastapiCsv, fastifyReport, lambdaForecast, localTypescriptFunction, nextReport, niceguiInvoice, placementExamples, pythonFunction, savedBills, svelteReports, typescriptFunction, typescriptSetup,
 } from "./placement-example.mjs";
 import { placementInput, placementResult } from "./placement-schema.mjs";
 import { sizingInput, sizingResult } from "./schemas.mjs";
@@ -22,7 +22,7 @@ const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8")
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.12.0" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.13.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -51,7 +51,9 @@ serveStdio(() => {
       "If a save may have succeeded, stop and check the original request in the app. Do not send IDs or payloads. " +
       "Ask about missing facts. Use unknown for uncertain size or sensitivity. " +
       "Runs locally. It starts no jobs and sends no data. " +
-      "Only on request, set exampleFor for monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report, a SvelteKit latency report, a FastAPI CSV export, a NiceGUI invoice match, an AWS Lambda stock forecast, a first check of an existing standalone TypeScript report function or a first check of a trusted Python calculate(batch). Use includeExample for a general example. " +
+      "Only on request, set exampleFor to see monthly Next.js orders, a PostgreSQL overdue bills trial, an approved Fastify build report, a SvelteKit latency report, a FastAPI CSV export, a NiceGUI invoice match, an AWS Lambda stock forecast, or a first check of a trusted Python calculate(batch). " +
+      "For a standalone TypeScript report, request typescript_function for a temporary trial or typescript_setup only to plan the first saved report with no existing queue. " +
+      "Use includeExample for a general example. " +
       "Never send both. Any action requires separate approval.",
     inputSchema: placementInput,
     outputSchema: placementResult,
@@ -103,12 +105,16 @@ serveStdio(() => {
         "For a fresh case, check the input and function path below, then stop before running any code. " +
         "The app and worker must share a private directory on persistent local disk. Get separate permission before any worker setup.";
       result.example = localTypescriptFunction;
+    } else if (exampleFor === "typescript_setup" && result.path === "local_worker" && smallStandalone) {
+      result.nextCheck = "If a save is uncertain, check the original request and stop. For a first worker, review the file plan before approving setup. " +
+        "Verify the new files before any edits or execution.";
+      result.typescriptSetup = typescriptSetup;
     } else if (includeExample && placementExamples[result.path]) {
       result.example = placementExamples[result.path];
     }
-    const example = result.nextReport ?? result.fastifyReport ?? result.svelteReport ?? result.example;
+    const example = result.nextReport ?? result.fastifyReport ?? result.svelteReport ?? result.typescriptSetup ?? result.example;
     let text = describePlacement(result);
-    if (example === lambdaForecast || example === typescriptFunction || example === localTypescriptFunction) {
+    if (example === lambdaForecast || example === typescriptFunction || example === localTypescriptFunction || example === typescriptSetup) {
       // People checking an existing report should see the read path before setup.
       const { existingJob, ...steps } = example;
       text = [existingJob, "", text, "", describeExample(steps)].join("\n");

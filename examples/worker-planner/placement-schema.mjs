@@ -10,7 +10,7 @@ export const placementInput = z.strictObject({
   jobSize: z.enum(["small", "large", "unknown"])
     .describe("small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt."),
   data: z.enum(["non_sensitive", "sensitive", "unknown"]).describe("Sensitivity of the job's data. Send only this label, never the data."),
-  exampleFor: z.enum(["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function"]).optional()
+  exampleFor: z.enum(["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function", "typescript_setup"]).optional()
     .describe("Only on explicit request. Omit includeExample. " +
       "nextjs_monthly is a Next.js 16 monthly orders plan. Adds nextReport only for database_queue, calculation other and small or unknown jobSize. " +
       "sveltekit_latency is a first SvelteKit latency report. Adds svelteReport only for local_worker or compare_hosted with standalone_typescript, small and non_sensitive. " +
@@ -20,7 +20,8 @@ export const placementInput = z.strictObject({
       "nicegui_invoice is a synthetic NiceGUI and SQLite invoice match. Adds example only for local_worker with other, small and any data label. " +
       "lambda_forecast is a synthetic AWS Lambda lost-reply test. Adds example only for compare_hosted. " +
       "typescript_function is a local checklist for an existing standalone TypeScript report function. Adds example only for local_worker or compare_hosted with standalone_typescript, small and non_sensitive. Never send its path, code or input. " +
-      "python_function is a local checklist for a trusted Python calculate(batch) before wiring FastAPI. Adds example only for local_worker with other, small and non_sensitive. Never send its path, code, input or credentials."),
+      "python_function is a local checklist for a trusted Python calculate(batch) before wiring FastAPI. Adds example only for local_worker with other, small and non_sensitive. Never send its path, code, input or credentials. " +
+      "typescript_setup is for a first saved TypeScript report only when the user requests setup and has no queue. Adds typescriptSetup only for local_worker with standalone_typescript, small and non_sensitive. Never send paths, code, input or IDs."),
   includeExample: z.boolean().optional()
     .describe("Set true only when the user wants a synthetic walkthrough for local_worker, database_queue or compare_hosted. Returns fixed instructions and runs nothing. Omit for a decision alone."),
 });
@@ -50,6 +51,10 @@ export const placementResult = z.strictObject({
   }).optional(),
   fastifyReport: z.strictObject({
     existingJob: text, check: text, before: text, guide: text, review: text, save: text, pending: text, run: text, expected: text,
+  }).optional(),
+  typescriptSetup: z.strictObject({
+    existingJob: text, before: text, beforePlan: text, plan: text, review: text, beforeSetup: text,
+    setup: text, beforeCheck: text, check: text, expected: text, guide: text,
   }).optional(),
   svelteReport: z.strictObject({
     existingJob: text, before: text, guide: text, run: text, expected: text,

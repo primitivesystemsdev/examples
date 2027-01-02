@@ -81,6 +81,15 @@ For a new connection, [review First Worker 0.92.2](https://www.npmjs.com/package
 
 Check the running server’s version and `tools/list` for the selector you need. Versions 1.11.0, 1.11.1 and 1.11.2 list `python_function`. For the synthetic local example, 1.11.1 and 1.11.2 show `python-calculation-trial.zip` in `example.review`. If your client hides the schema, [review the Python checklists](https://github.com/primitivesystemsdev/examples/blob/42f7c2afb2ff2de923bc6174bb946a6b07954d84/examples/worker-planner/placement-example.mjs) before you decide. For a single Copilot CLI session, [use the verified bundle](#plan-a-saved-report-in-copilot-cli) instead of adding a second connection.
 
+### Why can’t LibreFang find Worker Planner?
+
+Run `librefang mcp list` first. If `worker-planner` is already configured, skip setup. The list can’t tell you whether the server started. For the default server name, look for `mcp_worker_planner_choose_worker_placement` in your agent’s tools.
+
+Otherwise, run `librefang mcp catalog worker-planner`. [LibreFang v2026.12.18](https://github.com/librefang/librefang/blob/v2026.12.18/crates/librefang-cli/src/commands/mcp_cmds.rs#L214-L255) searches its local catalog.
+
+- **No match?** Skip `mcp add`. Try the [90-second report on one machine](https://primitivesystemsdev.github.io/examples/where/#report) without MCP. Expect **Run a local worker**. Compare [a queue that meets the deadline](https://primitivesystemsdev.github.io/examples/where/#queue) and [a quick lookup that can stay in the request](https://primitivesystemsdev.github.io/examples/where/#short).
+- **Available?** The [LibreFang template](https://github.com/librefang/librefang-registry/blob/3cff236eccef341c530084006dfd72075a3311b2/mcp/worker-planner.toml) starts First Worker 0.90.0 with `npx --offline`. With approval to download and configure it, run the template’s Python planning example using the same account and npm cache as LibreFang. Only after `local_worker`, run `librefang mcp add worker-planner`.
+
 ### Can the app and worker share SQLite? Try Cherry Studio
 
 [Open the 90-second orders export](https://primitivesystemsdev.github.io/examples/where/#orders). Expand **Take these answers to a coding agent** → **Would a shared disk change the answer? Try Cherry Studio**. The preview contains only the [server configuration](../examples/worker-planner/cherry-studio.json). Your answers stay out of the install link.

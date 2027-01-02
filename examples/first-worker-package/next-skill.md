@@ -7,7 +7,7 @@ metadata:
   type: framework
   framework: react
   library: '@primitivesystemsdev/first-worker'
-  library_version: '0.101.1'
+  library_version: '0.102.0'
 requires: []
 sources:
   - primitivesystemsdev/examples:examples/first-worker.mjs
@@ -37,7 +37,7 @@ Use the original route. The default `POST /reports/requests/confirm` only reads.
 
 ## Check the installed worker offline
 
-Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.101.1 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
+Keep any existing worker. For a fresh monthly sample orders setup, use Bash or Zsh at the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x and First Worker 0.102.0 installed locally. Stay in that app even if npm hoisted the package or pnpm linked it. Ask before writing files. Stop on errors. Never install missing tools without approval.
 
 Keep `worker_install=app` for an app dependency. Change it to `worker_install=pi` only for an explicitly reviewed `pi install --local` in this trusted project. In `pi` mode, run from the folder containing `.pi/`. Use that same choice for the route check and setup. Stop if you’re unsure which copy you reviewed.
 
@@ -60,7 +60,7 @@ manifest="$(node --no-global-search-paths -e '
       : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.1 "$worker_install")" &&
+' 0.102.0 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/first-worker.XXXXXXXX")" &&
@@ -100,7 +100,7 @@ manifest="$(node --no-global-search-paths -e '
       : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.1 "$worker_install")" &&
+' 0.102.0 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --plan-next-report --json
@@ -136,7 +136,7 @@ manifest="$(node --no-global-search-paths -e '
       : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.101.1 "$worker_install")" &&
+' 0.102.0 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 "$cli" --init --postgres --nextjs --fit-app

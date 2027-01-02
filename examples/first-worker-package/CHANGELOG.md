@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.102.0]
+
+- Preview a saved TypeScript report with `--plan-stage` before creating a review directory. It checks the original request, input shape, static imports and saved inline answer. You get the paths, sizes and SHA-256 hashes of the five proposed files without running the calculation again.
+
 ## [0.101.1]
 
 - All six skills can use the copy of First Worker that Pi installed in the project. Choose `worker_install=pi` in that project or keep `worker_install=app` for the app dependency. If the chosen copy is missing or has the wrong version, setup stops.

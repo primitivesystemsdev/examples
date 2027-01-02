@@ -54,6 +54,56 @@ const snapshot = root => readdirSync(root, { recursive: true, withFileTypes: tru
 
 const limit = seconds => ["--timeout-seconds", seconds];
 
+function plan(f, status = 0, input = sample, args = ["sample-1", "measure"]) {
+  const before = snapshot(f.cwd);
+  const result = spawnSync(process.execPath, [join(here, "../first-worker.mjs"), "--plan-stage", ...args], {
+    cwd: f.cwd, env: { TMPDIR: f.cwd }, input, encoding: "utf8", timeout: 15000,
+  });
+  assert.deepEqual(snapshot(f.cwd), before);
+  assert.equal(result.status, status, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /São Paulo|private-|sample-1|missing-1|runs\.log/);
+  if (status) {
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.trim());
+    return result.stderr;
+  }
+  assert.equal(result.stderr, "");
+  return JSON.parse(result.stdout);
+}
+
+test("plan the five stage files from a saved answer without creating them or running the calculation", t => {
+  const code = 'process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");\n' +
+    'export function buildReport() { return "private-answer 📦"; }';
+  const f = fixture(t, { code, separate: true });
+  assert.match(plan(f, 1), /Pending/);
+  const { bytes } = JSON.parse(f.finish());
+  assert.match(plan(f, 1, sample + "\n"), /Conflict/);
+  plan(f, 1, sample, ["missing-1", "measure"]);
+  plan(f, 1, '{"private-input":');
+  plan(f, 1, sample, ["sample-1", "measure", ...limit("29")]);
+  plan(f, 2, sample, ["sample-1", "measure", "private-directory"]);
+  plan(f, 2, sample, ["sample-1", "measure", ...limit("60"), "--name", "v2"]);
+
+  assert.equal(plan(f).timeoutSeconds, 30);
+  checkPlanAndStage(f, sample, bytes, limit("60"), 60);
+});
+
+function checkPlanAndStage(f, input, inlineBytes, flags, timeoutSeconds) {
+  const args = ["sample-1", "measure"];
+  const planned = plan(f, 0, input, [...args, ...flags]);
+  f.call([join(here, "../first-worker.mjs"), "--stage-job", ...args, f.stage, ...flags], input);
+  const files = ["comparison.json", "jobs/calculation.ts", "jobs/measure.json", "jobs/measure.ts", "package.json"]
+    .map(path => {
+      const data = readFileSync(join(f.stage, path));
+      return { path, bytes: data.length, sha256: hash("sha256", data) };
+    });
+  planned.files.sort((a, b) => a.path.localeCompare(b.path));
+  assert.deepEqual(planned, {
+    schemaVersion: 1, stop: true, stagingAuthorized: false, submissionAuthorized: false,
+    inlineBytes, timeoutSeconds, files,
+  });
+}
+
 test("replay the saved calculation locally without changing the queue", async t => {
   const f = fixture(t);
   f.finish();
@@ -280,6 +330,7 @@ test("refuse a runtime import before staging but still match an older copy", asy
     assert.match(error, /No review directory was created\. Keep first-job\/.*--init --from FILE#EXPORT --name LABEL/s);
     assert.doesNotMatch(error, /private-helper|Warning/);
   }
+  assert.match(plan(f, 1, input), /Runtime import/);
   // No directory, no queue change and no new line in runs.log.
   assert.deepEqual(snapshot(f.cwd), before);
 
@@ -287,8 +338,8 @@ test("refuse a runtime import before staging but still match an older copy", asy
   writeFileSync(join(f.cwd, "standalone.ts"), 'import type { Count } from "./private-helper.ts";\n' + body);
   f.call([cli, "--init", "--from", "./standalone.ts#buildReport", "--name", "v2"]);
   f.call(["first-job-v2/worker.mjs", "request", "sample-1"], input);
-  f.call(["first-job-v2/worker.mjs", "work-next", "--id", "sample-1"]);
-  f.make(true, input, ["--name", "v2"]);
+  const { bytes } = JSON.parse(f.call(["first-job-v2/worker.mjs", "work-next", "--id", "sample-1"]));
+  checkPlanAndStage(f, input, bytes, ["--name", "v2", ...limit("30")], 30);
   assert.equal(JSON.parse(f.replay(true, input)).matchesSavedResult, true);
 
   // Recreate what earlier versions staged for first-job. Only the source and its hash differ.
@@ -312,8 +363,10 @@ test("still refuse to stage a completed .mjs entry", t => {
 
 test("reject unsupported input and a calculation that depends on its location", t => {
   const code = "export function buildReport(value: unknown) { return import.meta.filename.endsWith('report.ts'); }";
-  const nested = fixture(t, { code, input: '{"user":{"team":{"id":42}}}' });
+  const input = '{"user":{"team":{"id":42}}}';
+  const nested = fixture(t, { code, input });
   nested.finish();
+  plan(nested, 1, input);
   // Staging keeps its general advice. Only --check-stage-input names the first refusal.
   assert.equal(nested.make(false), "Use numbers, short strings or booleans. A field can also hold a flat record " +
     "of 1–16 such values or a list of 1–1,000 matching values or records.\n");
@@ -331,7 +384,9 @@ test("distinguish an exact local match from an answer unusable in a hosted trial
   ]) {
     const f = fixture(t, { code: "export function buildReport() { return " + JSON.stringify(value) + "; }" });
     f.finish();
+    assert.match(plan(f, 1), value === null ? /null/ : /artifactId/);
     f.make();
+    assert.match(f.checkStage(), /^Match\./);
     const child = spawnSync(process.execPath, [join(here, "../first-worker.mjs"), "--compare-job", f.stage], {
       cwd: f.cwd, env: {}, input: sample, encoding: "utf8", timeout: 15000,
     });
@@ -499,8 +554,13 @@ test("check the hosted JSON result size before staging a completed local request
     const f = fixture(t, { code });
     const bytes = 65536 + suffix.length; // Two UTF-8 bytes per é plus the two JSON quotes.
     assert.equal(JSON.parse(f.finish()).bytes, bytes);
-    if (suffix) assert.match(f.make(false), /exceeds the hosted 64 KiB limit/);
-    else f.make();
+    if (suffix) {
+      assert.match(plan(f, 1), /64 KiB/);
+      assert.match(f.make(false), /exceeds the hosted 64 KiB limit/);
+    } else {
+      assert.equal(plan(f).inlineBytes, 65536);
+      f.make();
+    }
     assert.equal(existsSync(f.stage), !suffix);
   }
 });
@@ -776,6 +836,27 @@ test("fail at the selected limit even if the calculation exits cleanly", t => {
     globalThis.setTimeout = (stop, ms) => { console.error("timer " + ms); return start(stop, 0); };`);
   assert.match(error, /^timer 3600000$/m);
   assert.match(error, /3600-second limit/);
+});
+
+test("plan explains a local-only input and keeps the worker and request intact", t => {
+  const input = '{"boxes":[]}';
+  const f = fixture(t, { input, code: "export function buildReport() { return 0; }" });
+  f.finish();
+  assert.match(plan(f, 1, input), /A list is empty/);
+  assert.doesNotMatch(f.make(false), /A list is empty/);
+  assert(!existsSync(f.stage));
+});
+
+test("plan requires the exact saved answer from result-checked", t => {
+  const f = fixture(t, { code: "export function buildReport() { return 7; }" });
+  f.finish();
+  const receipt = f.call(["first-job/worker.mjs", "confirm", "sample-1"], sample);
+  for (const reply of ['process.exit(1)', 'console.log(8)', 'process.stdout.write("7")']) {
+    writeFileSync(f.worker, `if (process.argv[2] === "confirm") process.stdout.write(${JSON.stringify(receipt)});
+      else if (process.argv[2] === "result-checked") { console.error("private-output"); ${reply}; }
+      else console.log(7);`);
+    assert.match(plan(f, 1), /Do not resubmit.*result-checked/);
+  }
 });
 
 test("ask for a fresh sample if the worker cannot confirm the result size", t => {

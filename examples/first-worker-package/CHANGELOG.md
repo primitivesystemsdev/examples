@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.100.0]
+
+- Save the output of `--plan-function` before setup. After setup, pipe that original plan into `--check-function-setup` to check the entry and all 12 generated files before running any of them. The check leaves the queue alone. Review imported code separately.
+
 ## [0.99.0]
 
 - Preview the files a first worker would add to your app. `--plan-function` prints their paths, sizes and SHA-256 digests without loading your code or writing a worker.

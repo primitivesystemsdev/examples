@@ -647,6 +647,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
     ["--check-entry"], ["--check-entry", "./report.ts#report"], ["--check-entry", "--name", "v2"],
     ["--inspect-trial", "records"], ["--inspect-trial", "records", "--expect-review", "a".repeat(64)],
     ["--plan-function", "./report.mts#report"],
+    ["--check-function-setup", "./report.mts#report"],
     ["--try-function", "./report.mts#report"],
     ["--try-function", "./report.mts#report", "--run-trusted"],
     ["--try-function", "./report.mts#report", "--run-trusted", "--timing"],
@@ -670,7 +671,9 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--inspect-trial RECORDS_DIRECTORY \[--expect-review SHA256\]\n[\s\S]*unverified[\s\S]*Never submit again/);
   assert.match(help, /--check-entry \['\.\/path\/to\/file\.mts#exportName' \| --name LABEL\]\n +Optional/);
-  assert.ok(help.includes("--init --from './src/report.ts#buildReport'"));
+  for (const mode of ["--plan-function", "--init --from", "--check-function-setup"]) {
+    assert.ok(help.includes(`  ${mode} './src/report.mts#buildReport'`), mode);
+  }
   assert.ok(help.includes("--init --postgres --report './bills.mts#buildReport'"));
   assert.match(help, /--try-function '\.\/src\/report\.ts#buildReport' \[--run-trusted \[--timing\] \[--timeout-ms N\] \[--expect-file expected\.json\]\]/);
   for (const args of [
@@ -1497,6 +1500,7 @@ writeFileSync(new URL("./loaded", import.meta.url), "");
   const plan = JSON.parse(result.stdout);
   const setup = initIn(cwd, plan.argv);
   assert.equal(setup.status, 0, setup.stderr);
+  assert.match(setup.stdout, /--check-function-setup[\s\S]*check-module/);
   const files = [...contents(join(cwd, "first-job"))].map(([name, data]) =>
     ({ path: "first-job/" + name, bytes: data.length, sha256: hash("sha256", data) }));
   plan.files.sort((a, b) => a.path < b.path ? -1 : 1);
@@ -1537,6 +1541,126 @@ test("--plan-function refuses extras, unsafe entries and occupied output without
   rmSync(output, { recursive: true });
   symlinkSync("missing", output);
   refuse(1, plan, /^first-job already exists/);
+});
+
+const setupSpec = "./report.mts#report";
+const checkSetup = ["--check-function-setup", setupSpec];
+const sentinel = 'import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("./loaded", import.meta.url), "");\n';
+
+// Create a fresh first-job for an entry that leaves a file if anything loads it.
+function freshSetup(t) {
+  const cwd = tempDir(t);
+  writeFileSync(join(cwd, "report.mts"), sentinel + "export const report = () => 1;\n");
+  const plan = initIn(cwd, ["--plan-function", setupSpec]);
+  assert.equal(plan.status, 0, plan.stderr);
+  const setup = initIn(cwd, JSON.parse(plan.stdout).argv);
+  assert.equal(setup.status, 0, setup.stderr);
+  return { cwd, job: join(cwd, "first-job"), plan: plan.stdout };
+}
+
+const verifyNew = (cwd, input, spec = setupSpec) =>
+  spawnSync(process.execPath, [command, checkSetup[0], spec], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000, input,
+  });
+
+test("--check-function-setup needs the exact plan and refuses a change to both source and worker", (t) => {
+  const { cwd, job, plan } = freshSetup(t);
+  const before = contents(cwd);
+  const match = verifyNew(cwd, plan);
+  assert.equal(match.status, 0, match.stderr);
+  assert.equal(match.stderr, "");
+  assert.deepEqual(JSON.parse(match.stdout), {
+    schemaVersion: 1, stop: true, setupAuthorized: false, planMatches: true, checkedFiles: 12,
+  });
+  for (const input of ["", plan.trim(), plan + "\n", plan + canary, plan + "x".repeat(33000),
+    plan.replace("./report.mts", "../" + canary + ".mts")]) {
+    const result = verifyNew(cwd, input);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.ok(!result.stderr.includes(canary));
+  }
+  assert.deepEqual(contents(cwd), before);
+  // A fresh render alone would accept this. The saved plan still disagrees.
+  const source = sentinel + "export const report = () => 2;\n";
+  writeFileSync(join(cwd, "report.mts"), source);
+  writeFileSync(join(job, "job.json"), JSON.stringify({ spec: setupSpec, sha256: hash("sha256", source) }, null, 2) + "\n");
+  const changed = verifyNew(cwd, plan);
+  assert.equal(changed.status, 1);
+  assert.equal(changed.stdout, "");
+  assert.equal(existsSync(join(cwd, "loaded")), false);
+});
+
+test("--check-function-setup matches a multi-block entry with a partial final block", (t) => {
+  const cwd = tempDir(t);
+  const source = sentinel + "export const report = () => 2;\n//" + "x".repeat(300_000);
+  writeFileSync(join(cwd, "report.mts"), source);
+  const plan = initIn(cwd, ["--plan-function", setupSpec]);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(JSON.parse(plan.stdout).entrySha256, hash("sha256", source));
+  assert.equal(initIn(cwd, JSON.parse(plan.stdout).argv).status, 0);
+  assert.equal(verifyNew(cwd, plan.stdout).status, 0);
+  assert.equal(existsSync(join(cwd, "loaded")), false);
+});
+
+test("--check-function-setup refuses any difference without output, changes or running code", (t) => {
+  const edit = (path, change) => writeFileSync(path, change(readFileSync(path)));
+  const cases = {
+    "modified source": ({ cwd }) => edit(join(cwd, "report.mts"), data => data + `// ${canary}\n`),
+    "saved queue": ({ job }) => writeFileSync(join(job, "requests.sqlite"), canary),
+    "extra folder": ({ job }) => mkdirSync(join(job, canary)),
+    "missing file": ({ job }) => rmSync(join(job, "LICENSE")),
+    "missing folder": ({ job }) => rmSync(job, { recursive: true }),
+    "edited worker": ({ job }) => edit(join(job, "worker.mjs"), data => sentinel + data),
+    "same-size edit": ({ job }) => edit(join(job, "README.md"), data => {
+      data[0] ^= 1;
+      return data;
+    }),
+    "folder in place of a file": ({ job }) => {
+      rmSync(join(job, "client.mjs"));
+      mkdirSync(join(job, "client.mjs"));
+    },
+    "hard link": ({ cwd, job }) => linkSync(join(job, "route.mjs"), join(cwd, "route-copy")),
+  };
+  if (process.platform !== "win32") {
+    // Both links lead to unchanged bytes.
+    cases["linked source"] = ({ cwd }) => {
+      renameSync(join(cwd, "report.mts"), join(cwd, "unchanged.mts"));
+      symlinkSync("unchanged.mts", join(cwd, "report.mts"));
+    };
+    cases["linked file"] = ({ cwd, job }) => {
+      renameSync(join(job, "job.json"), join(cwd, "original.json"));
+      symlinkSync("../original.json", join(job, "job.json"));
+    };
+    cases["linked folder"] = ({ cwd, job }) => {
+      renameSync(job, join(cwd, "original"));
+      symlinkSync("original", job);
+    };
+  }
+  for (const [name, change] of Object.entries(cases)) {
+    const fixture = freshSetup(t);
+    change(fixture);
+    const { cwd } = fixture;
+    const names = readdirSync(cwd, { recursive: true }).sort();
+    const before = contents(cwd);
+    const result = verifyNew(cwd, fixture.plan);
+    assert.equal(result.status, 1, name);
+    assert.equal(result.stdout, "", name);
+    assert.match(result.stderr, /^Could not verify first-job\. Stop.*Keep the original folder.*do not recreate it/, name);
+    assert.doesNotMatch(result.stderr, /delete|remove/i);
+    assert.ok(!result.stderr.includes(canary) && !result.stderr.includes(basename(cwd)), name);
+    assert.deepEqual(readdirSync(cwd, { recursive: true }).sort(), names, name);
+    assert.deepEqual(contents(cwd), before, name);
+  }
+});
+
+test("--check-function-setup accepts only one entry argument", (t) => {
+  for (const args of [checkSetup.slice(0, 1), [checkSetup[0], "--init"], ["--init", ...checkSetup],
+    [...checkSetup, "--name", "v2"], [...checkSetup, "--separate-state"], [...checkSetup, canary]]) {
+    const result = run(t, args);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
 });
 
 test("--plan-next-report matches the standalone planner without running or changing the app", (t) => {

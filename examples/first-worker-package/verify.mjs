@@ -714,7 +714,8 @@ try {
     assert.deepEqual(next(), { status: "idle" });
   }
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
-  const setupPlan = JSON.parse(run(bin, "--plan-function", "./report.mjs#sum"));
+  const savedPlan = run(bin, "--plan-function", "./report.mjs#sum");
+  const setupPlan = JSON.parse(savedPlan);
   assert.equal(setupPlan.schemaVersion, 1);
   assert.equal(setupPlan.stop, true);
   assert.equal(setupPlan.setupAuthorized, false);
@@ -722,6 +723,12 @@ try {
   assert.equal(setupPlan.entrySha256, hash("sha256", readFileSync(join(dir, "report.mjs"))));
   assert(!readdirSync(dir).includes("first-job"));
   run(bin, ...setupPlan.argv);
+  const setupCheck = execFileSync(bin, ["--check-function-setup", "./report.mjs#sum"], {
+    cwd: dir, env, input: savedPlan, timeout: 10000,
+  });
+  assert.deepEqual(JSON.parse(setupCheck), {
+    schemaVersion: 1, stop: true, setupAuthorized: false, planMatches: true, checkedFiles: 12,
+  });
   const addedBySetup = readdirSync(join(dir, "first-job")).map(name => "first-job/" + name);
   assert.deepEqual(setupPlan.files.map(file => file.path).sort(), addedBySetup.sort());
   for (const file of setupPlan.files) {
@@ -1016,6 +1023,7 @@ try {
   assert.match(appHelp, /requestJobChecked\("app-2"/);
   assert.match(appHelp, /readJobChecked\("app-2"/);
   assert.match(local(bin, ["--help", "hosted"]).toString(), /--check-stage-input/);
+  assert.match(help, /--check-function-setup /);
   assert.match(help, /--trial-settings SCRATCH RECORDS INPUT_FILE/);
   assert.match(help, /^ +--init --postgres --nextjs --fit-app$/m);
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,

@@ -91,13 +91,13 @@ const plannerSource = new URL("examples/worker-planner/", repo);
 const registryBytes = await readFile(new URL("server.json", plannerSource));
 const registry = JSON.parse(registryBytes);
 assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
-assert.equal(registry.version, "1.11.1");
+assert.equal(registry.version, "1.11.2");
 assert.equal(registry.remotes, undefined);
 assert.equal(registry.packages.length, 2);
 assert.deepEqual(registry.packages[0], {
   registryType: "npm",
   identifier: "@primitivesystemsdev/first-worker",
-  version: "0.90.0",
+  version: "0.92.2",
   transport: { type: "stdio" },
   packageArguments: [{ type: "positional", value: "--mcp" }],
 });
@@ -106,7 +106,7 @@ const plannerDownload = version =>
 assert.deepEqual(registry.packages[1], {
   registryType: "mcpb",
   identifier: plannerDownload(registry.version),
-  fileSha256: "22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518",
+  fileSha256: "811be92dfc498d42a878b1666160ce1716699ec9a1d61f60581d5c9f20639b3f",
   transport: { type: "stdio" },
 });
 // Keep the older manual setup and JetBrains download checks pinned separately.
@@ -115,8 +115,8 @@ const bundle = {
   identifier: plannerDownload(bundleVersion),
   fileSha256: "ca12b1036fdce684508ac03591babd10d9f851acc74055618b71bc3bdb99f8b1",
 };
-const plannerVersion = "1.11.1";
-const pluginSha = "22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518";
+const plannerVersion = "1.11.2";
+const pluginSha = "811be92dfc498d42a878b1666160ce1716699ec9a1d61f60581d5c9f20639b3f";
 assert.deepEqual(planner, {
   name: "worker-planner",
   version: plannerVersion,
@@ -230,7 +230,8 @@ for (const [version, archive, helper] of [
   ["1.10.0", "9c94f95904a8a81a3e8933a8b8b50dc2f0df949a61c98b26fc804e3c25da728d", "5e8522287480fa353ec50203b1e591635073383e6d92672f2b14f62dff096123"],
   ["1.10.1", "668c972b5c5f5a7da3712c0f51630e65251ab5df2eb8098dce4dbf4b86643de5", "4739b5b51dc0f1d817db6a1677cec3afc3f7ae63c5543f97c06ac5e2e51eeca5"],
   ["1.11.0", "f8c052a836e9b80a895592d24bc50513467696ce4b246d8f71a9bbe19d4466ef", "a27adfa77c508be957d1402b8e4c7642da253aa7f1cbc70465b1a09de02de0df"],
-  [registry.version, registry.packages[1].fileSha256, "4a40835526bde971ae3269399493a5d5312417f9ff08c4f39092d896139e99fe"],
+  ["1.11.1", "22d063b6346221de1c550b17c35aa5e925faf8e5468ba3d8ef87303cdf6bd518", "4a40835526bde971ae3269399493a5d5312417f9ff08c4f39092d896139e99fe"],
+  [registry.version, registry.packages[1].fileSha256, "88d5d3d9cc42de28526cecd5d8f3ed8b96bb6277d775c9732692dd88b8e181c5"],
 ]) {
   const title = `## Connect Worker Planner ${version}`;
   const parts = plannerSetup.split(`\n${title}\n`);

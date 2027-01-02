@@ -51,13 +51,37 @@ export function buildReport({ region, budgetMs, durationsMs }: Samples) {
 TS
 ```
 
-Stay in `latency-report/`. Record `pwd -P` so you can reopen the same folder. Use npm 11 to download First Worker and generate the worker once.
+Stay in `latency-report/`. Record `pwd -P` so you can reopen the same folder. With npm 11, plan, create and check the worker. None of these three commands runs `report.mts`. If one fails, stop and keep every file.
+
+**1. Save a plan.** Get approval to download First Worker and write `worker-plan.json`. The command won't overwrite an existing plan.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.71.0 --init --from './report.mts#buildReport'
+(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
 ```
 
-After setup succeeds, skip the printed `demo-1` exercise. [Check the module and save `sample-1`](#check-the-module-and-save-a-request). Expect a p95 of 260 ms and two requests over budget.
+Require `schemaVersion: 1`, `stop: true` and `setupAuthorized: false`. Review the 12 paths and digests in `files`. Check that `argv` ends with `./report.mts#buildReport`. Keep the plan unchanged and out of Git.
+
+**2. Create the worker.** Get separate approval, then run this once to create `first-job/`.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --init --from './report.mts#buildReport'
+```
+
+Skip the printed `demo-1` exercise.
+
+**3. Check the setup.** Compare the new files with the original plan before you edit or run anything.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './report.mts#buildReport' < worker-plan.json
+```
+
+Continue only on exit code 0 with this exact result.
+
+```json
+{"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}
+```
+
+Stop here until you have permission to run the code. Then [check the module and save `sample-1`](#check-the-module-and-save-a-request). Expect a p95 of 260 ms and two requests over budget.
 
 ### Try your function before setup
 

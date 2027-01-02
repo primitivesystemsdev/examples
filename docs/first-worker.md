@@ -39,9 +39,9 @@ No stdin? [Pass the original file](worker-start.md#run-it-from-your-development-
 
 ## Try the report in your app
 
-**Already tried to save?** In the original app package on the original disk, use `node first-job/worker.mjs confirm report-1 < sample.json` with unchanged bytes (0.11.0+). [Check the reply](#did-my-request-save). Keep existing workers and skip setup.
+**Already tried to save?** Skip downloads, setup and resubmission. [Check the original queue](#did-my-request-save) on the same disk. On workers from 0.11.0+, run `node first-job/worker.mjs confirm report-1 < sample.json` in the original app package with unchanged bytes. Substitute the original ID if you used a different one.
 
-For a new report, start in a private, writable app directory on persistent disk. It can be blank. Use macOS or Linux, Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Supply a pure TypeScript export and a synthetic `sample.json` with a known answer.
+**If `first-job/` exists, keep it and skip setup.** For a new report, record `pwd -P` in a private, writable app folder on persistent disk. Use macOS or Linux, Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Pick a pure TypeScript export and synthetic `sample.json` with a known answer.
 
 <details>
 <summary>No function yet? Create two small files</summary>
@@ -67,18 +67,18 @@ The answer should be `{"cartons":8}`. Keep a sum this small inline in a real app
 
 </details>
 
-With download approval, check the path and input without loading the app.
+**Review the input.** Get approval to download and run the CLI. This checks the path and input without loading the app. Keep the same quoted export and sample. Run each step separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.100.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
-Require `"mode":"review"`. Check `inputBytes` and keep `entrySha256`. [Rejected input?](check-job-input.md#recover-a-rejected-function-sample) Review the function and its imports. The digest covers only the entry.
+Require `"mode":"review"`. Check `inputBytes` and match `entrySha256` to the reviewed source. That digest covers only the entry file. [Rejected input?](check-job-input.md#recover-a-rejected-function-sample)
 
-Preview the files without loading your module or changing the app.
+**Save the plan.** Ask to write a new private `worker-plan.json`. Keep it out of Git. Preserve stdout exactly, including the final newline. On any error, stop and keep all files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --plan-function './src/report.mts#buildReport'
+(umask 077 && set -C && npx --yes --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
 ```
 
 Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `entrySha256` and this `argv`.
@@ -87,37 +87,51 @@ Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `en
 ["--init","--from","./src/report.mts#buildReport"]
 ```
 
-Review each path, byte count and SHA-256 in `files`. Never run `argv` automatically. Stop on a mismatch or an existing `first-job/`. Get separate approval for setup.
+Review each path, byte count and SHA-256 in `files`. Never run `argv` automatically. Stop if `first-job/` appears. If the source changes first, review a fresh plan under a new name. Get separate setup approval.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --offline @primitivesystemsdev/first-worker@0.100.0 --init --from './src/report.mts#buildReport'
 ```
 
-Check every file against the plan, then `spec` and `sha256` in `first-job/job.json`. Skip setup’s separate `demo-1`. With permission to run the module and its imports, [check the export](../examples/first-worker-package/README.md#check-the-module-and-save-one-report).
+**Check the inactive worker.** Skip setup’s `demo-1`. Before editing or running anything in `first-job/`, compare it with the saved plan.
+
+```sh
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+```
+
+Require exit 0 and exactly this JSON.
+
+```json
+{"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}
+```
+
+On mismatch, stop. Keep the plan and folder. Check the CLI version, export, original plan bytes and any extra or changed files. Leave the worker inactive until you can explain the difference.
+
+Match `spec` and `sha256` in `first-job/job.json` to the reviewed export and digest. Review imports and dependencies separately. Get permission to [load the module and its imports](../examples/first-worker-package/README.md#check-the-module-and-save-one-report) with your privileges.
 
 ```sh
 node first-job/worker.mjs check-module
 ```
 
-If it says `loaded`, save one request in this fresh queue. Keep other workers stopped.
+Require exit 0 and `{"status":"loaded"}`. With approval, save once in the fresh queue with no worker running.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
-Close the terminal. Even if the reply went missing, return to this directory and check the same bytes.
+Close the terminal. Even if the reply was lost, verify the original directory and disk, then check the same bytes.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
 ```
 
-Stop on errors or `conflict`, even at exit 0. Only for `pending` with no live worker and approval to run the calculation, pick it up once.
+Stop on errors, a missing or wrong ID or `conflict`, even at exit 0. For `succeeded`, skip pickup. Pick up only `pending` with approval to run the calculation and no active worker. Timed pickup requires [0.21.0+](worker-function.md#older-workers).
 
 ```sh
 node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 < sample.json
 ```
 
-Only after `succeeded`, read the answer and compare it to your expected result.
+After a timeout or lost reply, confirm again. Only after `succeeded`, read the result and compare it with the known answer (`{"cartons":8}` for the sample).
 
 ```sh
 node first-job/worker.mjs result-checked report-1 < sample.json
@@ -128,7 +142,7 @@ node first-job/worker.mjs result-checked report-1 < sample.json
 <details>
 <summary>Wait for one more request</summary>
 
-On macOS or Linux, check the queue is empty and no worker is running. With approval for the next job, wait up to a minute for it.
+Use a fresh `report-2` ID with no pending jobs or active worker. Get approval for any incoming job before waiting up to a minute.
 
 ```sh
 node first-job/worker.mjs serve --timeout-ms 120000 --max-jobs 1 --idle-timeout-ms 60000
@@ -168,10 +182,10 @@ To process more jobs, [keep the worker running](../examples/own-function/CONTINU
 <details>
 <summary>Time the function without keeping a worker</summary>
 
-Get separate approval to run the function with your permissions. Use the same export and input. Finishing a saved job later runs the calculation again.
+Review the function and imports. Ask separately to download and execute with your permissions. Timing and pickup each run the calculation.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.100.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
 ```
 
 Expect `"after":"succeeded"` and check `result`. `calculationMs` includes waits. Above 10,000 ms the calculation alone missed the deadline. A clean run removes its temporary queue. Keep interrupted `.first-worker-try-*` folders private. Never look up `try-1` in another queue.
@@ -328,7 +342,7 @@ To check only, use `confirm` on a function or invoice worker generated by 0.11.0
 
 Use the saved ID and original file. The raw bytes must match, including whitespace and the final newline. Pick one command and run it alone.
 
-Run this from the app package. For a named worker, use its original directory instead of `first-job/`.
+Run this from the app package. Replace `sample-1` with your saved ID (`report-1` for [the report above](#try-the-report-in-your-app)). For a named worker, use its original directory instead of `first-job/`.
 
 ```sh
 node first-job/worker.mjs confirm sample-1 < sample.json

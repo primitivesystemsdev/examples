@@ -917,67 +917,94 @@ The [bundle check](../examples/bring-a-job/README.md#check-the-bundle) expects t
 
 ### Try your 90-second report on Primitive
 
-**Tried to submit?** [Read the original trial records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. Lost the upload reply? Check deployment history and the active version. Already matched locally with a 120-second limit? [Keep that stage](#compare-one-hosted-answer).
+Run the same report twice on your development machine. Save your function’s answer, then check that the reviewed Primitive job reproduces it. No account, upload or credit needed.
 
-**Before staging**, [check the TypeScript entry for runtime imports](#can-the-function-run-on-its-own). For a report in a Next.js route group or parameter folder, use the npm commands below even if you saved it with another tool. Keep the source file where it is.
+**Resuming?** After any submission attempt, [read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) only. Lost the upload reply? [Check deployment history and the active version](../examples/bring-a-job/TERMINAL.md#check-an-interrupted-upload). Already matched locally at 120 seconds? [Keep that stage](#compare-one-hosted-answer). Tried staging? [Check the existing copy](#check-the-existing-stage). Tried saving? Skip setup and use `confirm` below.
 
-Use one `.ts` or `.mts` file that needs no network, database or file access. Keep the [wrapped synthetic input](../examples/bring-a-job/README.md#input-and-result-limits) within 256 KiB and the non-null inline JSON answer within 64 KiB. The queue stays on your development machine. Your web host needs no shared disk.
+Use a named export from one `.ts` or `.mts` file without runtime imports, network, database or file access. Prepare a [synthetic `sample.json`](../examples/bring-a-job/README.md#input-and-result-limits) your function accepts. Keep the wrapped input within 256 KiB and the non-null inline JSON answer within 64 KiB.
 
-Start in the app root. Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Get permission for downloads.
-
-**Already tried saving?** [Confirm the original request](#did-my-request-save) and skip setup. Only after `succeeded`, go to **Ready to stage?** below.
-
-**First local run?** Check the synthetic input before saving a request or running the report. The check runs no app code and creates no queue.
+**Check the sample and export.** Start in your app package on private persistent disk. Use Bash or Zsh on macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Get approval for downloads. Set `entry` to your function. Keep the path quoted, especially in Next.js route folders. These checks run no app code and create no queue.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-stage-input < sample.json
+entry='./src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --check-stage-input < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --check-entry "$entry"
 ```
 
-Stop on error. A Unix timestamp in milliseconds can work locally but [exceed the staging limit](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample). Try an ISO 8601 string only if your function accepts it. Use a new file and ID if you change an already saved input.
+Stop unless both exit 0 with `"ok":true` and [`Static ESM link passed`](#can-the-function-run-on-its-own). Keep lists unchanged even for `"inputEnvelope":"items"`. If a millisecond timestamp [exceeds the input limits](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample), try an ISO string only if the function accepts it. Changed a saved sample? Use a new file and ID.
 
-On exit 0 with `"ok":true`, keep the sample unchanged. If the check says `"inputEnvelope":"items"`, pass the original list without wrapping it. [Create the worker and save one answer](../examples/first-worker-package/README.md#create-the-worker) through `result-checked` for `report-1`. Then return here.
+**Save one answer.** Stop if `first-job/` exists. With approval, create it in this shell. Skip the printed `demo-1` example.
 
-**Ready to stage?** Already tried staging? Skip creation and [check the existing stage](#check-the-existing-stage). For a new stage, use the original queue. Substitute your completed ID and exact input file for `report-1` and `sample.json` throughout, including `local_id` and `input_file` in the terminal guide. Keep the printed path private. Choose a persistent directory outside Git and synced storage in place of `$HOME` if needed.
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --init --from "${entry:?}"
+```
 
-**Which worker saved the answer?** Staging reads `first-job/` by default. For `first-job-v2/`, insert `--name v2` before `--timeout-seconds` on the staging line only. Check the folder printed after `from` and use that worker when you [save the answer](../examples/bring-a-job/TERMINAL.md#save-the-answer). Stop if the folder differs. Two workers can give the same answer for `report-1` using different code.
+Review `first-job/job.json` and your source for `import()`, `require()` and side effects. Get approval to load the module. This runs top-level code with your permissions.
+
+```sh
+node first-job/worker.mjs check-module
+```
+
+Only after `{"status":"loaded"}` and exit 0, save once with approval.
+
+```sh
+node first-job/worker.mjs request report-1 < sample.json
+```
+
+**Check the save**, even after a lost reply. Never resubmit to check. Keep the original trusted worker, disk, ID and exact input bytes. Replace `first-job/`, `report-1` and `sample.json` throughout if different.
+
+```sh
+node first-job/worker.mjs confirm report-1 < sample.json
+```
+
+Check the ID and `status`. [Stop on error, wrong ID, missing status or `conflict`](#did-my-request-save), even at exit 0. For `succeeded`, skip to `result-checked`. For `pending`, run with your permissions only after approval and with no active worker.
+
+```sh
+node first-job/worker.mjs work-checked report-1 --timeout-ms 120000 < sample.json
+```
+
+After an error, timeout or lost reply, return to `confirm`. Once you see `succeeded`, check the saved answer against what you expect.
+
+```sh
+node first-job/worker.mjs result-checked report-1 < sample.json
+```
+
+**Stage the job.** Stop on error or an unexpected answer. For `first-job-v2/`, insert `--name v2` before `--timeout-seconds` when staging and checking. Use a private persistent directory outside Git and synced storage in place of `$HOME` if needed. Keep the printed path. If staging may have started, skip this block.
 
 ```sh
 umask 077
 local_id=report-1
-scratch=$(mktemp -d "$HOME/measure.XXXXXXXX") &&
-stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --stage-job "${local_id:?}" measure "$stage" --timeout-seconds 120 < sample.json &&
+scratch=$(mktemp -d "${HOME:?}/measure.XXXXXXXX") &&
 printf 'Keep this scratch directory: %s\n' "$scratch" &&
-cat "$stage/jobs/"*
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --stage-job "${local_id:?}" measure "$scratch/review" --timeout-seconds 120 < sample.json
 ```
 
 #### Check the existing stage
 
-Already built the job? Keep the build and check the original records. The file check below only works before the build adds files.
+Already matched locally? [Keep that result](#compare-one-hosted-answer). Already built? Keep the build and check the original records. This file check works only before building.
 
-From the original app root, set `scratch` to the path you saved and `local_id` to the original request ID. The [printed setup steps](#where-should-a-90-second-report-run) use `local_id=demo-1`. The staging block above uses `local_id=report-1`. If unsure, stop and check the original receipt. Check the five files against the saved request without running the calculation. For a named worker, insert `--name v2` with your label before `--timeout-seconds` here too.
-
-```sh
-stage="${scratch:?}/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --check-stage "${local_id:?}" measure "$stage" --timeout-seconds 120 < sample.json
-```
-
-Before the build, stop unless all five files match the intended worker. This checks contents only. It cannot identify which request created the copy. If you already matched locally, [keep that result](#compare-one-hosted-answer).
-
-**Stop on any error.** Review all three files under `jobs/`. Check for 120 seconds and one attempt. The next block runs the calculation again with your permissions. Continue only after approval. In a new shell, return to the same app root and set `scratch` to the exact path printed above.
+Stay in the app package. After an interruption, wait for staging to stop. Restore `scratch` to the printed path and `local_id` to the original ID (`report-1` here, `demo-1` in the [printed steps](#where-should-a-90-second-report-run)). Stop if unsure. Keep any `--name v2` and the original input file. This check runs no staged code.
 
 ```sh
-stage="${scratch:?}/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.91.0 --compare-job "$stage" --timeout-seconds 120 < sample.json
+stage= &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --check-stage "${local_id:?}" measure "${scratch:?}/review" --timeout-seconds 120 < sample.json &&
+cat "$scratch/review/jobs/"* &&
+stage="$scratch/review"
 ```
+
+**Stop unless all five files match and `from` names the right worker.** Matching contents alone can’t identify the request. Read all three job files. Check for 120 seconds and one attempt. Get separate approval to run the reviewed copy with your permissions in this shell.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.1 --compare-job "${stage:?}" --timeout-seconds 120 < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error or [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). A match verifies one answer locally. Nothing was uploaded. You can stop here.
 
 #### Compare one hosted answer
 
-Require `matchesSavedResult: true` and no [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue). Keep the same shell, stage and input.
+Require `matchesSavedResult: true` at 120 seconds and no `hostedTrialIssue`. Keep the same shell, stage and input. If you need the offline estimate, run only the **build** block in the [120-second guide](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). At `usage-usd-1`, one attempt reserves 180 seconds, or $0.018. This sets no spending cap.
 
-If you still need the offline estimate, run only the **build** block in the [120-second guide](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds). At `usage-usd-1`, one attempt reserves 180 seconds, or $0.018. This sets no spending cap.
-
-Stop here unless you want a paid run. [Get the terminal helper and save the answer](../examples/bring-a-job/TERMINAL.md#get-the-terminal-helper) before signing in. Use a [development project with TypeScript deployments enabled](#check-a-development-project-before-uploading) and workspace credit. Get approval to deploy, then separate approval to send the input and spend credit.
+Stop here unless you want a paid run. [Get the terminal helper and save the answer](../examples/bring-a-job/TERMINAL.md#get-the-terminal-helper) before signing in. Set `worker`, `local_id` and `input_file` to the originals. Use a [development project with TypeScript deployments enabled](#check-a-development-project-before-uploading) and workspace credit. Get approval to deploy, then separate approval to send the input and spend credit.
 
 After any submission attempt, [read the same run](../examples/bring-a-job/TERMINAL.md#read-the-original-records). Only `matched` confirms the answer. Never resubmit to check.
 

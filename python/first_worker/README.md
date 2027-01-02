@@ -39,6 +39,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **[Share a trial in a uv project](uv-project.md)** with a locked dependency group and a private SQLite file outside the app.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
+- **Using Streamlit?** [Save a budget report, stop the app and download the CSV after restarting](streamlit-budget.md).
 - **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
 
 ## Add a worker to an existing FastAPI app

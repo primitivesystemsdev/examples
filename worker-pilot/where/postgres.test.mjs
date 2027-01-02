@@ -527,6 +527,115 @@ test("a failed copy keeps the prompt selectable and allows another try", async (
   assert.deepEqual(clipboard.reads, []);
 });
 
+test("a copied local setup is marked stale for a new placement or private data", async t => {
+  assert.equal(buildElements().get("stale-copy").hidden, true);
+  // The warning shares the suggestion's live region, so both are announced together.
+  assert.match(html, /<div role="status" aria-atomic="true">\s*<h2 id="verdict"[^>]*><\/h2>\s*<p id="reason"><\/p>\s*<p id="stale-copy" hidden><strong>Your last copied prompt is out of date\.<\/strong>[^<]*Copy a prompt again before you paste\.<\/p>/);
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const warning = page.element("stale-copy");
+  page.goTo("#private");
+  assert.equal(warning.hidden, true, "nothing copied yet");
+  page.goTo("#report");
+  await page.copy();
+  clipboard.writes[0].resolve();
+  await nextTurn();
+  assert.equal(warning.hidden, true);
+
+  page.goTo("#private");
+  expectPage(page, "private", "database_queue");
+  assert.equal(warning.hidden, false);
+  page.goTo("#report");
+  assert.equal(warning.hidden, true);
+  // Private data keeps this placement but still changes the prompt.
+  page.select("data", "sensitive");
+  expectPage(page, "custom", "local_worker");
+  assert.equal(warning.hidden, false);
+  page.select("data", "non_sensitive");
+  assert.equal(page.element("prompt").textContent, clipboard.writes[0].text);
+  assert.equal(warning.hidden, true);
+  assert.deepEqual(clipboard.reads, []);
+});
+
+test("a copied prompt stays marked stale after its source is hidden", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const warning = page.element("stale-copy");
+  for (const [name, preset, field, value] of [
+    ["function", "report", "calculation", "standalone_typescript"],
+    ["python", "report", "calculation", "other"],
+    ["orders", "orders", "orders-start", "next"],
+  ]) {
+    const show = () => {
+      page.goTo(`#${preset}`);
+      page.select(field, value);
+    };
+    show();
+    page.element(`copy-${name}`).dispatchEvent(new Event("click"));
+    clipboard.writes.at(-1).resolve();
+    await nextTurn();
+    assert.match(page.element(`${name}-status`).textContent, /^Prompt copied\./, name);
+    assert.equal(warning.hidden, true, name);
+    page.goTo("#queue");
+    assert.equal(page.element(`${name}-prompt`).textContent, "", name);
+    assert.equal(warning.hidden, false, name);
+    show();
+    assert.equal(warning.hidden, true, name);
+  }
+  assert.equal(clipboard.writes.length, 3);
+  assert.deepEqual(clipboard.reads, []);
+});
+
+test("only a successful copy changes the stale warning, even when it finishes late", async t => {
+  const clipboard = fakeClipboard();
+  const page = await openBuiltPage(t, { clipboard });
+  const warning = page.element("stale-copy");
+  const settle = async (index, method) => {
+    clipboard.writes[index][method](new Error("Denied"));
+    await nextTurn();
+  };
+  await page.copy();
+  await settle(0, "reject");
+  page.goTo("#private");
+  assert.equal(warning.hidden, true, "a failed first copy leaves nothing to warn about");
+
+  page.goTo("#report");
+  await page.copy();
+  page.goTo("#private");
+  assert.equal(warning.hidden, true, "the copy is still pending");
+  await settle(1, "resolve");
+  assert.equal(warning.hidden, false);
+  await page.copy();
+  await settle(2, "reject");
+  assert.match(page.element("copy-status").textContent, /^Couldn’t copy/);
+  assert.equal(warning.hidden, false);
+  // The failed copy must not replace the earlier one.
+  page.goTo("#report");
+  assert.equal(warning.hidden, true);
+
+  page.goTo("#private");
+  await page.copy();
+  await settle(3, "resolve");
+  assert.equal(warning.hidden, true);
+  page.goTo("#report");
+  assert.equal(warning.hidden, false);
+
+  // The source disappears before its copy finishes.
+  page.element("copy-function").dispatchEvent(new Event("click"));
+  page.goTo("#queue");
+  await settle(4, "resolve");
+  assert.equal(page.element("function-status").textContent, "");
+  assert.equal(warning.hidden, false);
+  await page.copy();
+  await settle(5, "resolve");
+  assert.equal(warning.hidden, true);
+  page.goTo("#private");
+  assert.equal(warning.hidden, false);
+  await page.reload();
+  assert.equal(page.element("stale-copy").hidden, true, "a reload forgets the copy");
+  assert.deepEqual(clipboard.reads, []);
+});
+
 for (const [name, clipboard] of [["no clipboard", undefined], ["no writeText", {}], ["restricted access", { get writeText() { throw new Error("Unavailable"); } }]]) {
   test(`the built page falls back to manual copying with ${name}`, async (t) => {
     const page = await openBuiltPage(t, { clipboard });

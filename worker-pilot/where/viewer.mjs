@@ -80,7 +80,8 @@ function supportsCopy() {
 }
 const canCopy = supportsCopy();
 let copying = false;
-let copiedOrders = "";
+// The last successful copy. Keep it in memory only and never read the clipboard.
+let copied;
 
 const cli = "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.49.0";
 // Keep new reports on one release from the input check through the comparison.
@@ -266,12 +267,22 @@ const copyTargets = [
   { button: "copy-python", prompt: "python-prompt", status: "python-status" },
 ];
 
+// A hidden source has no text, so its old copy counts as stale too.
+function copyIsStale() {
+  return Boolean(copied) && element(copied.target.prompt).textContent !== copied.text;
+}
+
+function showStaleCopy() {
+  element("stale-copy").hidden = !copyIsStale();
+}
+
 function resetCopy(targets = copyTargets) {
   for (const { button, prompt, status } of targets) {
     const active = Boolean(element(prompt).textContent);
     element(button).disabled = !canCopy || !active;
     element(status).textContent = active && !canCopy ? `The copy button isn’t available in this browser. ${manualCopy}` : "";
   }
+  showStaleCopy();
 }
 
 async function copyPrompt(target) {
@@ -289,7 +300,8 @@ async function copyPrompt(target) {
   status.textContent = "Copying the prompt.";
   try {
     await navigator.clipboard.writeText(text);
-    copiedOrders = target === ordersCopy ? text : "";
+    copied = { target, text };
+    showStaleCopy();
     status.textContent = source.textContent === text
       ? "Prompt copied. Paste it into your coding agent."
       : "Your answers changed during the copy. Copy the prompt again.";
@@ -336,7 +348,7 @@ function showOrders() {
     element("orders-command").textContent,
   ].join("\n\n") : "";
   resetCopy([ordersCopy]);
-  if (next && copiedOrders && copiedOrders !== element("orders-prompt").textContent) {
+  if (next && copied?.target === ordersCopy && copyIsStale()) {
     element("orders-status").textContent = "Plan changed. Copy the prompt again before sharing.";
   }
 }

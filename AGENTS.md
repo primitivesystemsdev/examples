@@ -14,13 +14,17 @@ Choose **one** path from a reviewed checkout unless specified. [More frameworks 
 
 - **Django CSV import.** [Interrupt a five-invoice import](python/django_csv_import/README.md#try-a-restart). With its pinned packages in a clean Python 3.14 environment, run `cd ./python && python -B -m django_csv_import.demo && python -B -m django_csv_import.check`. Expect zero committed lines after interruption, five on pickup and 404 for the other owner. Keep the upload, ID and digest together. [Try a signed-in upload](python/django_csv_import/try_local/README.md) in a disposable app.
 - **FastAPI CSV export.** [Restart the API before the worker](#fastapi) with Docker Compose. Use shared PostgreSQL across machines. Save before returning 202 and resume by part.
-- **Next.js 16 with live orders.** In the signed-in page’s TypeScript package use [Node and npm](#start-locally-with-nodejs). Share the PostgreSQL primary. Keep reports well under five minutes. If `postgres-worker/` exists, [check the original](#missing-http-or-tool-reply) and skip setup. Otherwise plan first.
+- **Next.js 16 with live orders.** In the signed-in page’s TypeScript package use [Node and npm](#start-locally-with-nodejs). Share the PostgreSQL primary. Keep reports well under five minutes. If `postgres-worker/` exists, [check the original](#missing-http-or-tool-reply) and skip setup. For a new worker, get download approval and plan first.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --plan-next-report
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.2 --plan-next-report --json
   ```
 
-  Leave a single `app/(dashboard)/reports/page.tsx` in place. Check for `PLAN_API_REPORTS` before setup. Stop on refusal. Review [grouped pages](examples/next-postgres/README.md#keep-a-grouped-reports-page), route conflicts, rewrites, session, ownership and trusted origin. Keep `/reports` if the plan uses `/api/reports`. With approval, replace the flag with [`--init --postgres --nextjs --fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs). Keep the inactive templates’ imports. Run `node --test postgres-worker/server/route.test.mjs` and [review the mount](examples/next-postgres/README.md#add-one-app-router-route) before edits. [Offline trial](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef).
+  **Stop after planning.** `REVIEW_EXISTING_WORKER` can exit 0. Skip setup and keep the original worker, database and route. Only propose setup on exit 0 with `ok: true`, `workerStatus: "missing"` and `nextStep: "REVIEW_BEFORE_SETUP"`. Stop on refusal or mismatch.
+
+  With `app/(public)/feed.xml/route.ts` and a single [grouped page](examples/next-postgres/README.md#keep-a-grouped-reports-page) at `app/(dashboard)/reports/page.tsx`, expect `PLAN_API_REPORTS`. Keep `/feed.xml` and `/reports` in place. Reserve `/api/reports` and its children. Review paths, conflicts, rewrites, session, ownership and trusted origin.
+
+  Only with explicit setup approval, replace `--plan-next-report --json` with [`--init --postgres --nextjs --fit-app`](examples/first-worker-package/README.md#add-a-background-worker-to-nextjs). Keep the inactive templates’ imports. Run `node --test postgres-worker/server/route.test.mjs` and [review access](examples/next-postgres/README.md#connect-report-access) before edits. [Offline trial](https://github.com/primitivesystemsdev/examples/releases/tag/next-offline-c1dea2ef).
 - **Small CPU job, considering hosting.** [Run a synthetic forecast locally](#serverless-forecast). Compare the saved answer before upload. Hosted code has no internet access. Keep live database queries, private records and native binaries on your own worker.
 - **Have a function?** [Save a TypeScript job](#run-one-90-second-report) or [try a Python batch](#python-and-fastapi) on one machine with persistent private storage. For custom SQL or a frozen month see [database options](docs/worker-procedures.md#choose-a-first-worker).
 
@@ -39,7 +43,7 @@ On macOS/Linux use [Node and npm](#start-locally-with-nodejs) on a private persi
 **Next.js App Router.** In Bash or Zsh quote `(dashboard)` and `[id]`. Use a separate file without Next.js APIs or aliases. Use `.mts` in CommonJS.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.2 --try-function './app/(dashboard)/reports/[id]/report.mts#buildReport' < sample.json
 ```
 
 Require `"mode":"review"` and keep `entrySha256`. No app code runs. For hosting, replace `--try-function` and its argument with `--check-stage-input`. Require `"ok":true` for input shape and size only. Keep saved inputs unchanged.
@@ -47,7 +51,7 @@ Require `"mode":"review"` and keep `entrySha256`. No app code runs. For hosting,
 Review code and imports. With approval, rerun `--try-function` with `--run-trusted --timeout-ms 120000` before `< sample.json`. It uses your permissions and discards the trial queue. Check `result`. Ask before setup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.87.0 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.92.2 --init --from './app/(dashboard)/reports/[id]/report.mts#buildReport'
 ```
 
 Stop unless `spec` and `sha256` in `first-job/job.json` match the reviewed export and digest. `node first-job/worker.mjs check-module` imports the code. Require exit 0 and `{"status":"loaded"}`. Skip `demo-1`. Save once as `report-1`.
@@ -109,7 +113,7 @@ On 0.20.0+ completed jobs return the saved result. Stop on any error, missing re
 
 ## Start locally with Node.js
 
-Use [First Worker 0.87.0](examples/first-worker-package/README.md), npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish 0.6.x on Node 24 before starting a separate queue on 26. [New folder](skills/first-node-csv-worker/SKILL.md).
+For new Next.js reports and TypeScript jobs, use [First Worker 0.92.2](examples/first-worker-package/README.md), npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish 0.6.x on Node 24 before starting a separate queue on 26. [New folder](skills/first-node-csv-worker/SKILL.md).
 
 [Test the same ID for two owners](examples/invoice-job/README.md) with `node examples/invoice-job/first-report.mjs` in this checkout. The offline test drops one reply.
 

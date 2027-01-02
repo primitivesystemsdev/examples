@@ -54,6 +54,123 @@ const snapshot = root => readdirSync(root, { recursive: true, withFileTypes: tru
 
 const limit = seconds => ["--timeout-seconds", seconds];
 
+function example(t, input = "[2,5]\n") {
+  const cwd = mkdtempSync(join(tmpdir(), "stage-example-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const at = file => join(cwd, file);
+  const run = (args, status = 0, bytes = input) => {
+    const before = snapshot(cwd);
+    const child = spawnSync(process.execPath, [join(here, "../first-worker.mjs"), ...args], {
+      cwd, env: { TMPDIR: cwd }, input: bytes, encoding: "utf8", timeout: 15000,
+    });
+    assert.equal(child.status, status, child.stderr);
+    assert.doesNotMatch(child.stdout + child.stderr, /private-|privateMissing|📦/);
+    assert.equal(status ? child.stdout : child.stderr, "");
+    if (args[0] !== "--stage-example" || status) assert.deepEqual(snapshot(cwd), before);
+    return status ? child.stderr : child.stdout;
+  };
+  return { at, run };
+}
+
+test("plan, stage and check an expected answer without a worker, then compare locally", t => {
+  const input = "[2,5]\n";
+  const { at, run } = example(t, input);
+  const code = 'export function build(ns: number[]) { return { total: ns[0] + ns[1], label: "private-answer 📦" }; }';
+  const answer = '{"total":7,"label":"private-answer 📦"}';
+  writeFileSync(at("report.mts"), code);
+  writeFileSync(at("expected.json"), answer);
+  const args = ["./report.mts#build", "measure", "expected.json"];
+  const timeout = limit("120");
+  const planned = JSON.parse(run(["--plan-example", ...args, ...timeout]));
+  writeFileSync(at("expected.json"), answer + "\n");
+  const stage = ["--stage-example", ...args, "review", ...timeout];
+  assert.match(run(stage), /expected answer/);
+  assert.match(run(stage, 1), /unused output path/);
+  assert.deepEqual(readdirSync(at(".")).sort(), ["expected.json", "report.mts", "review"]);
+  const files = ["package.json", "jobs/calculation.ts", "jobs/measure.ts", "jobs/measure.json", "comparison.json"]
+    .map(path => {
+      const data = readFileSync(at("review/" + path));
+      return { path, bytes: data.length, sha256: hash("sha256", data) };
+    });
+  assert.deepEqual(planned, {
+    schemaVersion: 1, stop: true, stagingAuthorized: false, submissionAuthorized: false,
+    answerSource: "expected-file", inlineBytes: Buffer.byteLength(answer), timeoutSeconds: 120, files,
+  });
+  const proof = JSON.parse(readFileSync(at("review/comparison.json")));
+  assert.deepEqual(proof, {
+    name: "measure", entrySha256: files[2].sha256, manifestSha256: files[3].sha256, inputEnvelope: "items",
+    sourceSha256: hash("sha256", code), inputSha256: hash("sha256", input), resultSha256: hash("sha256", answer),
+  });
+  const check = ["--check-example", ...args, "review"];
+  assert.match(run(check, 1), /timeout/);
+  assert.match(run([...check, ...timeout], 1, input + "\n"), /comparison\.json/);
+  assert.match(run([...check, ...timeout]), /^Match\..*expected answer/);
+  const compare = ["--compare-job", "review", ...timeout];
+  assert.deepEqual(JSON.parse(run(compare)), { mode: "local", matchesSavedResult: true, job: "measure" });
+  writeFileSync(at("expected.json"), '{"label":"private-answer 📦","total":7}');
+  assert.match(run([...check, ...timeout], 1), /comparison\.json/);
+  run(["--stage-example", ...args, "reordered"]);
+  assert.match(run(["--compare-job", "reordered"], 1), /No match/);
+});
+
+test("example answers must be safe, inline, byte-exact JSON up to 64 KiB plus an optional LF", t => {
+  const { at, run } = example(t, '{"n":2}');
+  writeFileSync(at("report.ts"), "export const build = () => false;");
+  const args = ["./report.ts#build", "measure", "expected.json"];
+  const max = '"' + "é".repeat(32767) + '"';
+  for (const bytes of [max, max + "\n"]) {
+    writeFileSync(at("expected.json"), bytes);
+    assert.equal(JSON.parse(run(["--plan-example", ...args])).inlineBytes, 65536);
+  }
+  for (const bytes of ["", "null", '{"artifactId":"private-file"}', "2\n\n", "2\r\n", " 2", "2.0",
+    '{"a":1,"a":2}', "9007199254740992", Buffer.from([34, 255, 34]), max + " ", max + " \n"]) {
+    writeFileSync(at("expected.json"), bytes);
+    assert.match(run(["--stage-example", ...args, "review"], 1), /64 KiB|JSON\.stringify/);
+  }
+  writeFileSync(at("expected.json"), "false");
+  run(["--stage-example", ...args, "review"]);
+  assert.equal(JSON.parse(run(["--compare-job", "review"])).matchesSavedResult, true);
+});
+
+test("example checks link without evaluating code or touching an existing worker", t => {
+  const { at, run } = example(t);
+  const trap = 'process.getBuiltinModule("node:fs").writeFileSync("called", ""); throw Error("private-code");';
+  mkdirSync(at("first-job"));
+  for (const file of ["worker.mjs", "check-job-input.mjs", "job.json"]) writeFileSync(at("first-job/" + file), trap);
+  writeFileSync(at("expected.json"), "false");
+  const code = trap + "\nexport const build = () => false;";
+  const args = ["./report.ts#build", "measure", "expected.json"];
+  const stage = ["--stage-example", ...args, "review"];
+  writeFileSync(at("report.ts"), 'import "private-lib";\n' + code);
+  assert.match(run(stage, 1), /Runtime import/);
+  writeFileSync(at("report.ts"), code);
+  assert.match(run(["--plan-example", "./report.ts#privateMissing", ...args.slice(1)], 1), /selected export/);
+  assert.match(run(stage, 1, '[2,"private-input"]'), /item 2/);
+  for (const flags of [["--name", "v2"], ["--separate-state"], ["--timeout-seconds"], limit("--run-free-sample")]) {
+    assert.match(run([...stage, ...flags], 2), /Unexpected arguments/);
+  }
+  assert.match(run([...stage, ...limit("29")], 1), /30 to 3600/);
+  assert.match(run(["--plan-example", ...args.slice(0, 2), "../private-file.json"], 1), /regular/);
+  if (process.platform !== "win32") {
+    mkdirSync(at("sibling/app"), { recursive: true });
+    symlinkSync("sibling/app", at("current"));
+    assert.match(run(["--stage-example", ...args, "current/../review"], 1), /direct path/);
+    symlinkSync("expected.json", at("private-link.json"));
+    assert.match(run(["--stage-example", ...args.slice(0, 2), "private-link.json", "review"], 1), /regular/);
+    symlinkSync("report.ts", at("private-link.ts"));
+    assert.match(run(["--stage-example", "./private-link.ts#build", ...args.slice(1), "review"], 1), /symbolic links/);
+  }
+  run(["--plan-example", ...args]);
+  run(stage);
+  assert.ok(!existsSync(at("called")));
+  const check = ["--check-example", ...args, "review"];
+  run(check);
+  writeFileSync(at("review/jobs/calculation.ts"), code + "\n");
+  assert.match(run(check, 1), /calculation\.ts/);
+  writeFileSync(at("review/jobs/private-extra"), "");
+  assert.match(run(check, 1), /extra files/);
+});
+
 function plan(f, status = 0, input = sample, args = ["sample-1", "measure"]) {
   const before = snapshot(f.cwd);
   const result = spawnSync(process.execPath, [join(here, "../first-worker.mjs"), "--plan-stage", ...args], {

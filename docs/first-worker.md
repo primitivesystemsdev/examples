@@ -7,6 +7,7 @@
 | Your setup | First step |
 | --- | --- |
 | A queue already meets the deadline, including wait time | Keep it. [Check that one job finishes without a second request](#will-the-job-finish-if-the-customer-never-retries). |
+| One standalone TypeScript report and no queue yet | [Compare a result you can check by hand](standalone-report.md) before choosing a worker. |
 | Python or FastAPI on one persistent disk | [Try a Python worker](#try-a-python-worker) with SQLite. Use BackgroundTasks for short callbacks you can afford to lose. |
 | Node.js on one persistent disk | [Try a JavaScript function](#check-a-javascript-function-before-setup), [use your TypeScript report](#try-the-report-in-your-app) or [start with an invoice](#start-without-a-function). |
 | Multiple hosts or temporary disk | Share a durable queue. For PostgreSQL try [FastAPI](../python/postgres_reports/README.md) or [TypeScript](#preview-a-live-query). For a small, non-sensitive, standalone TypeScript calculation, [compare Primitive locally](#try-your-90-second-report-on-primitive). |
@@ -39,7 +40,7 @@ Use macOS or Linux, Bash or Zsh and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Get
 Already have a reviewed `examples` checkout beside your app? To run offline, replace everything before `--try-function` in both commands with `node ../examples/examples/first-worker.mjs`.
 
 ```sh
-npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 \
+npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.104.0 \
   --try-function './src/report.js#buildReport' < sample.json
 ```
 
@@ -48,7 +49,7 @@ Require exit 0 and `"mode":"review"`. Check `inputBytes` and match `entrySha256`
 **2. Check the answer.** Ask separately before running trusted code with your permissions. Use a pure function that logs nothing. The `--offline` flag applies only to npm. The trial creates a temporary SQLite queue inside your app and removes it on normal exit.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 \
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.104.0 \
   --try-function './src/report.js#buildReport' --run-trusted --timeout-ms 120000 --expect-file expected.json < sample.json
 ```
 
@@ -113,7 +114,7 @@ The answer should be `{"cartons":8}`. Keep a sum this small inline in a real app
 **Review the input.** Get approval to download and run the CLI. This checks the path and input without loading the app. Keep the same quoted export and sample. Run each step separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.104.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Require `"mode":"review"`. Check `inputBytes` and match `entrySha256` to the reviewed source. That digest covers only the entry file. [Rejected input?](check-job-input.md#recover-a-rejected-function-sample)
@@ -121,7 +122,7 @@ Require `"mode":"review"`. Check `inputBytes` and match `entrySha256` to the rev
 **Save the plan.** Ask to write a new private `worker-plan.json`. Keep it out of Git. Preserve stdout exactly, including the final newline. On any error, stop and keep all files.
 
 ```sh
-(umask 077 && set -C && npx --yes --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
+(umask 077 && set -C && npx --yes --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.104.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) && cat worker-plan.json
 ```
 
 Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `entrySha256` and this `argv`.
@@ -133,13 +134,13 @@ Require `schemaVersion: 1`, `stop: true`, `setupAuthorized: false`, the same `en
 Review each path, byte count and SHA-256 in `files`. Never run `argv` automatically. Stop if `first-job/` appears. If the source changes first, review a fresh plan under a new name. Get separate setup approval.
 
 ```sh
-npx --workspaces=false --ignore-scripts --offline @primitivesystemsdev/first-worker@0.103.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --offline @primitivesystemsdev/first-worker@0.104.0 --init --from './src/report.mts#buildReport'
 ```
 
 **Check the inactive worker.** Skip setup’s `demo-1`. Before editing or running anything in `first-job/`, compare it with the saved plan.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.103.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.104.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
 ```
 
 Require exit 0 and exactly this JSON.
@@ -241,7 +242,7 @@ To process more jobs, [keep the worker running](../examples/own-function/CONTINU
 Review the function and imports. Ask separately to download and execute with your permissions. Timing and pickup each run the calculation.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.104.0 --try-function './src/report.mts#buildReport' --run-trusted --timing --timeout-ms 120000 < sample.json
 ```
 
 Expect `"after":"succeeded"` and check `result`. `calculationMs` includes waits. Above 10,000 ms the calculation alone missed the deadline. A clean run removes its temporary queue. Keep interrupted `.first-worker-try-*` folders private. Never look up `try-1` in another queue.
@@ -385,7 +386,7 @@ Once [the answer matches](#resume-a-saved-report), keep the original folder, dis
 Ask before running `npx`. npm may download the CLI and write logs and cache files. Leave output on screen. Shell redirection with `>` can overwrite files even on failure.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.103.0 --plan-stage report-1 measure --timeout-seconds 120 < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.104.0 --plan-stage report-1 measure --timeout-seconds 120 < sample.json
 ```
 
 Require exit 0 and one JSON plan with `schemaVersion: 1`, `timeoutSeconds: 120`, `stop: true`, `stagingAuthorized: false` and `submissionAuthorized: false`. Expect `inlineBytes: 13` for `{"cartons":8}`. Review all five paths, sizes and SHA-256 digests.

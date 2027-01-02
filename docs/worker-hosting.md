@@ -1,8 +1,10 @@
 # Compare a saved TypeScript result with Primitive
 
-[Start with a local worker](first-worker.md#try-the-report-in-your-app) if you need the app’s imports or files. For a standalone report, [try a 120-second comparison](#try-your-90-second-report-on-primitive) or use the 30-second example below. Either comparison can stop before an upload.
-
 Already tried to submit? [Read the original records](../examples/bring-a-job/TERMINAL.md#read-the-original-records) and stop. A missing reply can hide an accepted run.
+
+**Have a pure TypeScript report, a synthetic sample and a known answer but no queue?** [Check a month-end invoice report before choosing a queue](standalone-report.md) locally with First Worker 0.104.0. You don't need a queue, worker or receipt, so skip the commands here. Only `--compare-job` runs the calculation. There, `matchesSavedResult: true` means it matched your supplied answer for that input, not a job or hosted run.
+
+[Start with a local worker](first-worker.md#try-the-report-in-your-app) if you need the app’s imports or files. For a standalone report, [try a 120-second comparison](#try-your-90-second-report-on-primitive) or use the 30-second example below. Either comparison can stop before an upload.
 
 ## From a local match to a development run
 
@@ -15,7 +17,7 @@ If your host discards files between requests, keep the SQLite queue on your deve
 **Did [Worker Planner](../plugins/worker-planner/README.md#choose-where-a-report-runs) or `--where` suggest `compare_hosted`?** Use a small, non-sensitive snapshot. If the function needs live data or you're unsure of the size or sensitivity, [test database pickup](worker-placement.md#will-the-job-finish-if-the-customer-never-retries).
 
 - **Already tried saving?** [Check the original request](first-worker.md#did-my-request-save) first. Use your saved ID and exact file. The npm app example uses `report-1`. The latency example uses `sample-1`. Never switch IDs to match a command.
-- **Have a function but no queue?** Ask for `exampleFor: "typescript_function"` with the same facts if the planner lists it. Omit `includeExample`. You can also [check a synthetic sample](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) and [review the function](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) directly. Ask before downloading the CLI. Get separate approval before running the function. The temporary `try-1` can't be recovered or staged. If you need a receipt, [save a fresh result](../examples/first-worker-package/README.md#run-a-function-from-your-app) and stop at the first `report-1` result.
+- **Have a function but no queue?** Know the answer? [Check it without a queue](standalone-report.md). Otherwise, ask for `exampleFor: "typescript_function"` with the same facts if the planner lists it. Omit `includeExample`. You can also [check a synthetic sample](../examples/first-worker-package/README.md#will-the-hosted-trial-accept-this-sample) and [review the function](../examples/first-worker-package/README.md#try-your-function-before-choosing-a-queue) directly. Ask before downloading the CLI. Get separate approval before running the function. The temporary `try-1` can't be recovered or staged. If you need a receipt, [save a fresh result](../examples/first-worker-package/README.md#run-a-function-from-your-app) and stop at the first `report-1` result.
 - **Ready to compare?** Keep the same ID and input. For a 90-second report, [allow 120 seconds and check the cost of one attempt](#try-your-90-second-report-on-primitive). For a short calculation, [use 30 seconds](../examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Review all three staged files before comparing. Stop after the local check. Even a match can carry a [`hostedTrialIssue`](#if-a-match-shows-hostedtrialissue).
 
 **Check the price without running a job.** If you use MCPM, `mcpm search 'background worker' --table` finds [Primitive Systems Docs](mcp-clients.md). If your client is connected, ask with sample numbers only.

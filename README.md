@@ -4,6 +4,8 @@
 
 Your route times out after 10 seconds. Save the request, return a status URL and let a worker finish the report after the tab closes.
 
+**Still choosing where the report should run?** [Check a month of invoices without setting up a queue](docs/standalone-report.md). You can verify the answer by hand and run the same calculation locally.
+
 **Ask your coding agent**
 
 > Move my 90-second report to a worker. Keep `buildReport`. Reuse our queue if it fits. Show me the files you’d add. Ask before downloading, editing or running code.

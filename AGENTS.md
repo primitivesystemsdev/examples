@@ -6,6 +6,8 @@
 
 Follow the project's permissions for downloads, installs, builds, edits and commands. Ask before any action outside the user's approval. Review imports and top-level code before `check-module`, `preview`, `work-checked`, `work-next` or `serve`. Use synthetic data in private folders. Keep secrets and private inputs out of chat. Stop on errors or uncertain ownership. [Check payment rules](#public-tools-and-payment) before connecting public tools or discussing funding.
 
+**New TypeScript report with a known answer?** [Preview the five files](docs/standalone-report.md#plan-without-running-the-report) before setting up a queue. Ask separately to stage and to run the reviewed copy. A match here only checks the supplied example.
+
 For one short example, [pick a task in the Markdown index](llms.txt). Start with recovery if a request may already exist.
 
 **[Node and npm](#start-locally-with-nodejs) without a checkout?** Pick one topic for local instructions. These commands only print help.

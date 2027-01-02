@@ -15,7 +15,7 @@ on the same machine and disk, even if you closed the terminal.
 
 ## Save once
 
-Start in the trusted app directory with First Worker 0.103.0 installed,
+Start in the trusted app directory with First Worker 0.104.0 installed,
 even if npm hoisted it or pnpm linked it. Use Bash or Zsh
 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Review `orders.mts` and
 `november.json` beside this installed guide. The sample counts approved orders
@@ -47,7 +47,7 @@ manifest="$(node --no-global-search-paths -e '
       : "Stop setup. Use list --json with the approved Intent CLI here. Choose a listed guide for the installed version.")
     process.exitCode = 1
   } else console.log(file)
-' 0.103.0 "$worker_install")" &&
+' 0.104.0 "$worker_install")" &&
 cli="${manifest%/*}/examples/first-worker.mjs" &&
 test -x "$cli" &&
 skill="${manifest%/*}/skills/primitive-period-report" &&

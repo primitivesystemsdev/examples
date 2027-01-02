@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.104.0]
+
+- Check a standalone TypeScript report with a sample and an answer you know. Preview the five files with `--plan-example`, create them with `--stage-example` and verify them with `--check-example`. None of these commands executes the calculation or needs a queue.
+- Run the reviewed copy locally with `--compare-job`. For this path, `matchesSavedResult` compares the output with the expected answer you supplied. It says nothing about a worker request or a hosted run.
+
 ## [0.103.0]
 
 - Try a named function in a `.js` or `.cjs` file with `--try-function` and compare it with a known answer. Use the same entry for `--plan-function`, `--init --from` and `--check-function-setup` on a local worker.

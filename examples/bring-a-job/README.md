@@ -2,6 +2,8 @@
 
 If your web host discards local files between requests, keep the SQLite queue off that host. Start on the machine where a trusted `first-job/` request succeeded. Stage a standalone job and check its answer against the saved result before considering a paid run.
 
+**No queue and nothing submitted?** [Check a month-end invoice report before choosing a queue](../../docs/standalone-report.md). It totals two open invoices, 1200 and 345 cents, and ignores a paid one. Skip the worker commands here. The local check needs no queue or receipt.
+
 Need a first calculation? [Compare approved orders across two months](ORDERS.md) and recover the same report after closing the terminal. Or [plan the next eight weekends](WEEKENDS.md) from a shop’s synthetic SQLite sales and check how many cases cover 95% of the simulations.
 
 Would this block a request? [Time six panels and a 5,400-panel batch](SHEETS.md) against your own budget. Compare sheet prices after cuts and delivery, then check the saved answer in a worker.

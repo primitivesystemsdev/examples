@@ -46,6 +46,8 @@ The planner checks unrelated root groups like `(marketing)` up to 3 levels, 16 g
 
 For a new worker, get permission to create files, then fit the inactive templates from the same package. This checks the layout again and creates only `postgres-worker/`.
 
+**Using the Supabase Auth demo?** After setup, test the handler below. Then use [the UUID seed](#supabase-auth) instead of loading `demo-orders.sql` directly. The plain file assigns Alice’s five November orders to `demo-alice`.
+
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.99.0 --init --postgres --nextjs --fit-app
 ```
@@ -181,7 +183,9 @@ For a fresh local [with-supabase starter](https://github.com/vercel/next.js/tree
 
 Use a clean Bash or Zsh terminal at the app root, with [local PostgreSQL 17](../postgres-worker/README.md#run-one-report-locally). Set `REPORT_USER_ID` privately to the signed-in test user’s lowercase UUID. For hidden input, turn off shell tracing and run `IFS= read -rs REPORT_USER_ID` on its own line, paste the UUID and press Return.
 
-Run once for a fresh demo. The seed reads the UUID from a connection setting. The SQL files stay unchanged.
+**Already loaded sample orders?** Skip creation. If a request might exist, [check the original report](#check-an-existing-report-in-your-app). Otherwise [check the demo owner](#check-the-demo-owner).
+
+For a fresh demo, keep your existing Supabase Postgres database untouched. Run this once on local PostgreSQL in place of the CLI’s database setup. The seed reads the UUID from a connection setting. The SQL files stay unchanged.
 
 ```sh
 (
@@ -202,15 +206,52 @@ Run once for a fresh demo. The seed reads the UUID from a connection setting. Th
 )
 ```
 
-Stop on any error, including an existing database. After `INSERT 0 10` and `COMMIT`, run `export REPORT_USER_ID` and start the development app at `http://localhost:3000` in that terminal. [Skip ahead to the panel](#try-the-panel) with an empty queue. Keep the UUID out of the panel. After the hidden reply, sign back in as the original user and choose **Check report**.
+Stop on any error, including an existing database. Expect `INSERT 0 10` and `COMMIT`.
 
-For the worker step only, use a second terminal with the same local PostgreSQL user and port. Run `export PGHOST=127.0.0.1 PGDATABASE=primitive_worker_demo` there before `node demo.mjs work`.
+##### Check the demo owner
 
-The local worker reads synthetic orders directly through `pg`. It has no browser session. Keep private data behind your existing access checks and row-level policies. This single-user demo refuses production requests.
+The route saves the UUID verified by Supabase Auth. The worker has no browser session. It reads orders through `pg` using the [saved owner](../postgres-worker/report.mts). With the standard seed it can succeed with **0 checked**. Changing the seed later won’t recalculate a saved result.
+
+Before the first save, leave the app and worker stopped. In the same terminal, check the disposable local database with the test UUID still set. This reads the queue and November orders without saving or claiming a job.
+
+```sh
+(
+  set +x
+  unset PGHOSTADDR PGSERVICE
+  export LC_ALL=C PGHOST=127.0.0.1 PGDATABASE=primitive_worker_demo
+  uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+  [[ ${REPORT_USER_ID-} =~ $uuid ]] || { echo 'Expected a lowercase test UUID' >&2; exit 1; }
+  check=$(PGOPTIONS="-c demo.report_owner=$REPORT_USER_ID" psql -XAt -v ON_ERROR_STOP=1 <<'SQL'
+SELECT CASE
+  WHEN EXISTS (SELECT 1 FROM primitive_reports.jobs) THEN 'used'
+  WHEN count(*) FILTER (WHERE owner = 'demo-alice') > 0 THEN 'standard-seed'
+  WHEN count(*) FILTER (WHERE owner = current_setting('demo.report_owner')) = 5 THEN 'ready'
+  ELSE 'check-owner'
+END
+FROM primitive_reports.demo_orders
+WHERE ordered_on >= '2026-11-01' AND ordered_on < '2026-12-01';
+SQL
+  ) || exit 1
+  echo "$check"
+  [[ $check = ready ]]
+)
+```
+
+- `used` means the queue has a request. Stop. Check the original in [the app](#check-an-existing-report-in-your-app) if you saved it there. For a terminal submission, use only `node demo.mjs confirm` in the original worker. Never submit again to check.
+- `standard-seed` means the plain orders were loaded. Keep that database intact. For a separate new trial, use a fresh local PostgreSQL server on another `PGPORT` and follow the UUID seed above.
+- On `check-owner` or any error, stop. Check the test user, local database, port and PostgreSQL role privately.
+
+Only `ready` exits 0. It means the queue was empty and the test UUID matched five November orders. For this fresh demo, run `export REPORT_USER_ID` and start the development app at `http://localhost:3000` in that terminal. [Skip ahead to the panel](#try-the-panel). Keep the UUID out of the panel. After the hidden reply, sign back in as the original user and choose **Check report**.
+
+For the worker step only, use a second terminal with the same local PostgreSQL user and port. Run `export PGHOST=127.0.0.1 PGDATABASE=primitive_worker_demo` there before `node demo.mjs work`. Use **Check report** for `next-november` under your UUID. The CLI’s `confirm` checks `november` under `demo-alice`.
+
+Keep private data behind your existing access checks and row-level policies. This single-user demo refuses production requests.
 
 ## Lose the reply on purpose
 
 For `/api/reports`, replace the `/reports` prefix throughout this exercise, including confirmation and status reads.
+
+Using the [Supabase Auth adapter](#supabase-auth)? Follow its database steps and skip to [the panel](#try-the-panel).
 
 Follow [the local database setup](../postgres-worker/README.md#set-up-the-local-database) in `postgres-worker/server` through `demo-orders.sql` only. It loads ten synthetic orders, five for `demo-alice` in November. **Stop after loading the orders.** Skip the standalone `submit`, `confirm` and `status` commands. They use the ID `november`. If you submit both, the worker can finish `november` while the app still shows `next-november` as pending. Save and check in the app.
 

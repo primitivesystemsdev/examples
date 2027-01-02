@@ -86,11 +86,13 @@ For a new monthly sample worker, choose the Next.js 16 TypeScript package that s
 
 Both checks read names only. Stop on error or `REFUSED_*` (exit 2). An existing worker can return exit 0. Keep it and skip setup. In the JSON plan, `PLAN_REPORTS` suggests `/reports`. `PLAN_API_REPORTS` keeps your existing reports page and suggests `/api/reports`. Review configuration, middleware and rewrites yourself.
 
+**Using Supabase Auth?** After fitting the templates and testing the handler, [seed local orders for the signed-in test user](../examples/next-postgres/README.md#supabase-auth) in place of the CLI’s database setup. The worker reads the orders for that UUID.
+
 With permission to create files, run the linked guide’s `--fit-app` command in the same package. It checks the layout again and creates only `postgres-worker/`.
 
 Stop on error or if the destinations differ from the plan. For `src/app/reports/page.tsx` or [one grouped page](../examples/next-postgres/README.md#keep-a-grouped-reports-page) like `src/app/(team)/reports/page.tsx`, expect the route template to point to `src/app/api/reports/[[...path]]/route.ts`. Keep the existing page. The three templates stay inactive. Leave the imports and `reportPath` as generated.
 
-Review the files, then run `node --test postgres-worker/server/route.test.mjs` from the same package. Expect two passing tests with simulated storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before copying files. [Load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
+Review the files, then run `node --test postgres-worker/server/route.test.mjs` from the same package. Expect two passing tests with simulated storage. [Connect report access](../examples/next-postgres/README.md#connect-report-access) before copying files. For the standard `demo-alice` setup, [load both demo accounts and recover one report](../examples/next-postgres/README.md#lose-the-reply-on-purpose) in a disposable database. Your app and worker can run on different machines if both reach the same primary.
 
 **Using earlier templates?** First Worker 0.70.0 with `--init --postgres --nextjs` leaves path edits to you. Skip setup and follow [manual placement](../examples/next-postgres/README.md#manual-template-placement) to keep an existing reports page. If you use `src/app/`, never create another `app/` at the root.
 

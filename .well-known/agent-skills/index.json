@@ -47,8 +47,8 @@
       "name": "first-typescript-worker",
       "description": "Try a first background worker for a long-running TypeScript function. Recover one saved request and compare a standalone copy locally, even for a serverless app with no worker host.",
       "type": "archive",
-      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-typescript-worker-97b1e2d83331e258ba48a4d3a3038971ffc25575a43c32ab0339d65899d319ea.zip",
-      "digest": "sha256:97b1e2d83331e258ba48a4d3a3038971ffc25575a43c32ab0339d65899d319ea"
+      "url": "https://primitivesystemsdev.github.io/examples/skills/.well-known/agent-skills/first-typescript-worker-1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593.zip",
+      "digest": "sha256:1cf6afdc2923785f072f8c62a94baaf652605c4807588248716782fd7f1ed593"
     },
     {
       "name": "first-python-worker",

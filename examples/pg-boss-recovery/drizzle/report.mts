@@ -11,13 +11,19 @@ const requests = pgTable("report_requests", {
 });
 
 export class NoNewJob extends Error {}
+export class ReportQueueError extends Error {}
 
 export async function submitReport<T extends Record<string, unknown>>(
   db: NodePgDatabase<T>, boss: PgBoss, accountId: string, reportId: string,
 ) {
+  // createQueue leaves an existing queue's policy in place.
+  const queue = "build-report";
+  if ((await boss.getQueue(queue))?.policy !== "exclusive") {
+    throw new ReportQueueError("No request sent. Check that build-report is a dedicated exclusive queue.");
+  }
   return db.transaction(async (tx) => {
     await tx.insert(requests).values({ id: reportId, accountId });
-    const id = await boss.send("build-report", { reportId }, {
+    const id = await boss.send(queue, { reportId }, {
       db: fromDrizzle(tx, sql),
       id: reportId,
       singletonKey: accountId,

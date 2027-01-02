@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { PgBoss } from "pg-boss";
-import { checkReport, NoNewJob, submitReport } from "./report.mts";
+import { checkReport, NoNewJob, ReportQueueError, submitReport } from "./report.mts";
 
 const [, , action, which] = process.argv;
 if (process.argv.length !== 4 || (action !== "submit" && action !== "check") ||
@@ -45,6 +45,9 @@ try {
 } catch (error) {
   if (error instanceof NoNewJob) {
     console.log(error.message);
+  } else if (error instanceof ReportQueueError) {
+    console.error(error.message);
+    process.exitCode = 1;
   } else {
     console.error(`Outcome unknown. Run node trial.mts check ${which} in the original project and database.`);
     process.exitCode = 1;

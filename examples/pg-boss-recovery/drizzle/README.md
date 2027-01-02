@@ -66,6 +66,7 @@ Expect `No new job. The request rolled back.`, then `missing`, then the original
 
 ## Use it in your app
 
-- Configure `build-report` with the [exclusive policy](https://pgboss.io/api/queues#job-states-that-hold-a-key) once. Point Drizzle and pg-boss at the same database.
+- Point Drizzle and pg-boss at the same database. Reserve `build-report` for these reports with the [exclusive policy](https://pgboss.io/api/queues#job-states-that-hold-a-key). If another worker uses that name, leave its queue alone. Choose a dedicated name for setup, submission and the report worker.
+- `createQueue` leaves an existing queue's policy unchanged. Before writing, `submitReport` reads the policy and throws `ReportQueueError` if the queue is missing or incompatible. Check the queue configuration before accepting requests. You can still read existing receipts.
 - Authorize both calls. Derive the account from the session. Assign a unique request UUID before submission and retain it across lost replies. Bind any report parameters to that ID.
 - Return the ID after `submitReport` commits. Handle `NoNewJob` as a declined request. For an uncertain outcome, call `checkReport` on the primary with the original account and ID. It reads the application's receipt even after the queue removes the job. Track report completion separately.

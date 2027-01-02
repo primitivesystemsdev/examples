@@ -275,6 +275,8 @@ Compare `records` in the two JSON cases. Reusing the request ID saves one record
 
 If the app already saved a job, [let an agent check its status](../examples/mcp-tasks/STATUS.md). The local stdio server can check one request without sending its ID, input or result to the model. You can try it with a local test client before connecting Codex or Claude Code.
 
+**Did the client close before you got a stock report?** [Read the saved report with call-mcp](../examples/mcp-tasks/CALL-MCP.md) from a new terminal. The script checks the local server’s tools and stops if the report is still pending.
+
 For an app you control, [turn one OpenAPI operation into a local MCP tool](../examples/mcp-tasks/invoice/README.md). It checks a saved invoice after a client restart. The assistant sees `pending` or `succeeded` without the invoice amount. The example runs on your machine, separately from the public documentation server.
 
 ## Connect one project

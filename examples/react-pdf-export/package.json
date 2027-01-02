@@ -1,0 +1,10 @@
+{
+  "name": "react-pdf-export",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.102.0",
+    "@react-pdf/renderer": "4.9.2",
+    "react": "19.3.1"
+  }
+}

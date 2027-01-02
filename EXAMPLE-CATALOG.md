@@ -99,6 +99,7 @@
 | Export more than 1,000 rows in React-admin | [Recover the posts export](examples/react-admin-export/README.md) or [verify a 100,000-row CSV from Express](examples/react-admin-export/EXPRESS.md#check-a-100000-row-monthly-csv) |
 | Can I download GeoJSON after closing a MapLibre tab? | [Export the original bounds, time range and source on a Node.js worker](examples/maplibre-export/README.md) |
 | Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
+| React PDF blocks other requests while generating a large file | [Render 500 stocktake sheets in a worker and recover the PDF after a lost reply](examples/react-pdf-export/README.md) |
 | A PDF changes when a worker retries | [Regenerate 50 pages and recover the first receipt](examples/statement-pdf/README.md) |
 
 ### Missing rows, duplicate writes and interrupted CSV downloads

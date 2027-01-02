@@ -1,5 +1,10 @@
 # Worker Planner changelog
 
+## 1.12.0
+
+- [Read a guide offline](README.md#read-one-guide-offline) from an MCP resource picker. Start with a lost reply, Node.js, FastAPI, Next.js or a hosted TypeScript input check.
+- Use `node demo.mjs --guide recover` after a source build to try one read through the local client. It prints the steps without running them. The two existing tools and the queue chart still work independently.
+
 ## 1.11.2
 
 - [Plan a monthly report in Next.js](README.md#plan-a-monthly-report-in-nextjs) when a route group already owns `/reports`. The planner now suggests a read-only JSON check that can keep the page and use `/api/reports`.

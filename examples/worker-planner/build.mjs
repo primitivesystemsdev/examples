@@ -14,6 +14,7 @@ async function compile(entry, platform) {
     absWorkingDir: import.meta.dirname, entryPoints: [entry], bundle: true,
     platform, target: node ? "node22" : "es2022", format: node ? "esm" : "iife",
     banner: node ? { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' } : {},
+    loader: node ? { ".md": "text" } : {},
     // The view SDK logs incoming tool arguments at debug level by default.
     drop: node ? [] : ["console"],
     metafile: true, write: false, minify: true, legalComments: "inline",

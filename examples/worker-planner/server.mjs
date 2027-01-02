@@ -11,13 +11,18 @@ import {
 } from "./placement-example.mjs";
 import { placementInput, placementResult } from "./placement-schema.mjs";
 import { sizingInput, sizingResult } from "./schemas.mjs";
+import recoverGuide from "../../worker-pilot/agent/recover.md";
+import nodeGuide from "../../worker-pilot/agent/node.md";
+import pythonGuide from "../../worker-pilot/agent/python.md";
+import nextGuide from "../../worker-pilot/agent/next.md";
+import hostedGuide from "../../worker-pilot/agent/hosted.md";
 
 const resourceUri = "ui://primitive-worker-planner/comparison.html";
 const html = readFileSync(new URL("./comparison.html", import.meta.url), "utf8");
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 serveStdio(() => {
-  const server = new McpServer({ name: "primitive-worker-planner", version: "1.11.2" });
+  const server = new McpServer({ name: "primitive-worker-planner", version: "1.12.0" });
 
   registerAppTool(server, "compare_worker_counts", {
     title: "Compare background worker counts",
@@ -123,5 +128,34 @@ serveStdio(() => {
       _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] } } },
     }],
   }));
+
+  // Serve only the five texts bundled at build time. A request never selects a file.
+  function registerGuide(name, text, details) {
+    const uri = `primitive-worker://guides/${name}.md`;
+    const mimeType = "text/markdown";
+    server.registerResource(name, uri, { ...details, mimeType }, () => ({
+      contents: [{ uri, mimeType, text }],
+    }));
+  }
+  registerGuide("recover", recoverGuide, {
+    title: "Check a job after a lost reply",
+    description: "Find out whether the original request was saved without submitting it again.",
+  });
+  registerGuide("node", nodeGuide, {
+    title: "Run your first Node.js background job",
+    description: "Save a fee report locally, reopen the queue and check the result.",
+  });
+  registerGuide("python", pythonGuide, {
+    title: "Run a FastAPI report with SQLite",
+    description: "Save a report on one host and finish it in a separate Python worker after a restart.",
+  });
+  registerGuide("next", nextGuide, {
+    title: "Run a Next.js report with PostgreSQL",
+    description: "Plan a route and a separate Node.js worker so an order report can finish after the tab closes.",
+  });
+  registerGuide("hosted", hostedGuide, {
+    title: "Try a hosted TypeScript report",
+    description: "Check a small, non-sensitive input locally before deciding whether to run the report on Primitive.",
+  });
   return server;
 });

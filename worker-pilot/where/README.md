@@ -22,7 +22,7 @@ For a first worker on one machine, look for a save route, private queue director
 
 ## Check your own function when you have no queue
 
-Your TypeScript report takes 90 seconds and there’s no queue. The data is small and not sensitive. If your agent already has Worker Planner connected, it can get a checklist for your function without seeing the code. Worker Planner 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 only has the checklist for a report without a shared disk.
+Your TypeScript report takes 90 seconds and there’s no queue. The data is small and not sensitive. If your agent already has Worker Planner connected, it can get a checklist for your function without seeing the code. Worker Planner 1.12.0, 1.11.2, 1.11.1, 1.11.0, 1.10.1 and 1.10.0 support both paths. Version 1.9.0 only has the checklist for a report without a shared disk.
 
 **Already tried to submit the report, or unsure?** Stop here. Check the original request or receipt as its owner. Never submit again to find out.
 

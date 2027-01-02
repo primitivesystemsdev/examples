@@ -186,6 +186,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   const help = run(t, ["--help"], script);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Usage: primitive-first-worker \[command\]\n\n  --help start .*\n  --help recover /);
+  assert.match(help.stdout, /^  --help app .*first-job\//m);
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*openapi\.json[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.match(help.stdout, /--init --postgres\n +Create postgres-worker[\s\S]*PostgreSQL/);
@@ -220,6 +221,7 @@ test("--help start and --help recover fit one screen and never start a worker", 
   };
   const start = read("start");
   assert.match(start, /--help recover/);
+  assert.match(start, /primitive-first-worker --help app/);
   assert.match(start, /--where --demo query/);
   assert.match(start, /--where --demo csv/);
   assert.match(start, /--try-function .* < sample\.json/);
@@ -232,13 +234,54 @@ test("--help start and --help recover fit one screen and never start a worker", 
   assert.match(recover, /--inspect-trial/);
   assert.doesNotMatch(start + recover, /--init|--run-|work-checked|work-next|worker\.mjs request/);
   for (const extra of [[canary], ["constructor"], ["start", canary], ["recover", "--run-free-sample"],
-    ["start", "--separate-state"], ["recover", "--json"]]) {
+    ["start", "--separate-state"], ["recover", "--json"], ["app", "--separate-state"], ["app", "--run-free-sample"]]) {
     const result = run(t, ["--help", ...extra], script, tmpdir(), canary);
     assert.equal(result.status, 2);
     assert.equal(result.stdout, "");
   }
   assert.equal(existsSync(log), false);
   assert.equal(existsSync(marker), false);
+});
+
+test("--help app shows a bounded worker and separates a new save from read-only recovery", t => {
+  const { script, log, marker } = withHostedMock(t);
+  const help = run(t, ["--help", "app"], script, tmpdir(), canary);
+  assert.equal(help.status, 0, help.stderr);
+  assert.equal(help.stderr, "");
+  assert.equal(existsSync(marker), false);
+  assert.equal(existsSync(log), false);
+  const lines = help.stdout.trimEnd().split("\n");
+  assert.ok(lines.length <= 48 && lines.every(line => line.length < 80));
+  assert.match(help.stdout, /worker\.mjs summary[\s\S]*"pending":0,"completed":1[\s\S]*worker\.mjs serve/);
+  assert.match(help.stdout, /serve --timeout-ms 120000 \\\n +--max-jobs 1 --idle-timeout-ms 60000/);
+
+  // Check the two printed Node programs directly, with a single manual pickup.
+  const blocks = [...help.stdout.matchAll(/^  node --input-type=module -e '([^']+)'$/gm)];
+  assert.equal(blocks.length, 2);
+  const [save, read] = blocks.map(([, code]) => ["--input-type=module", "-e", code]);
+  const cwd = tempDir(t);
+  const sample = join(cwd, "sample.json");
+  writeFileSync(join(cwd, "report.mjs"), "export const build = input => input;");
+  const setup = initIn(cwd, ["--init", "--from", "./report.mjs#build"]);
+  assert.equal(setup.status, 0, setup.stderr);
+  assert.match(setup.stdout, /result-checked demo-1[\s\S]*primitive-first-worker --help app/);
+  const check = (args, output, error = "") => {
+    const child = spawnSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 15_000 });
+    assert.equal(child.status, error ? 1 : 0, child.stderr);
+    assert.equal(child.stderr, error);
+    assert.match(child.stdout, output);
+  };
+  writeFileSync(sample, "null\n");
+  check(read, /^$/, "unknown\n");
+  assert.equal(existsSync(join(cwd, "first-job/requests.sqlite")), false);
+  check(save, /^pending\n$/);
+  check(read, /^pending\n$/);
+  writeFileSync(sample, "null");
+  check(save, /^$/, "conflict\n");
+  check(read, /^$/, "conflict\n");
+  writeFileSync(sample, "null\n");
+  check(["first-job/worker.mjs", "work-checked", "app-2", "--input-file", "sample.json"], /"status":"succeeded"/);
+  check(read, /^null\n$/);
 });
 
 test("the exercise gets the chosen temporary directory without unrelated caller values", (t) => {

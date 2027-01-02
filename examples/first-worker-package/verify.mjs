@@ -997,6 +997,10 @@ try {
   const help = local(bin, ["--help"]).toString();
   assert.match(local(bin, ["--help", "start"]).toString(), /--where --demo query/);
   assert.match(local(bin, ["--help", "recover"]).toString(), /confirm ID < sample\.json/);
+  const appHelp = local(bin, ["--help", "app"]).toString();
+  assert.match(appHelp, /--max-jobs 1 --idle-timeout-ms 60000/);
+  assert.match(appHelp, /requestJobChecked\("app-2"/);
+  assert.match(appHelp, /readJobChecked\("app-2"/);
   assert.match(help, /--trial-settings SCRATCH RECORDS INPUT_FILE/);
   assert.match(help, /^ +--init --postgres --nextjs --fit-app$/m);
   refused(["--trial-settings", ".", "review", "sample.json", "--max-credit-micro-usd", "9000"], undefined,

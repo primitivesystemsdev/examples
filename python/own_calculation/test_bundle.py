@@ -79,6 +79,26 @@ class Packaging(ArchiveCase):
 
 
 class Extracted(ArchiveCase):
+    def test_csv_survives_a_lost_reply(self):
+        self.command("-ISB", HERE / "bundle.py", "--csv", self.zip)
+        with ZipFile(self.zip) as archive:
+            archive.extractall(self.root)
+        work = self.root / "csv-calculation-trial"
+        self.command("-ISB", "free_export.py", "--local-sample", "--save-csv", "report.csv", cwd=work)
+        damaged = work / "changed.csv"
+        damaged.write_bytes((work / "report.csv").read_bytes().replace(b"1,10\n", b"1,11\n", 1))
+        self.command("-ISB", "csv_case.py", damaged.name, cwd=work, ok=False)
+        case = work / "case.json"
+        self.assertFalse(case.exists())
+        self.command("-ISB", "csv_case.py", "report.csv", cwd=work)
+        before = case.read_bytes()
+        self.command("-ISB", "csv_case.py", "report.csv", cwd=work, ok=False)
+        self.assertEqual(case.read_bytes(), before)
+        args = ("large_totals.py", case.name, "totals-trial")
+        self.command("-IB", "trial.py", "run", *args, cwd=work)
+        read = self.command("-ISB", "trial.py", "check", *args, cwd=work)
+        self.assertEqual(json.loads(read.stdout), {"count": 100, "total": 150500})
+
     def test_two_jobs_and_lost_reply(self):
         self.build(self.zip)
         with ZipFile(self.zip) as archive:

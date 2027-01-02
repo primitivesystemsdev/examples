@@ -27,11 +27,24 @@ SOURCES = {
         for name in (*FROZEN, "__main__.py", "calculation.py", "README.md")
     },
 }
+CSV_FOLDER = "csv-calculation-trial/"
+CSV_SOURCES = {
+    **{
+        name: source
+        for name, source in SOURCES.items()
+        if name in ("LICENSE", "trial.py") or name.startswith("report_jobs/")
+    },
+    "README.md": "own_calculation/CSV-DEMO.md",
+    "csv_case.py": "own_calculation/csv_case.py",
+    "large_totals.py": "own_calculation/large_totals.py",
+    "free_export.py": "free_export.py",
+}
 
 
-def build(root=ROOT):
+def build(root=ROOT, *, csv=False):
+    folder, sources = (CSV_FOLDER, CSV_SOURCES) if csv else (FOLDER, SOURCES)
     files = {}
-    for name, source in SOURCES.items():
+    for name, source in sources.items():
         path = root / source
         if path.resolve(strict=True) != path or not path.is_file():
             raise OSError(f"Expected a regular file at {source}")
@@ -43,7 +56,7 @@ def build(root=ROOT):
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_STORED) as archive:
         for name, data in sorted(files.items()):
-            info = ZipInfo(FOLDER + name, (1980, 1, 1, 0, 0, 0))
+            info = ZipInfo(folder + name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | 0o644) << 16
             archive.writestr(info, data)
@@ -53,9 +66,11 @@ def build(root=ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, metavar="OUTPUT.zip")
-    path = parser.parse_args().output
+    parser.add_argument("--csv", action="store_true", help="build the CSV trial instead")
+    args = parser.parse_args()
+    path = args.output
     try:
-        data = build()
+        data = build(csv=args.csv)
         output = path.open("xb")
     except (OSError, ValueError) as exc:
         sys.exit(f"No ZIP created. {exc}")

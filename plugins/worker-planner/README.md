@@ -12,11 +12,23 @@ Where should your first background job run? Ask `choose_worker_placement`. If yo
 
 **First Python worker?** [Check your own calculation](#check-an-existing-python-function) or [compare a FastAPI CSV export with a NiceGUI invoice match](#plan-a-first-python-worker).
 
+## Read one guide first
+
+**Lost a save reply?** Don’t submit again. Skip setup and [check the original request](../../worker-pilot/agent/recover.md).
+
+For a new calculation with Worker Planner 1.12.0 already connected, ask Claude Code this before choosing a worker.
+
+```text
+Read only the MCP resource primitive-worker://guides/node.md from Worker Planner. In its fee example, which orders are charged, what is the total fee, and is exactly 10,000 cents charged? Answer briefly, or say you can't read it, then stop. Don't run commands, change settings or open my files.
+```
+
+Expect C and D, 500 cents total and no fee at exactly 10,000. If the answer differs or your client lacks resources, [read the Node.js guide directly](../../worker-pilot/agent/node.md). Claude Code can send the guide to your model provider.
+
 ## Review first
 
 Claude Code downloads an **unsigned** MCPB from GitHub when it loads the server, then runs it with `node` from your PATH. Use Node 22.24.0 or newer.
 
-Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/42f7c2afb2ff2de923bc6174bb946a6b07954d84/examples/worker-planner/server.mjs). The [1.11.2 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.11.2/primitive-worker-planner-1.11.2.mcpb) has SHA-256 `811be92dfc498d42a878b1666160ce1716699ec9a1d61f60581d5c9f20639b3f`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-1112) instead. Keep organization policies and folder trust checks in place.
+Review the [plugin manifest](.claude-plugin/plugin.json) and [server source](https://github.com/primitivesystemsdev/examples/blob/89f8a86630484d915fc9327e636a1d4da5b3ed5e/examples/worker-planner/server.mjs). The [1.12.0 bundle](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.12.0/primitive-worker-planner-1.12.0.mcpb) has SHA-256 `4bc29fc8667fe74a5c52a134090cc4f70dbf68889d264365155a0554128c667a`. To verify the download yourself, use [manual setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-planner/README.md#connect-worker-planner-1120) instead. Keep organization policies and folder trust checks in place.
 
 ## Install
 
@@ -34,13 +46,13 @@ claude plugin marketplace add --scope local https://github.com/primitivesystemsd
 
 **Already installed?** An upgrade is optional. In the plugin manager, update only `worker-planner@primitive-tools` in its original scope. If the scope is unclear, stop. Skip the install command.
 
-**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.11.2` from `./plugins/worker-planner`. To enable it for yourself in this project, run
+**New install?** Check `claude plugin list --available --json` for `worker-planner@primitive-tools` version `1.12.0` from `./plugins/worker-planner`. To enable it for yourself in this project, run
 
 ```sh
 claude plugin install --scope local worker-planner@primitive-tools
 ```
 
-After a new install, check `claude plugin list --json` for **installed** version `1.11.2`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
+After a new install, check `claude plugin list --json` for **installed** version `1.12.0`. Refreshing the catalog alone doesn’t confirm an upgrade. Look for `plugin:worker-planner:primitive-worker-planner` in `claude mcp list`. An untrusted folder may show `Not checked`.
 
 Start a new session and check `/mcp` for both tools. If only `compare_worker_counts` appears, skip placement.
 
@@ -57,7 +69,7 @@ Call choose_worker_placement once with the facts below. Show path and example.ex
 
 Expect `compare_hosted`. If the app and worker can both write to one private directory on the same machine’s persistent disk, change only `sharedPrivateDisk` to `true`. Expect `local_worker`.
 
-In Worker Planner 1.11.0, 1.11.1 or 1.11.2, `example.checkInput` uses `--check-input` for a local worker and `--check-stage-input` for a hosted comparison. Both checks run locally. A millisecond timestamp can pass the first check and exceed the hosted range. Versions 1.10.0 and 1.10.1 show the hosted check for both paths. Use `--check-input` for local jobs.
+In Worker Planner 1.11.0, 1.11.1, 1.11.2 or 1.12.0, `example.checkInput` uses `--check-input` for a local worker and `--check-stage-input` for a hosted comparison. Both checks run locally. A millisecond timestamp can pass the first check and exceed the hosted range. Versions 1.10.0 and 1.10.1 show the hosted check for both paths. Use `--check-input` for local jobs.
 
 Ask before downloading or running the CLI. Write down what a synthetic input should produce. Check the input and inspect the function path. Neither check loads your code. Review the entry and imports, then get separate approval to run the code. Use a writable development checkout for the trial. It creates a temporary queue in the app package and leaves no receipt to recover.
 
@@ -102,7 +114,7 @@ Call only choose_worker_placement once. Show path, example.existingJob, example.
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"small","data":"non_sensitive","exampleFor":"python_function"}
 ```
 
-Expect `local_worker`. In Worker Planner 1.11.1 or 1.11.2, look for `python-calculation-trial.zip` in `example.review`. Version 1.11.0 offers a wheel. For a new trial, ask before downloading, reading files, installing packages or running tests. [Verify and extract one ZIP](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/README.md#start-with-the-source-zip) in a private folder. Review the source and stop unless all eight tests pass. Get separate approval to [try your function with a known answer](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/ZIP.md#your-own-function) after reviewing its imports. Keep the trial folder private.
+Expect `local_worker`. In Worker Planner 1.11.1, 1.11.2 or 1.12.0, look for `python-calculation-trial.zip` in `example.review`. Version 1.11.0 offers a wheel. For a new trial, ask before downloading, reading files, installing packages or running tests. [Verify and extract one ZIP](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/README.md#start-with-the-source-zip) in a private folder. Review the source and stop unless all eight tests pass. Get separate approval to [try your function with a known answer](https://github.com/primitivesystemsdev/examples/blob/a56cfe5bb2a358627ec6331cf3e48b22a8beb754/python/own_calculation/ZIP.md#your-own-function) after reviewing its imports. Keep the trial folder private.
 
 ## Plan a first Python worker
 
@@ -154,9 +166,9 @@ Call only choose_worker_placement once. Show path, nextReport.recovery and then 
 {"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"other","jobSize":"unknown","data":"sensitive","exampleFor":"nextjs_monthly"}
 ```
 
-Expect `database_queue`. Worker Planner 1.11.2 suggests First Worker 0.92.1 with `--plan-next-report --json`. If an older planner suggests 0.71.0 without JSON, review the current command below. The planner hasn’t opened your app. Keep any existing `postgres-worker/` and skip setup.
+Expect `database_queue`. Worker Planner 1.11.2 and 1.12.0 suggest First Worker 0.92.1 with `--plan-next-report --json`. If an older planner suggests 0.71.0 without JSON, review the current command below. The planner hasn’t opened your app. Keep any existing `postgres-worker/` and skip setup.
 
-For a first worker, [review the command and runtime requirements](https://github.com/primitivesystemsdev/examples/blob/42f7c2afb2ff2de923bc6174bb946a6b07954d84/examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs) before approving a download or run. The command checks file names only. Stop on errors or refusals. `REVIEW_EXISTING_WORKER` means keep the original worker, even with exit 0.
+For a first worker, [review the command and runtime requirements](https://github.com/primitivesystemsdev/examples/blob/89f8a86630484d915fc9327e636a1d4da5b3ed5e/examples/worker-planner/README.md#plan-a-monthly-report-in-nextjs) before approving a download or run. The command checks file names only. Stop on errors or refusals. `REVIEW_EXISTING_WORKER` means keep the original worker, even with exit 0.
 
 For `REVIEW_BEFORE_SETUP` with `workerStatus: "missing"`, check the route. If `app/(dashboard)/reports/page.tsx` serves `/reports` and `/api/reports` is free, expect `PLAN_API_REPORTS`. Keep the page and review `/api/reports`. Creating templates needs separate approval.
 

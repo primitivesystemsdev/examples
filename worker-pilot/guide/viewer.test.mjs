@@ -156,10 +156,65 @@ test("only a burst needing multiple slots asks about exclusive claims", async t 
 
 function expectTrial(page, choice) {
   assert.equal(page.element("trial").value, choice);
-  assert.equal(page.element("trial-help").hidden, choice === "");
+  assert.equal(page.element("trial-help").hidden, choice !== "disk" && choice !== "postgres");
   assert.equal(page.element("disk-trial").hidden, choice !== "disk");
   assert.equal(page.element("postgres-trial").hidden, choice !== "postgres");
+  assert.equal(page.element("no-host-trial").hidden, choice !== "no-host");
+  if (choice !== "no-host") assert.equal(page.element("hosted-csv").open, false);
 }
+
+test("the no-host option offers only a plan before the separate hosted example", () => {
+  assert.match(markup, /<option value="no-host">No worker host yet<\/option>/);
+  const panel = markup.match(/<div id="no-host-trial" hidden>(.*?)<\/div>/s)?.[1];
+  assert.ok(panel);
+  const commands = [...panel.matchAll(/<pre tabindex="0" role="region" aria-label="[^"]+">([^<]+)<\/pre>/g)];
+  assert.deepEqual(commands.map(match => match[1]), [
+    "npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.94.0 --where --demo forecast",
+  ]);
+  assert.match(panel, /compare_hosted.*nextCheck.*stop before setup/s);
+  assert.match(panel, /href="https:\/\/primitivesystemsdev\.github\.io\/examples\/where\/#report"/);
+  assert.match(panel, /<details id="hosted-csv">.*#keep-the-csv-or-recover-a-lost-reply.*explicit approval.*href="https:\/\/primitivesystems\.dev\/try"/s);
+  assert.doesNotMatch(panel, /<button|<form|--run-free-sample|--init|--run-trusted/);
+});
+
+test("changing the trial or replay closes the hosted example without sending or saving anything", async t => {
+  const { page, saves } = await openLogPage(t);
+  const prompt = page.element("agent-prompt").textContent;
+  function openTrial() {
+    page.type("trial", "no-host");
+    expectTrial(page, "no-host");
+    assert.equal(page.element("hosted-csv").open, false);
+    page.element("hosted-csv").open = true;
+  }
+  openTrial();
+  assert.equal(page.element("agent-prompt").textContent, prompt);
+  page.click("plus");
+  expectTrial(page, "no-host");
+  assert.equal(page.element("hosted-csv").open, false);
+  page.element("hosted-csv").open = true;
+  page.type("trial", "disk");
+  expectTrial(page, "disk");
+  openTrial();
+  page.click("use-exports");
+  expectExports(page);
+  openTrial();
+  page.replay(LOG);
+  expectTrial(page, "");
+  const plan = page.plan();
+  openTrial();
+  assert.equal(page.plan(), plan);
+  assert.doesNotMatch(page.output(), RAW_LOG);
+  page.type("seconds", "");
+  assert.equal(page.element("trial-options").hidden, true);
+  expectNoPlan(page);
+  page.type("seconds", "24");
+  expectTrial(page, "");
+  openTrial();
+  page.type("timings", DISTINCT);
+  expectNoPlan(page);
+  assert.deepEqual(saves, []);
+  assert.deepEqual(page.touched, []);
+});
 
 test("the sample offers a first worker without collecting timings or changing the prompt", async t => {
   const page = await openPage(t);
@@ -188,7 +243,7 @@ test("the developer picks an offline check without changing the plan", async t =
   page.replay(DISTINCT);
   const plan = page.plan();
   expectTrial(page, "");
-  for (const choice of ["disk", "postgres", "", "disk"]) {
+  for (const choice of ["disk", "no-host", "postgres", "no-host", "", "disk"]) {
     page.type("trial", choice);
     expectTrial(page, choice);
     assert.equal(page.plan(), plan);

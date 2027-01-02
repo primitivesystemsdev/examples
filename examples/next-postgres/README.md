@@ -248,6 +248,40 @@ Use a live, non-secret `viewKey` that changes with the session, account or membe
 
 Want a live update? [Watch a pending report for up to one minute](watch/README.md) and keep **Check report** available if the watch ends first.
 
+### Find a report after an app restart
+
+If the app kept the ID and month, [check that pair](#check-an-existing-report-in-your-app). If the customer remembers only the month, look for a committed request on the same PostgreSQL primary.
+
+Take both files from one examples checkout. The generator omits them. Copy [find-order-report.ts](find-order-report.ts) beside `lib/report-access.ts` and [SavedOrderReport.tsx](SavedOrderReport.tsx) into `app/`. If you use `src/`, both directories go there. Keep this read private and uncached. The signed-in user must have access to all monthly reports under that owner key.
+
+In your signed-in `app/page.tsx`, render `<ReportForMonth month={month} viewKey={viewKey} />` for the selected month. Add this Server Component in the same file. Adjust both imports if you nest the page.
+
+```tsx
+import { findOrderReport } from "../lib/find-order-report";
+import { SavedOrderReport } from "./SavedOrderReport";
+
+async function ReportForMonth({ month, viewKey }: { month: string; viewKey: string | null }) {
+  if (!viewKey?.trim()) return null;
+  const saved = await findOrderReport(month);
+  if (saved.match === "denied" || saved.match === "invalid") return null;
+  if (saved.match === "unknown") return <p>Lookup unavailable. Check again later without starting a report.</p>;
+  if (saved.match === "multiple") return <p>Several reports match. Open the original receipt or ask support to find it.</p>;
+  if (saved.match !== "one") return <p>No saved match yet. Confirm the account and month before checking again.</p>;
+  return <>
+    <p>Found report {saved.id} for {saved.month}. Check it if the ID matches your request.</p>
+    <SavedOrderReport viewKey={viewKey} id={saved.id} month={saved.month} />
+  </>;
+}
+```
+
+Clear the view on an account switch and reload it for the new session. One match can be an earlier request. For multiple matches, restore the ID and month from the original approval in your app. If you can't identify it, stop. Only **Check report** confirms the input and reads the status.
+
+**Never retry Start based on this lookup.** A save can still be in flight. Keep the original approval, ID and month before sending.
+
+To try it with the [November demo](#try-the-panel), leave the worker stopped after the save. Restart only the test app against the same database. Sign back in and open November 2026. Expect `next-november`, then **Pending** after **Check report**.
+
+From the examples checkout, run `node --test examples/next-postgres/find-order-report.test.mjs` to reopen the database with fresh client and route modules. The test uses SQLite for storage and simulates sign-in and network delivery.
+
 ## Run a 15-minute report from Next.js
 
 Use this variant only when you can **freeze orders, payments and refunds for every account** in a month, including late arrivals. Each page reads a new snapshot. A date in the past or a disabled button can't guarantee that the data is final. For orders that can still change, keep the single-query example above well under five minutes.

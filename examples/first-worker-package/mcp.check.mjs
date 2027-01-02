@@ -107,7 +107,7 @@ try {
   });
   equal(hello.protocolVersion, protocolVersion);
   equal(hello.serverInfo.name, "primitive-worker-planner");
-  equal(hello.serverInfo.version, "1.12.0");
+  equal(hello.serverInfo.version, "1.13.0");
   ok(hello.capabilities.resources);
   send({ method: "notifications/initialized" });
 
@@ -124,7 +124,7 @@ try {
 
   // The standalone OpenCode plugin has its own selector test in verify.mjs.
   const chooser = tools.find(tool => tool.name === "choose_worker_placement");
-  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function"]);
+  deepEqual(chooser.inputSchema.properties.exampleFor.enum, ["nextjs_monthly", "sveltekit_latency", "fastify_approved", "postgres_bills", "fastapi_csv", "nicegui_invoice", "lambda_forecast", "typescript_function", "python_function", "typescript_setup"]);
   const fixed = await callResult(chooser.name, {
     mayRunInRequest: false, existingQueueMeetsDeadline: false,
     mayRunInBrowser: false, sharedPrivateDisk: false,
@@ -257,8 +257,10 @@ try {
     checkInput: trialCli + " --check-input < sample.json",
   });
   deepEqual(Object.keys(localSteps), Object.keys(steps));
-  const localPlain = await call(chooser.name, localFacts);
-  equal(localPlain.example, undefined);
+  const localDefault = await callResult(chooser.name, localFacts);
+  const localPlain = localDefault.structuredContent;
+  deepEqual(Object.keys(localPlain).sort(), ["guide", "nextCheck", "path", "reason"]);
+  deepEqual(localDefault.content, [{ type: "text", text: [localPlain.reason, localPlain.nextCheck, localPlain.guide].join("\n") }]);
   deepEqual(localTrial.structuredContent, { ...localPlain, nextCheck: localCheck, example: localSteps });
   const localText = [localSteps.existingJob, "", localPlain.reason, localCheck, localPlain.guide, "", ...Object.values(localSteps).slice(1)].join("\n");
   deepEqual(localTrial.content, [{ type: "text", text: localText }]);
@@ -268,6 +270,74 @@ try {
   deepEqual(await callResult(chooser.name, { ...forecast, exampleFor: "typescript_function" }), trial);
   equal((await call(chooser.name, { ...localFacts, data: "sensitive", exampleFor: "typescript_function" })).example, undefined);
   deepEqual(await callResult(chooser.name, { ...queue, exampleFor: "typescript_function" }), existing);
+
+  // A first saved report is a separate opt-in. Inspect the commands without running them.
+  const setupInput = { ...localFacts, exampleFor: "typescript_setup" };
+  const setupFields = [
+    "existingJob", "before", "beforePlan", "plan", "review", "beforeSetup", "setup", "beforeCheck", "check", "expected", "guide",
+  ];
+  match(chooser.description, /typescript_function for a temporary trial.*typescript_setup.*first saved report.*no existing queue/);
+  const setupSchema = chooser.outputSchema.properties.typescriptSetup;
+  ok(!chooser.outputSchema.required.includes("typescriptSetup"));
+  equal(setupSchema.additionalProperties, false);
+  deepEqual(setupSchema.required.toSorted(), setupFields.toSorted());
+  const setupReply = await callResult(chooser.name, setupInput);
+  const { typescriptSetup: setup, nextCheck: setupCheck } = setupReply.structuredContent;
+  deepEqual(setupReply.structuredContent, { ...localPlain, nextCheck: setupCheck, typescriptSetup: setup });
+  deepEqual(Object.keys(setup), setupFields);
+  match(setupCheck, /check the original request and stop.*review the file plan before approving setup.*before any edits or execution/);
+  match(setup.existingJob, /Skip setup.*original owner.*read-only check.*original app and stop.*confirm.*original disk and queue.*same ID and exact input bytes/);
+  match(setup.existingJob, /pending or succeeded.*conflict even at exit 0.*Never resubmit.*any queue or first-job\/ exists, keep it and stop/);
+  match(setup.before, /private persistent disk.*Keep paths, code, input and the plan private.*load no app code, submit no job/);
+  match(setup.beforePlan, /Ask separately to read local files, download and install First Worker 0\.100\.0.*write worker-plan\.json.*unused private path.*Stop if unavailable/);
+  match(setup.beforePlan, /interruption or a lost reply.*keep even partial files.*Never repeat setup/);
+  const setupTarget = "'./src/report.mts#buildReport'";
+  const setupPackage = "@primitivesystemsdev/first-worker@0.100.0";
+  equal(setup.plan, "(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts " + setupPackage +
+    " --plan-function " + setupTarget + " > worker-plan.json) && cat worker-plan.json");
+  match(setup.review, /exact stdout.*final newline.*exit 0, schemaVersion 1, stop true and setupAuthorized false.*entrySha256.*path, bytes and sha256.*12 files/);
+  ok(setup.review.includes('argv exactly ["--init","--from","./src/report.mts#buildReport"]'));
+  match(setup.beforeSetup, /separate explicit approval for setup and each proposed write.*Stop if first-job\/ now exists.*source changed.*new plan/);
+  equal(setup.setup, "npx --workspaces=false --ignore-scripts --yes " + setupPackage + " --init --from " + setupTarget);
+  match(setup.beforeCheck, /Skip the printed demo-1.*successful setup.*inactive.*offline with permission.*same CLI version, export and original plan/);
+  equal(setup.check, "npx --offline --workspaces=false --ignore-scripts " + setupPackage + " --check-function-setup " + setupTarget + " < worker-plan.json");
+  ok(setup.expected.startsWith('Require exit 0 and exactly {"schemaVersion":1,"stop":true,"setupAuthorized":false,"planMatches":true,"checkedFiles":12}.'));
+  match(setup.expected, /mismatch keep the folder and plan untouched.*Stop even on success, before edits, check-module or submission.*fresh approval/);
+  equal(setup.guide, "https://github.com/primitivesystemsdev/examples/blob/6a98cc6f34ee6cbff1bad7c8516aa70de2202511/examples/first-worker-package/README.md#check-the-module-and-save-one-report");
+
+  // Text-only clients must see recovery and permission gates before the first command.
+  const setupText = [setup.existingJob, "", localPlain.reason, setupCheck, localPlain.guide, "", ...Object.values(setup).slice(1)].join("\n");
+  deepEqual(setupReply.content, [{ type: "text", text: setupText }]);
+  deepEqual(setupText.match(/.*\bnpx\b.*/g), [setup.plan, setup.setup, setup.check]);
+  doesNotMatch(setupText, /--try-function|--run-trusted|node first-job|--stage-job|--submit|--deploy|--upload|API_KEY/);
+
+  // No setup commands should leak into a default, a temporary trial or an ineligible route.
+  deepEqual(await callResult(chooser.name, localFacts), localDefault);
+  deepEqual(await callResult(chooser.name, { ...localFacts, includeExample: false }), localDefault);
+  deepEqual(await callResult(chooser.name, { ...localFacts, exampleFor: "typescript_function" }), localTrial);
+  const general = await call(chooser.name, { ...localFacts, includeExample: true });
+  equal(general.typescriptSetup, undefined);
+  equal(general.example.setup, "npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.64.0 --init --forecast");
+  for (const [change, path] of [
+    [{ existingQueueMeetsDeadline: true }, "existing_queue"], [{ mayRunInRequest: true }, "inline"],
+    [{ mayRunInBrowser: true }, "browser"], [{ sharedPrivateDisk: false }, "compare_hosted"],
+    [{ sharedPrivateDisk: false, calculation: "other" }, "database_queue"],
+    [{ calculation: "other" }, "local_worker"], [{ jobSize: "large" }, "local_worker"], [{ jobSize: "unknown" }, "local_worker"],
+    [{ data: "sensitive" }, "local_worker"], [{ data: "unknown" }, "local_worker"],
+  ]) {
+    const facts = { ...localFacts, ...change };
+    const baseline = await callResult(chooser.name, facts);
+    equal(baseline.structuredContent.path, path);
+    deepEqual(Object.keys(baseline.structuredContent).sort(), ["guide", "nextCheck", "path", "reason"]);
+    doesNotMatch(JSON.stringify(baseline.content), /worker-plan\.json|--plan-function|--init|--check-function-setup/);
+    deepEqual(await callResult(chooser.name, { ...setupInput, ...change }), baseline);
+  }
+  for (const includeExample of [false, true]) {
+    await rejects(callResult(chooser.name, { ...setupInput, includeExample }), /Provide either exampleFor or includeExample, never both\./);
+  }
+  for (const field of [{ path: "./synthetic.mts" }, { code: "synthetic" }, { input: {} }, { id: "synthetic" }, { argv: [] }, { setupAuthorized: true }]) {
+    await rejects(callResult(chooser.name, { ...setupInput, ...field }), /(?:tools\/call|choose_worker_placement) failed\./);
+  }
 
   // The Python examples are instructions only. Never run them.
   const python = [{

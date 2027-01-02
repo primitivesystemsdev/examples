@@ -11,7 +11,7 @@ The app and worker share a private, persistent disk on one macOS or Linux host. 
 In an app with no `first-job/`, choose a pure function with JSON input and output (256 KiB each at most). Approve the download and one new private review file first. `--yes` keeps the npm prompt out of that file. From the root of your private app package, save the plan once with your path, export and an unused filename.
 
 ```sh
-(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) &&
+(umask 077 && set -C && npx --yes --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --plan-function './src/report.mts#buildReport' > worker-plan.json) &&
 cat worker-plan.json
 ```
 
@@ -20,13 +20,13 @@ This reads your entry file without running it or creating a worker. On any error
 Check every path, size and digest under `files`, plus `entrySha256` and `argv`. With approval to read the code, review the entry and its imports. Stop and ask before creating the worker. If the source changes first, save a new plan under another unused name.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --init --from './src/report.mts#buildReport'
 ```
 
 Check the new, inactive `first-job/` right away, before `check-module`, a request or any other generated command. Let nothing else change the files during the check.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --check-function-setup './src/report.mts#buildReport' < worker-plan.json
 ```
 
 Continue only on exit 0 with this JSON.
@@ -74,7 +74,7 @@ Ctrl-C stops new pickups. On timeout or error the loop stops. Check the original
 Approve the download and run in an empty private folder. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --local-sample
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --local-sample
 ```
 
 Look for `"attempts":[42,0],"writes":1`. The worker crashed after saving 200 synthetic rows. The retry made no extra write. The demo deletes its temporary database. [Keep a CSV worker](#keep-a-csv-worker).
@@ -86,7 +86,7 @@ Keep any saved CSV. For a first save on macOS or Linux, approve file creation, a
 In the same folder, check the rows and print totals from 10 to 2000 as JSON.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --sample-totals local-200.csv
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --sample-totals local-200.csv
 ```
 
 [Try a calculation with that array](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-your-function-on-the-200-totals). This local check cannot confirm a hosted job.
@@ -98,7 +98,7 @@ npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-wor
 For 100,000 synthetic rows, use the demo’s npm cache and an empty private folder on persistent disk.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --init &&
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --init &&
 cd ./first-export &&
 pwd -P
 ```
@@ -129,7 +129,7 @@ node check-csv.mjs november 2026-11
 Before [setup](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#keep-a-result-from-your-own-function), check your path and synthetic `sample.json` in the app root. Use the demo’s npm cache and Bash or Zsh.
 
 ```sh
-npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.100.0 --try-function './src/report.mts#buildReport' < sample.json
+npx --offline --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.101.0 --try-function './src/report.mts#buildReport' < sample.json
 ```
 
 Expect `"mode":"review"`. This checks the input without importing code or creating a queue. [Check a known answer](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#check-a-known-answer-without-printing-it) with `--expect-file expected.json` last on a trusted trial.
@@ -146,7 +146,7 @@ Replace `--local-sample` in the CSV demo with `--where --schema` for seven facts
 ## Use it with your tools
 
 - [Pi](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-a-local-worker-in-pi) adds commands to create and check a local job.
-- [Worker Planner for MCP](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-with-mcp) compares worker counts. Lost a receipt? Read `primitive-worker://guides/recover.md` first.
+- [Worker Planner for MCP](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-with-mcp) shows how to preview and check the files for your first TypeScript worker. Lost a receipt? Read `primitive-worker://guides/recover.md` first.
 - [OpenCode V2](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#choose-a-worker-in-opencode) offers an optional worker planner.
 
 Open `node_modules/@primitivesystemsdev/first-worker/GUIDE.md` in a local install or read the [full guide on GitHub](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md).

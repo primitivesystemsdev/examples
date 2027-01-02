@@ -1,5 +1,7 @@
 # Save an invoice check before a WhatsApp webhook times out
 
+Using the WhatsApp Cloud API directly? [Try the async PyWa example](PYWA.md).
+
 A shop has 100 open invoices. What’s the fewest that can add up to a
 payment? The bookkeeper sends `match a7` to an existing Twilio WhatsApp
 bot. The app already has the approved invoice amounts. Only the code goes in

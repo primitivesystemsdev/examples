@@ -54,9 +54,11 @@ const ref164 = "463f024ddb6520c0d18bd9a12669a5294f955574";
 const ref165 = "477a175fe79eac2cd0ccdc8f0798c83f68ae6815";
 const ref166 = "c04a04d381eefabaceac83c7e3271eceb3826db5";
 const ref167 = "d011aa8aead8243e354d87e6e7b5112f13c87ac5";
+const ref168 = "c822672c80f0efeff066f9ceff031582925aac4f";
+const guide168 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide167 = name => name === "first-typescript-worker"
   ? new URL("./fixtures/first-typescript-worker-1.67.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide168(name);
 const guide166 = name => name === "first-typescript-worker"
   ? new URL("./fixtures/first-typescript-worker-1.66.0.txt", import.meta.url)
   : guide167(name);
@@ -628,7 +630,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref166);
+  assert.equal(pkg.skills[0].ref, ref168);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -716,12 +718,16 @@ test("OpenClaw checks the model-visible worker, including a higher-priority work
   assert.equal(inspect(sourceInfo, ref167).status, 0);
   assert.match(inspect({ ...sourceInfo, missingFiles }, ref167).stderr, /missing files/);
   assert.notEqual(inspect(sourceInfo, "skills-v1.67.0").status, 0);
+  assert.equal(inspect(sourceInfo, ref168).status, 0);
+  assert.match(inspect({ ...sourceInfo, missingFiles }, ref168).stderr, /missing files/);
+  assert.notEqual(inspect(sourceInfo, "skills-v1.68.0").status, 0);
   assert.match(inspect(sourceInfo, ref164).stderr, /different worker guide/);
 
   cpSync(guide164(name), file);
   assert.match(inspect(sourceInfo, ref165).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, ref166).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, ref167).stderr, /different worker guide/);
+  assert.match(inspect(sourceInfo, ref168).stderr, /different worker guide/);
   assert.match(inspect(sourceInfo, "source").stderr, /different worker guide/);
   assert.equal(inspect(sourceInfo, ref162).status, 0);
   assert.equal(inspect(sourceInfo, ref163).status, 0);
@@ -1365,6 +1371,13 @@ test("check the Git-pinned Python copy and its lock without a checkout", t => {
   }
   assert.notEqual(run("skills-v1.64.0").status, 0);
   assert.notEqual(run(ref163).status, 0);
+  save({ ref: ref168, commit: ref168 });
+  for (const client of ["codex", "claude-code"]) {
+    assert.equal(run(ref168, client).status, 0);
+    assert.match(run(ref164, client).stderr, /pinned worker source/);
+  }
+  assert.notEqual(run("skills-v1.68.0").status, 0);
+  save();
   for (const change of [{ commit: ref163 }, { ref: ref163 }, { source: "other/examples" },
     { sourceType: "well-known" }, { skillPath: "other/SKILL.md" }, { installMode: "symlink" }, { via: "." }]) {
     save(change);
@@ -2201,9 +2214,9 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
   test("document the picker releases for " + name, () => {
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
     if (name === "first-postgres-worker") {
-      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref166 + " codex"));
+      assert.ok(guide.includes("--gh-installed ../my-app " + name + "@" + ref168 + " codex"));
     } else {
-      assert.ok(guide.includes("rev=" + ref166 + "\nskill=" + name));
+      assert.ok(guide.includes("rev=" + ref168 + "\nskill=" + name));
     }
     assert.ok(guide.includes(ref135));
     assert.ok(guide.includes(ref136));
@@ -2222,6 +2235,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref149));
     assert.ok(guide.includes(ref150));
     assert.ok(guide.includes(ref151));
+    assert.ok(guide.includes(ref167));
+    assert.ok(guide.includes(ref166));
     assert.ok(guide.includes(ref165));
     assert.ok(guide.includes(ref164));
     assert.ok(guide.includes(ref163));
@@ -2236,6 +2251,8 @@ for (const [name, tree135, tree136 = tree135, tree137 = tree136, tree138 = tree1
     assert.ok(guide.includes(ref154));
     assert.ok(guide.includes(ref153));
     assert.ok(guide.includes(ref152));
+    assert.ok(guide.includes(name + "@skills-v1.68.0"));
+    assert.ok(guide.includes(name + "@skills-v1.67.0"));
     assert.ok(guide.includes(name + "@skills-v1.66.0"));
     assert.ok(guide.includes(name + "@skills-v1.65.0"));
     assert.ok(guide.includes(name + "@skills-v1.64.0"));
@@ -2359,6 +2376,20 @@ for (const [name, tree] of [
   checkRepoId(name, tree, ref167, "skills-v1.67.0", guide167);
 }
 
+for (const [name, tree] of [
+  ["first-node-csv-worker", "875ece5ea1589be0d37622e000eb920ba21169c4"],
+  ["first-fastapi-worker", "66ee206577b9885c4d2e606349e228a0598acb17"],
+  ["first-django-worker", "01d668aa79c1bfee7f29ce0ba11949322cc9454f"],
+  ["approved-job-receipt", "376f3cf96906263e24b0bb36f0b5cc6794b43d9b"],
+  ["first-pydantic-ai-worker", "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-postgres-worker", "1e153f0b80c3434f42d90eb67ca9652172540441"],
+  ["first-typescript-worker", "2d9c55f73771a534ade62c06b7475783dcd2a93c"],
+  ["first-python-worker", "8d8bdac8718a8577812b67684c782256c03cf6fe"],
+]) {
+  checkPickerGuide(name, tree, "1.68.0", ref168, ref167, guide168(name));
+  checkRepoId(name, tree, ref168, "skills-v1.68.0", guide168);
+}
+
 test("a 1.67.0 TypeScript install still verifies when the checkout guide changes", t => {
   const { project } = check(t);
   const script = join(project, "examples", "verify-skills.mjs");
@@ -2383,7 +2414,9 @@ test("a 1.67.0 TypeScript install still verifies when the checkout guide changes
 test("the Python picker starts with 1.64.0 and retains the plain source check", t => {
   const name = "first-python-worker";
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-  assert.ok(guide.includes("rev=" + ref166 + "\nskill=" + name));
+  assert.ok(guide.includes("rev=" + ref168 + "\nskill=" + name));
+  assert.ok(guide.includes(name + "@skills-v1.68.0"));
+  assert.ok(guide.includes(name + "@skills-v1.67.0"));
   assert.ok(guide.includes(name + "@skills-v1.66.0"));
   assert.ok(guide.includes(name + "@skills-v1.65.0"));
   assert.ok(guide.includes(name + "@skills-v1.64.0"));
@@ -2395,7 +2428,9 @@ test("the Python picker starts with 1.64.0 and retains the plain source check", 
 
 test("document the current and first TypeScript picker releases", () => {
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-  assert.ok(guide.includes("rev=" + ref166 + "\nskill=" + typescript));
+  assert.ok(guide.includes("rev=" + ref168 + "\nskill=" + typescript));
+  assert.ok(guide.includes(typescript + "@skills-v1.68.0"));
+  assert.ok(guide.includes(typescript + "@skills-v1.67.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.66.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.65.0"));
   assert.ok(guide.includes(typescript + "@skills-v1.64.0"));
@@ -2680,6 +2715,14 @@ test("verify the 1.66.0 Node sync and Copilot pin without changing the default",
 
 test("verify the 1.67.0 Node sync and Copilot pin without changing the default", t => {
   checkWorkerPin(t, ref167, guide167, guide164, "cbcd23129f04aa85f622fb16c87a32717850d869a603c0c13c173d5acae181b3", ref166);
+});
+
+test("verify the 1.68.0 Node sync and Copilot pin without changing the default", t => {
+  const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  for (const mode of ["--synced-worker", "--copilot-worker"]) {
+    assert.ok(docs.includes(mode + " " + ref168));
+  }
+  checkWorkerPin(t, ref168, guide168, guide164, "cbcd23129f04aa85f622fb16c87a32717850d869a603c0c13c173d5acae181b3", ref167);
 });
 
 test("the two PostgreSQL recovery paths precede setup in the standalone guides", () => {

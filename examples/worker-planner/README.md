@@ -33,6 +33,30 @@ If your queue meets the deadline, set `existingQueueMeetsDeadline` to `true`. Ex
 
 For your own TypeScript query, [review the PostgreSQL worker](../postgres-report/README.md#use-your-own-tables) before adding files. If a saved snapshot would do, [see how the answer changes](#does-the-worker-need-the-database). To choose a worker count, [replay six reports](#try-the-example).
 
+## Read one guide offline
+
+**Did the report save before the tab closed?** Skip installation and setup. Use the [recovery guide](../../worker-pilot/agent/recover.md) or open `primitive-worker://guides/recover.md` on an existing Worker Planner 1.12.0 connection. It explains what to check. It can't see your queue.
+
+For a first job, attach one Markdown resource from your MCP client's resource picker. Each guide comes with the local server. Reading it needs no network call, job input or model. Your client can send the text to a model when you add it to a conversation.
+
+| Task | Resource URI |
+| --- | --- |
+| Check a lost reply without resubmitting | `primitive-worker://guides/recover.md` |
+| Verify a fee calculation, close the terminal and finish it with Node.js | `primitive-worker://guides/node.md` |
+| Save a Python request before connecting FastAPI | `primitive-worker://guides/python.md` |
+| Keep an existing Next.js page and plan a PostgreSQL report | `primitive-worker://guides/next.md` |
+| Check a TypeScript input before considering a hosted run | `primitive-worker://guides/hosted.md` |
+
+A client can use `resources/list` to find these entries and `resources/read` to read one. For a new job, ask it to read the guide first, leave the app unchanged and explain which parts of the example apply.
+
+If your client only lists tools, [read the Markdown files directly](../../llms.txt). From a [source build](#build-from-source) of 1.12.0, stay in `examples/worker-planner/` and try the same request with the local SDK client.
+
+```sh
+node demo.mjs --guide node
+```
+
+Expect **Run your first Node.js background job**. The [client](demo.mjs) prints the guide. Running its commands is a separate decision. Use `recover`, `python`, `next` or `hosted` in place of `node` for the other guides.
+
 ## Connect Worker Planner 1.11.2
 
 Check the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/1.11.2) before installing. For Worker Planner 1.11.2, look for First Worker 0.92.2 over npm or the unsigned 1.11.2 bundle. If discovery still shows an older version, keep its matching files together. Use one connection. Existing connections keep their own pins.
@@ -620,6 +644,8 @@ In **Settings → AI → MCP Servers**, check that `worker_planner` is active. I
 Check that the tool returned three workers. With two, one report takes 62 seconds. To disconnect, switch back to your usual profile and remove only the two entries you added.
 
 ## Build from source
+
+Include [all five guides](../../llms.txt) from `worker-pilot/agent/` in the checkout. The build embeds them in the server. The installed server needs only its release files.
 
 Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Start at the root of a private checkout you trust. The install downloads public npm packages, so it needs internet access. The tests need no model or account.
 

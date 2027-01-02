@@ -1,10 +1,10 @@
 // Build dist/server.mjs first, then run node --test server.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { Client } from "@modelcontextprotocol/client";
+import { Client, ProtocolErrorCode } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 
@@ -32,13 +32,13 @@ const impossible = { // The first job alone exceeds the deadline.
   rows: [[2, 5_000, 6_237, 6_237], [1, 0, 5_000, 5_000]],
 };
 
-async function session(capabilities, use) {
+async function session(capabilities, use, entry = server) {
   const client = new Client(
     { name: "worker-planner-test", version: "1.0.0" },
     { capabilities, versionNegotiation: { mode: { pin: "2026-07-28" } } },
   );
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], cwd: tmpdir() }));
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [entry], cwd: tmpdir() }));
     await use(client);
   } finally {
     await client.close();
@@ -91,8 +91,6 @@ test("a UI client gets both tools, one offline view and independent results", { 
     const { readOnlyHint, idempotentHint, destructiveHint, openWorldHint } = annotations;
     assert.deepEqual([readOnlyHint, idempotentHint, destructiveHint, openWorldHint], [true, true, false, false]);
 
-    const { resources } = await client.listResources();
-    assert.deepEqual(resources.map(resource => resource.uri), [uri]);
     const { contents } = await client.readResource({ uri });
     assert.equal(contents.length, 1);
     assert.equal(contents[0].uri, uri);
@@ -163,6 +161,44 @@ async function expectPlacement(client, input, path) {
   assert.doesNotMatch(text, /existing_queue|local_worker|database_queue|compare_hosted/);
   return { content, structuredContent };
 }
+
+test("text and UI clients can read five offline guides from the bundle", { timeout: 60_000 }, async t => {
+  // Leave the source guides and node_modules behind, as in a standalone install.
+  const folder = mkdtempSync(join(tmpdir(), "worker-planner-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  for (const file of ["server.mjs", "comparison.html"]) {
+    copyFileSync(join(import.meta.dirname, "dist", file), join(folder, file));
+  }
+  const names = ["recover", "node", "python", "next", "hosted"];
+  for (const capabilities of [{}, uiSupport]) {
+    await session(capabilities, async client => {
+      const { resources: [chart, ...guides] } = await client.listResources();
+      assert.equal(chart.uri, uri);
+      assert.deepEqual(guides.map(guide => guide.name), names);
+      assert.deepEqual((await client.listResourceTemplates()).resourceTemplates, []);
+      for (const [index, stem] of names.entries()) {
+        const { title, description } = guides[index];
+        assert.ok(title?.trim() && description?.trim(), stem);
+        const guideUri = `primitive-worker://guides/${stem}.md`;
+        const mimeType = "text/markdown";
+        assert.deepEqual(guides[index], { name: stem, uri: guideUri, title, description, mimeType });
+        const text = readFileSync(new URL(`../../worker-pilot/agent/${stem}.md`, import.meta.url), "utf8");
+        const { contents } = await client.readResource({ uri: guideUri });
+        assert.deepEqual(contents, [{ uri: guideUri, mimeType, text }]);
+      }
+      for (const missing of ["unknown.md", "recover.md?other=1", "../manifest.json"]) {
+        await assert.rejects(client.readResource({ uri: `primitive-worker://guides/${missing}` }),
+          { code: ProtocolErrorCode.InvalidParams });
+      }
+
+      const plan = await expectPlan(client, sample);
+      const placement = await expectPlacement(client, facts, "compare_hosted");
+      for (const text of [plan, placement.content[0].text]) {
+        assert.doesNotMatch(text, /^# |primitive-worker:\/\/guides\//m);
+      }
+    }, join(folder, "server.mjs"));
+  }
+});
 
 test("a seven-fact client sees recovery before the approved statement and live query choices", async () => {
   await session({}, async client => {

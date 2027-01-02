@@ -1,5 +1,6 @@
 // Compare queue delays and placement choices through the local server, without starting a model.
 // After building, use npm run demo -- --python to preview a local calculate(batch) trial.
+// Use node demo.mjs --guide <recover|node|python|next|hosted> to print one short Markdown guide.
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { join } from "node:path";
@@ -73,6 +74,40 @@ async function previewFunction(exampleFor) {
   }
 }
 
+// Print one guide exactly as the server returns it. Its commands are never run here.
+async function printGuide(topic) {
+  const uri = `primitive-worker://guides/${topic}.md`;
+  const mimeType = "text/markdown";
+  const { resources, nextCursor } = await client.listResources();
+  const matches = resources.filter(resource => resource.uri === uri);
+  if (nextCursor !== undefined || matches.length !== 1 || matches[0].name !== topic || matches[0].mimeType !== mimeType) {
+    throw new Error("Unexpected guide listing.");
+  }
+  const { contents } = await client.readResource({ uri });
+  const [guide] = contents;
+  if (contents.length !== 1 || guide.uri !== uri || guide.mimeType !== mimeType ||
+    typeof guide.text !== "string" || !guide.text.trim() || !guide.text.endsWith("\n")) {
+    throw new Error("Unexpected guide content.");
+  }
+  process.stdout.write(guide.text);
+}
+
+// Guide errors can carry server text, so print a fixed message. Other modes keep the original error.
+function handleFailure(error) {
+  if (!guideTopic) throw error;
+  console.error("Could not complete the guide request. Check that dist/server.mjs is Worker Planner 1.12.0 or later.");
+  process.exitCode = 1;
+}
+
+const guideTopics = ["recover", "node", "python", "next", "hosted"];
+const args = process.argv.slice(2);
+const guideMode = args.some(arg => arg.startsWith("--guide"));
+if (guideMode && (args.length !== 2 || args[0] !== "--guide" || !guideTopics.includes(args[1]))) {
+  console.error(`Usage: node demo.mjs --guide <${guideTopics.join("|")}>`);
+  process.exit(2);
+}
+const guideTopic = guideMode ? args[1] : undefined;
+
 const pythonPreview = process.argv.includes("--python");
 if (pythonPreview && process.argv.length !== 3) throw new Error("Use --python alone. No files or inputs are needed.");
 
@@ -80,8 +115,11 @@ try {
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [join(import.meta.dirname, "dist/server.mjs")],
+    stderr: guideTopic ? "ignore" : "inherit",
   }));
-  if (pythonPreview) {
+  if (guideTopic) {
+    await printGuide(guideTopic);
+  } else if (pythonPreview) {
     await previewFunction("python_function");
   } else if (process.argv.includes("--typescript")) {
     await previewFunction("typescript_function");
@@ -104,6 +142,8 @@ try {
       console.log(result.content[0].text + "\n");
     }
   }
+} catch (error) {
+  handleFailure(error);
 } finally {
-  await client.close();
+  await client.close().catch(handleFailure);
 }
